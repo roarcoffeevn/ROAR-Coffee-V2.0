@@ -76,6 +76,7 @@ export const MEDIA_ASSETS: Record<string, string> = {
   mascot_wolf: mascotWolf,
   mascot_owl: mascotOwl,
   mascot_panther: mascotPanther,
+  mascot_black_panther: mascotPanther,
   journal_cbu_washed: journalCbuWashed,
   journal_culi_peaberry: journalCuliPeaberry,
   journal_phin_espresso: journalPhinEspresso,

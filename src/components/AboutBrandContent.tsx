@@ -363,6 +363,10 @@ export const AboutBrandContent: React.FC = () => {
               <span className="opacity-40">·</span>
               <span>AR = Arabica</span>
               <span className="opacity-40">·</span>
+              <a href="#brand-dna" className="underline underline-offset-4 hover:opacity-80">
+                R – O – A – R (Roots · Originality · Artistry · Refinement)
+              </a>
+              <span className="opacity-40">·</span>
               <span>{t('7 Cá Tính Thương Hiệu', '7 Brand Personalities')}</span>
             </div>
           </div>
@@ -462,6 +466,320 @@ export const AboutBrandContent: React.FC = () => {
                 )}
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BRAND DNA — R – O – A – R (FOUR LETTERS. FOUR VALUES. ONE CHARACTER.) */}
+      <section
+        id="brand-dna"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 py-14 lg:py-20 space-y-10 scroll-mt-24"
+      >
+        {/* Header & Dual Meaning */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-7 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#00552B] dark:text-[#C6A667]">
+              {t('BRAND DNA · R – O – A – R', 'BRAND DNA · R – O – A – R')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-tight text-[#202020] dark:text-[#F1EFEA]">
+              {t(
+                'ROAR – FOUR LETTERS. FOUR VALUES. ONE CHARACTER.',
+                'ROAR – FOUR LETTERS. FOUR VALUES. ONE CHARACTER.'
+              )}
+            </h2>
+            <p className="text-base sm:text-lg font-medium text-[#00552B] dark:text-[#C6A667]">
+              {t('Bốn ký tự. Bốn giá trị. Một bản sắc.', 'Four Letters. Four Values. One Character.')}
+            </p>
+          </div>
+          <div className="lg:col-span-5 bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 space-y-2.5 text-sm text-[#202020]/82 dark:text-[#F1EFEA]/82 leading-relaxed">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Hai tầng ý nghĩa thương hiệu ROAR', 'Two Layers of Brand Meaning')}
+            </p>
+            <ul className="space-y-2">
+              <li className="flex items-start gap-2.5">
+                <span className="font-mono text-xs font-bold text-[#00552B] dark:text-[#C6A667] mt-0.5 shrink-0">01</span>
+                <span>
+                  {t(
+                    'RO từ Robusta và AR từ Arabica, thể hiện nguồn cảm hứng từ hai loài cà phê quan trọng.',
+                    'RO from Robusta and AR from Arabica, expressing inspiration drawn from two foundational coffee species.'
+                  )}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="font-mono text-xs font-bold text-[#00552B] dark:text-[#C6A667] mt-0.5 shrink-0">02</span>
+                <span>
+                  {t(
+                    'R – O – A – R đại diện cho bốn trụ cột DNA thương hiệu: Roots, Originality, Artistry và Refinement.',
+                    'R – O – A – R represents four Brand DNA pillars: Roots, Originality, Artistry and Refinement.'
+                  )}
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Prominent 4-Letter R - O - A - R Anchor Bar */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {[
+            {
+              id: 'dna-roots',
+              letter: 'R',
+              en: 'ROOTS',
+              subVi: 'Rễ từ đất Việt',
+              subEn: 'Rooted in Vietnamese Soil',
+            },
+            {
+              id: 'dna-originality',
+              letter: 'O',
+              en: 'ORIGINALITY',
+              subVi: 'Oai phong theo cách riêng',
+              subEn: 'Distinctive by Nature',
+            },
+            {
+              id: 'dna-artistry',
+              letter: 'A',
+              en: 'ARTISTRY',
+              subVi: 'Am hiểu để phối vị',
+              subEn: 'Understanding the Art of Flavor',
+            },
+            {
+              id: 'dna-refinement',
+              letter: 'R',
+              en: 'REFINEMENT',
+              subVi: 'Rèn giũa qua từng mẻ',
+              subEn: 'Refined Through Every Roast',
+            },
+          ].map((item, idx) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className="group bg-white dark:bg-[#16221C] hover:border-[#00552B] dark:hover:border-[#C6A667] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 sm:p-5 transition-colors flex flex-col justify-between gap-2"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-4xl sm:text-5xl font-black tracking-tight text-[#00552B] dark:text-[#C6A667] leading-none">
+                  {item.letter}
+                </span>
+                <span className="font-mono text-[11px] font-semibold text-[#202020]/45 dark:text-[#F1EFEA]/45">
+                  0{idx + 1} / 04
+                </span>
+              </div>
+              <div className="space-y-0.5 pt-1">
+                <p className="text-xs font-mono font-bold tracking-[0.16em] text-[#202020] dark:text-[#F1EFEA]">
+                  {item.letter} – {item.en}
+                </p>
+                <p className="text-xs sm:text-sm font-medium text-[#202020]/75 dark:text-[#F1EFEA]/75 group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                  {t(item.subVi, item.subEn)}
+                </p>
+              </div>
+            </a>
+          ))}
+        </div>
+
+        {/* Four Editorial Brand DNA Pillars — Alternating Image & Copy on Desktop, Vertical on Mobile */}
+        <div className="space-y-6 lg:space-y-8">
+          {[
+            {
+              id: 'dna-roots',
+              letter: 'R',
+              code: 'R – ROOTS',
+              titleVi: 'Rễ từ đất Việt',
+              titleEn: 'Rooted in Vietnamese Soil',
+              imageKey: 'journal_farmer_harvest',
+              altVi: 'Vùng trồng cà phê Việt Nam, quả cà phê chín đỏ trên đất đỏ bazan và bàn tay người nông dân',
+              altEn: 'Vietnamese highland coffee farms, ripe red cherries, red basalt soil and dedicated farmers',
+              captionVi: 'Vùng trồng cà phê Việt Nam · Quả cà phê chín · Đất đỏ bazan & Người nông dân',
+              captionEn: 'Vietnamese Coffee Origins · Ripe Cherries · Highland Soil & Farming Communities',
+              paragraphsVi: [
+                'Trước khi hương cà phê dậy lên, mỗi hạt đã đi qua cả một mùa.',
+                'Từ vùng đất, khí hậu, giống cây đến bàn tay người trồng, từng yếu tố đều góp phần hình thành bản sắc của cà phê.',
+                'ROAR Coffee bắt nguồn từ đất Việt, trân trọng những giá trị của vùng nguyên liệu, người nông dân và văn hóa thưởng thức cà phê đã được gìn giữ qua nhiều thế hệ.',
+                'Chúng tôi tin rằng muốn vươn xa, trước hết phải hiểu rõ nơi mình bắt đầu.',
+                'Cội nguồn không chỉ là nơi xuất phát. Đó còn là nền tảng để tạo nên bản sắc.',
+              ],
+              paragraphsEn: [
+                'Before coffee releases its aroma, every bean has already journeyed through an entire growing season.',
+                'The land, climate, coffee varieties and dedication of farmers all contribute to its distinctive identity.',
+                'ROAR Coffee is rooted in Vietnam, embracing the value of its coffee origins, farming communities and rich coffee-drinking traditions.',
+                'We believe that meaningful progress begins with understanding where we come from.',
+                'Our roots are more than a starting point. They are the foundation of our identity.',
+              ],
+            },
+            {
+              id: 'dna-originality',
+              letter: 'O',
+              code: 'O – ORIGINALITY',
+              titleVi: 'Oai phong theo cách riêng',
+              titleEn: 'Distinctive by Nature',
+              imageKey: 'journal_phin_ritual',
+              altVi: 'Bản sắc cà phê Việt Nam, cà phê phin truyền thống và phong cách thưởng thức ROAR Coffee',
+              altEn: 'Vietnamese coffee identity, traditional Phin brewing and ROAR Coffee drinking style',
+              captionVi: 'Bản sắc cà phê Việt Nam · Cà phê Phin · Phong cách thưởng thức riêng',
+              captionEn: 'Vietnamese Coffee Identity · Phin Ritual · Distinctive Drinking Character',
+              paragraphsVi: [
+                'Mỗi vùng đất có một đặc trưng. Mỗi loại cà phê có một cá tính. Mỗi người thưởng thức có một gu riêng.',
+                'ROAR Coffee tin rằng giá trị của sự khác biệt nằm ở tính chân thực, không phải ở việc cố gắng trở nên giống bất kỳ ai.',
+                'Chúng tôi tôn trọng bản sắc của từng loại nguyên liệu, đồng thời tìm kiếm những cách thể hiện mới thông qua kỹ thuật rang, phối trộn và phương pháp thưởng thức.',
+                'Oai phong không nhất thiết phải ồn ào. Bản lĩnh đôi khi chỉ đơn giản là hiểu mình, tin vào giá trị của mình và dám thể hiện cá tính riêng.',
+              ],
+              paragraphsEn: [
+                'Every origin has its own characteristics. Every coffee has its own personality. Every individual has a unique preference.',
+                'ROAR Coffee believes that true distinction comes from authenticity, not imitation.',
+                'We respect the natural character of coffee while exploring new expressions through roasting, blending and brewing.',
+                'Confidence does not need to be loud. It begins with understanding who we are and having the courage to express our individuality.',
+              ],
+            },
+            {
+              id: 'dna-artistry',
+              letter: 'A',
+              code: 'A – ARTISTRY',
+              titleVi: 'Am hiểu để phối vị',
+              titleEn: 'Understanding the Art of Flavor',
+              imageKey: 'journal_culi_peaberry',
+              altVi: 'Hạt Robusta, Arabica, Culi tuyển chọn và nghệ thuật phối trộn, đánh giá cảm quan của ROAR Coffee',
+              altEn: 'Robusta, Arabica and Culi peaberry beans with ROAR Coffee blending and sensory artistry',
+              captionVi: 'Hạt Robusta, Arabica, Culi · Nghệ thuật phối trộn & Đánh giá cảm quan',
+              captionEn: 'Robusta, Arabica & Peaberry Selections · Art of Blending & Sensory Craft',
+              paragraphsVi: [
+                'Một ly cà phê ngon không chỉ bắt đầu từ nguyên liệu tốt. Nó còn được tạo nên từ sự am hiểu.',
+                'Robusta có thể mang đến nền vị mạnh mẽ và cấu trúc đầy đặn. Arabica có thể mở ra những tầng hương phong phú. Culi mang đến những lựa chọn nguyên liệu đặc trưng cho từng bản phối.',
+                'Từ giống cà phê, vùng trồng, kích thước hạt, phương pháp sơ chế đến hồ sơ rang và tỷ lệ phối trộn, mỗi quyết định đều góp phần định hình trải nghiệm cuối cùng.',
+                'ROAR Coffee xem phối vị là sự giao thoa giữa kiến thức, kỹ thuật, kinh nghiệm và cảm quan.',
+                'Không đơn thuần là kết hợp các loại hạt, mà là tìm kiếm sự hài hòa giữa hương thơm, vị đậm, độ ngọt, độ chua, cấu trúc và dư vị.',
+              ],
+              paragraphsEn: [
+                'Exceptional coffee begins with quality ingredients and grows through knowledge.',
+                'Robusta can provide strength and structure. Arabica can introduce aromatic complexity. Peaberry selections offer distinctive possibilities in coffee blending.',
+                'From coffee varieties and origins to processing methods, roast profiles and blending ratios, every decision contributes to the final experience.',
+                'ROAR Coffee approaches blending as a meeting point between knowledge, technique, experience and sensory understanding.',
+                'It is not simply about combining beans. It is about discovering harmony between aroma, body, sweetness, acidity and aftertaste.',
+              ],
+            },
+            {
+              id: 'dna-refinement',
+              letter: 'R',
+              code: 'R – REFINEMENT',
+              titleVi: 'Rèn giũa qua từng mẻ',
+              titleEn: 'Refined Through Every Roast',
+              imageKey: 'journal_cupping_lab',
+              altVi: 'Quá trình rang cà phê, kiểm soát chất lượng, thử nếm cupping và hoàn thiện hồ sơ rang tại ROAR Coffee',
+              altEn: 'Coffee roasting, quality evaluation, cupping and continuous roast profile refinement',
+              captionVi: 'Quá trình rang · Kiểm soát chất lượng · Cupping & Hoàn thiện hồ sơ rang',
+              captionEn: 'Roast Development · Sensory Cupping · Quality & Profile Refinement',
+              paragraphsVi: [
+                'Chất lượng không phải là một điểm đến cố định. Đó là một quá trình không ngừng hoàn thiện.',
+                'Mỗi mùa vụ mang đến những đặc điểm nguyên liệu khác nhau. Mỗi mẻ rang là một cơ hội để quan sát, đánh giá, điều chỉnh và học hỏi.',
+                'Từ việc lựa chọn nguyên liệu, phát triển hồ sơ rang, đánh giá cảm quan đến hoàn thiện công thức phối trộn, ROAR Coffee hướng đến sự nhất quán và chất lượng trong từng trải nghiệm.',
+                'Chúng tôi tin rằng sự tinh tế được hình thành từ những chi tiết nhỏ, còn bản lĩnh được tôi luyện qua thời gian.',
+                'Mỗi mẻ rang là một bước hoàn thiện. Mỗi tách cà phê là một cơ hội để làm tốt hơn.',
+              ],
+              paragraphsEn: [
+                'Quality is not a fixed destination. It is a continuous journey of improvement.',
+                'Every harvest brings different characteristics. Every roast offers an opportunity to observe, evaluate, adjust and learn.',
+                'From coffee selection and roast profile development to sensory evaluation and blend refinement, ROAR Coffee strives for quality and consistency in every experience.',
+                'We believe that refinement emerges from attention to detail, while character is shaped over time.',
+                'Every roast is a step forward. Every cup is an opportunity to improve.',
+              ],
+            },
+          ].map((pillar, idx) => {
+            const isReversed = idx % 2 === 1;
+            const paragraphs = lang === 'vi' ? pillar.paragraphsVi : pillar.paragraphsEn;
+            return (
+              <article
+                key={pillar.id}
+                id={pillar.id}
+                className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 overflow-hidden scroll-mt-24"
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                  <div
+                    className={`lg:col-span-5 relative min-h-[240px] sm:min-h-[300px] bg-[#003D25] ${
+                      isReversed ? 'lg:order-2' : 'lg:order-1'
+                    }`}
+                  >
+                    <MediaImage
+                      imageKey={pillar.imageKey}
+                      alt={t(pillar.altVi, pillar.altEn)}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                    <div className="absolute top-4 left-4 w-12 h-12 rounded-xl bg-[#003D25]/92 border border-[#C6A667]/60 flex items-center justify-center shadow-lg">
+                      <span className="font-mono text-2xl font-black text-[#C6A667]">{pillar.letter}</span>
+                    </div>
+                    <div className="absolute bottom-4 left-4 right-4">
+                      <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#C6A667]">
+                        {pillar.code}
+                      </p>
+                      <p className="text-xs text-white/90 mt-0.5 leading-snug">
+                        {t(pillar.captionVi, pillar.captionEn)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center space-y-4 ${
+                      isReversed ? 'lg:order-1' : 'lg:order-2'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+                        {pillar.code}
+                      </span>
+                      <span className="h-px flex-1 min-w-[32px] bg-[#202020]/10 dark:bg-white/10" />
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                      {t(pillar.titleVi, pillar.titleEn)}
+                    </h3>
+                    <div className="space-y-3 text-sm sm:text-[15px] text-[#202020]/82 dark:text-[#F1EFEA]/82 leading-relaxed">
+                      {paragraphs.map((line, lineIdx) => (
+                        <p
+                          key={lineIdx}
+                          className={
+                            lineIdx === paragraphs.length - 1
+                              ? 'font-semibold text-[#00552B] dark:text-[#C6A667] pt-1'
+                              : undefined
+                          }
+                        >
+                          {line}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Brand DNA Summary & Official Tagline */}
+        <div className="bg-[#003D25] text-white rounded-2xl border border-[#C6A667]/30 p-6 sm:p-8 lg:p-10 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/12 pb-5">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C6A667]">
+                {t('TÓM TẮT BRAND DNA · R – O – A – R', 'BRAND DNA SUMMARY · R – O – A – R')}
+              </p>
+              <h3 className="text-xl sm:text-2xl font-bold text-white">
+                {t('Bốn ký tự. Bốn giá trị. Một bản sắc.', 'Four Letters. Four Values. One Character.')}
+              </h3>
+            </div>
+            <p className="text-xs sm:text-sm font-bold tracking-[0.14em] uppercase text-[#C6A667]">
+              {t('Khơi bản lĩnh. Đậm chất riêng.', 'Igniting Courage. Defining Character.')}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { letter: 'R', vi: 'R – Rễ từ đất Việt.', en: 'R – Roots.' },
+              { letter: 'O', vi: 'O – Oai phong theo cách riêng.', en: 'O – Originality.' },
+              { letter: 'A', vi: 'A – Am hiểu để phối vị.', en: 'A – Artistry.' },
+              { letter: 'R', vi: 'R – Rèn giũa qua từng mẻ.', en: 'R – Refinement.' },
+            ].map((sum, idx) => (
+              <div
+                key={`${sum.letter}-${idx}`}
+                className="rounded-xl bg-white/[0.06] border border-white/10 p-4 space-y-1.5"
+              >
+                <span className="font-mono text-2xl font-black text-[#C6A667]">{sum.letter}</span>
+                <p className="text-sm font-semibold text-[#F8F5EF] leading-snug">{t(sum.vi, sum.en)}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

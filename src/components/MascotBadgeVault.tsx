@@ -136,7 +136,7 @@ const MASCOT_BADGES: MascotBadgeSpec[] = [
     nameEn: 'Black Panther Reserve',
     titleVi: 'Huyền Thoại ROAR Club',
     titleEn: 'ROAR Club Legend',
-    imageKey: 'mascot_black_panther',
+    imageKey: 'mascot_panther',
     ringClass: 'ring-4 ring-[#E8C984] shadow-[0_0_28px_rgba(232,201,132,0.55)]',
     accentHex: '#E8C984',
     missionVi: 'Mở khóa tối thiểu 4 huy hiệu linh vật khác hoặc đạt 300 điểm ROAR',
@@ -266,11 +266,15 @@ export const MascotBadgeVault: React.FC = () => {
       {/* Equipped Avatar Showcase Hero */}
       <section className="rounded-2xl bg-gradient-to-br from-[#081710] via-[#0F271B] to-[#1D170E] text-[#F8F5EF] p-6 sm:p-8 border border-[#C6A667]/35 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-          <div className={`w-24 h-24 rounded-full overflow-hidden bg-[#F5EFE4] shrink-0 ${activeBadge.ringClass}`}>
+          <div
+            className={`w-24 h-24 rounded-full overflow-hidden shrink-0 ${
+              activeBadge.id === 'panther' ? 'bg-[#090A09]' : 'bg-[#F5EFE4]'
+            } ${activeBadge.ringClass}`}
+          >
             <MediaImage
               imageKey={activeBadge.imageKey}
               alt={activeBadge.nameVi}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover scale-[1.08]"
             />
           </div>
           <div className="space-y-1.5">
@@ -316,14 +320,16 @@ export const MascotBadgeVault: React.FC = () => {
             >
               <div className="flex flex-col items-center text-center space-y-3">
                 <div
-                  className={`relative w-24 h-24 rounded-full overflow-hidden bg-[#F5EFE4] ${
+                  className={`relative w-24 h-24 rounded-full overflow-hidden ${
+                    badge.id === 'panther' ? 'bg-[#090A09]' : 'bg-[#F5EFE4]'
+                  } ${
                     unlocked ? badge.ringClass : 'grayscale opacity-50 ring-2 ring-black/15 dark:ring-white/15'
                   }`}
                 >
                   <MediaImage
                     imageKey={badge.imageKey}
                     alt={badge.nameVi}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover scale-[1.08]"
                   />
                   {!unlocked && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center">

@@ -19,6 +19,7 @@ import {
   MapPin,
   Pause,
   Search,
+  Share2,
   ShoppingBag,
   Sparkles,
   Sun,
@@ -51,6 +52,12 @@ import {
   fetchProductsWithFallback,
   fetchPromotionsWithFallback,
 } from '../lib/staticFallback';
+import {
+  buildCanonicalShareUrl,
+  buildFacebookShareHref,
+  canUseNativeShare,
+  copyShareText,
+} from '../lib/socialShare';
 
 const READ_STORAGE_KEY = 'roar_read_articles_v1';
 const SAVED_STORAGE_KEY = 'roar_saved_articles_v1';
@@ -351,7 +358,7 @@ export const JournalPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#C6A667]">
             <span>ROAR COFFEE JOURNAL · B001–B050</span>
             <span>·</span>
-            <span>ROOTS · ORIGINALITY · ARTISTRY</span>
+            <span>ROOTS · ORIGINALITY · ARTISTRY · REFINEMENT</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold leading-tight text-white">
             {t('Hệ Sinh Thái Kiến Thức Cà Phê Việt Nam & Thế Giới', 'The ROAR Coffee Knowledge & Craft Ecosystem')}
@@ -1181,6 +1188,66 @@ export const JournalArticlePage: React.FC = () => {
     }
   };
 
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const shareMeta = useMemo(() => {
+    if (!article) return null;
+    const title = lang === 'vi' ? article.title_vi : article.title_en;
+    const excerpt = lang === 'vi' ? article.excerpt_vi : article.excerpt_en;
+    const url = buildCanonicalShareUrl(localePath(`/journal/${article.slug}`));
+    const fbHref = buildFacebookShareHref({
+      url,
+      title,
+      text: `${title} — ${excerpt}`,
+      hashtags: ['ROARCOFFEE', 'CaPheVietNam', 'ROARJournal'],
+    });
+    const xHref = `https://twitter.com/intent/tweet?${new URLSearchParams({
+      text: `${title} — ROAR COFFEE® Journal`,
+      url,
+      hashtags: 'ROARCOFFEE,VietnameseCoffee',
+    }).toString()}`;
+    const linkedinHref = `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({
+      url,
+    }).toString()}`;
+    const telegramHref = `https://t.me/share/url?${new URLSearchParams({
+      url,
+      text: `${title} — ROAR COFFEE®`,
+    }).toString()}`;
+    return { title, excerpt, url, fbHref, xHref, linkedinHref, telegramHref };
+  }, [article, lang, localePath]);
+
+  const handleCopyArticleLink = async (forZalo = false) => {
+    if (!shareMeta) return;
+    const payload = forZalo ? `${shareMeta.title}\n${shareMeta.url}` : shareMeta.url;
+    const ok = await copyShareText(payload);
+    if (ok) {
+      setLinkCopied(true);
+      showToast(
+        forZalo
+          ? t('Đã sao chép tiêu đề & link — dán ngay lên Zalo để chia sẻ!', 'Copied title & link — paste directly into Zalo!')
+          : t('Đã sao chép liên kết bài viết!', 'Article link copied!')
+      );
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    }
+  };
+
+  const handleNativeArticleShare = async () => {
+    if (!shareMeta) return;
+    if (canUseNativeShare()) {
+      try {
+        await navigator.share({
+          title: `${shareMeta.title} | ROAR COFFEE®`,
+          text: shareMeta.excerpt,
+          url: shareMeta.url,
+        });
+        return;
+      } catch {
+        // user dismissed or unsupported -> fall back to copy
+      }
+    }
+    await handleCopyArticleLink(false);
+  };
+
   const nodeMeta = useMemo(() => getNodeBySlug(article?.slug), [article?.slug]);
   const pillarMeta = useMemo(
     () => (nodeMeta ? JOURNAL_PILLARS.find((p) => p.id === nodeMeta.pillarId) : undefined),
@@ -1459,6 +1526,75 @@ export const JournalArticlePage: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Social Share Bar */}
+        {shareMeta && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#202020]/8 dark:border-white/8">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#202020]/70 dark:text-[#F1EFEA]/70">
+              <Share2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+              <span>{t('Chia sẻ bài viết:', 'Share article:')}</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <a
+                href={shareMeta.fbHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1.5 rounded-lg bg-[#1877F2]/10 hover:bg-[#1877F2] text-[#1877F2] hover:text-white border border-[#1877F2]/25 text-xs font-semibold transition-colors"
+              >
+                Facebook
+              </a>
+              <button
+                type="button"
+                onClick={() => handleCopyArticleLink(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-[#0068FF]/10 hover:bg-[#0068FF] text-[#0068FF] hover:text-white border border-[#0068FF]/25 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Zalo
+              </button>
+              <a
+                href={shareMeta.xHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1.5 rounded-lg bg-[#202020]/8 dark:bg-white/10 hover:bg-[#202020] dark:hover:bg-white text-[#202020] dark:text-[#F1EFEA] hover:text-white dark:hover:text-[#111111] border border-[#202020]/15 dark:border-white/15 text-xs font-semibold transition-colors"
+              >
+                X
+              </a>
+              <a
+                href={shareMeta.linkedinHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1.5 rounded-lg bg-[#0A66C2]/10 hover:bg-[#0A66C2] text-[#0A66C2] hover:text-white border border-[#0A66C2]/25 text-xs font-semibold transition-colors"
+              >
+                LinkedIn
+              </a>
+              <a
+                href={shareMeta.telegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1.5 rounded-lg bg-[#229ED9]/10 hover:bg-[#229ED9] text-[#229ED9] hover:text-white border border-[#229ED9]/25 text-xs font-semibold transition-colors"
+              >
+                Telegram
+              </a>
+              <button
+                type="button"
+                onClick={() => handleCopyArticleLink(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#16221C] hover:border-[#00552B] dark:hover:border-[#C6A667] border border-[#202020]/15 dark:border-white/15 text-xs font-semibold text-[#202020]/80 dark:text-[#F1EFEA]/80 transition-colors cursor-pointer"
+              >
+                {linkCopied ? <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{linkCopied ? t('Đã chép link', 'Copied') : t('Sao chép link', 'Copy Link')}</span>
+              </button>
+              {canUseNativeShare() && (
+                <button
+                  type="button"
+                  onClick={handleNativeArticleShare}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{t('Chia sẻ nhanh', 'Share')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Hero Editorial Visual (Fig. 1) */}
@@ -1658,6 +1794,65 @@ export const JournalArticlePage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Bottom Social Share Callout */}
+      {shareMeta && (
+        <section className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#00552B]/20 dark:border-[#C6A667]/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+              <Share2 className="w-3.5 h-3.5" />
+              <span>{t('Lan tỏa tri thức cà phê Việt', 'Share Vietnamese Coffee Knowledge')}</span>
+            </p>
+            <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
+              {t(
+                'Thấy bài viết hữu ích? Gửi tặng bạn bè và cộng đồng yêu cà phê chỉ với 1 chạm.',
+                'Found this guide helpful? Share it with fellow coffee lovers in one tap.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <a
+              href={shareMeta.fbHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-lg bg-[#1877F2] hover:bg-[#1465CC] text-white text-xs font-semibold transition-colors"
+            >
+              Facebook
+            </a>
+            <button
+              type="button"
+              onClick={() => handleCopyArticleLink(true)}
+              className="px-3 py-2 rounded-lg bg-[#0068FF] hover:bg-[#0055CC] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Zalo
+            </button>
+            <a
+              href={shareMeta.xHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-lg bg-[#202020] dark:bg-white text-white dark:text-[#111111] hover:opacity-90 text-xs font-semibold transition-opacity"
+            >
+              X
+            </a>
+            <a
+              href={shareMeta.linkedinHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-lg bg-[#0A66C2] hover:bg-[#08539E] text-white text-xs font-semibold transition-colors"
+            >
+              LinkedIn
+            </a>
+            <button
+              type="button"
+              onClick={() => handleCopyArticleLink(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/5 dark:hover:bg-[#C6A667]/10 text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {linkCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{linkCopied ? t('Đã sao chép', 'Copied') : t('Copy Link', 'Copy Link')}</span>
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Verified Scientific & Institutional Evidence */}
       {enrichment && enrichment.evidenceItems.length > 0 && (

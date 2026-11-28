@@ -57,6 +57,11 @@ const GAME_LABELS: Record<GameKey, string> = {
   coffeeconnect: 'Coffee Connect · Nối Cặp Hương Vị',
   roarfarm: 'ROAR Farm Mini · Nông Trại Tây Nguyên',
   phindrip: 'Phin Drip Master · Canh Nhịp Chiết Xuất',
+  plinko: 'ROAR Plinko · Thả Hạt Cao Nguyên',
+  clawmachine: 'ROAR Claw Machine · Máy Gắp 7 Linh Vật',
+  coffeejam: 'ROAR Coffee Jam · Giải Cứu Xe Giao Cà Phê',
+  scratchcard: 'Scratch & Roar · Thẻ Cào Nhũ Vàng R-O-A-R',
+  beattap: 'ROAR Beat Tap · Bắt Nhịp Rang Xay',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

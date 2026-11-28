@@ -635,25 +635,27 @@ export interface VietnamCityPin {
   nameVi: string;
   nameEn: string;
   region: 'north' | 'central' | 'highlands' | 'south';
-  x: number; // SVG 0..320
-  y: number; // SVG 0..640
+  latitude: number;
+  longitude: number;
+  x: number; // legacy SVG fallback
+  y: number; // legacy SVG fallback
   baseCount: number;
   signatureDrink: string;
 }
 
 export const VIETNAM_COFFEE_CITIES: VietnamCityPin[] = [
-  { id: 'hanoi', nameVi: 'Hà Nội', nameEn: 'Hanoi', region: 'north', x: 146, y: 112, baseCount: 342, signatureDrink: 'Cà Phê Trứng & Phin Sữa Nóng' },
-  { id: 'haiphong', nameVi: 'Hải Phòng', nameEn: 'Hai Phong', region: 'north', x: 178, y: 126, baseCount: 128, signatureDrink: 'Cốt Dừa Cà Phê Đậm' },
-  { id: 'hue', nameVi: 'Huế', nameEn: 'Hue', region: 'central', x: 175, y: 274, baseCount: 186, signatureDrink: 'Cà Phê Muối Kem Béo' },
-  { id: 'danang', nameVi: 'Đà Nẵng', nameEn: 'Da Nang', region: 'central', x: 196, y: 300, baseCount: 264, signatureDrink: 'Phin Đá Robusta Đậm Vị' },
-  { id: 'quynhon', nameVi: 'Quy Nhơn', nameEn: 'Quy Nhon', region: 'central', x: 222, y: 374, baseCount: 94, signatureDrink: 'Đen Đá Sáng Biển' },
-  { id: 'bmt', nameVi: 'Buôn Ma Thuột', nameEn: 'Buon Ma Thuot', region: 'highlands', x: 196, y: 422, baseCount: 418, signatureDrink: 'Robusta Honey Cư M\'gar Nguyên Bản' },
-  { id: 'dalat', nameVi: 'Đà Lạt', nameEn: 'Da Lat', region: 'highlands', x: 204, y: 468, baseCount: 289, signatureDrink: 'Arabica Cầu Đất Pour Over' },
-  { id: 'nhatrang', nameVi: 'Nha Trang', nameEn: 'Nha Trang', region: 'central', x: 234, y: 446, baseCount: 132, signatureDrink: 'Cold Brew Cam Vàng' },
-  { id: 'hcm', nameVi: 'TP. Hồ Chí Minh', nameEn: 'Ho Chi Minh City', region: 'south', x: 162, y: 516, baseCount: 526, signatureDrink: 'Bạc Xỉu & Phin Sữa Đá Sài Gòn' },
-  { id: 'vungtau', nameVi: 'Vũng Tàu', nameEn: 'Vung Tau', region: 'south', x: 184, y: 534, baseCount: 112, signatureDrink: 'Espresso Đá Lạnh' },
-  { id: 'cantho', nameVi: 'Cần Thơ', nameEn: 'Can Tho', region: 'south', x: 132, y: 556, baseCount: 145, signatureDrink: 'Phin Sữa Đá Hậu Ngọt' },
-  { id: 'phuquoc', nameVi: 'Phú Quốc', nameEn: 'Phu Quoc', region: 'south', x: 82, y: 558, baseCount: 79, signatureDrink: 'Cold Brew Hoàng Hôn' },
+  { id: 'hanoi', nameVi: 'Hà Nội', nameEn: 'Hanoi', region: 'north', latitude: 21.0285, longitude: 105.8542, x: 146, y: 112, baseCount: 342, signatureDrink: 'Cà Phê Trứng & Phin Sữa Nóng' },
+  { id: 'haiphong', nameVi: 'Hải Phòng', nameEn: 'Hai Phong', region: 'north', latitude: 20.8449, longitude: 106.6881, x: 178, y: 126, baseCount: 128, signatureDrink: 'Cốt Dừa Cà Phê Đậm' },
+  { id: 'hue', nameVi: 'Huế', nameEn: 'Hue', region: 'central', latitude: 16.4637, longitude: 107.5909, x: 175, y: 274, baseCount: 186, signatureDrink: 'Cà Phê Muối Kem Béo' },
+  { id: 'danang', nameVi: 'Đà Nẵng', nameEn: 'Da Nang', region: 'central', latitude: 16.0544, longitude: 108.2022, x: 196, y: 300, baseCount: 264, signatureDrink: 'Phin Đá Robusta Đậm Vị' },
+  { id: 'quynhon', nameVi: 'Quy Nhơn', nameEn: 'Quy Nhon', region: 'central', latitude: 13.7830, longitude: 109.2197, x: 222, y: 374, baseCount: 94, signatureDrink: 'Đen Đá Sáng Biển' },
+  { id: 'bmt', nameVi: 'Buôn Ma Thuột', nameEn: 'Buon Ma Thuot', region: 'highlands', latitude: 12.6667, longitude: 108.0378, x: 196, y: 422, baseCount: 418, signatureDrink: 'Robusta Honey Cư M\'gar Nguyên Bản' },
+  { id: 'dalat', nameVi: 'Đà Lạt', nameEn: 'Da Lat', region: 'highlands', latitude: 11.9404, longitude: 108.4583, x: 204, y: 468, baseCount: 289, signatureDrink: 'Arabica Cầu Đất Pour Over' },
+  { id: 'nhatrang', nameVi: 'Nha Trang', nameEn: 'Nha Trang', region: 'central', latitude: 12.2388, longitude: 109.1967, x: 234, y: 446, baseCount: 132, signatureDrink: 'Cold Brew Cam Vàng' },
+  { id: 'hcm', nameVi: 'TP. Hồ Chí Minh', nameEn: 'Ho Chi Minh City', region: 'south', latitude: 10.7769, longitude: 106.7009, x: 162, y: 516, baseCount: 526, signatureDrink: 'Bạc Xỉu & Phin Sữa Đá Sài Gòn' },
+  { id: 'vungtau', nameVi: 'Vũng Tàu', nameEn: 'Vung Tau', region: 'south', latitude: 10.3460, longitude: 107.0843, x: 184, y: 534, baseCount: 112, signatureDrink: 'Espresso Đá Lạnh' },
+  { id: 'cantho', nameVi: 'Cần Thơ', nameEn: 'Can Tho', region: 'south', latitude: 10.0452, longitude: 105.7469, x: 132, y: 556, baseCount: 145, signatureDrink: 'Phin Sữa Đá Hậu Ngọt' },
+  { id: 'phuquoc', nameVi: 'Phú Quốc', nameEn: 'Phu Quoc', region: 'south', latitude: 10.2899, longitude: 103.9840, x: 82, y: 558, baseCount: 79, signatureDrink: 'Cold Brew Hoàng Hôn' },
 ];
 
 export interface VietnamCheckinEntry {

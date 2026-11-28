@@ -43,6 +43,11 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   coffeeconnect: 'Coffee Connect',
   roarfarm: 'ROAR Farm',
   phindrip: 'Phin Drip',
+  plinko: 'ROAR Plinko',
+  clawmachine: 'Gắp Linh Vật',
+  coffeejam: 'Coffee Jam',
+  scratchcard: 'Thẻ Cào',
+  beattap: 'Beat Tap',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

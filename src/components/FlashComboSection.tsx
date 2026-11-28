@@ -159,109 +159,245 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
     return found;
   }, [retailProducts]);
 
-  // Resolve CMS combos against live products, or fallback to 3 curated bundles
+  // Resolve CMS combos against live products and backfill up to 9 curated combos
   const curatedCombos = useMemo(() => {
     if (retailProducts.length < 2) return [];
-
-    if (cmsCombos.length > 0) {
-      return cmsCombos
-        .map((c) => {
-          const items = (c.productSlugs || []).map((s) => productBySlug[s]).filter(Boolean);
-          if (items.length === 0) return null;
-          const rawTotalVnd = items.reduce((s, p) => s + (p.variants?.[0]?.priceVnd || p.price_vnd), 0);
-          const pct = Math.max(0, Math.min(50, Number(c.discount_pct ?? 12)));
-          const discountedVnd = Math.round(rawTotalVnd * (1 - pct / 100));
-          return {
-            id: String(c.id),
-            titleVi: c.title_vi,
-            titleEn: c.title_en,
-            descVi: c.desc_vi,
-            descEn: c.desc_en,
-            badgeText: c.badge_text || `${c.promo_code || 'ROARCOMBO12'} · -${pct}%`,
-            promoCode: c.promo_code || 'ROARCOMBO12',
-            discountPct: pct,
-            seasonTag: c.season_tag || 'all',
-            startsAt: c.starts_at || '',
-            endsAt: c.ends_at || '',
-            giftNoteVi: c.gift_note_vi || '',
-            giftNoteEn: c.gift_note_en || '',
-            items,
-            rawTotalVnd,
-            discountedVnd,
-          };
-        })
-        .filter((x): x is NonNullable<typeof x> => Boolean(x))
-        .slice(0, 6);
-    }
 
     const findByCategories = (cats: string[], fallbackIdx: number) =>
       retailProducts.find((p) => cats.some((c) => `${p.slug} ${p.category}`.toLowerCase().includes(c))) ||
       retailProducts[fallbackIdx % retailProducts.length];
 
-    const phin = findByCategories(['phin', 'dam-bold', 'roasted'], 0);
-    const instant = findByCategories(['instant-gold', 'instant'], 1);
-    const espresso = findByCategories(['espresso-gold', 'espresso'], 2);
-    const arabica = findByCategories(['arabica', 'roasted_beans'], 3);
-    const pepper = findByCategories(['tieu', 'pepper'], 4);
-    const reserve = findByCategories(['signature-reserve', 'reserve'], 5);
+    const phin = findByCategories(['roar-phin-heritage', 'phin'], 0);
+    const instantGold = findByCategories(['instant-gold-collection', 'instant-gold'], 1);
+    const instantSilver = findByCategories(['instant-silver-collection', 'instant-silver'], 2);
+    const espressoGold = findByCategories(['roar-espresso-gold', 'espresso-gold'], 3);
+    const arabica = findByCategories(['arabica-selection', 'arabica'], 4);
+    const damBold = findByCategories(['roar-dam-bold', 'dam-bold'], 5);
+    const robustaHouse = findByCategories(['robusta-house-blend', 'robusta'], 6);
+    const reserve = findByCategories(['signature-reserve', 'reserve'], 7);
+    const blackPepper = findByCategories(['tieu-den-hat-coi-xay-70g', 'tieu-den'], 8);
+    const whitePepper = findByCategories(['tieu-so-hat-coi-xay-70g', 'tieu-so'], 9);
+    const saltedCoffee = findByCategories(['ca-phe-muoi-hop-10-goi', 'muoi'], 10);
+    const instant3in1 = findByCategories(['ca-phe-hoa-tan-3in1-hop-10-goi', '3in1'], 11);
+    const beanRobusta = findByCategories(['ca-phe-hat-robusta-200g', 'roasted-beans-robusta'], 12);
+    const beanArabica = findByCategories(['ca-phe-hat-arabica-200g', 'roasted-beans-arabica'], 13);
+    const beanCuli = findByCategories(['ca-phe-hat-culi-200g', 'roasted-beans-culi'], 14);
+    const groundDam500 = findByCategories(['ca-phe-rang-xay-dam-500g', 'rang-xay-dam'], 15);
+    const groundHaiHoa500 = findByCategories(['ca-phe-rang-xay-hai-hoa-500g', 'hai-hoa'], 16);
 
-    const makeBundle = (
-      id: string,
-      titleVi: string,
-      titleEn: string,
-      descVi: string,
-      descEn: string,
-      items: Product[]
-    ) => {
-      const unique = items.filter((item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx);
+    const makeBundle = (cfg: {
+      id: string;
+      titleVi: string;
+      titleEn: string;
+      descVi: string;
+      descEn: string;
+      badgeText: string;
+      promoCode: string;
+      discountPct: number;
+      seasonTag: string;
+      startsAt?: string;
+      endsAt?: string;
+      giftNoteVi?: string;
+      giftNoteEn?: string;
+      items: Product[];
+    }) => {
+      const unique = cfg.items.filter((item, idx, arr) => Boolean(item) && arr.findIndex((x) => x.id === item.id) === idx);
       const rawTotalVnd = unique.reduce((s, p) => s + (p.variants?.[0]?.priceVnd || p.price_vnd), 0);
-      const discountedVnd = Math.round(rawTotalVnd * 0.88);
+      const discountedVnd = Math.round(rawTotalVnd * (1 - cfg.discountPct / 100));
       return {
-        id,
-        titleVi,
-        titleEn,
-        descVi,
-        descEn,
-        badgeText: 'ROARCOMBO12 · -12%',
-        promoCode: 'ROARCOMBO12',
-        discountPct: 12,
-        seasonTag: 'all',
-        startsAt: '',
-        endsAt: '',
-        giftNoteVi: '',
-        giftNoteEn: '',
+        id: cfg.id,
+        titleVi: cfg.titleVi,
+        titleEn: cfg.titleEn,
+        descVi: cfg.descVi,
+        descEn: cfg.descEn,
+        badgeText: cfg.badgeText,
+        promoCode: cfg.promoCode,
+        discountPct: cfg.discountPct,
+        seasonTag: cfg.seasonTag,
+        startsAt: cfg.startsAt || '',
+        endsAt: cfg.endsAt || '',
+        giftNoteVi: cfg.giftNoteVi || '',
+        giftNoteEn: cfg.giftNoteEn || '',
         items: unique,
         rawTotalVnd,
         discountedVnd,
       };
     };
 
-    return [
-      makeBundle(
-        'combo-morning',
-        'Combo Sáng Bản Lĩnh',
-        'Bold Morning Ritual Duo',
-        'Rang xay Phin đậm đà + Hòa tan Gold tiện lợi cho cả ngày năng lượng.',
-        'Traditional Phin roast paired with Gold Freeze-Dried Instant.',
-        [phin, instant]
-      ),
-      makeBundle(
-        'combo-chill',
-        'Combo Chill Cuối Tuần',
-        'Weekend Slow Chill Set',
-        'Espresso Gold pha máy chuẩn quán kết hợp Arabica Selection cân bằng.',
-        'Artisan Espresso Gold paired with aromatic Arabica balance.',
-        [espresso, arabica]
-      ),
-      makeBundle(
-        'combo-highland',
-        'Combo Quà Cao Nguyên',
-        'Highland Reserve Gift Set',
-        'Bộ đôi Signature Reserve & Tiêu đen Tây Nguyên biếu tặng chuẩn sang.',
-        'Signature Highland coffee & specialty pairing ready for gifting.',
-        [reserve, pepper]
-      ),
+    const defaultNineCombos = [
+      makeBundle({
+        id: 'combo-morning',
+        titleVi: 'Combo Sáng Bản Lĩnh',
+        titleEn: 'Bold Morning Ritual Duo',
+        descVi: 'Rang xay Phin đậm đà + Hòa tan Gold tiện lợi cho cả ngày năng lượng.',
+        descEn: 'Traditional Phin roast paired with Gold Freeze-Dried Instant.',
+        badgeText: 'ROARCOMBO12 · -12%',
+        promoCode: 'ROARCOMBO12',
+        discountPct: 12,
+        seasonTag: 'all',
+        items: [phin, instantGold],
+      }),
+      makeBundle({
+        id: 'combo-chill',
+        titleVi: 'Combo Chill Cuối Tuần',
+        titleEn: 'Weekend Slow Chill Set',
+        descVi: 'Espresso Gold pha máy chuẩn quán kết hợp Arabica Selection cân bằng.',
+        descEn: 'Artisan Espresso Gold paired with aromatic Arabica balance.',
+        badgeText: 'ROARCOMBO12 · -12%',
+        promoCode: 'ROARCOMBO12',
+        discountPct: 12,
+        seasonTag: 'all',
+        items: [espressoGold, arabica],
+      }),
+      makeBundle({
+        id: 'combo-highland',
+        titleVi: 'Combo Quà Cao Nguyên',
+        titleEn: 'Highland Reserve Gift Set',
+        descVi: 'Bộ đôi Signature Reserve & Tiêu đen Cối xay Tây Nguyên biếu tặng chuẩn sang.',
+        descEn: 'Signature Highland Reserve & Black Pepper Grinder ready for gifting.',
+        badgeText: 'ROARCOMBO12 · -12%',
+        promoCode: 'ROARCOMBO12',
+        discountPct: 12,
+        seasonTag: 'all',
+        items: [reserve, blackPepper],
+      }),
+      makeBundle({
+        id: 'combo-harvest-autumn',
+        titleVi: 'Combo Mùa Thu Hoạch Tây Nguyên',
+        titleEn: 'Highland Harvest Season Trio',
+        descVi: 'Bộ 3 hạt rang mùa vụ mới: Robusta Đậm, Arabica Cầu Đất và Phin Truyền Thống — ưu đãi mùa thu hoạch -15%.',
+        descEn: 'Fresh harvest trio: Bold Robusta, Cau Dat Arabica & Traditional Phin — seasonal 15% off.',
+        badgeText: 'MÙA THU HOẠCH · -15%',
+        promoCode: 'ROARSEASON15',
+        discountPct: 15,
+        seasonTag: 'autumn_harvest',
+        startsAt: '2026-09-01',
+        endsAt: '2026-12-31',
+        giftNoteVi: 'Tặng kèm 01 Phin nhôm nguyên khối ROAR & Thiệp vụ mùa',
+        giftNoteEn: 'Includes 1 complimentary ROAR aluminum Phin & harvest card',
+        items: [phin, arabica, damBold],
+      }),
+      makeBundle({
+        id: 'combo-summer-coldbrew',
+        titleVi: 'Combo Mùa Hè Cold Brew Sảng Khoái',
+        titleEn: 'Summer Cold Brew Refresh Pack',
+        descVi: 'Arabica hương trái cây kết hợp Hòa Tan Gold — pha lạnh ủ 16 giờ cực mượt cho ngày nắng nóng.',
+        descEn: 'Fruity Arabica paired with Freeze-Dried Gold for crisp 16-hour cold brews.',
+        badgeText: 'MÙA HÈ CHILL · -18%',
+        promoCode: 'ROARSUMMER18',
+        discountPct: 18,
+        seasonTag: 'summer_coldbrew',
+        startsAt: '2026-04-01',
+        endsAt: '2026-12-31',
+        giftNoteVi: 'Tặng kèm công thức 5 món Cold Brew Cam Sả & Bạc Xỉu Lạnh',
+        giftNoteEn: 'Includes 5 signature Cold Brew & Iced Latte recipe cards',
+        items: [arabica, instantGold],
+      }),
+      makeBundle({
+        id: 'combo-festive-tet',
+        titleVi: 'Combo Quà Biếu Lễ Hội & Tết Thượng Hạng',
+        titleEn: 'Festive & Tet Reserve Gift Hamper',
+        descVi: 'Hộp quà biếu sang trọng gồm Signature Reserve, Espresso Gold và Tiêu Sọ Cối Xay Tây Nguyên — giảm ngay 20%.',
+        descEn: 'Luxury gifting set with Signature Reserve, Espresso Gold & Highland White Pepper Grinder — 20% off.',
+        badgeText: 'LỄ HỘI & TẾT · -20%',
+        promoCode: 'ROARFESTIVE20',
+        discountPct: 20,
+        seasonTag: 'winter_festive',
+        startsAt: '2026-11-01',
+        endsAt: '2027-02-28',
+        giftNoteVi: 'Kèm hộp quà ép kim vàng đồng & túi xách sang trọng miễn phí',
+        giftNoteEn: 'Includes gold-foil gift box & complimentary luxury carrier bag',
+        items: [reserve, espressoGold, whitePepper],
+      }),
+      makeBundle({
+        id: 'combo-office-energize',
+        titleVi: 'Combo Văn Phòng Tỉnh Táo',
+        titleEn: 'Office Energy & Focus Pack',
+        descVi: 'Cà Phê Muối béo mặn tinh tế kết hợp Hòa Tan Silver & 3in1 tiện lợi cho team công sở.',
+        descEn: 'Salted Coffee paired with Silver Instant & 3in1 sachets for effortless office energy.',
+        badgeText: 'VĂN PHÒNG · -14%',
+        promoCode: 'ROAROFFICE14',
+        discountPct: 14,
+        seasonTag: 'all',
+        giftNoteVi: 'Tặng kèm 02 gói Cà Phê Muối thử vị cho đồng nghiệp',
+        giftNoteEn: 'Includes 2 bonus Salted Coffee sachets for teammates',
+        items: [saltedCoffee, instantSilver, instant3in1],
+      }),
+      makeBundle({
+        id: 'combo-barista-home',
+        titleVi: 'Combo Barista Tại Gia — Bộ 3 Hạt Nguyên Bản',
+        titleEn: 'Home Barista 3-Bean Craft Set',
+        descVi: 'Trọn bộ 3 túi hạt rang mộc Robusta · Arabica · Culi 200g để tự tay phối vị và xay mới mỗi sáng.',
+        descEn: 'Complete 200g whole-bean trio of Robusta, Arabica & Culi for custom home blending and grinding.',
+        badgeText: 'BARISTA HOME · -16%',
+        promoCode: 'ROARBARISTA16',
+        discountPct: 16,
+        seasonTag: 'autumn_harvest',
+        giftNoteVi: 'Tặng kèm thẻ tỷ lệ phối trộn Robusta · Arabica · Culi chuẩn ROAR',
+        giftNoteEn: 'Includes ROAR 3-bean ratio blending guide card',
+        items: [beanRobusta, beanArabica, beanCuli],
+      }),
+      makeBundle({
+        id: 'combo-phin-heritage-family',
+        titleVi: 'Combo Phin Truyền Thống Gia Đình',
+        titleEn: 'Vietnamese Phin Heritage Family Pack',
+        descVi: 'Cà phê Rang Xay Đậm 500g, Hài Hòa 500g và Robusta House Blend đậm vị cho gia đình yêu Phin Việt.',
+        descEn: 'Bold 500g, Balanced 500g & Robusta House Blend crafted for traditional family Phin mornings.',
+        badgeText: 'GIA ĐÌNH VIỆT · -15%',
+        promoCode: 'ROARPHIN15',
+        discountPct: 15,
+        seasonTag: 'winter_festive',
+        giftNoteVi: 'Tặng kèm hướng dẫn ủ Phin chuẩn vị truyền thống Việt Nam',
+        giftNoteEn: 'Includes traditional Vietnamese Phin extraction guide',
+        items: [groundDam500, groundHaiHoa500, robustaHouse],
+      }),
     ];
+
+    const resolvedCms = cmsCombos
+      .map((c) => {
+        const items = (c.productSlugs || []).map((s) => productBySlug[s]).filter(Boolean);
+        if (items.length === 0) return null;
+        const rawTotalVnd = items.reduce((s, p) => s + (p.variants?.[0]?.priceVnd || p.price_vnd), 0);
+        const pct = Math.max(0, Math.min(50, Number(c.discount_pct ?? 12)));
+        const discountedVnd = Math.round(rawTotalVnd * (1 - pct / 100));
+        return {
+          id: String(c.slug || c.id),
+          titleVi: c.title_vi,
+          titleEn: c.title_en,
+          descVi: c.desc_vi,
+          descEn: c.desc_en,
+          badgeText: c.badge_text || `${c.promo_code || 'ROARCOMBO12'} · -${pct}%`,
+          promoCode: c.promo_code || 'ROARCOMBO12',
+          discountPct: pct,
+          seasonTag: c.season_tag || 'all',
+          startsAt: c.starts_at || '',
+          endsAt: c.ends_at || '',
+          giftNoteVi: c.gift_note_vi || '',
+          giftNoteEn: c.gift_note_en || '',
+          items,
+          rawTotalVnd,
+          discountedVnd,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+    if (resolvedCms.length === 0) {
+      return defaultNineCombos.slice(0, 9);
+    }
+
+    const seenKeys = new Set(resolvedCms.map((c) => c.id.toLowerCase()));
+    const seenTitles = new Set(resolvedCms.map((c) => c.titleVi.trim().toLowerCase()));
+    const merged = [...resolvedCms];
+    for (const fallbackCombo of defaultNineCombos) {
+      if (merged.length >= 9) break;
+      if (seenKeys.has(fallbackCombo.id.toLowerCase()) || seenTitles.has(fallbackCombo.titleVi.trim().toLowerCase())) {
+        continue;
+      }
+      merged.push(fallbackCombo);
+      seenKeys.add(fallbackCombo.id.toLowerCase());
+      seenTitles.add(fallbackCombo.titleVi.trim().toLowerCase());
+    }
+    return merged.slice(0, 9);
   }, [retailProducts, cmsCombos, productBySlug]);
 
   if (retailProducts.length === 0) return null;
@@ -632,10 +768,10 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
         </div>
       )}
 
-      {/* Fresh Roast Batches + Curated Combos Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: 2 Today's Fresh Roast Spotlights */}
-        <div className="lg:col-span-5 space-y-4">
+      {/* Fresh Roast Batches (2-Col Top Strip) + 9 Curated Combos (Balanced 3x3 Grid) */}
+      <div className="space-y-6">
+        {/* Top: 2 Today's Fresh Roast Spotlights */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {freshRoastPicks.map((p, idx) => (
             <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={2}>
               <div
@@ -677,8 +813,8 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
           ))}
         </div>
 
-        {/* Right: Curated & Seasonal 1-Click Combos (Managed via Admin CMS) */}
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        {/* Bottom: 9 Curated & Seasonal 1-Click Combos in a balanced 3×3 grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {(() => {
             const visibleCombos =
               seasonFilter === 'all'

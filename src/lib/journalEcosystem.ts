@@ -123,8 +123,8 @@ export const JOURNAL_PILLARS: JournalPillar[] = [
     codeRange: 'B027–B030',
     nameVi: 'Văn hóa Việt & Triết lý ROAR',
     nameEn: 'Vietnamese Culture & ROAR DNA',
-    descVi: 'Di sản Cà phê Sữa Đá, đọc vị tách cà phê, đọc nhãn bao bì và triết lý Roots · Originality · Artistry.',
-    descEn: 'Iced milk coffee heritage, sensory vocabulary, label literacy, and the ROAR philosophy.',
+    descVi: 'Di sản Cà phê Sữa Đá, đọc vị tách cà phê, đọc nhãn bao bì và Brand DNA R – O – A – R (Roots · Originality · Artistry · Refinement).',
+    descEn: 'Iced milk coffee heritage, sensory vocabulary, label literacy, and the R – O – A – R Brand DNA (Roots, Originality, Artistry, Refinement).',
   },
   {
     id: '07',
@@ -1346,8 +1346,8 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
     slug: '7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban',
     canonicalCategory: 'Coffee knowledge',
     role: 'pillar',
-    searchIntentVi: 'Kết nối 7 hình tượng linh thú ROAR với gu pha chế và triết lý Roots · Originality · Artistry',
-    searchIntentEn: 'Connecting ROAR’s Seven Personalities to Roots, Originality, and Artistry',
+    searchIntentVi: 'Kết nối 7 hình tượng linh thú ROAR với gu pha chế và Brand DNA R – O – A – R (Roots · Originality · Artistry · Refinement)',
+    searchIntentEn: 'Connecting ROAR’s Seven Personalities to Roots, Originality, Artistry, and Refinement',
     relatedCodes: ['B001', 'B022', 'B028', 'B050'],
     nextCode: 'B031',
     relatedProductSlugs: ['signature-reserve', 'roar-dam-bold', 'roar-phin-heritage', 'roar-espresso', 'roar-espresso-gold'],
@@ -1358,19 +1358,19 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
     actionTipsVi: [
       'Khám phá trang 7 Cá Tính để đọc câu chuyện và tìm biểu tượng phản ánh đúng nhịp sống của bạn.',
       'Chọn Hổ/Sư Tử cho buổi sáng Phin đậm bản lĩnh; Cáo/Đại Bàng cho nhịp Espresso hiện đại; Báo Đen cho những cột mốc trọng đại.',
-      'Đọc tiếp B050 để kết nối toàn bộ hệ thống tri thức với tuyên ngôn thương hiệu ROAR.',
+      'Đọc tiếp B050 để kết nối toàn bộ hệ thống tri thức với bốn trụ cột Brand DNA R – O – A – R.',
     ],
     actionTipsEn: [
       'Visit the 7 Personalities showcase to match your daily temperament to its signature roast curve.',
       'Choose Tiger/Lion for classic Phin command, Fox/Eagle for agile Espresso, or Black Panther for flagship gifting.',
-      'Read B050 to see how all 50 guides unite behind Roots · Originality · Artistry.',
+      'Read B050 to see how all 50 guides unite behind Roots · Originality · Artistry · Refinement.',
     ],
     quickLinks: [
       { labelVi: 'Trang 7 Cá Tính ROAR', labelEn: '7 ROAR Personalities Page', to: '/personalities', kind: 'personality' },
       { labelVi: 'ROAR Signature Reserve', labelEn: 'Signature Reserve', to: '/product/signature-reserve', kind: 'product' },
     ],
     references: [
-      'ROAR COFFEE® Brand Constitution — Roots · Originality · Artistry',
+      'ROAR COFFEE® Brand DNA — Roots · Originality · Artistry · Refinement',
     ],
   },
 
@@ -2102,23 +2102,25 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
     slug: 'roar-coffee-khoi-ban-linh-dam-chat-rieng',
     canonicalCategory: 'Coffee knowledge',
     role: 'manifesto',
-    searchIntentVi: 'Tuyên ngôn kết nối kiến thức B001–B049 với ba trụ cột Roots · Originality · Artistry',
-    searchIntentEn: 'Synthesizing B001–B049 through Roots, Originality, and Artistry',
+    searchIntentVi: 'Tuyên ngôn kết nối kiến thức B001–B049 với bốn trụ cột Brand DNA R – O – A – R (Roots · Originality · Artistry · Refinement)',
+    searchIntentEn: 'Synthesizing B001–B049 through ROAR’s four Brand DNA pillars: Roots, Originality, Artistry, and Refinement',
     relatedCodes: ['B001', 'B010', 'B030', 'B049'],
     relatedProductSlugs: ['signature-reserve', 'robusta-house-blend', 'arabica-selection', 'roar-espresso-gold'],
     recommendationReasonVi:
-      'Từ cây cà phê Tây Nguyên đến tách cà phê trên tay bạn, mỗi dòng sản phẩm ROAR là kết tinh của Roots (Cội nguồn), Originality (Bản sắc) và Artistry (Nghệ thuật rang-pha).',
+      'Từ cây cà phê đất Việt đến tách cà phê trên tay bạn, mỗi dòng sản phẩm ROAR hội tụ bốn trụ cột R – O – A – R: Roots (Rễ từ đất Việt), Originality (Oai phong theo cách riêng), Artistry (Am hiểu để phối vị) và Refinement (Rèn giũa qua từng mẻ).',
     recommendationReasonEn:
-      'From highland soil to morning ritual, every ROAR roast unites Roots, Originality, and Artistry.',
+      'From Vietnamese coffee soil to every morning ritual, ROAR unites four Brand DNA pillars: Roots, Originality, Artistry, and Refinement.',
     actionTipsVi: [
-      'Roots: Bắt đầu mọi lựa chọn bằng việc tôn trọng vùng nguyên liệu Tây Nguyên – Lâm Đồng – Tây Bắc và công sức nông hộ.',
-      'Originality: Trân trọng bản sắc riêng của Robusta, Culi và Arabica thay vì sao chép công thức rập khuôn.',
-      'Artistry: Biến nghi thức pha chế mỗi sáng thành khoảnh khắc tĩnh tại và khơi dậy bản lĩnh của chính bạn.',
+      'R – Roots (Rễ từ đất Việt): Trân trọng vùng nguyên liệu, người nông dân và văn hóa thưởng thức cà phê Việt Nam.',
+      'O – Originality (Oai phong theo cách riêng): Tôn trọng bản sắc chân thực của từng loại nguyên liệu và dám thể hiện cá tính riêng.',
+      'A – Artistry (Am hiểu để phối vị): Kết hợp kiến thức, kỹ thuật, kinh nghiệm và cảm quan để tạo sự hài hòa hương vị.',
+      'R – Refinement (Rèn giũa qua từng mẻ): Không ngừng quan sát, đánh giá, điều chỉnh và hoàn thiện qua từng mùa vụ và mẻ rang.',
     ],
     actionTipsEn: [
-      'Roots: Honor highland basalt soils, mountain terroirs, and smallholder stewardship in every harvest.',
-      'Originality: Celebrate the distinct voice of Robusta, Culi, and Arabica rather than chasing generic trends.',
-      'Artistry: Elevate your daily Phin, Espresso, or Pour-over ritual into a grounded moment of courage and clarity.',
+      'R – Roots: Embrace Vietnamese coffee origins, farming communities, and enduring coffee-drinking traditions.',
+      'O – Originality: Let true distinction grow from authenticity and the courage to express individuality.',
+      'A – Artistry: Unite knowledge, technique, experience, and sensory understanding to harmonize flavor.',
+      'R – Refinement: Treat every harvest and every roast as a step toward greater quality and consistency.',
     ],
     quickLinks: [
       { labelVi: 'Khám phá Cửa hàng ROAR', labelEn: 'Explore ROAR Storefront', to: '/shop', kind: 'shop' },
@@ -2126,7 +2128,7 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
       { labelVi: 'Quay lại B001 (Khởi nguồn)', labelEn: 'Restart at B001', to: '/journal/hanh-trinh-ca-phe-tu-ethiopia-den-viet-nam', kind: 'journal' },
     ],
     references: [
-      'ROAR COFFEE® Brand Philosophy — Roots · Originality · Artistry (B001–B050)',
+      'ROAR COFFEE® Brand DNA — R – O – A – R: Roots · Originality · Artistry · Refinement (B001–B050)',
     ],
   },
 ];

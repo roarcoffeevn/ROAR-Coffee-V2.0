@@ -9,6 +9,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CircleDot,
   Coffee,
   Coins,
   Copy,
@@ -19,11 +20,13 @@ import {
   Gamepad2,
   Gift,
   Grid3X3,
+  Hand,
   HelpCircle,
   Layers,
   LayoutGrid,
   Link2,
   Lock,
+  Music,
   Navigation,
   PackageOpen,
   Palette,
@@ -35,6 +38,7 @@ import {
   Swords,
   Ticket,
   Trophy,
+  Truck,
   Type,
   Wrench,
   X,
@@ -155,6 +159,26 @@ const PhinDripGame = React.lazy(() =>
   import('../components/games/PhinDripGame').then((m) => ({ default: m.PhinDripGame }))
 );
 
+const RoarPlinkoGame = React.lazy(() =>
+  import('../components/games/RoarPlinkoGame').then((m) => ({ default: m.RoarPlinkoGame }))
+);
+
+const RoarClawMachineGame = React.lazy(() =>
+  import('../components/games/RoarClawMachineGame').then((m) => ({ default: m.RoarClawMachineGame }))
+);
+
+const RoarCoffeeJamGame = React.lazy(() =>
+  import('../components/games/RoarCoffeeJamGame').then((m) => ({ default: m.RoarCoffeeJamGame }))
+);
+
+const RoarScratchCardGame = React.lazy(() =>
+  import('../components/games/RoarScratchCardGame').then((m) => ({ default: m.RoarScratchCardGame }))
+);
+
+const RoarBeatTapGame = React.lazy(() =>
+  import('../components/games/RoarBeatTapGame').then((m) => ({ default: m.RoarBeatTapGame }))
+);
+
 interface RecentWinner {
   id: number;
   game_key: GameKey;
@@ -168,6 +192,11 @@ interface RecentWinner {
 }
 
 const VALID_GAME_KEYS: GameKey[] = [
+  'plinko',
+  'clawmachine',
+  'coffeejam',
+  'scratchcard',
+  'beattap',
   'wheel',
   'roar2048',
   'coffeeconnect',
@@ -246,6 +275,11 @@ export const PlayGamesPage: React.FC = () => {
     memory: 1,
     harvest: 2,
     mystery: 1,
+    plinko: 2,
+    clawmachine: 2,
+    coffeejam: 2,
+    scratchcard: 2,
+    beattap: 2,
   });
   const [gameProgressMap, setGameProgressMap] = useState<
     Record<string, SavedGameProgressEntry>
@@ -269,8 +303,44 @@ export const PlayGamesPage: React.FC = () => {
       const res = await apiFetch('/api/games');
       if (res.ok) {
         const d = await res.json();
-        if (Array.isArray(d.configs) && d.configs.length > 0) setConfigs(d.configs);
-        if (Array.isArray(d.rewards) && d.rewards.length > 0) setRewards(d.rewards);
+        if (Array.isArray(d.configs) && d.configs.length > 0) {
+          const apiByKey = new Map<string, GameConfigRecord>(
+            d.configs.map((c: GameConfigRecord) => [c.game_key, c])
+          );
+          const mergedConfigs = DEFAULT_GAME_CONFIGS.map(
+            (def) => apiByKey.get(def.game_key) || def
+          );
+          for (const c of d.configs as GameConfigRecord[]) {
+            if (!mergedConfigs.some((x) => x.game_key === c.game_key)) {
+              mergedConfigs.push(c);
+            }
+          }
+          setConfigs(mergedConfigs);
+        }
+        if (Array.isArray(d.rewards) && d.rewards.length > 0) {
+          const mergedRewards: GameRewardRecord[] = [...(d.rewards as GameRewardRecord[])];
+          let maxId = mergedRewards.reduce((m, r) => Math.max(m, Number(r.id || 0)), 0);
+          for (const defCfg of DEFAULT_GAME_CONFIGS) {
+            const key = defCfg.game_key;
+            const existingForKey = mergedRewards.filter((r) => r.game_key === key && r.active);
+            const defaultsForKey = DEFAULT_GAME_REWARDS.filter((r) => r.game_key === key);
+            if (existingForKey.length === 0) {
+              for (const rw of defaultsForKey) {
+                maxId += 1;
+                mergedRewards.push({ ...rw, id: maxId });
+              }
+            } else if (existingForKey.length < defaultsForKey.length) {
+              const existingSlots = new Set(existingForKey.map((r) => Number(r.slot_order || 0)));
+              for (const rw of defaultsForKey) {
+                if (!existingSlots.has(Number(rw.slot_order || 0))) {
+                  maxId += 1;
+                  mergedRewards.push({ ...rw, id: maxId });
+                }
+              }
+            }
+          }
+          setRewards(mergedRewards);
+        }
         if (d.remainingFreeToday) setRemainingFreeToday(d.remainingFreeToday);
         if (Array.isArray(d.myClaims)) setMyClaims(d.myClaims);
         if (Array.isArray(d.recentWinners)) setRecentWinners(d.recentWinners);
@@ -372,10 +442,15 @@ export const PlayGamesPage: React.FC = () => {
     tagEn: string;
     isNew?: boolean;
   }> = [
-    { key: 'roar2048', category: GAME_CATEGORY_MAP.roar2048, icon: <LayoutGrid className="w-4 h-4" />, shortVi: 'ROAR 2048', shortEn: 'ROAR 2048', tagVi: 'Tiến hóa cà phê 2048', tagEn: '2048 coffee evolution', isNew: true },
-    { key: 'coffeeconnect', category: GAME_CATEGORY_MAP.coffeeconnect, icon: <Sparkles className="w-4 h-4" />, shortVi: 'Coffee Connect', shortEn: 'Coffee Connect', tagVi: 'Nối cặp hương vị Pikachu', tagEn: 'Classic flavor connect', isNew: true },
-    { key: 'roarfarm', category: GAME_CATEGORY_MAP.roarfarm, icon: <Sprout className="w-4 h-4" />, shortVi: 'ROAR Farm', shortEn: 'ROAR Farm', tagVi: 'Nông trại Tây Nguyên', tagEn: 'Idle highland farm', isNew: true },
-    { key: 'phindrip', category: GAME_CATEGORY_MAP.phindrip, icon: <Droplets className="w-4 h-4" />, shortVi: 'Phin Drip', shortEn: 'Phin Drip', tagVi: 'Canh nhịp chiết xuất vàng', tagEn: 'Golden phin rhythm', isNew: true },
+    { key: 'plinko', category: GAME_CATEGORY_MAP.plinko, icon: <CircleDot className="w-4 h-4" />, shortVi: 'ROAR Plinko', shortEn: 'ROAR Plinko', tagVi: 'Thả hạt vàng nảy x5', tagEn: 'Golden bean x5 drop', isNew: true },
+    { key: 'clawmachine', category: GAME_CATEGORY_MAP.clawmachine, icon: <Hand className="w-4 h-4" />, shortVi: 'Máy Gắp Linh Vật', shortEn: 'Claw Machine', tagVi: 'Gắp 7 linh vật ROAR', tagEn: 'Grab 7 ROAR mascots', isNew: true },
+    { key: 'coffeejam', category: GAME_CATEGORY_MAP.coffeejam, icon: <Truck className="w-4 h-4" />, shortVi: 'Coffee Jam', shortEn: 'Coffee Jam', tagVi: 'Giải cứu xe giao cà phê', tagEn: 'Roastery traffic puzzle', isNew: true },
+    { key: 'scratchcard', category: GAME_CATEGORY_MAP.scratchcard, icon: <Ticket className="w-4 h-4" />, shortVi: 'Thẻ Cào R-O-A-R', shortEn: 'Scratch & Roar', tagVi: 'Cào nhũ vàng săn lộc', tagEn: 'Gold foil scratch win', isNew: true },
+    { key: 'beattap', category: GAME_CATEGORY_MAP.beattap, icon: <Music className="w-4 h-4" />, shortVi: 'ROAR Beat Tap', shortEn: 'ROAR Beat Tap', tagVi: 'Bắt nhịp 4 làn R-O-A-R', tagEn: '4-lane rhythm tap', isNew: true },
+    { key: 'roar2048', category: GAME_CATEGORY_MAP.roar2048, icon: <LayoutGrid className="w-4 h-4" />, shortVi: 'ROAR 2048', shortEn: 'ROAR 2048', tagVi: 'Tiến hóa cà phê 2048', tagEn: '2048 coffee evolution' },
+    { key: 'coffeeconnect', category: GAME_CATEGORY_MAP.coffeeconnect, icon: <Sparkles className="w-4 h-4" />, shortVi: 'Coffee Connect', shortEn: 'Coffee Connect', tagVi: 'Nối cặp hương vị Pikachu', tagEn: 'Classic flavor connect' },
+    { key: 'roarfarm', category: GAME_CATEGORY_MAP.roarfarm, icon: <Sprout className="w-4 h-4" />, shortVi: 'ROAR Farm', shortEn: 'ROAR Farm', tagVi: 'Nông trại Tây Nguyên', tagEn: 'Idle highland farm' },
+    { key: 'phindrip', category: GAME_CATEGORY_MAP.phindrip, icon: <Droplets className="w-4 h-4" />, shortVi: 'Phin Drip', shortEn: 'Phin Drip', tagVi: 'Canh nhịp chiết xuất vàng', tagEn: 'Golden phin rhythm' },
     { key: 'latteart', category: GAME_CATEGORY_MAP.latteart, icon: <Palette className="w-4 h-4" />, shortVi: 'Latte Art', shortEn: 'Latte Art', tagVi: 'Vẽ bọt sữa nghệ thuật', tagEn: 'Precision milk pour' },
     { key: 'roaster', category: GAME_CATEGORY_MAP.roaster, icon: <Flame className="w-4 h-4" />, shortVi: 'Master Roaster', shortEn: 'Master Roaster', tagVi: 'Rang hạt chuẩn nhiệt', tagEn: 'Drum roast curve lab' },
     { key: 'phinstack', category: GAME_CATEGORY_MAP.phinstack, icon: <Layers className="w-4 h-4" />, shortVi: 'Phin Stack', shortEn: 'Phin Stack', tagVi: 'Xếp tháp phin 1 chạm', tagEn: 'One-tap Phin tower' },
@@ -423,17 +498,43 @@ export const PlayGamesPage: React.FC = () => {
   }, []);
 
   const carouselRef = useRef<HTMLDivElement | null>(null);
+  const primaryTrackRef = useRef<HTMLDivElement | null>(null);
   const firstTrackRefs = useRef<Partial<Record<GameKey, HTMLButtonElement | null>>>({});
   const isInteractingRef = useRef(false);
   const pauseUntilRef = useRef(0);
   const floatScrollRef = useRef(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
+  const [isCarouselOverflowing, setIsCarouselOverflowing] = useState(true);
+
+  const shouldRunCarousel = activeCategory === 'all' || isCarouselOverflowing;
+
+  useEffect(() => {
+    const measureOverflow = () => {
+      const container = carouselRef.current;
+      const track = primaryTrackRef.current;
+      if (!container || !track) return;
+      setIsCarouselOverflowing(track.scrollWidth > container.clientWidth + 4);
+    };
+    measureOverflow();
+    const raf = window.requestAnimationFrame(measureOverflow);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureOverflow) : null;
+    if (ro && carouselRef.current) ro.observe(carouselRef.current);
+    if (ro && primaryTrackRef.current) ro.observe(primaryTrackRef.current);
+    window.addEventListener('resize', measureOverflow);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('resize', measureOverflow);
+    };
+  }, [activeCategory, filteredGames.length, lang, user]);
 
   useEffect(() => {
     const el = carouselRef.current;
     if (!el) return;
     el.scrollLeft = 0;
     floatScrollRef.current = 0;
+
+    if (!shouldRunCarousel) return;
 
     const reducedMotion =
       typeof window !== 'undefined' &&
@@ -448,20 +549,19 @@ export const PlayGamesPage: React.FC = () => {
     const tick = (now: number) => {
       const dt = Math.min(48, Math.max(0, now - lastTs));
       lastTs = now;
+      const trackWidth = primaryTrackRef.current?.scrollWidth || el.scrollWidth / 2;
       if (
         !carouselPaused &&
         !isInteractingRef.current &&
         now >= pauseUntilRef.current &&
-        el.scrollWidth > el.clientWidth + 4
+        el.scrollWidth > el.clientWidth + 4 &&
+        trackWidth > 0
       ) {
-        const half = el.scrollWidth / 2;
-        if (half > 0) {
-          floatScrollRef.current += dt * 0.036; // ~36px/sec silky glide
-          if (floatScrollRef.current >= half) {
-            floatScrollRef.current -= half;
-          }
-          el.scrollLeft = floatScrollRef.current;
+        floatScrollRef.current += dt * 0.036; // ~36px/sec silky glide
+        if (floatScrollRef.current >= trackWidth) {
+          floatScrollRef.current -= trackWidth;
         }
+        el.scrollLeft = floatScrollRef.current;
       } else {
         floatScrollRef.current = el.scrollLeft;
       }
@@ -470,7 +570,7 @@ export const PlayGamesPage: React.FC = () => {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [carouselPaused, activeCategory]);
+  }, [carouselPaused, activeCategory, shouldRunCarousel]);
 
   const getGameShareUrl = useCallback(
     (key: GameKey) => buildCanonicalShareUrl(localePath(`/play/${GAME_URL_SLUGS[key]}`)),
@@ -598,7 +698,10 @@ export const PlayGamesPage: React.FC = () => {
     gameMetaList.findIndex((g) => g.key === activeGame)
   );
 
-  const currentConfig = configs.find((c) => c.game_key === activeGame) || DEFAULT_GAME_CONFIGS[0];
+  const currentConfig =
+    configs.find((c) => c.game_key === activeGame) ||
+    DEFAULT_GAME_CONFIGS.find((c) => c.game_key === activeGame) ||
+    DEFAULT_GAME_CONFIGS[0];
   const currentRewards = useMemo(
     () => rewards.filter((r) => r.game_key === activeGame).sort((a, b) => a.slot_order - b.slot_order || a.id - b.id),
     [rewards, activeGame]
@@ -742,10 +845,10 @@ export const PlayGamesPage: React.FC = () => {
               >
                 <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">
-                  {catalogOpen ? t('Đóng', 'Close') : t('Phân loại', 'All 22')}
+                  {catalogOpen ? t('Đóng', 'Close') : t('Phân loại', `All ${gameMetaList.length}`)}
                 </span>
                 <span className="hidden sm:inline">
-                  {catalogOpen ? t('Đóng danh mục', 'Close Grid') : t('Phân loại & Tìm nhanh', 'Browse All 22')}
+                  {catalogOpen ? t('Đóng danh mục', 'Close Grid') : t('Phân loại & Tìm nhanh', `Browse All ${gameMetaList.length}`)}
                 </span>
               </button>
 
@@ -916,18 +1019,24 @@ export const PlayGamesPage: React.FC = () => {
               isInteractingRef.current = false;
             }}
           >
-            <button
-              type="button"
-              onClick={() => stepCarousel(-1)}
-              aria-label={t('Trò chơi trước', 'Previous games')}
-              className="hidden sm:inline-flex w-8 h-9 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A667]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+            {shouldRunCarousel && (
+              <button
+                type="button"
+                onClick={() => stepCarousel(-1)}
+                aria-label={t('Trò chơi trước', 'Previous games')}
+                className="hidden sm:inline-flex w-8 h-9 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A667]"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            )}
 
             <div className="relative flex-1 min-w-0">
-              <div className="pointer-events-none hidden sm:block absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-[#003D25] to-transparent z-10" />
-              <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-5 bg-gradient-to-l from-[#003D25] to-transparent z-10" />
+              {shouldRunCarousel && (
+                <>
+                  <div className="pointer-events-none hidden sm:block absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-[#003D25] to-transparent z-10" />
+                  <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-5 bg-gradient-to-l from-[#003D25] to-transparent z-10" />
+                </>
+              )}
 
               <div
                 ref={carouselRef}
@@ -937,107 +1046,118 @@ export const PlayGamesPage: React.FC = () => {
                     floatScrollRef.current = el.scrollLeft;
                   }
                 }}
-                className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory md:snap-none py-0.5 pr-4"
+                className={`flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory md:snap-none py-0.5 ${
+                  shouldRunCarousel ? 'pr-4' : ''
+                }`}
               >
-                {filteredGames.map((g) => {
-                  const cfg = configs.find((c) => c.game_key === g.key);
-                  const isSelected = activeGame === g.key;
-                  const freeLeft = remainingFreeToday[g.key] ?? 0;
-                  return (
-                    <button
-                      key={`${g.key}-primary`}
-                      ref={(node) => {
-                        firstTrackRefs.current[g.key] = node;
-                      }}
-                      type="button"
-                      onClick={() => selectGameFromCarousel(g.key)}
-                      className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg inline-flex items-center gap-1.5 shrink-0 snap-start transition-colors cursor-pointer border whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A667] ${
-                        isSelected
-                          ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]/90 shadow-sm font-extrabold'
-                          : 'bg-white/[0.1] text-white border-white/15 hover:bg-white/[0.18] hover:border-[#C6A667]/50 font-semibold'
-                      }`}
-                    >
-                      <span className={`[&_svg]:w-3.5 [&_svg]:h-3.5 shrink-0 ${isSelected ? 'text-[#111111]' : 'text-[#C6A667]'}`}>
-                        {g.icon}
-                      </span>
-                      <span className="text-[11px] sm:text-xs">{lang === 'en' ? g.shortEn : g.shortVi}</span>
-                      {g.isNew && !isSelected && (
-                        <span className="text-[9px] font-extrabold text-emerald-300 uppercase">
-                          {t('Mới', 'New')}
+                <div ref={primaryTrackRef} className="inline-flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  {filteredGames.map((g) => {
+                    const cfg = configs.find((c) => c.game_key === g.key);
+                    const isSelected = activeGame === g.key;
+                    const freeLeft = remainingFreeToday[g.key] ?? 0;
+                    return (
+                      <button
+                        key={`${g.key}-primary`}
+                        ref={(node) => {
+                          firstTrackRefs.current[g.key] = node;
+                        }}
+                        type="button"
+                        onClick={() => selectGameFromCarousel(g.key)}
+                        className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg inline-flex items-center gap-1.5 shrink-0 snap-start transition-colors cursor-pointer border whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A667] ${
+                          isSelected
+                            ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]/90 shadow-sm font-extrabold'
+                            : 'bg-white/[0.1] text-white border-white/15 hover:bg-white/[0.18] hover:border-[#C6A667]/50 font-semibold'
+                        }`}
+                      >
+                        <span className={`[&_svg]:w-3.5 [&_svg]:h-3.5 shrink-0 ${isSelected ? 'text-[#111111]' : 'text-[#C6A667]'}`}>
+                          {g.icon}
                         </span>
-                      )}
-                      {user && cfg?.active !== 0 && (
-                        <span
-                          className={`px-1 py-0.5 rounded text-[10px] font-extrabold tabular-nums ${
-                            isSelected ? 'bg-[#111111]/15 text-[#111111]' : 'bg-black/30 text-[#C6A667]'
+                        <span className="text-[11px] sm:text-xs">{lang === 'en' ? g.shortEn : g.shortVi}</span>
+                        {g.isNew && !isSelected && (
+                          <span className="text-[9px] font-extrabold text-emerald-300 uppercase">
+                            {t('Mới', 'New')}
+                          </span>
+                        )}
+                        {user && cfg?.active !== 0 && (
+                          <span
+                            className={`px-1 py-0.5 rounded text-[10px] font-extrabold tabular-nums ${
+                              isSelected ? 'bg-[#111111]/15 text-[#111111]' : 'bg-black/30 text-[#C6A667]'
+                            }`}
+                          >
+                            {freeLeft}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {/* Duplicate track only when viewing All Games or when a category overflows viewport */}
+                {shouldRunCarousel && (
+                  <div aria-hidden="true" className="hidden md:inline-flex items-center gap-2 shrink-0">
+                    {filteredGames.map((g) => {
+                      const cfg = configs.find((c) => c.game_key === g.key);
+                      const isSelected = activeGame === g.key;
+                      const freeLeft = remainingFreeToday[g.key] ?? 0;
+                      return (
+                        <button
+                          key={`${g.key}-dup`}
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => selectGameFromCarousel(g.key)}
+                          className={`h-9 px-3 rounded-lg inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer border whitespace-nowrap ${
+                            isSelected
+                              ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]/90 shadow-sm font-extrabold'
+                              : 'bg-white/[0.1] text-white border-white/15 hover:bg-white/[0.18] hover:border-[#C6A667]/50 font-semibold'
                           }`}
                         >
-                          {freeLeft}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-                {/* Duplicate track only on desktop for seamless marquee loop */}
-                {filteredGames.map((g) => {
-                  const cfg = configs.find((c) => c.game_key === g.key);
-                  const isSelected = activeGame === g.key;
-                  const freeLeft = remainingFreeToday[g.key] ?? 0;
-                  return (
-                    <button
-                      key={`${g.key}-dup`}
-                      type="button"
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      onClick={() => selectGameFromCarousel(g.key)}
-                      className={`hidden md:inline-flex h-9 px-3 rounded-lg items-center gap-1.5 shrink-0 transition-colors cursor-pointer border whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]/90 shadow-sm font-extrabold'
-                          : 'bg-white/[0.1] text-white border-white/15 hover:bg-white/[0.18] hover:border-[#C6A667]/50 font-semibold'
-                      }`}
-                    >
-                      <span className={`[&_svg]:w-3.5 [&_svg]:h-3.5 shrink-0 ${isSelected ? 'text-[#111111]' : 'text-[#C6A667]'}`}>
-                        {g.icon}
-                      </span>
-                      <span className="text-xs">{lang === 'en' ? g.shortEn : g.shortVi}</span>
-                      {g.isNew && !isSelected && (
-                        <span className="text-[9px] font-extrabold text-emerald-300 uppercase">
-                          {t('Mới', 'New')}
-                        </span>
-                      )}
-                      {user && cfg?.active !== 0 && (
-                        <span
-                          className={`px-1 py-0.5 rounded text-[10px] font-extrabold tabular-nums ${
-                            isSelected ? 'bg-[#111111]/15 text-[#111111]' : 'bg-black/30 text-[#C6A667]'
-                          }`}
-                        >
-                          {freeLeft}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                          <span className={`[&_svg]:w-3.5 [&_svg]:h-3.5 shrink-0 ${isSelected ? 'text-[#111111]' : 'text-[#C6A667]'}`}>
+                            {g.icon}
+                          </span>
+                          <span className="text-xs">{lang === 'en' ? g.shortEn : g.shortVi}</span>
+                          {g.isNew && !isSelected && (
+                            <span className="text-[9px] font-extrabold text-emerald-300 uppercase">
+                              {t('Mới', 'New')}
+                            </span>
+                          )}
+                          {user && cfg?.active !== 0 && (
+                            <span
+                              className={`px-1 py-0.5 rounded text-[10px] font-extrabold tabular-nums ${
+                                isSelected ? 'bg-[#111111]/15 text-[#111111]' : 'bg-black/30 text-[#C6A667]'
+                              }`}
+                            >
+                              {freeLeft}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => stepCarousel(1)}
-              aria-label={t('Xem thêm trò chơi', 'More games')}
-              className="hidden sm:inline-flex w-8 h-9 rounded-lg bg-[#C6A667]/20 hover:bg-[#C6A667]/35 border border-[#C6A667]/45 text-[#FDE68A] items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A667]"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            {shouldRunCarousel && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => stepCarousel(1)}
+                  aria-label={t('Xem thêm trò chơi', 'More games')}
+                  className="hidden sm:inline-flex w-8 h-9 rounded-lg bg-[#C6A667]/20 hover:bg-[#C6A667]/35 border border-[#C6A667]/45 text-[#FDE68A] items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A667]"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setCarouselPaused((p) => !p)}
-              aria-label={carouselPaused ? t('Chạy tự động thanh game', 'Resume game carousel') : t('Tạm dừng thanh game', 'Pause game carousel')}
-              title={carouselPaused ? t('Tiếp tục chạy', 'Resume') : t('Tạm dừng', 'Pause')}
-              className="hidden md:inline-flex items-center justify-center px-2 h-9 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-white/80 shrink-0 cursor-pointer"
-            >
-              {carouselPaused ? '▶' : '⏸'}
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setCarouselPaused((p) => !p)}
+                  aria-label={carouselPaused ? t('Chạy tự động thanh game', 'Resume game carousel') : t('Tạm dừng thanh game', 'Pause game carousel')}
+                  title={carouselPaused ? t('Tiếp tục chạy', 'Resume') : t('Tạm dừng', 'Pause')}
+                  className="hidden md:inline-flex items-center justify-center px-2 h-9 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-white/80 shrink-0 cursor-pointer"
+                >
+                  {carouselPaused ? '▶' : '⏸'}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -1688,6 +1808,116 @@ export const PlayGamesPage: React.FC = () => {
                   savedProgress={gameProgressMap.phindrip}
                   onSaveProgress={(p) => handleSaveGameProgress('phindrip', p)}
                   onPlayReal={(useExtra, score) => handlePlayReal('phindrip', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'plinko' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Plinko...', 'Opening ROAR Plinko...')}
+                  </div>
+                }
+              >
+                <RoarPlinkoGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.plinko ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.plinko}
+                  onSaveProgress={(p) => handleSaveGameProgress('plinko', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('plinko', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'clawmachine' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở Máy Gắp 7 Linh Vật...', 'Opening ROAR Claw Machine...')}
+                  </div>
+                }
+              >
+                <RoarClawMachineGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.clawmachine ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.clawmachine}
+                  onSaveProgress={(p) => handleSaveGameProgress('clawmachine', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('clawmachine', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'coffeejam' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Coffee Jam...', 'Opening ROAR Coffee Jam...')}
+                  </div>
+                }
+              >
+                <RoarCoffeeJamGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.coffeejam ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.coffeejam}
+                  onSaveProgress={(p) => handleSaveGameProgress('coffeejam', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('coffeejam', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'scratchcard' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở Thẻ Cào Nhũ Vàng R-O-A-R...', 'Opening Scratch & Roar...')}
+                  </div>
+                }
+              >
+                <RoarScratchCardGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.scratchcard ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.scratchcard}
+                  onSaveProgress={(p) => handleSaveGameProgress('scratchcard', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('scratchcard', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'beattap' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Beat Tap...', 'Opening ROAR Beat Tap...')}
+                  </div>
+                }
+              >
+                <RoarBeatTapGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.beattap ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.beattap}
+                  onSaveProgress={(p) => handleSaveGameProgress('beattap', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('beattap', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
                 />

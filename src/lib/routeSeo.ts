@@ -149,12 +149,12 @@ const STATIC_ROUTE_SEO: Record<string, RouteSeoMeta> = {
       'Send instant ROAR coffee gift vouchers via Email or SMS/Zalo with personalized messages and direct checkout redemption.',
   },
   '/about': {
-    titleVi: 'Về ROAR COFFEE® — Câu Chuyện Thương Hiệu & Triết Lý Rang Xay',
-    titleEn: 'About ROAR COFFEE® — Brand Story, Origins & Coffee Mastery',
+    titleVi: 'Về ROAR COFFEE® — Câu Chuyện Thương Hiệu & Brand DNA R – O – A – R',
+    titleEn: 'About ROAR COFFEE® — Brand Story & R – O – A – R Brand DNA',
     descVi:
-      'Tìm hiểu ý nghĩa RO (Robusta) + AR (Arabica) = ROAR, 3 trụ cột bản sắc Việt và hành trình nâng tầm cà phê Việt Nam.',
+      'Tìm hiểu ý nghĩa RO (Robusta) + AR (Arabica) = ROAR, 4 trụ cột Brand DNA R – O – A – R (Roots, Originality, Artistry, Refinement) và hành trình nâng tầm cà phê Việt Nam.',
     descEn:
-      'Discover RO (Robusta) + AR (Arabica) = ROAR, our three brand pillars, and our mission elevating Vietnamese coffee.',
+      'Discover RO (Robusta) + AR (Arabica) = ROAR, our four R – O – A – R Brand DNA pillars (Roots, Originality, Artistry, Refinement), and Vietnamese coffee craft.',
   },
   '/personalities': {
     titleVi: '7 Cá Tính Hương Vị ROAR COFFEE® | Chọn Gu Cà Phê Của Bạn',

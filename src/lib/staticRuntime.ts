@@ -2552,54 +2552,46 @@ export async function handleStaticApiFallback(
 
   // Interactive Mini-Games & Admin Gift Replacement Engine (Static Parity)
   const ensureStaticGamesSeeded = () => {
-    if (!Array.isArray(state.gameConfigs) || state.gameConfigs.length === 0) {
-      state.gameConfigs = Array.isArray(snap?.tables?.game_configs) && snap.tables.game_configs.length > 0
+    const configs =
+      Array.isArray(state.gameConfigs) && state.gameConfigs.length > 0
+        ? state.gameConfigs
+        : Array.isArray(snap?.tables?.game_configs) && snap.tables.game_configs.length > 0
         ? JSON.parse(JSON.stringify(snap.tables.game_configs))
         : JSON.parse(JSON.stringify(DEFAULT_GAME_CONFIGS));
-    } else {
-      for (const defCfg of DEFAULT_GAME_CONFIGS) {
-        if (!state.gameConfigs.some((c) => c.game_key === defCfg.game_key)) {
-          state.gameConfigs.push(JSON.parse(JSON.stringify(defCfg)));
-        }
+    for (const defCfg of DEFAULT_GAME_CONFIGS) {
+      if (!configs.some((c: any) => c.game_key === defCfg.game_key)) {
+        configs.push(JSON.parse(JSON.stringify(defCfg)));
       }
     }
-    if (!Array.isArray(state.gameRewards) || state.gameRewards.length === 0) {
-      state.gameRewards = Array.isArray(snap?.tables?.game_rewards) && snap.tables.game_rewards.length > 0
+    state.gameConfigs = configs;
+
+    const rewards =
+      Array.isArray(state.gameRewards) && state.gameRewards.length > 0
+        ? state.gameRewards
+        : Array.isArray(snap?.tables?.game_rewards) && snap.tables.game_rewards.length > 0
         ? JSON.parse(JSON.stringify(snap.tables.game_rewards))
         : DEFAULT_GAME_REWARDS.map((r, i) => ({ ...r, id: i + 1 }));
-    } else {
-      let maxId = state.gameRewards.reduce((m, r) => Math.max(m, Number(r.id || 0)), 0);
-      for (const defKey of [
-        'shake',
-        'fortune',
-        'blockblast',
-        'cubeaway',
-        'candysaga',
-        'fruitninja',
-        'mergecup',
-        'tripletile',
-        'layersort',
-        'baristarush',
-        'woodbolts',
-        'latteart',
-        'roaster',
-        'phinstack',
-        'pinball',
-        'beandash',
-        'wordbrew',
-        'roar2048',
-        'coffeeconnect',
-        'roarfarm',
-        'phindrip',
-      ] as const) {
-        if (!state.gameRewards.some((r) => r.game_key === defKey)) {
-          for (const rw of DEFAULT_GAME_REWARDS.filter((x) => x.game_key === defKey)) {
+    let maxId = rewards.reduce((m: number, r: any) => Math.max(m, Number(r.id || 0)), 0);
+    for (const defCfg of DEFAULT_GAME_CONFIGS) {
+      const defKey = defCfg.game_key;
+      const existingForKey = rewards.filter((r: any) => r.game_key === defKey);
+      const defaultsForKey = DEFAULT_GAME_REWARDS.filter((x) => x.game_key === defKey);
+      if (existingForKey.length === 0) {
+        for (const rw of defaultsForKey) {
+          maxId += 1;
+          rewards.push({ ...rw, id: maxId });
+        }
+      } else if (existingForKey.length < defaultsForKey.length) {
+        const existingSlots = new Set(existingForKey.map((r: any) => Number(r.slot_order || 0)));
+        for (const rw of defaultsForKey) {
+          if (!existingSlots.has(Number(rw.slot_order || 0))) {
             maxId += 1;
-            state.gameRewards.push({ ...rw, id: maxId });
+            rewards.push({ ...rw, id: maxId });
           }
         }
       }
     }
+    state.gameRewards = rewards;
     if (!Array.isArray(state.gamePlays)) state.gamePlays = [];
     if (!Array.isArray(state.gameClaims)) state.gameClaims = [];
     if (!Array.isArray(state.generatedPromos)) state.generatedPromos = [];
@@ -2691,6 +2683,10 @@ export async function handleStaticApiFallback(
       'coffeeconnect',
       'roarfarm',
       'phindrip',
+      'plinko',
+      'clawmachine',
+      'coffeejam',
+      'beattap',
     ];
     if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });

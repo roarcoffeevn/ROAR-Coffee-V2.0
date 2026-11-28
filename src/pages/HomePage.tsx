@@ -1229,12 +1229,38 @@ export const HomePage: React.FC = () => {
                 'ROAR COFFEE bridges authentic Vietnamese highland coffee origins, disciplined craft, modern lifestyles, and seven distinct character archetypes — spanning daily roasted rituals, luxury Reserve gifting, and institutional S14/S16/S18 green bean supply.'
               )}
             </p>
-            <div className="pt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+              {[
+                { letter: 'R', en: 'Roots', vi: 'Rễ từ đất Việt', subEn: 'Rooted in Vietnamese Soil' },
+                { letter: 'O', en: 'Originality', vi: 'Oai phong theo cách riêng', subEn: 'Distinctive by Nature' },
+                { letter: 'A', en: 'Artistry', vi: 'Am hiểu để phối vị', subEn: 'Understanding the Art of Flavor' },
+                { letter: 'R', en: 'Refinement', vi: 'Rèn giũa qua từng mẻ', subEn: 'Refined Through Every Roast' },
+              ].map((pillar, idx) => (
+                <Link
+                  key={`${pillar.en}-${idx}`}
+                  to={`${localePath('/about')}#brand-dna`}
+                  className="group rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] p-3 transition-colors"
+                >
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-mono text-lg font-black text-[#00552B] dark:text-[#C6A667]">
+                      {pillar.letter}
+                    </span>
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#202020] dark:text-[#F1EFEA]">
+                      {pillar.en}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#202020]/70 dark:text-[#F1EFEA]/70 mt-1 leading-snug group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                    {t(pillar.vi, pillar.subEn)}
+                  </p>
+                </Link>
+              ))}
+            </div>
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <Link
                 to={localePath('/about')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#00552B]/25 dark:border-[#C6A667]/35 bg-[#00552B]/5 dark:bg-[#C6A667]/10 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white dark:hover:bg-[#C6A667] dark:hover:text-[#111111] transition-colors"
               >
-                <span>{t('Tìm hiểu câu chuyện ROAR COFFEE', 'Read the ROAR COFFEE Story')}</span>
+                <span>{t('Tìm hiểu câu chuyện & Brand DNA ROAR', 'Explore ROAR Story & Brand DNA')}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

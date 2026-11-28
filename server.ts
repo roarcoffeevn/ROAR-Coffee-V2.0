@@ -4687,6 +4687,15 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
     'mystery',
     'shake',
     'fortune',
+    'roar2048',
+    'coffeeconnect',
+    'roarfarm',
+    'phindrip',
+    'plinko',
+    'clawmachine',
+    'coffeejam',
+    'scratchcard',
+    'beattap',
   ];
   if (!validKeys.includes(gameKey)) {
     res.status(400).json({ error: 'Mini-game không hợp lệ.' });
@@ -4754,6 +4763,14 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
         'layersort',
         'baristarush',
         'woodbolts',
+        'roar2048',
+        'coffeeconnect',
+        'roarfarm',
+        'phindrip',
+        'plinko',
+        'clawmachine',
+        'coffeejam',
+        'beattap',
       ];
       if (scoreGatedKeys.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
         db.prepare(`

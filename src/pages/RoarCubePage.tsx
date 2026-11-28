@@ -245,30 +245,38 @@ export const RoarCubePage: React.FC = () => {
       ref={containerRef}
       className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#0D1117] text-[#F8F5EF]"
     >
-      {/* COMPACT ROAR COFFEE BRAND HEADER (52px) */}
-      <header className="h-[52px] shrink-0 px-2.5 sm:px-5 bg-[#08130E] border-b border-[#C6A667]/25 flex items-center justify-between gap-2 z-30">
-        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+      {/* COMPACT ROAR COFFEE BRAND HEADER (Always keeps Back to ROAR Coffee visible on Mobile & PWA App) */}
+      <header className="min-h-[52px] shrink-0 px-2.5 sm:px-5 pt-safe bg-[#08130E] border-b border-[#C6A667]/25 flex items-center justify-between gap-2 z-30">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <Link
+            to={localePath('/')}
+            aria-label={t('Quay về trang chủ ROAR Coffee', 'Back to ROAR Coffee Homepage')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#C6A667]/15 hover:bg-[#C6A667]/25 border border-[#C6A667]/40 text-xs font-bold text-[#F8F5EF] transition-colors whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+            <span>{t('ROAR Coffee', 'ROAR Coffee')}</span>
+          </Link>
+
           <Link
             to={localePath('/shop')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/14 text-xs font-semibold text-[#F8F5EF] transition-colors whitespace-nowrap"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/14 text-xs font-semibold text-[#F8F5EF] transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#C6A667]" />
-            <span className="hidden sm:inline">{t('Menu đặt món', 'Coffee Menu')}</span>
+            <span>{t('Menu đặt món', 'Coffee Menu')}</span>
           </Link>
 
           <Link
             to={localePath('/play')}
-            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-xs font-medium text-[#F8F5EF]/85 transition-colors whitespace-nowrap"
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-xs font-medium text-[#F8F5EF]/85 transition-colors whitespace-nowrap shrink-0"
           >
             <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
-            <span>{t('26 Mini-Game', '26 Games')}</span>
+            <span>{t('31 Mini-Game', '31 Games')}</span>
           </Link>
 
-          <Link to={localePath('/')} className="hidden md:flex items-center shrink-0">
+          <Link to={localePath('/')} className="hidden xl:flex items-center shrink-0">
             <AdaptiveLogo variant="horizontal" surface="dark" size="sm" />
           </Link>
 
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="hidden md:flex items-center gap-1.5 min-w-0">
             <span className="text-xs sm:text-sm font-bold text-[#F8F5EF] truncate">ROAR Cube 3D</span>
             {walletSummary.doubleCoins && (
               <span className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded bg-[#C6A667] text-[#0E1512] text-[10px] font-extrabold whitespace-nowrap">
