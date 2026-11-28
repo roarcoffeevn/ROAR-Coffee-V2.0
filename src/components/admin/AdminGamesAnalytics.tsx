@@ -92,13 +92,13 @@ export const AdminGamesAnalytics: React.FC = () => {
             <TrendingUp className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
             <span>Hiệu Quả Tương Tác & Tỷ Lệ Chuyển Đổi Đơn Hàng</span>
           </h3>
-          <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
+          <p className="text-xs text-[#202020]/65 dark:text-slate-300 mt-0.5">
             Theo dõi số lượt chơi, tỷ lệ trúng thưởng, quy đổi mã/quà tặng thành đơn hàng thật và doanh thu tạo ra.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]">
             {(
               [
                 { id: '7', label: '7 ngày' },
@@ -114,7 +114,7 @@ export const AdminGamesAnalytics: React.FC = () => {
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   days === opt.id
                     ? 'bg-[#00552B] text-white'
-                    : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#111111] dark:hover:text-white'
+                    : 'text-[#202020]/70 dark:text-slate-300 hover:text-[#111111] dark:hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -126,7 +126,7 @@ export const AdminGamesAnalytics: React.FC = () => {
             type="button"
             onClick={loadAnalytics}
             disabled={loading}
-            className="px-3 py-2 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
+            className="px-3 py-2 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Làm mới</span>
@@ -145,7 +145,7 @@ export const AdminGamesAnalytics: React.FC = () => {
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-24 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 animate-pulse"
+              className="h-24 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] animate-pulse"
             />
           ))}
         </div>
@@ -153,54 +153,54 @@ export const AdminGamesAnalytics: React.FC = () => {
         <>
           {/* 4-Column KPI Strip */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-1">
-              <div className="text-xs font-medium text-[#202020]/65 dark:text-[#F1EFEA]/65">Tổng lượt chơi</div>
+            <div className="p-4 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-1">
+              <div className="text-xs font-medium text-[#202020]/65 dark:text-slate-300">Tổng lượt chơi</div>
               <div className="font-mono text-2xl font-bold tabular-nums text-[#111111] dark:text-[#F8F5EF]">
                 {data.summary.totalPlays.toLocaleString('vi-VN')}
               </div>
-              <div className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 tabular-nums">
+              <div className="text-[11px] text-[#202020]/65 dark:text-slate-300 tabular-nums">
                 {data.summary.uniquePlayers.toLocaleString('vi-VN')} người chơi ·{' '}
                 {data.summary.totalCheckins.toLocaleString('vi-VN')} lượt điểm danh
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-1">
-              <div className="text-xs font-medium text-[#202020]/65 dark:text-[#F1EFEA]/65">Tỷ lệ trúng quà</div>
+            <div className="p-4 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-1">
+              <div className="text-xs font-medium text-[#202020]/65 dark:text-slate-300">Tỷ lệ trúng quà</div>
               <div className="font-mono text-2xl font-bold tabular-nums text-[#00552B] dark:text-[#C6A667]">
                 {data.summary.winRatePct}%
               </div>
-              <div className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 tabular-nums">
+              <div className="text-[11px] text-[#202020]/65 dark:text-slate-300 tabular-nums">
                 {data.summary.totalWins.toLocaleString('vi-VN')} lượt phát thưởng thành công
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-1">
-              <div className="text-xs font-medium text-[#202020]/65 dark:text-[#F1EFEA]/65">
+            <div className="p-4 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-1">
+              <div className="text-xs font-medium text-[#202020]/65 dark:text-slate-300">
                 Tỷ lệ chuyển đổi mua hàng
               </div>
               <div className="font-mono text-2xl font-bold tabular-nums text-[#16A34A] dark:text-emerald-400">
                 {data.summary.conversionRatePct}%
               </div>
-              <div className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 tabular-nums">
+              <div className="text-[11px] text-[#202020]/65 dark:text-slate-300 tabular-nums">
                 {data.summary.totalRedeemedOrders}/{data.summary.totalRedeemableClaims} mã/quà đã gắn đơn hàng
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-1">
-              <div className="text-xs font-medium text-[#202020]/65 dark:text-[#F1EFEA]/65">
+            <div className="p-4 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-1">
+              <div className="text-xs font-medium text-[#202020]/65 dark:text-slate-300">
                 Doanh thu đơn gắn mã Game
               </div>
               <div className="font-mono text-2xl font-bold tabular-nums text-[#111111] dark:text-[#F8F5EF]">
                 {formatVnd(data.summary.attributedRevenueVnd)}
               </div>
-              <div className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 tabular-nums">
+              <div className="text-[11px] text-[#202020]/65 dark:text-slate-300 tabular-nums">
                 {data.summary.totalPointsSpent.toLocaleString('vi-VN')} điểm đã tiêu để chơi thêm
               </div>
             </div>
           </div>
 
           {data.summary.totalPlays === 0 && (
-            <div className="p-5 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-5 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] text-xs text-[#202020]/70 dark:text-slate-300 flex flex-wrap items-center justify-between gap-3">
               <span>
                 Chưa có lượt chơi nào được ghi nhận trong khoảng thời gian đã chọn. Khi thành viên tham gia trên trang{' '}
                 <strong>/play</strong> và áp dụng mã khi thanh toán, biểu đồ và tỷ lệ chuyển đổi sẽ cập nhật theo thời gian thực.
@@ -211,12 +211,12 @@ export const AdminGamesAnalytics: React.FC = () => {
           {/* Charts Grid */}
           <div className="grid lg:grid-cols-2 gap-6">
             {/* Chart 1: Daily Plays & Conversions Trend */}
-            <div className="p-5 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-3">
               <div>
                 <h4 className="text-sm font-bold text-[#111111] dark:text-[#F8F5EF]">
                   Xu Hướng Lượt Chơi & Quy Đổi Theo Ngày
                 </h4>
-                <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                <p className="text-[11px] text-[#202020]/60 dark:text-slate-300">
                   So sánh tổng lượt chơi, lượt trúng quà và đơn hàng áp dụng mã thưởng theo ngày
                 </p>
               </div>
@@ -279,12 +279,12 @@ export const AdminGamesAnalytics: React.FC = () => {
             </div>
 
             {/* Chart 2: Plays vs Conversions by Game */}
-            <div className="p-5 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-3">
               <div>
                 <h4 className="text-sm font-bold text-[#111111] dark:text-[#F8F5EF]">
                   So Sánh Lượt Chơi & Chuyển Đổi Theo Từng Mini-Game
                 </h4>
-                <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                <p className="text-[11px] text-[#202020]/60 dark:text-slate-300">
                   Mức độ thu hút người chơi và số đơn quy đổi thành công của 7 trò chơi
                 </p>
               </div>
@@ -315,12 +315,12 @@ export const AdminGamesAnalytics: React.FC = () => {
 
           {/* Chart 3 + Performance Matrix */}
           <div className="grid lg:grid-cols-[0.9fr_1.3fr] gap-6">
-            <div className="p-5 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-3">
               <div>
                 <h4 className="text-sm font-bold text-[#111111] dark:text-[#F8F5EF]">
                   Hiệu Quả Theo Loại Phần Thưởng
                 </h4>
-                <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                <p className="text-[11px] text-[#202020]/60 dark:text-slate-300">
                   Số phần thưởng đã phát vs. đã sử dụng khi đặt hàng
                 </p>
               </div>
@@ -352,18 +352,18 @@ export const AdminGamesAnalytics: React.FC = () => {
             </div>
 
             {/* Detailed Table Per Game */}
-            <div className="p-5 rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-3">
               <div>
                 <h4 className="text-sm font-bold text-[#111111] dark:text-[#F8F5EF]">
                   Bảng Chỉ Số Chi Tiết Theo Từng Trò Chơi
                 </h4>
-                <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                <p className="text-[11px] text-[#202020]/60 dark:text-slate-300">
                   Tỷ lệ chuyển đổi = Số đơn áp dụng mã/quà chia cho tổng mã/quà có thể quy đổi của game đó
                 </p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="border-b border-[#202020]/10 dark:border-white/10 text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                  <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[11px] text-[#202020]/65 dark:text-slate-300">
                     <tr>
                       <th className="py-2 pr-3 font-semibold">Mini-game</th>
                       <th className="py-2 px-2 text-right font-semibold">Lượt chơi</th>

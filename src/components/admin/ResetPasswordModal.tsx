@@ -115,30 +115,30 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] flex items-center justify-center p-4 text-xs">
-      <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div className="bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00552B]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00552B] dark:text-[#6EE7A8]">
               {t('Bảo mật Tài khoản CMS', 'Account Security Override')}
             </p>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4 text-[#00552B]" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-1.5">
+              <KeyRound className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
               {t('Đặt lại mật khẩu thủ công', 'Manual Password Reset')}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-500 hover:text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-slate-900 text-sm">{target.fullName}</span>
-            <span className="font-mono text-[11px] text-slate-600">
+            <span className="font-bold text-slate-900 dark:text-slate-50 text-sm">{target.fullName}</span>
+            <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
               {isTargetSuperAdmin
                 ? 'Super Admin'
                 : isTargetAdmin
@@ -148,14 +148,14 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
                     : t('Thành viên / Khách hàng', 'Member / Customer')}
             </span>
           </div>
-          <p className="font-mono text-[11px] text-slate-600 break-all">
+          <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300 break-all">
             {target.email}
             {target.memberCode ? ` · ${target.memberCode}` : ''}
           </p>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 flex items-start gap-2">
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-700/60 text-red-700 dark:text-red-300 flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -164,7 +164,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="font-semibold text-slate-700">
+              <label className="font-semibold text-slate-700 dark:text-slate-200">
                 {t('Mật khẩu mới (≥ 8 ký tự) *', 'New Password (≥ 8 chars) *')}
               </label>
               <button
@@ -174,7 +174,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
                   setShowPass(true);
                   setErrorMsg('');
                 }}
-                className="text-[11px] font-semibold text-[#00552B] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-semibold text-[#00552B] dark:text-[#6EE7A8] hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 {t('Tạo ngẫu nhiên', 'Generate Strong')}
@@ -190,12 +190,12 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder={t('Nhập tối thiểu 8 ký tự...', 'Minimum 8 characters...')}
-                  className="w-full border border-slate-300 focus:border-[#00552B] focus:outline-none rounded-lg pl-3 pr-9 py-2.5 font-mono text-slate-900"
+                  className="w-full border border-slate-300 dark:border-[#3E5C4E] focus:border-[#00552B] focus:outline-none rounded-lg pl-3 pr-9 py-2.5 font-mono text-slate-900 dark:text-slate-50"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:text-slate-200 cursor-pointer"
                   aria-label={showPass ? t('Ẩn mật khẩu', 'Hide password') : t('Hiện mật khẩu', 'Show password')}
                 >
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -205,13 +205,13 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
                 type="button"
                 disabled={!newPassword}
                 onClick={handleCopy}
-                className="px-2.5 py-2.5 rounded-lg border border-slate-200 hover:border-[#00552B] text-slate-700 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-2.5 py-2.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] text-slate-700 dark:text-slate-200 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer shrink-0"
                 title={t('Sao chép mật khẩu', 'Copy password')}
               >
-                {copied ? <Check className="w-4 h-4 text-[#00552B]" /> : <Copy className="w-4 h-4" />}
+                {copied ? <Check className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" /> : <Copy className="w-4 h-4" />}
               </button>
             </div>
-            <p className="mt-1.5 text-[11px] text-slate-500">
+            <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
               {t(
                 'Sau khi lưu, mật khẩu cũ hết hiệu lực ngay lập tức và người dùng có thể đăng nhập bằng mật khẩu mới này.',
                 'Once saved, the previous password is invalidated immediately and the user can sign in with this new password.'
@@ -223,7 +223,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
             >
               {t('Hủy', 'Cancel')}
             </button>

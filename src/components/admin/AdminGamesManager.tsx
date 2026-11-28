@@ -378,13 +378,13 @@ export const AdminGamesManager: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header & Sub-Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#202020]/10 dark:border-white/10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#202020]/10 dark:border-[#2E443A]">
         <div>
           <h2 className="font-serif text-2xl font-bold text-[#111111] dark:text-[#F8F5EF] flex items-center gap-2">
             <Gamepad2 className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
             <span>Quản lý Mini-Game & Thay Thế Quà Tặng Kèm</span>
           </h2>
-          <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 mt-1">
+          <p className="text-xs text-[#202020]/70 dark:text-slate-300 mt-1">
             Chỉnh sửa, thêm/xóa hoặc thay thế trực tiếp quà tặng sản phẩm, voucher giảm giá, điểm thưởng cho 7 mini-game, lịch điểm danh 7 ngày & theo dõi hiệu quả chuyển đổi.
           </p>
         </div>
@@ -396,7 +396,7 @@ export const AdminGamesManager: React.FC = () => {
             className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               subTab === 'rewards'
                 ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10'
+                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
             }`}
           >
             <Gift className="w-3.5 h-3.5" />
@@ -408,7 +408,7 @@ export const AdminGamesManager: React.FC = () => {
             className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               subTab === 'analytics'
                 ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10'
+                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -420,7 +420,7 @@ export const AdminGamesManager: React.FC = () => {
             className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               subTab === 'checkin'
                 ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10'
+                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
             }`}
           >
             <CalendarCheck2 className="w-3.5 h-3.5" />
@@ -432,7 +432,7 @@ export const AdminGamesManager: React.FC = () => {
             className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               subTab === 'claims'
                 ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10'
+                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -444,7 +444,7 @@ export const AdminGamesManager: React.FC = () => {
             className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               subTab === 'support_news'
                 ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10'
+                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
             }`}
           >
             <Headphones className="w-3.5 h-3.5" />
@@ -456,7 +456,7 @@ export const AdminGamesManager: React.FC = () => {
       {subTab === 'analytics' ? (
         <AdminGamesAnalytics />
       ) : loading ? (
-        <div className="py-10 text-center text-sm text-[#202020]/60 dark:text-[#F1EFEA]/60">Đang tải dữ liệu trò chơi...</div>
+        <div className="py-10 text-center text-sm text-[#202020]/60 dark:text-slate-300">Đang tải dữ liệu trò chơi...</div>
       ) : subTab === 'rewards' ? (
         <div className="space-y-6">
           {/* 7 Game Tabs */}
@@ -472,7 +472,7 @@ export const AdminGamesManager: React.FC = () => {
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${
                     active
                       ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
-                      : 'bg-white dark:bg-[#16221C] border-[#202020]/10 dark:border-white/10 hover:border-[#C6A667]'
+                      : 'bg-white dark:bg-[#16221D] border-[#202020]/10 dark:border-[#2E443A] hover:border-[#C6A667]'
                   }`}
                 >
                   {GAME_LABELS[gk]} ({cnt})
@@ -485,7 +485,7 @@ export const AdminGamesManager: React.FC = () => {
           {editingCfg && (
             <form
               onSubmit={handleSaveConfig}
-              className="p-5 rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-4"
+              className="p-5 rounded-2xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="font-bold text-sm text-[#111111] dark:text-[#F8F5EF]">
@@ -496,7 +496,7 @@ export const AdminGamesManager: React.FC = () => {
                     type="checkbox"
                     checked={Boolean(editingCfg.active)}
                     onChange={(e) => setEditingCfg({ ...editingCfg, active: e.target.checked ? 1 : 0 })}
-                    className="w-4 h-4 accent-[#00552B]"
+                    className="w-4 h-4 accent-[#00552B] dark:text-slate-50"
                   />
                   <span>Đang mở trên website (/play)</span>
                 </label>
@@ -504,29 +504,29 @@ export const AdminGamesManager: React.FC = () => {
 
               <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Tên game (VI)
                   </label>
                   <input
                     type="text"
                     value={editingCfg.title_vi}
                     onChange={(e) => setEditingCfg({ ...editingCfg, title_vi: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Tên game (EN)
                   </label>
                   <input
                     type="text"
                     value={editingCfg.title_en}
                     onChange={(e) => setEditingCfg({ ...editingCfg, title_en: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Lượt Free / Ngày
                   </label>
                   <input
@@ -534,11 +534,11 @@ export const AdminGamesManager: React.FC = () => {
                     min={0}
                     value={editingCfg.daily_free_plays}
                     onChange={(e) => setEditingCfg({ ...editingCfg, daily_free_plays: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Điểm đổi lượt thêm
                   </label>
                   <input
@@ -546,11 +546,11 @@ export const AdminGamesManager: React.FC = () => {
                     min={1}
                     value={editingCfg.extra_play_cost_points}
                     onChange={(e) => setEditingCfg({ ...editingCfg, extra_play_cost_points: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[11px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Điểm tối thiểu thắng
                   </label>
                   <input
@@ -558,7 +558,7 @@ export const AdminGamesManager: React.FC = () => {
                     min={0}
                     value={editingCfg.min_score_to_win}
                     onChange={(e) => setEditingCfg({ ...editingCfg, min_score_to_win: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
               </div>
@@ -577,13 +577,13 @@ export const AdminGamesManager: React.FC = () => {
           )}
 
           {/* Rewards Pool & Gift Replacement Table */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-4">
+          <div className="p-5 rounded-2xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-base text-[#111111] dark:text-[#F8F5EF]">
                   Danh sách Phần thưởng & Quà tặng kèm — {GAME_LABELS[selectedGame]}
                 </h3>
-                <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                <p className="text-xs text-[#202020]/65 dark:text-slate-300">
                   Bấm <strong>Sửa / Thay Quà</strong> ở bất kỳ dòng nào để đổi sang sản phẩm ROAR khác, đổi voucher hoặc chỉnh tỷ lệ trúng.
                 </p>
               </div>
@@ -600,7 +600,7 @@ export const AdminGamesManager: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#202020]/10 dark:border-white/10 text-[11px] uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                  <tr className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[11px] uppercase text-[#202020]/60 dark:text-slate-300">
                     <th className="py-2.5 pr-3">Ô / Nhãn</th>
                     <th className="py-2.5 px-3">Loại & Quà đính kèm</th>
                     <th className="py-2.5 px-3 text-right">Giá trị / ĐH tối thiểu</th>
@@ -629,14 +629,14 @@ export const AdminGamesManager: React.FC = () => {
                               <div className="font-bold text-[#111111] dark:text-[#F8F5EF]">
                                 #{rw.slot_order} · {rw.label_vi}
                               </div>
-                              <div className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">{rw.label_en}</div>
+                              <div className="text-[11px] text-[#202020]/60 dark:text-slate-300">{rw.label_en}</div>
                             </div>
                           </div>
                         </td>
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-2.5">
                             {rw.reward_type === 'product_gift' && rw.gift_image_key && (
-                              <div className="w-9 h-9 rounded-lg overflow-hidden border border-black/10 shrink-0 bg-white">
+                              <div className="w-9 h-9 rounded-lg overflow-hidden border border-black/10 shrink-0 bg-white dark:bg-[#16221D]">
                                 <MediaImage imageKey={rw.gift_image_key} alt={rw.label_vi} className="w-full h-full object-cover" />
                               </div>
                             )}
@@ -661,7 +661,7 @@ export const AdminGamesManager: React.FC = () => {
                                 : `${Number(rw.reward_value || 0).toLocaleString('vi-VN')}₫`}
                           </div>
                           {rw.min_order_value > 0 && (
-                            <div className="text-[10px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                            <div className="text-[10px] text-[#202020]/60 dark:text-slate-300">
                               Đơn từ {Number(rw.min_order_value).toLocaleString('vi-VN')}₫
                             </div>
                           )}
@@ -672,7 +672,7 @@ export const AdminGamesManager: React.FC = () => {
                         </td>
                         <td className="py-3 px-3 text-right tabular-nums">
                           {rw.stock_total < 0 ? (
-                            <span className="text-[#202020]/65 dark:text-[#F1EFEA]/65">Vô hạn</span>
+                            <span className="text-[#202020]/65 dark:text-slate-300">Vô hạn</span>
                           ) : (
                             <div className="inline-flex items-center gap-1.5">
                               <span className="font-bold">
@@ -715,7 +715,7 @@ export const AdminGamesManager: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteReward(rw)}
-                              className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 cursor-pointer"
+                              className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
                               aria-label="Delete"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -733,14 +733,14 @@ export const AdminGamesManager: React.FC = () => {
       ) : subTab === 'checkin' ? (
         <form
           onSubmit={handleSaveCheckinSchedule}
-          className="p-5 rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-4"
+          className="p-5 rounded-2xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-base text-[#111111] dark:text-[#F8F5EF]">
                 Cấu hình Thưởng Điểm Danh Hàng Ngày (Chu kỳ 7 Ngày)
               </h3>
-              <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              <p className="text-xs text-[#202020]/65 dark:text-slate-300">
                 Thay đổi số điểm thưởng & nhãn quà VIP cho từng ngày trong chuỗi điểm danh liên tục.
               </p>
             </div>
@@ -758,11 +758,11 @@ export const AdminGamesManager: React.FC = () => {
             {checkinSchedule.map((dayItem, idx) => (
               <div
                 key={dayItem.day}
-                className="p-3.5 rounded-xl bg-[#F8F5EF]/75 dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 space-y-2.5"
+                className="p-3.5 rounded-xl bg-[#F8F5EF]/75 dark:bg-[#1D2D26] border border-[#202020]/10 dark:border-[#2E443A] space-y-2.5"
               >
                 <div className="font-bold text-xs text-[#00552B] dark:text-[#C6A667]">Ngày {dayItem.day}</div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Điểm thưởng
                   </label>
                   <input
@@ -774,11 +774,11 @@ export const AdminGamesManager: React.FC = () => {
                       next[idx] = { ...next[idx], points: Number(e.target.value) };
                       setCheckinSchedule(next);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-xs font-bold tabular-nums"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#16221D] text-xs font-bold tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Nhãn Bonus (VI)
                   </label>
                   <input
@@ -790,11 +790,11 @@ export const AdminGamesManager: React.FC = () => {
                       next[idx] = { ...next[idx], bonusVi: e.target.value };
                       setCheckinSchedule(next);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#16221D] text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60 mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#202020]/60 dark:text-slate-300 mb-1">
                     Nhãn Bonus (EN)
                   </label>
                   <input
@@ -806,7 +806,7 @@ export const AdminGamesManager: React.FC = () => {
                       next[idx] = { ...next[idx], bonusEn: e.target.value };
                       setCheckinSchedule(next);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#16221D] text-xs"
                   />
                 </div>
               </div>
@@ -814,7 +814,7 @@ export const AdminGamesManager: React.FC = () => {
           </div>
         </form>
       ) : (
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-4">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {(['all', 'active', 'redeemed', 'fulfilled'] as const).map((st) => (
@@ -825,7 +825,7 @@ export const AdminGamesManager: React.FC = () => {
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                     claimFilter === st
                       ? 'bg-[#00552B] text-white'
-                      : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/75 dark:text-[#F1EFEA]/75'
+                      : 'bg-[#F8F5EF] dark:bg-[#1D2D26] text-[#202020]/75 dark:text-slate-200'
                   }`}
                 >
                   {st === 'all'
@@ -841,7 +841,7 @@ export const AdminGamesManager: React.FC = () => {
             <button
               type="button"
               onClick={loadAll}
-              className="px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Làm mới</span>
@@ -851,7 +851,7 @@ export const AdminGamesManager: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#202020]/10 dark:border-white/10 text-[11px] uppercase text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                <tr className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[11px] uppercase text-[#202020]/60 dark:text-slate-300">
                   <th className="py-2.5 pr-3">Khách hàng</th>
                   <th className="py-2.5 px-3">Trò chơi & Quà trúng</th>
                   <th className="py-2.5 px-3">Mã Claim / Voucher</th>
@@ -862,7 +862,7 @@ export const AdminGamesManager: React.FC = () => {
               <tbody className="divide-y divide-[#202020]/10 dark:divide-white/10">
                 {filteredClaims.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                    <td colSpan={5} className="py-8 text-center text-[#202020]/60 dark:text-slate-300">
                       Chưa có lượt trúng thưởng nào trong bộ lọc này.
                     </td>
                   </tr>
@@ -871,23 +871,23 @@ export const AdminGamesManager: React.FC = () => {
                     <tr key={cl.id}>
                       <td className="py-3 pr-3">
                         <div className="font-bold text-[#111111] dark:text-[#F8F5EF]">{cl.user_name || `User #${cl.user_id}`}</div>
-                        <div className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                        <div className="text-[11px] text-[#202020]/60 dark:text-slate-300">
                           {cl.user_email} {cl.member_code ? `· ${cl.member_code}` : ''}
                         </div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-bold">{cl.reward_label_vi}</div>
-                        <div className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <div className="text-[11px] text-[#202020]/65 dark:text-slate-300">
                           {GAME_LABELS[cl.game_key]}
                           {cl.gift_product_name_vi ? ` · 🎁 ${cl.gift_product_name_vi}` : ''}
                         </div>
                       </td>
                       <td className="py-3 px-3">
-                        <code className="px-2 py-0.5 rounded bg-[#F8F5EF] dark:bg-[#0E1512] font-mono font-bold text-[#00552B] dark:text-[#C6A667]">
+                        <code className="px-2 py-0.5 rounded bg-[#F8F5EF] dark:bg-[#1D2D26] font-mono font-bold text-[#00552B] dark:text-[#C6A667]">
                           {cl.promo_code || cl.claim_code}
                         </code>
                         {cl.redeemed_order_id && (
-                          <div className="text-[10px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
+                          <div className="text-[10px] text-[#202020]/65 dark:text-slate-300 mt-0.5">
                             Đơn ID: #{cl.redeemed_order_id}
                           </div>
                         )}
@@ -909,7 +909,7 @@ export const AdminGamesManager: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleUpdateClaimStatus(cl.id, 'cancelled')}
-                              className="px-2 py-1 rounded-lg border border-red-500/30 text-red-600 text-[11px] font-bold cursor-pointer"
+                              className="px-2 py-1 rounded-lg border border-red-500/30 text-red-600 dark:text-red-400 text-[11px] font-bold cursor-pointer"
                             >
                               Hủy
                             </button>
@@ -928,7 +928,7 @@ export const AdminGamesManager: React.FC = () => {
       {subTab === 'support_news' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Live Support Tickets */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-4">
+          <div className="p-5 rounded-2xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <Headphones className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
@@ -940,7 +940,7 @@ export const AdminGamesManager: React.FC = () => {
             </div>
             <div className="space-y-3 max-h-[460px] overflow-y-auto text-xs">
               {adminTickets.map((t) => (
-                <div key={t.id} className="p-3 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 space-y-2">
+                <div key={t.id} className="p-3 rounded-xl bg-[#F8F5EF] dark:bg-[#1D2D26] border border-[#202020]/10 dark:border-[#2E443A] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-bold">
                       [{String(t.channel).toUpperCase()}] #{t.id} · {t.subject}
@@ -958,7 +958,7 @@ export const AdminGamesManager: React.FC = () => {
                           loadAll();
                         }
                       }}
-                      className="px-2 py-1 rounded bg-white dark:bg-[#16221C] border text-[11px] font-bold"
+                      className="px-2 py-1 rounded bg-white dark:bg-[#16221D] border text-[11px] font-bold"
                     >
                       <option value="open">Open</option>
                       <option value="in_progress">In Progress</option>
@@ -981,7 +981,7 @@ export const AdminGamesManager: React.FC = () => {
                       value={ticketReplyText[t.id] || ''}
                       onChange={(e) => setTicketReplyText((prev) => ({ ...prev, [t.id]: e.target.value }))}
                       placeholder="Nhập phản hồi gửi thẳng khách hàng (Live Push)..."
-                      className="flex-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#16221C] border text-xs"
+                      className="flex-1 px-2.5 py-1.5 rounded bg-white dark:bg-[#16221D] border text-xs"
                     />
                     <button
                       type="button"
@@ -1010,7 +1010,7 @@ export const AdminGamesManager: React.FC = () => {
           </div>
 
           {/* Game News Publisher */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 space-y-4">
+          <div className="p-5 rounded-2xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-4">
             <h3 className="font-bold text-base flex items-center gap-2">
               <Newspaper className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
               <span>Đăng Bảng Tin Sự Kiện Game</span>
@@ -1037,14 +1037,14 @@ export const AdminGamesManager: React.FC = () => {
                 value={newsForm.titleVi}
                 onChange={(e) => setNewsForm({ ...newsForm, titleVi: e.target.value })}
                 placeholder="Tiêu đề bản tin (VI)"
-                className="w-full px-3 py-2 rounded-lg border bg-transparent"
+                className="w-full px-3 py-2 rounded-lg border bg-transparent dark:bg-[#23362E] dark:text-slate-50"
               />
               <input
                 type="text"
                 value={newsForm.titleEn}
                 onChange={(e) => setNewsForm({ ...newsForm, titleEn: e.target.value })}
                 placeholder="Headline (EN)"
-                className="w-full px-3 py-2 rounded-lg border bg-transparent"
+                className="w-full px-3 py-2 rounded-lg border bg-transparent dark:bg-[#23362E] dark:text-slate-50"
               />
               <textarea
                 required
@@ -1052,15 +1052,15 @@ export const AdminGamesManager: React.FC = () => {
                 value={newsForm.summaryVi}
                 onChange={(e) => setNewsForm({ ...newsForm, summaryVi: e.target.value })}
                 placeholder="Nội dung tóm tắt sự kiện (VI)..."
-                className="w-full px-3 py-2 rounded-lg border bg-transparent"
+                className="w-full px-3 py-2 rounded-lg border bg-transparent dark:bg-[#23362E] dark:text-slate-50"
               />
               <button type="submit" className="px-4 py-2 rounded-lg bg-[#00552B] text-white font-bold cursor-pointer">
                 Đăng Tin Tức Game Ngay
               </button>
             </form>
-            <div className="space-y-2 max-h-52 overflow-y-auto text-xs pt-2 border-t border-[#202020]/10 dark:border-white/10">
+            <div className="space-y-2 max-h-52 overflow-y-auto text-xs pt-2 border-t border-[#202020]/10 dark:border-[#2E443A]">
               {newsItems.map((n) => (
-                <div key={n.id} className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                <div key={n.id} className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#1D2D26]">
                   <div className="font-bold">{n.pinned ? '📌 ' : ''}{n.title_vi}</div>
                   <div className="opacity-75">{n.summary_vi}</div>
                 </div>
@@ -1075,9 +1075,9 @@ export const AdminGamesManager: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleSaveReward}
-            className="bg-white dark:bg-[#16221C] border border-[#C6A667]/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8"
+            className="bg-white dark:bg-[#16221D] border border-[#C6A667]/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#202020]/10 dark:border-white/10">
+            <div className="flex items-center justify-between pb-3 border-b border-[#202020]/10 dark:border-[#2E443A]">
               <h3 className="font-serif text-xl font-bold text-[#111111] dark:text-[#F8F5EF]">
                 {modalReward.id ? 'Chỉnh sửa / Thay thế Quà tặng & Phần thưởng' : 'Thêm Ô Phần thưởng Mới'}
               </h3>
@@ -1098,7 +1098,7 @@ export const AdminGamesManager: React.FC = () => {
               <select
                 value={modalReward.gift_product_id ? String(modalReward.gift_product_id) : ''}
                 onChange={(e) => handleAttachProductToReward(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[#00552B]/30 bg-white dark:bg-[#0E1512] text-xs font-semibold"
+                className="w-full px-3 py-2 rounded-lg border border-[#00552B]/30 bg-white dark:bg-[#23362E] text-xs font-semibold dark:text-slate-50"
               >
                 <option value="">-- Chọn sản phẩm trong kho ROAR để gắn/thay thế quà tặng --</option>
                 {catalogProducts.map((p) => (
@@ -1115,7 +1115,7 @@ export const AdminGamesManager: React.FC = () => {
                 <select
                   value={modalReward.reward_type}
                   onChange={(e) => setModalReward({ ...modalReward, reward_type: e.target.value as GameRewardType })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#23362E] dark:text-slate-50"
                 >
                   {(Object.keys(REWARD_TYPE_LABELS) as GameRewardType[]).map((rt) => (
                     <option key={rt} value={rt}>
@@ -1131,7 +1131,7 @@ export const AdminGamesManager: React.FC = () => {
                   min={1}
                   value={modalReward.slot_order}
                   onChange={(e) => setModalReward({ ...modalReward, slot_order: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
 
@@ -1142,7 +1142,7 @@ export const AdminGamesManager: React.FC = () => {
                   required
                   value={modalReward.label_vi}
                   onChange={(e) => setModalReward({ ...modalReward, label_vi: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent"
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
@@ -1152,7 +1152,7 @@ export const AdminGamesManager: React.FC = () => {
                   required
                   value={modalReward.label_en}
                   onChange={(e) => setModalReward({ ...modalReward, label_en: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent"
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
 
@@ -1170,7 +1170,7 @@ export const AdminGamesManager: React.FC = () => {
                     min={0}
                     value={modalReward.reward_value}
                     onChange={(e) => setModalReward({ ...modalReward, reward_value: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                   />
                 ) : (
                   <VndInput
@@ -1178,7 +1178,7 @@ export const AdminGamesManager: React.FC = () => {
                     suffix="₫"
                     value={modalReward.reward_value}
                     onValueChange={(val) => setModalReward({ ...modalReward, reward_value: Math.max(0, Number(val || 0)) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent font-mono font-semibold tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent font-mono font-semibold tabular-nums"
                   />
                 )}
               </div>
@@ -1189,7 +1189,7 @@ export const AdminGamesManager: React.FC = () => {
                   suffix="₫"
                   value={modalReward.min_order_value}
                   onValueChange={(val) => setModalReward({ ...modalReward, min_order_value: Math.max(0, Number(val || 0)) })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent font-mono font-semibold tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent font-mono font-semibold tabular-nums"
                 />
               </div>
 
@@ -1201,7 +1201,7 @@ export const AdminGamesManager: React.FC = () => {
                     suffix="₫"
                     value={modalReward.max_discount}
                     onValueChange={(val) => setModalReward({ ...modalReward, max_discount: Math.max(0, Number(val || 0)) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent font-mono font-semibold tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent font-mono font-semibold tabular-nums"
                   />
                 </div>
               )}
@@ -1214,7 +1214,7 @@ export const AdminGamesManager: React.FC = () => {
                       type="text"
                       value={modalReward.gift_product_name_vi}
                       onChange={(e) => setModalReward({ ...modalReward, gift_product_name_vi: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent"
+                      className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
@@ -1223,7 +1223,7 @@ export const AdminGamesManager: React.FC = () => {
                       type="text"
                       value={modalReward.gift_product_variant}
                       onChange={(e) => setModalReward({ ...modalReward, gift_product_variant: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent"
+                      className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                 </>
@@ -1236,7 +1236,7 @@ export const AdminGamesManager: React.FC = () => {
                   min={1}
                   value={modalReward.weight}
                   onChange={(e) => setModalReward({ ...modalReward, weight: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1254,7 +1254,7 @@ export const AdminGamesManager: React.FC = () => {
                         stock_remaining: val < 0 ? -1 : modalReward.stock_remaining < 0 ? val : modalReward.stock_remaining,
                       });
                     }}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent tabular-nums"
                   />
                 </div>
                 <div>
@@ -1264,7 +1264,7 @@ export const AdminGamesManager: React.FC = () => {
                     min={-1}
                     value={modalReward.stock_remaining}
                     onChange={(e) => setModalReward({ ...modalReward, stock_remaining: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent tabular-nums"
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
               </div>
@@ -1276,13 +1276,13 @@ export const AdminGamesManager: React.FC = () => {
                     type="color"
                     value={modalReward.color_hex || '#00552B'}
                     onChange={(e) => setModalReward({ ...modalReward, color_hex: e.target.value })}
-                    className="w-10 h-9 rounded border border-black/15 cursor-pointer"
+                    className="w-10 h-9 rounded border border-black/15 cursor-pointer dark:bg-[#23362E] dark:text-slate-50"
                   />
                   <input
                     type="text"
                     value={modalReward.color_hex}
                     onChange={(e) => setModalReward({ ...modalReward, color_hex: e.target.value })}
-                    className="flex-1 px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent font-mono"
+                    className="flex-1 px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent font-mono dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
               </div>
@@ -1294,14 +1294,14 @@ export const AdminGamesManager: React.FC = () => {
                     value={modalReward.badge_vi}
                     onChange={(e) => setModalReward({ ...modalReward, badge_vi: e.target.value })}
                     placeholder="QUÀ TẶNG"
-                    className="w-full px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent"
+                    className="w-full px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] dark:text-slate-50"
                   />
                   <input
                     type="text"
                     value={modalReward.badge_en}
                     onChange={(e) => setModalReward({ ...modalReward, badge_en: e.target.value })}
                     placeholder="GIFT"
-                    className="w-full px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent"
+                    className="w-full px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
               </div>
@@ -1312,16 +1312,16 @@ export const AdminGamesManager: React.FC = () => {
                   type="text"
                   value={modalReward.description_vi}
                   onChange={(e) => setModalReward({ ...modalReward, description_vi: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent"
+                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#202020]/10 dark:border-white/10">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#202020]/10 dark:border-[#2E443A]">
               <button
                 type="button"
                 onClick={() => setModalReward(null)}
-                className="px-4 py-2 rounded-xl border border-[#202020]/15 dark:border-white/15 text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#202020]/15 dark:border-[#3D5B4D] text-xs font-bold cursor-pointer"
               >
                 Hủy
               </button>

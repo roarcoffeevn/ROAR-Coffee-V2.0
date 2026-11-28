@@ -142,14 +142,14 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 space-y-5 text-xs">
+    <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4 sm:p-6 space-y-5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-[#00552B]" />
+          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
             <span>{t('Quản lý Ví Thành Viên, Nạp Tiền (+10%–30%) & Điểm Thưởng', 'Member Wallet, Top-up (+10%–30%) & Points Manager')}</span>
           </h3>
-          <p className="text-slate-500 mt-0.5">
+          <p className="text-slate-500 dark:text-slate-400 mt-0.5">
             {t(
               'Nạp tiền vào Ví ROAR cho khách hàng, cộng/trừ điểm thưởng quy đổi mua hàng và theo dõi toàn bộ giao dịch Ví.',
               'Top up ROAR member wallets, adjust redeemable reward points, and audit all wallet transactions.'
@@ -161,7 +161,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
             <button
               type="button"
               onClick={onGoProducts}
-              className="px-3 py-1.5 rounded-lg bg-[#C6A667]/20 text-[#00552B] font-semibold hover:bg-[#C6A667]/30 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#C6A667]/20 text-[#00552B] dark:text-[#6EE7A8] font-semibold hover:bg-[#C6A667]/30 cursor-pointer"
             >
               {t('Sửa 4 sản phẩm Gift Voucher (50.000đ – 1.000.000đ)', 'Edit Gift Voucher Products (50.000 – 1.000.000₫)')}
             </button>
@@ -169,7 +169,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
           <button
             type="button"
             onClick={loadWallets}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{t('Làm mới', 'Refresh')}</span>
@@ -178,12 +178,12 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
       </div>
 
       {/* Approval Mode Switcher (Manual vs Auto) */}
-      <div className="p-3.5 rounded-xl bg-[#F8F5EF] border border-[#C6A667]/35 flex flex-wrap items-center justify-between gap-3">
+      <div className="p-3.5 rounded-xl bg-[#F8F5EF] dark:bg-[#1D2D26] border border-[#C6A667]/35 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-bold text-slate-900">
+          <p className="font-bold text-slate-900 dark:text-slate-50">
             {t('Chế độ duyệt yêu cầu nạp tiền Ví ROAR', 'ROAR Wallet Top-Up Approval Mode')}
           </p>
-          <p className="text-[11px] text-slate-600 mt-0.5">
+          <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
             {approvalMode === 'manual'
               ? t(
                   'Đang áp dụng Duyệt thủ công: Thành viên chuyển khoản → Báo về Admin → Kế toán kiểm tra tài khoản công ty đã nhận tiền rồi bấm Duyệt cộng ví & báo thành viên.',
@@ -195,12 +195,12 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
                 )}
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 gap-1">
+        <div className="inline-flex rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#16221D] p-1 gap-1">
           <button
             type="button"
             onClick={() => handleChangeApprovalMode('manual')}
             className={`px-3 py-1.5 rounded-md font-semibold text-xs cursor-pointer transition-colors ${
-              approvalMode === 'manual' ? 'bg-[#00552B] text-white' : 'text-slate-600 hover:bg-slate-100'
+              approvalMode === 'manual' ? 'bg-[#00552B] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C]'
             }`}
           >
             {t('Duyệt thủ công', 'Manual Approval')}
@@ -209,7 +209,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
             type="button"
             onClick={() => handleChangeApprovalMode('auto')}
             className={`px-3 py-1.5 rounded-md font-semibold text-xs cursor-pointer transition-colors ${
-              approvalMode === 'auto' ? 'bg-[#00552B] text-white' : 'text-slate-600 hover:bg-slate-100'
+              approvalMode === 'auto' ? 'bg-[#00552B] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C]'
             }`}
           >
             {t('Tự động duyệt', 'Auto Approval')}
@@ -218,42 +218,42 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
       </div>
 
       {/* Pending & Recent Top-Up Requests */}
-      <div className="rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h4 className="font-bold text-slate-900 flex items-center gap-2">
+      <div className="rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-hidden">
+        <div className="px-4 py-3 bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] flex items-center justify-between">
+          <h4 className="font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
             <Clock className="w-4 h-4 text-amber-600" />
             <span>{t('Yêu cầu nạp tiền từ Thành viên', 'Member Top-Up Requests')}</span>
             {topupRequests.filter((r) => r.status === 'pending').length > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
                 {topupRequests.filter((r) => r.status === 'pending').length} {t('chờ duyệt', 'pending')}
               </span>
             )}
           </h4>
         </div>
         {topupRequests.length === 0 ? (
-          <p className="p-4 text-slate-500 text-xs">
+          <p className="p-4 text-slate-500 dark:text-slate-400 text-xs">
             {t('Chưa có yêu cầu nạp tiền nào từ thành viên.', 'No member top-up requests yet.')}
           </p>
         ) : (
-          <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+          <div className="divide-y divide-slate-100 dark:divide-[#263A31] max-h-72 overflow-y-auto">
             {topupRequests.map((req) => (
               <div key={req.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-slate-900">{req.full_name || req.email}</span>
+                    <span className="font-bold text-slate-900 dark:text-slate-50">{req.full_name || req.email}</span>
                     {req.member_code && (
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#22342C] text-slate-600 dark:text-slate-300">
                         {req.member_code}
                       </span>
                     )}
-                    <span className="font-mono text-[10px] text-[#00552B] font-semibold">{req.reference_code}</span>
+                    <span className="font-mono text-[10px] text-[#00552B] dark:text-[#6EE7A8] font-semibold">{req.reference_code}</span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         req.status === 'pending'
-                          ? 'bg-amber-100 text-amber-800'
+                          ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300'
                           : req.status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-red-100 text-red-700'
+                          ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'
+                          : 'bg-red-100 dark:bg-red-900/45 text-red-700 dark:text-red-300'
                       }`}
                     >
                       {req.status === 'pending'
@@ -263,12 +263,12 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
                         : t('Đã từ chối', 'Rejected')}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
                     {t('Chuyển khoản:', 'Transfer:')}{' '}
-                    <strong className="font-mono text-slate-900">{Number(req.amount_vnd || 0).toLocaleString('vi-VN')}₫</strong>
+                    <strong className="font-mono text-slate-900 dark:text-slate-50">{Number(req.amount_vnd || 0).toLocaleString('vi-VN')}₫</strong>
                     {' · '}
                     {t('Cộng ví:', 'Credit:')}{' '}
-                    <strong className="font-mono text-[#00552B]">
+                    <strong className="font-mono text-[#00552B] dark:text-[#6EE7A8]">
                       +{Number(req.total_credit_vnd || 0).toLocaleString('vi-VN')}₫ (+{req.bonus_pct}%)
                     </strong>
                     {' · '}
@@ -291,7 +291,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
                       type="button"
                       disabled={processingReqId === req.id}
                       onClick={() => handleReviewRequest(req.id, 'reject')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 font-semibold hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-700/60 text-red-600 dark:text-red-400 font-semibold hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 disabled:opacity-50 cursor-pointer"
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       <span>{t('Từ chối', 'Reject')}</span>
@@ -305,13 +305,13 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
       </div>
 
       {/* Quick Admin Top-up / Points Adjust Form */}
-      <form onSubmit={handleAdjust} className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <form onSubmit={handleAdjust} className="p-4 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         <div className="lg:col-span-2">
-          <label className="block font-semibold text-slate-700 mb-1">{t('Chọn thành viên', 'Select Member')}</label>
+          <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Chọn thành viên', 'Select Member')}</label>
           <select
             value={selectedUserId}
             onChange={(e) => setSelectedUserId(Number(e.target.value))}
-            className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white"
+            className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
           >
             {members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -321,7 +321,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
           </select>
         </div>
         <div>
-          <label className="block font-semibold text-slate-700 mb-1">{t('Nạp / Trừ Ví (VNĐ)', 'Wallet Amount (VND)')}</label>
+          <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nạp / Trừ Ví (VNĐ)', 'Wallet Amount (VND)')}</label>
           <VndInput
             allowNegative
             allowEmpty
@@ -329,7 +329,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
             value={amountVnd}
             onValueChange={(val) => setAmountVnd(val === null ? '' : String(val))}
             placeholder="500.000"
-            className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white font-mono font-semibold tabular-nums"
+            className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 bg-white dark:bg-[#16221D] font-mono font-semibold tabular-nums"
           />
           <div className="flex flex-wrap gap-1 mt-1">
             {[100000, 500000, 1000000, 2000000].map((preset) => (
@@ -337,7 +337,7 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
                 key={preset}
                 type="button"
                 onClick={() => setAmountVnd(String(preset))}
-                className="px-1.5 py-0.5 rounded bg-white border border-slate-200 hover:border-[#00552B] text-[10px] font-mono text-slate-700 cursor-pointer tabular-nums"
+                className="px-1.5 py-0.5 rounded bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] text-[10px] font-mono text-slate-700 dark:text-slate-200 cursor-pointer tabular-nums"
               >
                 {formatVndNumber(preset)}
               </button>
@@ -345,12 +345,12 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
           </div>
         </div>
         <div>
-          <label className="block font-semibold text-slate-700 mb-1">{t('Cộng / Trừ Điểm', 'Points Delta')}</label>
+          <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Cộng / Trừ Điểm', 'Points Delta')}</label>
           <input
             type="number"
             value={pointsDelta}
             onChange={(e) => setPointsDelta(e.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white font-mono"
+            className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 bg-white dark:bg-[#23362E] font-mono dark:text-slate-50"
           />
         </div>
         <div>
@@ -369,15 +369,15 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('Ghi chú giao dịch (vd: Nạp gói Gold +20% tại quầy / Chuyển khoản)', 'Transaction note (e.g. Gold pack top-up)')}
-            className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+            className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 bg-white dark:bg-[#23362E] dark:text-slate-50"
           />
         </div>
-        <label className="sm:col-span-2 flex items-center gap-2 text-slate-700 font-medium cursor-pointer">
+        <label className="sm:col-span-2 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer">
           <input
             type="checkbox"
             checked={applyBonus}
             onChange={(e) => setApplyBonus(e.target.checked)}
-            className="rounded border-slate-300"
+            className="rounded border-slate-300 dark:border-[#3E5C4E] dark:bg-[#23362E] dark:text-slate-50"
           />
           <span>{t('Tự động cộng thưởng +10% đến +30% & tích điểm theo gói nạp', 'Auto-apply +10% to +30% bonus & points')}</span>
         </label>
@@ -385,20 +385,20 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
 
       {/* Members Balance Table + Recent Transactions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 flex items-center gap-1.5">
-            <Coins className="w-3.5 h-3.5 text-[#00552B]" />
+        <div className="border border-slate-200 dark:border-[#2C4238] rounded-xl overflow-hidden">
+          <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+            <Coins className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
             <span>{t(`Số dư Ví & Điểm (${members.length} thành viên)`, `Member Balances (${members.length})`)}</span>
           </div>
-          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-[#263A31]">
             {members.map((m) => (
               <div key={m.id} className="px-3.5 py-2 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-900 truncate">{m.full_name} <span className="font-mono text-[10px] text-slate-400">({m.member_code})</span></p>
-                  <p className="text-[11px] text-slate-500 truncate">{m.email} · {getTierDisplayName(m.tier, lang)}</p>
+                  <p className="font-semibold text-slate-900 dark:text-slate-50 truncate">{m.full_name} <span className="font-mono text-[10px] text-slate-400">({m.member_code})</span></p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{m.email} · {getTierDisplayName(m.tier, lang)}</p>
                 </div>
                 <div className="text-right font-mono shrink-0">
-                  <p className="font-bold text-[#00552B]">{Number(m.wallet_balance_vnd || 0).toLocaleString('vi-VN')}₫</p>
+                  <p className="font-bold text-[#00552B] dark:text-[#6EE7A8]">{Number(m.wallet_balance_vnd || 0).toLocaleString('vi-VN')}₫</p>
                   <p className="text-[10px] text-amber-600 font-semibold">{(m.points?.available || 0).toLocaleString('vi-VN')} {t('điểm', 'pts')}</p>
                 </div>
               </div>
@@ -406,22 +406,22 @@ export const AdminWalletPointsPanel: React.FC<{ onGoProducts?: () => void }> = (
           </div>
         </div>
 
-        <div className="border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 font-bold text-slate-800">
+        <div className="border border-slate-200 dark:border-[#2C4238] rounded-xl overflow-hidden">
+          <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] font-bold text-slate-800 dark:text-slate-100">
             {t(`Lịch sử Nạp tiền & Giao dịch Ví (${transactions.length})`, `Wallet Transaction Log (${transactions.length})`)}
           </div>
-          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-[#263A31]">
             {transactions.length === 0 ? (
               <p className="p-4 text-slate-400 text-center">{t('Chưa có giao dịch Ví nào.', 'No wallet transactions yet.')}</p>
             ) : (
               transactions.map((tx) => (
                 <div key={tx.id} className="px-3.5 py-2 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-800 truncate">{tx.full_name} — {tx.note}</p>
+                    <p className="font-semibold text-slate-800 dark:text-slate-100 truncate">{tx.full_name} — {tx.note}</p>
                     <p className="text-[10px] text-slate-400 font-mono">{tx.reference_code} · {tx.created_at}</p>
                   </div>
                   <div className="text-right font-mono shrink-0">
-                    <p className={`font-bold ${tx.tx_type === 'spend' ? 'text-rose-600' : 'text-[#00552B]'}`}>
+                    <p className={`font-bold ${tx.tx_type === 'spend' ? 'text-rose-600' : 'text-[#00552B] dark:text-[#6EE7A8]'}`}>
                       {tx.tx_type === 'spend'
                         ? `-${Math.abs(Number(tx.amount_vnd || 0)).toLocaleString('vi-VN')}₫`
                         : `+${(Number(tx.amount_vnd || 0) + Number(tx.bonus_vnd || 0)).toLocaleString('vi-VN')}₫`}

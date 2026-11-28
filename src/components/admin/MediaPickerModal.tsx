@@ -129,19 +129,19 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl border border-slate-200 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#2C4238] flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <ImagePlus className="w-5 h-5 text-[#00552B]" />
-            <h3 className="text-base font-bold text-slate-900">
+            <ImagePlus className="w-5 h-5 text-[#00552B] dark:text-[#6EE7A8]" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-50">
               {title || t('Chọn hoặc tải hình ảnh mới', 'Select or Upload Media')}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] cursor-pointer"
             aria-label={t('Đóng', 'Close')}
           >
             <X className="w-5 h-5" />
@@ -149,15 +149,15 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
         </div>
 
         {/* Mode Tabs */}
-        <div className="px-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-wrap gap-3">
+        <div className="px-5 border-b border-slate-200 dark:border-[#2C4238] bg-slate-50 dark:bg-[#1D2D26] flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setMode('library')}
               className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                 mode === 'library'
-                  ? 'border-[#00552B] text-[#00552B] bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
+                  ? 'border-[#00552B] text-[#00552B] dark:text-[#6EE7A8] bg-white dark:bg-[#16221D]'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-50'
               }`}
             >
               {t('Thư viện hình ảnh', 'Media Library')} ({mediaAssets.length + BUILTIN_MEDIA_ITEMS.length})
@@ -167,8 +167,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
               onClick={() => setMode('upload')}
               className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                 mode === 'upload'
-                  ? 'border-[#00552B] text-[#00552B] bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
+                  ? 'border-[#00552B] text-[#00552B] dark:text-[#6EE7A8] bg-white dark:bg-[#16221D]'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-50'
               }`}
             >
               <Upload className="w-3.5 h-3.5" />
@@ -185,13 +185,13 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t('Tìm tên ảnh...', 'Search media...')}
-                  className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white w-44 focus:outline-none focus:border-[#00552B]"
+                  className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 dark:border-[#2C4238] rounded-lg bg-white dark:bg-[#23362E] w-44 focus:outline-none focus:border-[#00552B] dark:text-slate-50"
                 />
               </div>
               <select
                 value={filter}
                 onChange={(e) => setFilter(e.target.value as any)}
-                className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+                className="text-xs border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 bg-white dark:bg-[#23362E] dark:text-slate-50"
               >
                 <option value="all">{t('Tất cả nguồn', 'All Sources')}</option>
                 <option value="uploaded">{t('Ảnh đã tải lên', 'Uploaded Only')}</option>
@@ -205,7 +205,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
         <div className="flex-1 overflow-y-auto p-5">
           {mode === 'library' ? (
             combinedItems.length === 0 ? (
-              <div className="py-12 text-center text-sm text-slate-500">
+              <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
                 {t('Không tìm thấy hình ảnh phù hợp. Hãy chuyển sang tab Tải ảnh mới lên.', 'No matching media found. Switch to Upload New Image tab.')}
               </div>
             ) : (
@@ -223,11 +223,11 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                       }}
                       className={`group text-left rounded-lg border overflow-hidden transition-all cursor-pointer ${
                         active
-                          ? 'border-[#00552B] ring-2 ring-[#00552B]/25 bg-emerald-50/40'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
+                          ? 'border-[#00552B] ring-2 ring-[#00552B]/25 bg-emerald-50 dark:bg-emerald-950/55/40'
+                          : 'border-slate-200 hover:border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D]'
                       }`}
                     >
-                      <div className="aspect-[4/5] relative bg-slate-100 overflow-hidden">
+                      <div className="aspect-[4/5] relative bg-slate-100 dark:bg-[#22342C] overflow-hidden">
                         <img
                           src={resolveMediaUrl(item.previewUrl)}
                           alt={item.label}
@@ -240,8 +240,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                         )}
                       </div>
                       <div className="p-2">
-                        <p className="text-[11px] font-semibold text-slate-800 truncate">{item.label}</p>
-                        <p className="text-[10px] text-slate-500 truncate">{item.sub}</p>
+                        <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate">{item.label}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{item.sub}</p>
                       </div>
                     </button>
                   );
@@ -251,14 +251,14 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           ) : (
             <div className="max-w-xl mx-auto py-4 space-y-4">
               {uploadError && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-700/60 text-xs text-red-700 dark:text-red-300">
                   {uploadError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">
+                  <label className="block text-slate-600 dark:text-slate-300 font-medium mb-1">
                     {t('Tiêu đề ảnh (tùy chọn)', 'Image Title (optional)')}
                   </label>
                   <input
@@ -266,11 +266,11 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                     value={uploadTitle}
                     onChange={(e) => setUploadTitle(e.target.value)}
                     placeholder={t('VD: Bao cà phê Espresso 500g', 'e.g. Espresso 500g Bag')}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">
+                  <label className="block text-slate-600 dark:text-slate-300 font-medium mb-1">
                     {t('Văn bản thay thế Alt (SEO)', 'Alt Text (SEO)')}
                   </label>
                   <input
@@ -278,7 +278,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                     value={uploadAlt}
                     onChange={(e) => setUploadAlt(e.target.value)}
                     placeholder={t('Mô tả ngắn nội dung ảnh', 'Short description of image')}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
               </div>
@@ -297,17 +297,17 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 }}
                 className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
                   dragging
-                    ? 'border-[#00552B] bg-emerald-50'
-                    : 'border-slate-300 hover:border-[#00552B] bg-slate-50/70'
+                    ? 'border-[#00552B] bg-emerald-50 dark:bg-emerald-950/55'
+                    : 'border-slate-300 dark:border-[#3E5C4E] hover:border-[#00552B] bg-slate-50 dark:bg-[#1D2D26]/70'
                 }`}
               >
-                <Upload className="w-8 h-8 text-[#00552B] mb-2" />
-                <p className="text-sm font-semibold text-slate-800">
+                <Upload className="w-8 h-8 text-[#00552B] dark:text-[#6EE7A8] mb-2" />
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                   {uploading
                     ? t('Đang tải ảnh lên máy chủ...', 'Uploading image...')
                     : t('Kéo thả ảnh vào đây hoặc nhấn để chọn tệp', 'Drag & drop image here or click to browse')}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {t('Hỗ trợ PNG, JPG, WEBP, GIF — tối đa 6MB', 'Supports PNG, JPG, WEBP, GIF — max 6MB')}
                 </p>
                 <input
@@ -326,8 +326,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-4">
-          <span className="text-xs text-slate-500">
+        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#2C4238] bg-slate-50 dark:bg-[#1D2D26] flex items-center justify-between gap-4">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
             {mode === 'library'
               ? selectedVal
                 ? `${t('Đang chọn:', 'Selected:')} ${selectedVal}`
@@ -338,7 +338,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] rounded-lg hover:bg-slate-100 dark:hover:bg-[#253930] cursor-pointer"
             >
               {t('Hủy', 'Cancel')}
             </button>

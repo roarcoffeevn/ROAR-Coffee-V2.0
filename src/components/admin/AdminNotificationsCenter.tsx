@@ -243,21 +243,21 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
     <div className="space-y-4">
       {/* KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-[11px] font-semibold text-slate-500">{t('Tổng thành viên nhận tin', 'Total Members')}</p>
-          <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">{stats.totalMembers}</p>
+        <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('Tổng thành viên nhận tin', 'Total Members')}</p>
+          <p className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-50 mt-1 tabular-nums">{stats.totalMembers}</p>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-[11px] font-semibold text-slate-500">{t('Đã bật Thông báo đẩy (Push)', 'Browser Push Opt-In')}</p>
-          <p className="text-2xl font-bold font-mono text-[#00552B] mt-1 tabular-nums">{stats.pushOptInCount}</p>
+        <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('Đã bật Thông báo đẩy (Push)', 'Browser Push Opt-In')}</p>
+          <p className="text-2xl font-bold font-mono text-[#00552B] dark:text-[#6EE7A8] mt-1 tabular-nums">{stats.pushOptInCount}</p>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-[11px] font-semibold text-slate-500">{t('Tổng lượt phát thông báo', 'Total Notifications Sent')}</p>
-          <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">{stats.totalSentAllTime}</p>
+        <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('Tổng lượt phát thông báo', 'Total Notifications Sent')}</p>
+          <p className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-50 mt-1 tabular-nums">{stats.totalSentAllTime}</p>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-[11px] font-semibold text-slate-500">{t('Đang chờ khách đọc', 'Unread Across Members')}</p>
-          <p className="text-2xl font-bold font-mono text-amber-700 mt-1 tabular-nums">{stats.totalUnread}</p>
+        <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('Đang chờ khách đọc', 'Unread Across Members')}</p>
+          <p className="text-2xl font-bold font-mono text-amber-700 dark:text-amber-300 mt-1 tabular-nums">{stats.totalUnread}</p>
         </div>
       </div>
 
@@ -265,15 +265,15 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <form
           onSubmit={handleBroadcast}
-          className="xl:col-span-7 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4 text-xs"
+          className="xl:col-span-7 bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4 sm:p-5 space-y-4 text-xs"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#23352D]">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                <Bell className="w-4 h-4 text-[#00552B]" />
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50 flex items-center gap-1.5">
+                <Bell className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
                 {t('Soạn & Phát Thông Báo Thành Viên (Toàn hệ thống / Chọn lọc)', 'Compose Member Broadcast & Push Alert')}
               </h2>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 {t(
                   'Gửi ngay vào Hộp thư thành viên + kích hoạt Thông báo đẩy (Push Notification) trên trình duyệt & điện thoại.',
                   'Delivers to member inbox and triggers live Browser Push Alerts.'
@@ -284,14 +284,14 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
 
           {/* Quick Templates */}
           <div className="space-y-1.5">
-            <p className="font-semibold text-slate-600">{t('Mẫu thông báo nhanh (1 chạm điền sẵn):', 'Quick Templates:')}</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-300">{t('Mẫu thông báo nhanh (1 chạm điền sẵn):', 'Quick Templates:')}</p>
             <div className="flex flex-wrap gap-1.5">
               {TEMPLATES.map((tpl) => (
                 <button
                   key={tpl.id}
                   type="button"
                   onClick={() => applyTemplate(tpl)}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#00552B] hover:bg-[#00552B]/5 text-slate-700 font-semibold cursor-pointer transition-colors"
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] hover:bg-[#00552B]/5 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer transition-colors"
                 >
                   {lang === 'en' ? tpl.labelEn : tpl.labelVi}
                 </button>
@@ -302,11 +302,11 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
           {/* Category + Target Mode */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Phân loại thông báo', 'Notification Category')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Phân loại thông báo', 'Notification Category')}</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as any)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
+                className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
               >
                 <option value="promo">{t('Khuyến mãi & Ưu đãi', 'Promotions & Offers')}</option>
                 <option value="system">{t('Cập nhật Hệ thống', 'System Updates')}</option>
@@ -317,11 +317,11 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Đối tượng nhận tin', 'Target Audience')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Đối tượng nhận tin', 'Target Audience')}</label>
               <select
                 value={targetMode}
                 onChange={(e) => setTargetMode(e.target.value as any)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
+                className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
               >
                 <option value="all">{t(`Toàn bộ thành viên (${nonAdminMembers.length})`, `All Members (${nonAdminMembers.length})`)}</option>
                 <option value="selected">{t(`Chọn lọc từng thành viên (${selectedUserIds.length} đã chọn)`, `Selected Members (${selectedUserIds.length})`)}</option>
@@ -334,12 +334,12 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
 
           {/* Conditional Target Pickers */}
           {targetMode === 'tier' && (
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <label className="block font-semibold text-slate-700 mb-1">{t('Chọn Hạng thành viên', 'Select Membership Tier')}</label>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238]">
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Chọn Hạng thành viên', 'Select Membership Tier')}</label>
               <select
                 value={tierFilter}
                 onChange={(e) => setTierFilter(e.target.value)}
-                className="w-full sm:w-72 border border-slate-300 rounded-lg px-3 py-2 bg-white"
+                className="w-full sm:w-72 border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
               >
                 <option value="ROAR Member">ROAR Member</option>
                 <option value="ROAR Silver">ROAR Silver</option>
@@ -350,22 +350,22 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
           )}
 
           {targetMode === 'inactive' && (
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3">
-              <label className="font-semibold text-slate-700">{t('Chưa phát sinh đơn hàng trong:', 'No orders within last:')}</label>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] flex items-center gap-3">
+              <label className="font-semibold text-slate-700 dark:text-slate-200">{t('Chưa phát sinh đơn hàng trong:', 'No orders within last:')}</label>
               <input
                 type="number"
                 min={7}
                 max={365}
                 value={inactiveDays}
                 onChange={(e) => setInactiveDays(Number(e.target.value))}
-                className="w-20 border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono bg-white"
+                className="w-20 border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-2.5 py-1.5 font-mono bg-white dark:bg-[#23362E] dark:text-slate-50"
               />
-              <span className="text-slate-600">{t('ngày gần nhất', 'days')}</span>
+              <span className="text-slate-600 dark:text-slate-300">{t('ngày gần nhất', 'days')}</span>
             </div>
           )}
 
           {targetMode === 'selected' && (
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="relative flex-1 min-w-[200px]">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -374,28 +374,28 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder={t('Tìm tên, email, SĐT thành viên...', 'Search member name, email...')}
-                    className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-white"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setSelectedUserIds(filteredMembers.map((m) => m.id))}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-semibold cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D] hover:bg-slate-100 dark:hover:bg-[#253930] font-semibold cursor-pointer"
                   >
                     {t('Chọn hết', 'Select All')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedUserIds([])}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D] hover:bg-slate-100 dark:hover:bg-[#253930] text-slate-600 dark:text-slate-300 cursor-pointer"
                   >
                     {t('Bỏ chọn', 'Clear')}
                   </button>
                 </div>
               </div>
 
-              <div className="max-h-48 overflow-y-auto divide-y divide-slate-200/70 bg-white rounded-lg border border-slate-200">
+              <div className="max-h-48 overflow-y-auto divide-y divide-slate-200 dark:divide-[#2E443A]/70 bg-white dark:bg-[#16221D] rounded-lg border border-slate-200 dark:border-[#2C4238]">
                 {filteredMembers.map((m) => {
                   const checked = selectedUserIds.includes(m.id);
                   return (
@@ -403,22 +403,22 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
                       key={m.id}
                       type="button"
                       onClick={() => toggleUserSelection(m.id)}
-                      className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-50 cursor-pointer ${
-                        checked ? 'bg-emerald-50/60' : ''
+                      className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] cursor-pointer ${
+                        checked ? 'bg-emerald-50 dark:bg-emerald-950/55/60' : ''
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {checked ? (
-                          <CheckSquare className="w-4 h-4 text-[#00552B] shrink-0" />
+                          <CheckSquare className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8] shrink-0" />
                         ) : (
                           <Square className="w-4 h-4 text-slate-300 shrink-0" />
                         )}
                         <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 truncate">{m.full_name}</p>
-                          <p className="text-[11px] text-slate-500 truncate">{m.email}</p>
+                          <p className="font-semibold text-slate-900 dark:text-slate-50 truncate">{m.full_name}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{m.email}</p>
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono font-semibold text-slate-600 shrink-0">{m.tier}</span>
+                      <span className="text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300 shrink-0">{m.tier}</span>
                     </button>
                   );
                 })}
@@ -429,59 +429,59 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
           {/* Bilingual Content */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu đề thông báo (VI) *', 'Title (VI) *')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu đề thông báo (VI) *', 'Title (VI) *')}</label>
               <input
                 type="text"
                 required
                 value={titleVi}
                 onChange={(e) => setTitleVi(e.target.value)}
                 placeholder={t('VD: Siêu ưu đãi Combo Lễ Hội -20%', 'E.g. Festive Combo -20%')}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu đề (EN - tùy chọn)', 'Title (EN - optional)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu đề (EN - tùy chọn)', 'Title (EN - optional)')}</label>
               <input
                 type="text"
                 value={titleEn}
                 onChange={(e) => setTitleEn(e.target.value)}
                 placeholder="English title..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Nội dung chi tiết (VI) *', 'Message (VI) *')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nội dung chi tiết (VI) *', 'Message (VI) *')}</label>
               <textarea
                 rows={4}
                 required
                 value={messageVi}
                 onChange={(e) => setMessageVi(e.target.value)}
                 placeholder={t('Nhập nội dung khuyến mãi, thông tin sự kiện hoặc cập nhật hệ thống...', 'Enter notification message...')}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Nội dung (EN - tùy chọn)', 'Message (EN - optional)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nội dung (EN - tùy chọn)', 'Message (EN - optional)')}</label>
               <textarea
                 rows={4}
                 value={messageEn}
                 onChange={(e) => setMessageEn(e.target.value)}
                 placeholder="English message..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Liên kết điều hướng khi bấm vào', 'Click Destination Link')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Liên kết điều hướng khi bấm vào', 'Click Destination Link')}</label>
               <select
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white"
+                className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
               >
                 {LINK_PRESETS.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -491,16 +491,16 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
               </select>
             </div>
 
-            <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-slate-50 dark:bg-[#1D2D26] cursor-pointer">
               <input
                 type="checkbox"
                 checked={pushEnabled}
                 onChange={(e) => setPushEnabled(e.target.checked)}
-                className="accent-[#00552B] w-4 h-4"
+                className="accent-[#00552B] w-4 h-4 dark:text-slate-50"
               />
               <div>
-                <span className="font-semibold text-slate-800 block">{t('Gửi kèm Thông báo đẩy (Push Alert)', 'Enable Live Push Alert')}</span>
-                <span className="text-[10px] text-slate-500">{t('Hiện thông báo nổi & đẩy trình duyệt ngay lập tức', 'Triggers live toast & OS push alert')}</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-100 block">{t('Gửi kèm Thông báo đẩy (Push Alert)', 'Enable Live Push Alert')}</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">{t('Hiện thông báo nổi & đẩy trình duyệt ngay lập tức', 'Triggers live toast & OS push alert')}</span>
               </div>
             </label>
           </div>
@@ -518,39 +518,39 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
         </form>
 
         {/* Broadcast Campaign History */}
-        <div className="xl:col-span-5 bg-white rounded-xl border border-slate-200 overflow-hidden text-xs">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">{t('Lịch sử chiến dịch đã phát', 'Broadcast History')}</h3>
+        <div className="xl:col-span-5 bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-hidden text-xs">
+          <div className="p-4 border-b border-slate-100 dark:border-[#23352D] flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">{t('Lịch sử chiến dịch đã phát', 'Broadcast History')}</h3>
             <button
               type="button"
               onClick={loadData}
-              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] cursor-pointer"
               title={t('Làm mới', 'Refresh')}
             >
-              <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
+              <RefreshCw className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
             </button>
           </div>
 
           {loading ? (
             <div className="p-8 text-center text-slate-400">{t('Đang tải...', 'Loading...')}</div>
           ) : campaigns.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 space-y-1">
+            <div className="p-8 text-center text-slate-500 dark:text-slate-400 space-y-1">
               <Bell className="w-7 h-7 mx-auto text-slate-300" />
               <p>{t('Chưa có chiến dịch phát thông báo nào.', 'No broadcast campaigns sent yet.')}</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 max-h-[620px] overflow-y-auto">
+            <div className="divide-y divide-slate-100 dark:divide-[#263A31] max-h-[620px] overflow-y-auto">
               {campaigns.map((c) => (
-                <div key={c.id} className="p-3.5 space-y-1.5 hover:bg-slate-50/70">
+                <div key={c.id} className="p-3.5 space-y-1.5 hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26]/70">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       {categoryBadge(c.category)}
-                      <span className="font-mono text-[11px] font-semibold text-[#00552B] tabular-nums">
+                      <span className="font-mono text-[11px] font-semibold text-[#00552B] dark:text-[#6EE7A8] tabular-nums">
                         <Users className="w-3 h-3 inline mr-0.5" />
                         {c.recipient_count}
                       </span>
                       {c.push_enabled === 1 && (
-                        <span className="text-[10px] font-mono text-emerald-700">· Push</span>
+                        <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300">· Push</span>
                       )}
                     </div>
                     <button
@@ -564,14 +564,14 @@ export const AdminNotificationsCenter: React.FC<AdminNotificationsCenterProps> =
                         setLinkUrl(c.link_url || '/promotions');
                         showToast(t('Đã nạp nội dung chiến dịch vào khung soạn', 'Loaded campaign into composer'));
                       }}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#00552B] font-semibold hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] text-[#00552B] dark:text-[#6EE7A8] font-semibold hover:underline cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       {t('Dùng lại', 'Reuse')}
                     </button>
                   </div>
-                  <p className="font-bold text-slate-900 line-clamp-1">{c.title_vi}</p>
-                  <p className="text-slate-600 line-clamp-2">{c.message_vi}</p>
+                  <p className="font-bold text-slate-900 dark:text-slate-50 line-clamp-1">{c.title_vi}</p>
+                  <p className="text-slate-600 dark:text-slate-300 line-clamp-2">{c.message_vi}</p>
                   <p className="text-[10px] font-mono text-slate-400">
                     {c.created_at} · {c.target_mode} · {c.created_by_email}
                   </p>

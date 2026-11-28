@@ -147,7 +147,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#202020]/10 dark:border-[#2E443A] pb-3">
         {[
           { id: 'batches' as SubTab, label: 'Hồ sơ Mẻ Rang (QR)', icon: Flame },
           { id: 'subscriptions' as SubTab, label: 'Gói Giao Định Kỳ', icon: RefreshCw },
@@ -194,12 +194,12 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
                 placeholder="Mã lô (VD: ROAR-2611-NEW)"
                 value={batchForm.batch_code}
                 onChange={(e) => setBatchForm({ ...batchForm, batch_code: e.target.value.toUpperCase() })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs font-mono"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs font-mono dark:bg-[#23362E] dark:text-slate-50"
               />
               <select
                 value={batchForm.product_slug}
                 onChange={(e) => setBatchForm({ ...batchForm, product_slug: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#23362E] text-xs dark:text-slate-50"
               >
                 {products.map((p) => (
                   <option key={p.slug} value={p.slug}>
@@ -212,35 +212,35 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
                 required
                 value={batchForm.roast_date}
                 onChange={(e) => setBatchForm({ ...batchForm, roast_date: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
               <input
                 type="text"
                 placeholder="Mức rang (VD: Medium-Dark)"
                 value={batchForm.roast_level}
                 onChange={(e) => setBatchForm({ ...batchForm, roast_level: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
               <input
                 type="text"
                 placeholder="Vùng nguyên liệu"
                 value={batchForm.origin_region}
                 onChange={(e) => setBatchForm({ ...batchForm, origin_region: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
               <input
                 type="text"
                 placeholder="Nông trại đối tác"
                 value={batchForm.farm_partner}
                 onChange={(e) => setBatchForm({ ...batchForm, farm_partner: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
               <input
                 type="text"
                 placeholder="Agtron / SCA (VD: 50)"
                 value={batchForm.agtron_score}
                 onChange={(e) => setBatchForm({ ...batchForm, agtron_score: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
               <input
                 type="number"
@@ -248,7 +248,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
                 placeholder="Điểm SCA (VD: 86.5)"
                 value={batchForm.cupping_score}
                 onChange={(e) => setBatchForm({ ...batchForm, cupping_score: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -257,14 +257,14 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
                 placeholder="Ghi chú hương vị (VI)"
                 value={batchForm.tasting_notes_vi}
                 onChange={(e) => setBatchForm({ ...batchForm, tasting_notes_vi: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
               <input
                 type="text"
                 placeholder="Tasting Notes (EN)"
                 value={batchForm.tasting_notes_en}
                 onChange={(e) => setBatchForm({ ...batchForm, tasting_notes_en: e.target.value })}
-                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-transparent text-xs"
+                className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <button
@@ -278,7 +278,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
 
           <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#202020]/10 dark:border-white/10 text-[#202020]/60 dark:text-white/60 uppercase font-mono">
+              <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[#202020]/60 dark:text-white/60 uppercase font-mono">
                 <tr>
                   <th className="p-3">Mã lô</th>
                   <th className="p-3">Sản phẩm</th>
@@ -309,7 +309,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
                         <button
                           type="button"
                           onClick={() => handleDeleteBatch(b.id)}
-                          className="text-red-600 hover:opacity-80 cursor-pointer"
+                          className="text-red-600 dark:text-red-400 hover:opacity-80 cursor-pointer"
                           title="Xóa mẻ rang"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -335,7 +335,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
       {activeTab === 'subscriptions' && (
         <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#202020]/10 dark:border-white/10 text-[#202020]/60 dark:text-white/60 uppercase font-mono">
+            <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[#202020]/60 dark:text-white/60 uppercase font-mono">
               <tr>
                 <th className="p-3">Khách hàng</th>
                 <th className="p-3">Sản phẩm & Độ xay</th>
@@ -382,7 +382,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
                           'Đã cập nhật trạng thái gói định kỳ.'
                         )
                       }
-                      className="px-2.5 py-1 rounded border border-[#202020]/15 dark:border-white/15 cursor-pointer"
+                      className="px-2.5 py-1 rounded border border-[#202020]/15 dark:border-[#3D5B4D] cursor-pointer"
                     >
                       {s.status === 'active' ? 'Tạm dừng' : 'Kích hoạt'}
                     </button>
@@ -405,7 +405,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
       {activeTab === 'referrals' && (
         <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#202020]/10 dark:border-white/10 text-[#202020]/60 dark:text-white/60 uppercase font-mono">
+            <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[#202020]/60 dark:text-white/60 uppercase font-mono">
               <tr>
                 <th className="p-3">Người giới thiệu</th>
                 <th className="p-3">Bạn được mời</th>
@@ -452,7 +452,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
       {activeTab === 'gifts' && (
         <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#202020]/10 dark:border-white/10 text-[#202020]/60 dark:text-white/60 uppercase font-mono">
+            <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[#202020]/60 dark:text-white/60 uppercase font-mono">
               <tr>
                 <th className="p-3">Người gửi → Người nhận</th>
                 <th className="p-3">Lời chúc</th>
@@ -481,7 +481,7 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
                           navigator.clipboard?.writeText(url).catch(() => {});
                           showToast('Đã sao chép link thiệp mở quà!');
                         }}
-                        className="text-xs border border-[#202020]/15 dark:border-white/15 px-2 py-1 rounded inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs border border-[#202020]/15 dark:border-[#3D5B4D] px-2 py-1 rounded inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" /> Copy
                       </button>

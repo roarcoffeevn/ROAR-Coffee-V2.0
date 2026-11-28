@@ -260,15 +260,15 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-[#00552B]">
+          <div className="flex items-center gap-2 text-[#00552B] dark:text-[#6EE7A8]">
             <PackageCheck className="w-5 h-5" />
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
               {t('Quản lý Bộ Combo & Quà Tặng Storefront', 'Storefront Combo & Bundle Manager')}
             </h2>
           </div>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             {t(
               'Cấu hình các gói Combo hiển thị trực tiếp tại Trang chủ, gán mã giảm giá đồng bộ và chọn sản phẩm từ danh mục thật.',
               'Configure curated bundles shown on the homepage with synchronized discount percentages and live catalog SKUs.'
@@ -280,7 +280,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
           <button
             type="button"
             onClick={loadCombos}
-            className="px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 border border-slate-200 dark:border-[#2C4238] rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{t('Làm mới', 'Refresh')}</span>
@@ -298,16 +298,16 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
 
       {/* Create / Edit Modal Drawer */}
       {showForm && (
-        <form onSubmit={handleSave} className="bg-white rounded-xl border-2 border-[#00552B]/30 p-6 space-y-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#00552B]" />
+        <form onSubmit={handleSave} className="bg-white dark:bg-[#16221D] rounded-xl border-2 border-[#00552B]/30 p-6 space-y-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-[#23352D] pb-3">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
               <span>{editingId ? t('Chỉnh sửa Combo', 'Edit Combo') : t('Tạo Bộ Combo Mới', 'Create New Bundle')}</span>
             </h3>
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -315,50 +315,50 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Tên Combo (Tiếng Việt) *', 'Combo Title (VI) *')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tên Combo (Tiếng Việt) *', 'Combo Title (VI) *')}</label>
               <input
                 type="text"
                 required
                 value={form.title_vi}
                 onChange={(e) => setForm({ ...form, title_vi: e.target.value })}
                 placeholder="vd: Combo Sáng Phin Đậm Đà"
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 text-sm dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Tên Combo (Tiếng Anh) *', 'Combo Title (EN) *')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tên Combo (Tiếng Anh) *', 'Combo Title (EN) *')}</label>
               <input
                 type="text"
                 required
                 value={form.title_en}
                 onChange={(e) => setForm({ ...form, title_en: e.target.value })}
                 placeholder="e.g. Bold Phin Morning Set"
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 text-sm dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Mô tả ngắn (VI)', 'Short Description (VI)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mô tả ngắn (VI)', 'Short Description (VI)')}</label>
               <textarea
                 rows={2}
                 value={form.desc_vi}
                 onChange={(e) => setForm({ ...form, desc_vi: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Mô tả ngắn (EN)', 'Short Description (EN)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mô tả ngắn (EN)', 'Short Description (EN)')}</label>
               <textarea
                 rows={2}
                 value={form.desc_en}
                 onChange={(e) => setForm({ ...form, desc_en: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 text-xs dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Mức giảm (%)', 'Discount (%)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mức giảm (%)', 'Discount (%)')}</label>
               <input
                 type="number"
                 min={0}
@@ -372,11 +372,11 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                     badge_text: `${form.promo_code || 'COMBO'} · -${pct}%`,
                   });
                 }}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono font-bold tabular-nums"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono font-bold tabular-nums"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Mã Voucher áp dụng', 'Linked Promo Code')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mã Voucher áp dụng', 'Linked Promo Code')}</label>
               <input
                 type="text"
                 value={form.promo_code}
@@ -389,7 +389,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                   });
                 }}
                 list="roar-combo-promos"
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono uppercase"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono uppercase"
               />
               <datalist id="roar-combo-promos">
                 <option value="ROARCOMBO12" />
@@ -399,34 +399,34 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
               </datalist>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Nhãn huy hiệu', 'Badge Label')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nhãn huy hiệu', 'Badge Label')}</label>
               <input
                 type="text"
                 value={form.badge_text}
                 onChange={(e) => setForm({ ...form, badge_text: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Thứ tự hiển thị', 'Sort Order')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Thứ tự hiển thị', 'Sort Order')}</label>
               <input
                 type="number"
                 min={0}
                 value={form.sort_order}
                 onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value || 0) })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono tabular-nums"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono tabular-nums dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
           </div>
 
           {/* Seasonal Campaign & Gift Settings */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-slate-50/80 p-4 rounded-xl border border-slate-200/80">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-slate-50 dark:bg-[#1D2D26]/80 p-4 rounded-xl border border-slate-200 dark:border-[#2C4238]/80">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Mùa / Chiến dịch', 'Season / Campaign')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mùa / Chiến dịch', 'Season / Campaign')}</label>
               <select
                 value={form.season_tag}
                 onChange={(e) => setForm({ ...form, season_tag: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
               >
                 {SEASON_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -436,42 +436,42 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Ngày bắt đầu', 'Start Date')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Ngày bắt đầu', 'Start Date')}</label>
               <input
                 type="date"
                 value={form.starts_at}
                 onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] font-mono dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Ngày kết thúc', 'End Date')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Ngày kết thúc', 'End Date')}</label>
               <input
                 type="date"
                 value={form.ends_at}
                 onChange={(e) => setForm({ ...form, ends_at: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] font-mono dark:text-slate-50"
               />
             </div>
             <div className="sm:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Quà tặng kèm (Tiếng Việt)', 'Complimentary Gift Note (VI)')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Quà tặng kèm (Tiếng Việt)', 'Complimentary Gift Note (VI)')}</label>
                 <input
                   type="text"
                   value={form.gift_note_vi}
                   onChange={(e) => setForm({ ...form, gift_note_vi: e.target.value })}
                   placeholder="vd: Tặng kèm Phin nhôm cao cấp & Thiệp ép kim"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Quà tặng kèm (Tiếng Anh)', 'Complimentary Gift Note (EN)')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Quà tặng kèm (Tiếng Anh)', 'Complimentary Gift Note (EN)')}</label>
                 <input
                   type="text"
                   value={form.gift_note_en}
                   onChange={(e) => setForm({ ...form, gift_note_en: e.target.value })}
                   placeholder="e.g. Free Anodized Phin & Foil Greeting Card"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
             </div>
@@ -480,9 +480,9 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
           {/* Product Picker */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 {t('Chọn sản phẩm trong Combo (2–6 sản phẩm) *', 'Select Products Included in Combo (2–6 SKUs) *')}{' '}
-                <span className="font-mono text-[#00552B]">({form.productSlugs.length} {t('đã chọn', 'selected')})</span>
+                <span className="font-mono text-[#00552B] dark:text-[#6EE7A8]">({form.productSlugs.length} {t('đã chọn', 'selected')})</span>
               </label>
               <div className="relative w-full sm:w-64">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -491,12 +491,12 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
                   placeholder={t('Lọc theo tên hoặc SKU...', 'Filter name or SKU...')}
-                  className="w-full border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg pl-8 pr-3 py-1.5 text-xs dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-60 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-60 overflow-y-auto p-2 bg-slate-50 dark:bg-[#1D2D26] rounded-xl border border-slate-200 dark:border-[#2C4238]">
               {filteredCatalog.map((p) => {
                 const picked = form.productSlugs.includes(p.slug);
                 const price = p.variants?.[0]?.priceVnd || p.price_vnd;
@@ -508,21 +508,21 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                     className={`flex items-center gap-2.5 p-2 rounded-lg border text-left transition-colors cursor-pointer ${
                       picked
                         ? 'bg-[#00552B]/10 border-[#00552B] text-[#003D25]'
-                        : 'bg-white border-slate-200 hover:border-[#00552B]/40 text-slate-800'
+                        : 'bg-white dark:bg-[#16221D] border-slate-200 dark:border-[#2C4238] hover:border-[#00552B]/40 text-slate-800 dark:text-slate-100'
                     }`}
                   >
-                    <div className="w-9 h-10 rounded overflow-hidden shrink-0 bg-slate-100">
+                    <div className="w-9 h-10 rounded overflow-hidden shrink-0 bg-slate-100 dark:bg-[#22342C]">
                       <MediaImage imageKey={p.image_key} alt={p.name_vi} className="w-full h-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-bold truncate">{lang === 'vi' ? p.name_vi : p.name_en}</p>
-                      <p className="text-[10px] font-mono text-slate-500 tabular-nums">
+                      <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                         {p.sku} · {formatPrice(price)}
                       </p>
                     </div>
                     <div
                       className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${
-                        picked ? 'bg-[#00552B] text-white' : 'border border-slate-300 bg-white'
+                        picked ? 'bg-[#00552B] text-white' : 'border border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D]'
                       }`}
                     >
                       {picked && <Check className="w-3 h-3" />}
@@ -533,31 +533,31 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
             </div>
 
             {/* Live Pricing Calculation */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8F5EF] border border-[#00552B]/15 rounded-lg px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8F5EF] dark:bg-[#1D2D26] border border-[#00552B]/15 rounded-lg px-4 py-2.5 text-xs">
               <div className="flex items-center gap-4">
-                <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={form.active}
                     onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                    className="accent-[#00552B]"
+                    className="accent-[#00552B] dark:text-slate-50"
                   />
                   <span>{t('Đang hiển thị công khai', 'Active on Storefront')}</span>
                 </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={form.is_featured}
                     onChange={(e) => setForm({ ...form, is_featured: e.target.checked })}
-                    className="accent-[#00552B]"
+                    className="accent-[#00552B] dark:text-slate-50"
                   />
                   <span>{t('Ghim nổi bật', 'Featured')}</span>
                 </label>
               </div>
               <div className="flex items-center gap-3 font-mono tabular-nums">
-                <span className="text-slate-500 line-through">{formatPrice(formRawVnd)}</span>
-                <span className="font-bold text-sm text-[#00552B]">{formatPrice(formDiscountedVnd)}</span>
-                <span className="text-[11px] text-emerald-700 font-semibold">(-{form.discount_pct}%)</span>
+                <span className="text-slate-500 dark:text-slate-400 line-through">{formatPrice(formRawVnd)}</span>
+                <span className="font-bold text-sm text-[#00552B] dark:text-[#6EE7A8]">{formatPrice(formDiscountedVnd)}</span>
+                <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">(-{form.discount_pct}%)</span>
               </div>
             </div>
           </div>
@@ -566,7 +566,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="px-4 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer"
+              className="px-4 py-2 border border-slate-200 dark:border-[#2C4238] rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               {t('Hủy', 'Cancel')}
             </button>
@@ -584,12 +584,12 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
 
       {/* Existing Combos Grid */}
       {loading ? (
-        <div className="p-10 text-center text-xs text-slate-500 bg-white rounded-xl border border-slate-200">
+        <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238]">
           {t('Đang tải danh sách Combo...', 'Loading combos...')}
         </div>
       ) : combos.length === 0 ? (
-        <div className="p-10 text-center space-y-3 bg-white rounded-xl border border-slate-200">
-          <p className="text-sm text-slate-600">{t('Chưa có Combo nào được cấu hình.', 'No combos configured yet.')}</p>
+        <div className="p-10 text-center space-y-3 bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238]">
+          <p className="text-sm text-slate-600 dark:text-slate-300">{t('Chưa có Combo nào được cấu hình.', 'No combos configured yet.')}</p>
           <button
             type="button"
             onClick={openCreate}
@@ -608,13 +608,13 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
             return (
               <div
                 key={combo.id}
-                className={`bg-white rounded-xl border p-4 flex flex-col justify-between space-y-4 ${
-                  combo.active ? 'border-slate-200' : 'border-slate-200 opacity-65 bg-slate-50'
+                className={`bg-white dark:bg-[#16221D] rounded-xl border p-4 flex flex-col justify-between space-y-4 ${
+                  combo.active ? 'border-slate-200 dark:border-[#2C4238]' : 'border-slate-200 dark:border-[#2C4238] opacity-65 bg-slate-50 dark:bg-[#1D2D26]'
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-mono font-bold text-[#00552B] inline-flex items-center gap-1">
+                    <span className="font-mono font-bold text-[#00552B] dark:text-[#6EE7A8] inline-flex items-center gap-1">
                       <Tag className="w-3 h-3" />
                       {combo.badge_text || `${combo.promo_code} · -${combo.discount_pct}%`}
                     </span>
@@ -624,7 +624,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                         onClick={() => toggleComboFlag(combo, 'is_featured')}
                         title={t('Nổi bật', 'Featured')}
                         className={`p-1 rounded cursor-pointer ${
-                          combo.is_featured ? 'text-amber-500 bg-amber-50' : 'text-slate-300 hover:text-slate-500'
+                          combo.is_featured ? 'text-amber-500 bg-amber-50 dark:bg-amber-950/50' : 'text-slate-300 hover:text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         <Star className="w-3.5 h-3.5 fill-current" />
@@ -633,7 +633,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                         type="button"
                         onClick={() => toggleComboFlag(combo, 'active')}
                         className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                          combo.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                          combo.active ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-slate-200 dark:bg-[#2A4036] text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {combo.active ? t('Bật', 'On') : t('Tắt', 'Off')}
@@ -643,18 +643,18 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
 
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <h3 className="text-sm font-bold text-slate-900">{lang === 'vi' ? combo.title_vi : combo.title_en}</h3>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">{lang === 'vi' ? combo.title_vi : combo.title_en}</h3>
                       {combo.season_tag && combo.season_tag !== 'all' && (
-                        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">
+                        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300 font-semibold">
                           {combo.season_tag}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
                       {lang === 'vi' ? combo.desc_vi : combo.desc_en}
                     </p>
                     {(combo.gift_note_vi || combo.gift_note_en) && (
-                      <p className="text-[11px] text-[#00552B] font-medium flex items-center gap-1 mt-1.5">
+                      <p className="text-[11px] text-[#00552B] dark:text-[#6EE7A8] font-medium flex items-center gap-1 mt-1.5">
                         <Gift className="w-3 h-3 shrink-0" />
                         <span className="truncate">{lang === 'vi' ? combo.gift_note_vi : combo.gift_note_en}</span>
                       </p>
@@ -671,12 +671,12 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                     {matchedProducts.map((p) => (
                       <div
                         key={p.slug}
-                        className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 shrink-0"
+                        className="flex items-center gap-1.5 bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2 py-1 shrink-0"
                       >
-                        <div className="w-6 h-7 rounded overflow-hidden bg-white">
+                        <div className="w-6 h-7 rounded overflow-hidden bg-white dark:bg-[#16221D]">
                           <MediaImage imageKey={p.image_key} alt={p.name_vi} className="w-full h-full object-cover" />
                         </div>
-                        <span className="text-[10px] font-medium text-slate-700 max-w-[100px] truncate">
+                        <span className="text-[10px] font-medium text-slate-700 dark:text-slate-200 max-w-[100px] truncate">
                           {lang === 'vi' ? p.name_vi : p.name_en}
                         </span>
                       </div>
@@ -689,10 +689,10 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-3 border-t border-slate-100 dark:border-[#23352D] flex flex-wrap items-center justify-between gap-2">
                   <div className="font-mono tabular-nums">
                     <span className="text-[11px] line-through text-slate-400 mr-2">{formatPrice(rawVnd)}</span>
-                    <span className="text-sm font-bold text-[#00552B]">{formatPrice(finalVnd)}</span>
+                    <span className="text-sm font-bold text-[#00552B] dark:text-[#6EE7A8]">{formatPrice(finalVnd)}</span>
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -701,7 +701,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                       disabled={broadcastingId === combo.id}
                       onClick={() => broadcastComboPromo(combo)}
                       title={t('Phát thông báo đẩy tới thành viên về Combo này', 'Broadcast this seasonal combo to members')}
-                      className="px-2 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="px-2 py-1.5 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       <Bell className="w-3 h-3" />
                       <span className="hidden xl:inline">{t('Phát TB', 'Notify')}</span>
@@ -709,7 +709,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                     <button
                       type="button"
                       onClick={() => openEdit(combo)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#00552B] text-slate-700 hover:text-[#00552B] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] text-slate-700 dark:text-slate-200 hover:text-[#00552B] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" />
                       <span>{t('Sửa', 'Edit')}</span>
@@ -727,7 +727,7 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
                         type="button"
                         onClick={() => setConfirmDeleteId(combo.id)}
                         aria-label={t('Xóa Combo', 'Delete combo')}
-                        className="p-1.5 rounded-lg border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 cursor-pointer"
+                        className="p-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-400 hover:text-red-600 dark:text-red-400 hover:border-red-200 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

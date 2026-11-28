@@ -192,20 +192,20 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           handleUploadFiles(e.dataTransfer.files);
         }}
         className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-dashed rounded-xl p-3.5 sm:p-5 cursor-pointer transition-colors ${
-          dragging ? 'border-[#00552B] bg-emerald-50/70' : 'border-slate-300 bg-white hover:border-[#00552B]'
+          dragging ? 'border-[#00552B] bg-emerald-50 dark:bg-emerald-950/55/70' : 'border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D] hover:border-[#00552B]'
         }`}
       >
         <div className="flex items-center gap-3 sm:gap-4">
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg bg-[#00552B]/10 text-[#00552B] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg bg-[#00552B]/10 text-[#00552B] dark:text-[#6EE7A8] flex items-center justify-center shrink-0">
             <Upload className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-bold text-slate-900">
+            <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-50">
               {uploading
                 ? t('Đang tải ảnh lên Thư viện...', 'Uploading images...')
                 : t('Tải ảnh mới lên Thư viện', 'Upload New Images')}
             </p>
-            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate sm:whitespace-normal">
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate sm:whitespace-normal">
               {t('Hỗ trợ PNG, JPG, WEBP, GIF (tối đa 6MB)', 'PNG, JPG, WEBP, GIF up to 6MB')}
             </p>
           </div>
@@ -219,16 +219,16 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           accept="image/png,image/jpeg,image/webp,image/gif"
           disabled={uploading}
           onChange={(e) => handleUploadFiles(e.target.files)}
-          className="hidden"
+          className="hidden dark:text-slate-50"
         />
       </label>
 
       {errorMsg && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{errorMsg}</div>
+        <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-700/60 text-xs text-red-700 dark:text-red-300">{errorMsg}</div>
       )}
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 bg-white dark:bg-[#16221D] p-3 rounded-xl border border-slate-200 dark:border-[#2C4238]">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
           {[
             { id: 'all', label: `${t('Tất cả', 'All')} (${mediaAssets.length + BUILTIN_MEDIA_ITEMS.length})` },
@@ -240,7 +240,7 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
               type="button"
               onClick={() => setFilter(btn.id as any)}
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                filter === btn.id ? 'bg-[#00552B] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                filter === btn.id ? 'bg-[#00552B] text-white' : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2D453A]'
               }`}
             >
               {btn.label}
@@ -255,16 +255,16 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('Tìm theo tiêu đề hoặc đường dẫn...', 'Search media title or path...')}
-            className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg w-full sm:w-60"
+            className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 dark:border-[#2C4238] rounded-lg w-full sm:w-60 dark:bg-[#23362E] dark:text-slate-50"
           />
         </div>
       </div>
 
       {/* Grid + Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-        <div className="lg:col-span-8 bg-white p-3 sm:p-4 rounded-xl border border-slate-200">
+        <div className="lg:col-span-8 bg-white dark:bg-[#16221D] p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-[#2C4238]">
           {items.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500">
+            <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
               {t('Chưa có hình ảnh nào phù hợp với bộ lọc hiện tại.', 'No images match the current filter.')}
             </div>
           ) : (
@@ -279,10 +279,10 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                     type="button"
                     onClick={() => handleSelectItem(item)}
                     className={`text-left rounded-lg border overflow-hidden transition-colors cursor-pointer ${
-                      isSelected ? 'border-[#00552B] ring-2 ring-[#00552B]/25' : 'border-slate-200 hover:border-slate-300'
+                      isSelected ? 'border-[#00552B] ring-2 ring-[#00552B]/25' : 'border-slate-200 hover:border-slate-300 dark:border-[#3E5C4E]'
                     }`}
                   >
-                    <div className="aspect-square bg-slate-100 relative overflow-hidden">
+                    <div className="aspect-square bg-slate-100 dark:bg-[#22342C] relative overflow-hidden">
                       <img src={resolveMediaUrl(item.previewUrl)} alt={item.label} className="w-full h-full object-cover" />
                       <span
                         className={`absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
@@ -295,7 +295,7 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                       </span>
                     </div>
                     <div className="p-2">
-                      <p className="text-[11px] font-semibold text-slate-800 truncate">{item.label}</p>
+                      <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate">{item.label}</p>
                     </div>
                   </button>
                 );
@@ -304,9 +304,9 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           )}
         </div>
 
-        <div className="lg:col-span-4 bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+        <div className="lg:col-span-4 bg-white dark:bg-[#16221D] p-5 rounded-xl border border-slate-200 dark:border-[#2C4238] space-y-4">
           {!selected ? (
-            <div className="py-10 text-center space-y-2 text-slate-500">
+            <div className="py-10 text-center space-y-2 text-slate-500 dark:text-slate-400">
               <ImageIcon className="w-8 h-8 mx-auto text-slate-300" />
               <p className="text-xs font-medium">
                 {t('Nhấn vào một hình ảnh bất kỳ để xem chi tiết, sao chép đường dẫn hoặc chỉnh sửa.', 'Select an image to inspect details, copy URL, or edit metadata.')}
@@ -314,22 +314,22 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
             </div>
           ) : selected.kind === 'uploaded' ? (
             <div className="space-y-4">
-              <div className="aspect-video rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
+              <div className="aspect-video rounded-lg bg-slate-100 dark:bg-[#22342C] overflow-hidden border border-slate-200 dark:border-[#2C4238]">
                 <img src={selected.asset.url} alt={selected.asset.alt_text} className="w-full h-full object-contain" />
               </div>
 
-              <div className="text-xs space-y-1 text-slate-600">
+              <div className="text-xs space-y-1 text-slate-600 dark:text-slate-300">
                 <p>
-                  <span className="font-semibold text-slate-800">{t('Tên tệp:', 'File:')}</span> {selected.asset.filename}
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{t('Tên tệp:', 'File:')}</span> {selected.asset.filename}
                 </p>
                 <p className="tabular-nums">
-                  <span className="font-semibold text-slate-800">{t('Dung lượng:', 'Size:')}</span>{' '}
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{t('Dung lượng:', 'Size:')}</span>{' '}
                   {Math.max(1, Math.round(selected.asset.size_bytes / 1024)).toLocaleString()} KB · {selected.asset.mime_type}
                 </p>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {t('Đường dẫn tệp (URL)', 'File URL')}
                 </label>
                 <div className="flex gap-1.5">
@@ -337,12 +337,12 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                     type="text"
                     readOnly
                     value={selected.asset.url}
-                    className="flex-1 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+                    className="flex-1 text-xs font-mono bg-slate-50 dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200"
                   />
                   <button
                     type="button"
                     onClick={() => handleCopy(selected.asset.url)}
-                    className="px-2.5 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 text-xs inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 border border-slate-200 dark:border-[#2C4238] rounded-lg hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] text-xs inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     {t('Chép', 'Copy')}
@@ -350,23 +350,23 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                 </div>
               </div>
 
-              <form onSubmit={handleSaveMeta} className="space-y-3 pt-2 border-t border-slate-100 text-xs">
+              <form onSubmit={handleSaveMeta} className="space-y-3 pt-2 border-t border-slate-100 dark:border-[#23352D] text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu đề ảnh', 'Image Title')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu đề ảnh', 'Image Title')}</label>
                   <input
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Văn bản thay thế (Alt)', 'Alt Text')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Văn bản thay thế (Alt)', 'Alt Text')}</label>
                   <input
                     type="text"
                     value={editAlt}
                     onChange={(e) => setEditAlt(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <button
@@ -378,10 +378,10 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                 </button>
               </form>
 
-              <div className="pt-2 border-t border-slate-100">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#23352D]">
                 {confirmDeleteId === selected.asset.id ? (
-                  <div className="flex items-center justify-between gap-2 bg-red-50 border border-red-200 rounded-lg p-2.5 text-xs">
-                    <span className="text-red-800 font-medium">{t('Xóa vĩnh viễn ảnh này?', 'Delete permanently?')}</span>
+                  <div className="flex items-center justify-between gap-2 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-700/60 rounded-lg p-2.5 text-xs">
+                    <span className="text-red-800 dark:text-red-300 font-medium">{t('Xóa vĩnh viễn ảnh này?', 'Delete permanently?')}</span>
                     <div className="flex gap-1.5">
                       <button
                         type="button"
@@ -393,7 +393,7 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2.5 py-1 bg-white border border-slate-200 rounded cursor-pointer"
+                        className="px-2.5 py-1 bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] rounded cursor-pointer"
                       >
                         {t('Hủy', 'Cancel')}
                       </button>
@@ -403,7 +403,7 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteId(selected.asset.id)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-300 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     {t('Xóa ảnh khỏi thư viện', 'Delete from Library')}
@@ -413,17 +413,17 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="aspect-video rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
+              <div className="aspect-video rounded-lg bg-slate-100 dark:bg-[#22342C] overflow-hidden border border-slate-200 dark:border-[#2C4238]">
                 <img src={selected.url} alt={selected.label} className="w-full h-full object-contain" />
               </div>
               <div className="space-y-1 text-xs">
-                <p className="font-bold text-slate-900">{selected.label}</p>
-                <p className="text-slate-500">
+                <p className="font-bold text-slate-900 dark:text-slate-50">{selected.label}</p>
+                <p className="text-slate-500 dark:text-slate-400">
                   {t('Phân loại:', 'Category:')} {selected.category} · {t('Tài nguyên mặc định của hệ thống', 'Built-in system asset')}
                 </p>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {t('Mã định danh ảnh (Media Key)', 'Media Key')}
                 </label>
                 <div className="flex gap-1.5">
@@ -431,12 +431,12 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                     type="text"
                     readOnly
                     value={selected.key}
-                    className="flex-1 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+                    className="flex-1 text-xs font-mono bg-slate-50 dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200"
                   />
                   <button
                     type="button"
                     onClick={() => handleCopy(selected.key)}
-                    className="px-2.5 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 text-xs inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 border border-slate-200 dark:border-[#2C4238] rounded-lg hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] text-xs inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     {t('Chép', 'Copy')}

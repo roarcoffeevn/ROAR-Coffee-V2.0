@@ -39,10 +39,12 @@ async function fetchJsonSafe(url: string): Promise<any | null> {
   }
 }
 
+const SNAPSHOT_CACHE_BUSTER = '20261128-50';
+
 export async function loadStaticSnapshot(): Promise<SnapshotFile | null> {
   if (!cachedSnapshotPromise) {
-    cachedSnapshotPromise = fetch('/roar-snapshot.json', { cache: 'no-store' })
-      .catch(() => fetch('/roar-snapshot.json'))
+    cachedSnapshotPromise = fetch(`/roar-snapshot.json?v=${SNAPSHOT_CACHE_BUSTER}`, { cache: 'no-store' })
+      .catch(() => fetch('/roar-snapshot.json', { cache: 'no-store' }))
       .then((res) => (res.ok ? (res.json() as Promise<SnapshotFile>) : null))
       .then((data) => {
         if (!data) {

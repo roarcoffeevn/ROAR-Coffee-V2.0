@@ -27,6 +27,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  Moon,
   Package,
   PackageCheck,
   Plus,
@@ -38,6 +39,7 @@ import {
   Shield,
   ShieldAlert,
   ShoppingCart,
+  Sun,
   Tag,
   Trash2,
   Truck,
@@ -122,6 +124,8 @@ export const AdminCmsPage: React.FC = () => {
     vcbRate,
     vcbRateInfo,
     refreshVcbRate,
+    theme,
+    setTheme,
   } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -776,7 +780,7 @@ export const AdminCmsPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@roarcoffee.vn"
-                  className="w-full bg-[#0D1B14] border border-white/15 rounded-lg px-3.5 py-2.5 text-white"
+                  className="w-full bg-[#0D1B14] border border-white/15 rounded-lg px-3.5 py-2.5 text-white dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
@@ -787,7 +791,7 @@ export const AdminCmsPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-[#0D1B14] border border-white/15 rounded-lg px-3.5 py-2.5 text-white"
+                  className="w-full bg-[#0D1B14] border border-white/15 rounded-lg px-3.5 py-2.5 text-white dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <button
@@ -999,7 +1003,7 @@ export const AdminCmsPage: React.FC = () => {
                     type="button"
                     onClick={() => selectSection(item.id)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                      active ? 'bg-[#00552B] text-white' : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                      active ? 'bg-[#00552B] text-white' : 'text-slate-300 hover:bg-white dark:bg-[#16221D]/8 hover:text-white'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -1009,7 +1013,7 @@ export const AdminCmsPage: React.FC = () => {
                     {item.count !== undefined && (
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums ${
-                          active ? 'bg-white/20 text-white' : 'bg-white/10 text-slate-300'
+                          active ? 'bg-white dark:bg-[#16221D]/20 text-white' : 'bg-white dark:bg-[#16221D]/10 text-slate-300'
                         }`}
                       >
                         {item.count}
@@ -1034,7 +1038,7 @@ export const AdminCmsPage: React.FC = () => {
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/8 hover:bg-white/15 text-slate-200 font-medium cursor-pointer"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-slate-200 font-medium cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           {t('Đăng xuất', 'Sign Out')}
@@ -1044,9 +1048,9 @@ export const AdminCmsPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#F6F7F7] text-[#1D2327] flex">
+    <div className="roar-admin-cms min-h-screen bg-[#F6F7F7] dark:bg-[#0D1411] text-[#1D2327] dark:text-slate-100 flex transition-colors duration-200">
       {/* Desktop WordPress Left Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen border-r border-transparent dark:border-[#24362E]">
         <SidebarContent />
       </aside>
 
@@ -1056,33 +1060,45 @@ export const AdminCmsPage: React.FC = () => {
           <div className="w-64 h-full">
             <SidebarContent />
           </div>
-          <div className="flex-1 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+          <div className="flex-1 bg-black/60" onClick={() => setMobileMenuOpen(false)} />
         </div>
       )}
 
       {/* Main Content Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top WordPress Admin Header */}
-        <header className="h-12 sm:h-14 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30">
+        <header className="h-12 sm:h-14 bg-white dark:bg-[#141F1A] border-b border-slate-200 dark:border-[#2A3D34] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg border border-slate-200 text-slate-700 cursor-pointer shrink-0"
+              className="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-[#32493F] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:bg-[#22342C] dark:hover:bg-[#1F2F28] cursor-pointer shrink-0"
               aria-label={t('Mở menu quản trị', 'Open CMS menu')}
             >
               <Menu className="w-4 h-4" />
             </button>
-            <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">{activeNavItem?.label}</h1>
+            <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">{activeNavItem?.label}</h1>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden text-[11px] sm:text-xs">
+            <button
+              type="button"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title={theme === 'dark' ? t('Chuyển sang chế độ Sáng', 'Switch to Light Mode') : t('Chuyển sang chế độ Tối', 'Switch to Dark Mode')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:py-1.5 rounded-lg border border-slate-200 dark:border-[#354E43] bg-white dark:bg-[#1E2E27] hover:border-[#00552B] dark:hover:border-[#D9BA78] text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-[#E5C98B] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{theme === 'dark' ? t('Chế độ sáng', 'Light') : t('Chế độ tối', 'Dark')}</span>
+            </button>
+
+            <div className="flex items-center border border-slate-200 dark:border-[#354E43] rounded-lg overflow-hidden text-[11px] sm:text-xs">
               <button
                 type="button"
                 onClick={() => setLang('vi')}
-                className={`px-2 sm:px-2.5 py-1 font-semibold cursor-pointer ${
-                  lang === 'vi' ? 'bg-[#00552B] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                className={`px-2 sm:px-2.5 py-1 font-semibold cursor-pointer transition-colors ${
+                  lang === 'vi'
+                    ? 'bg-[#00552B] dark:bg-[#0F7E47] text-white'
+                    : 'bg-white dark:bg-[#1E2E27] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#273B32]'
                 }`}
               >
                 VI
@@ -1090,8 +1106,10 @@ export const AdminCmsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLang('en')}
-                className={`px-2 sm:px-2.5 py-1 font-semibold cursor-pointer ${
-                  lang === 'en' ? 'bg-[#00552B] text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                className={`px-2 sm:px-2.5 py-1 font-semibold cursor-pointer transition-colors ${
+                  lang === 'en'
+                    ? 'bg-[#00552B] dark:bg-[#0F7E47] text-white'
+                    : 'bg-white dark:bg-[#1E2E27] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#273B32]'
                 }`}
               >
                 EN
@@ -1100,7 +1118,7 @@ export const AdminCmsPage: React.FC = () => {
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-slate-200 hover:border-[#00552B] text-[11px] sm:text-xs font-semibold text-[#00552B] bg-white whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-slate-200 dark:border-[#354E43] hover:border-[#00552B] dark:hover:border-[#D9BA78] text-[11px] sm:text-xs font-semibold text-[#00552B] dark:text-[#E5C98B] bg-white dark:bg-[#1E2E27] hover:bg-slate-50 dark:hover:bg-[#273B32] transition-colors whitespace-nowrap"
             >
               <span className="hidden sm:inline">{t('Xem cửa hàng', 'Visit Store')}</span>
               <span className="sm:hidden">{t('Web', 'Site')}</span>
@@ -1112,7 +1130,7 @@ export const AdminCmsPage: React.FC = () => {
         {/* Compact Mobile Quick Module Strip */}
         <nav
           aria-label={t('Điều hướng nhanh CMS', 'Quick CMS navigation')}
-          className="lg:hidden bg-white border-b border-slate-200 px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sticky top-12 z-20"
+          className="lg:hidden bg-white dark:bg-[#141F1A] border-b border-slate-200 dark:border-[#2A3D34] px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sticky top-12 z-20"
         >
           {navGroups.flatMap((g) => g.items).map((item) => {
             const active = resolvedSection === item.id;
@@ -1122,7 +1140,9 @@ export const AdminCmsPage: React.FC = () => {
                 type="button"
                 onClick={() => selectSection(item.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  active ? 'bg-[#00552B] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  active
+                    ? 'bg-[#00552B] dark:bg-[#0F7E47] text-white'
+                    : 'bg-slate-100 dark:bg-[#1E2E27] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#283C33]'
                 }`}
               >
                 {item.icon}
@@ -1180,7 +1200,7 @@ export const AdminCmsPage: React.FC = () => {
           {resolvedSection === 'products' && hasAdminPermission(user, 'products') && (
             <div className="space-y-3 sm:space-y-4">
               {/* Filter & Add Product Bar */}
-              <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="bg-white dark:bg-[#16221D] p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-[#2C4238] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
                 <div className="flex items-center gap-1.5 text-xs overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
                   {[
                     { id: 'all', label: `${t('Tất cả', 'All')} (${products.length})` },
@@ -1195,7 +1215,7 @@ export const AdminCmsPage: React.FC = () => {
                       type="button"
                       onClick={() => setProdCatFilter(tb.id as any)}
                       className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-                        prodCatFilter === tb.id ? 'bg-[#00552B] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        prodCatFilter === tb.id ? 'bg-[#00552B] text-white' : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2D453A]'
                       }`}
                     >
                       {tb.label}
@@ -1211,7 +1231,7 @@ export const AdminCmsPage: React.FC = () => {
                       value={prodSearch}
                       onChange={(e) => setProdSearch(e.target.value)}
                       placeholder={t('Tìm tên SP, SKU, Barcode...', 'Search name, SKU, Barcode...')}
-                      className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg w-full sm:w-56"
+                      className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 dark:border-[#2C4238] rounded-lg w-full sm:w-56 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <button
@@ -1229,16 +1249,16 @@ export const AdminCmsPage: React.FC = () => {
               </div>
 
               {/* Vietcombank Exchange Rate Sync Strip */}
-              <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="bg-emerald-50 dark:bg-emerald-950/55/80 border border-emerald-200 dark:border-emerald-700/60 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="min-w-0">
                   <span className="font-bold text-[#003D25]">
                     {t('Tỉ giá Vietcombank (VCB):', 'Vietcombank Rate (VCB):')}
                   </span>{' '}
-                  <span className="font-mono font-bold text-[#00552B] tabular-nums">
+                  <span className="font-mono font-bold text-[#00552B] dark:text-[#6EE7A8] tabular-nums">
                     1 USD = {vcbRate.toLocaleString('vi-VN')} ₫
                   </span>
                   {vcbRateInfo?.bankDateTime && (
-                    <span className="text-[11px] text-slate-500 ml-2">({vcbRateInfo.bankDateTime})</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-2">({vcbRateInfo.bankDateTime})</span>
                   )}
                 </div>
                 <button
@@ -1255,14 +1275,14 @@ export const AdminCmsPage: React.FC = () => {
               </div>
 
               {/* Mobile Compact Product Cards */}
-              <div className="md:hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
+              <div className="md:hidden bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] divide-y divide-slate-100 dark:divide-[#263A31] text-xs">
                 {filteredProducts.map((p) => (
                   <div key={p.id} className="p-3 space-y-2.5">
                     <div className="flex items-start gap-2.5">
                       <img
                         src={resolveMediaUrl(p.image_key)}
                         alt={p.name_vi}
-                        className="w-11 aspect-[4/5] rounded-lg object-cover border border-slate-200 shrink-0"
+                        className="w-11 aspect-[4/5] rounded-lg object-cover border border-slate-200 dark:border-[#2C4238] shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <button
@@ -1271,16 +1291,16 @@ export const AdminCmsPage: React.FC = () => {
                             setEditingProduct(p);
                             setProductModalOpen(true);
                           }}
-                          className="font-bold text-slate-900 text-left line-clamp-1 cursor-pointer"
+                          className="font-bold text-slate-900 dark:text-slate-50 text-left line-clamp-1 cursor-pointer"
                         >
                           {lang === 'en' ? p.name_en : p.name_vi}
                         </button>
-                        <p className="text-[11px] font-mono text-slate-500 truncate">
+                        <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
                           {p.sku}
                           {p.sub_category ? ` (${p.sub_category})` : ''} · {CATEGORY_LABELS_VI[p.category] || p.category}
                         </p>
                         {p.barcode && (
-                          <p className="text-[10px] font-mono text-[#00552B] truncate">
+                          <p className="text-[10px] font-mono text-[#00552B] dark:text-[#6EE7A8] truncate">
                             EAN-13: {p.barcode}
                           </p>
                         )}
@@ -1291,7 +1311,7 @@ export const AdminCmsPage: React.FC = () => {
                           setEditingProduct(p);
                           setProductModalOpen(true);
                         }}
-                        className="px-2.5 py-1 border border-slate-200 rounded-md font-semibold text-slate-700 shrink-0 cursor-pointer"
+                        className="px-2.5 py-1 border border-slate-200 dark:border-[#2C4238] rounded-md font-semibold text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer"
                       >
                         {t('Sửa', 'Edit')}
                       </button>
@@ -1305,7 +1325,7 @@ export const AdminCmsPage: React.FC = () => {
                           onBlurValue={(next) => {
                             if (next !== p.price_vnd) updateProductField(p.id, { price_vnd: next });
                           }}
-                          className="w-full border border-slate-200 rounded px-2 py-1 font-mono font-semibold tabular-nums text-[11px]"
+                          className="w-full border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 font-mono font-semibold tabular-nums text-[11px]"
                         />
                       </div>
                       <div>
@@ -1317,7 +1337,7 @@ export const AdminCmsPage: React.FC = () => {
                             const next = Number(e.target.value);
                             if (next !== p.inventory) updateProductField(p.id, { inventory: next });
                           }}
-                          className="w-full border border-slate-200 rounded px-2 py-1 font-mono tabular-nums text-[11px]"
+                          className="w-full border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 font-mono tabular-nums text-[11px]"
                         />
                       </div>
                       <div>
@@ -1325,7 +1345,7 @@ export const AdminCmsPage: React.FC = () => {
                         <select
                           value={p.status}
                           onChange={(e) => updateProductField(p.id, { status: e.target.value })}
-                          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white text-[11px]"
+                          className="w-full border border-slate-200 dark:border-[#2C4238] rounded px-1.5 py-1 bg-white dark:bg-[#23362E] text-[11px] dark:text-slate-50"
                         >
                           {Object.entries(PRODUCT_STATUS_VI).map(([val, labelVi]) => (
                             <option key={val} value={val}>
@@ -1340,9 +1360,9 @@ export const AdminCmsPage: React.FC = () => {
               </div>
 
               {/* Desktop WooCommerce Products Table */}
-              <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <div className="hidden md:block bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
                     <tr>
                       <th className="p-3 text-left">{t('Sản phẩm & Mã SKU', 'Product & SKU')}</th>
                       <th className="p-3 text-left">{t('Danh mục & Loại hạt', 'Category')}</th>
@@ -1352,15 +1372,15 @@ export const AdminCmsPage: React.FC = () => {
                       <th className="p-3 text-right">{t('Thao tác', 'Actions')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                     {filteredProducts.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50/70">
+                      <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26]/70">
                         <td className="p-3">
                           <div className="flex items-center gap-3">
                             <img
                               src={resolveMediaUrl(p.image_key)}
                               alt={p.name_vi}
-                              className="w-10 aspect-[4/5] rounded-lg object-cover border border-slate-200 shrink-0"
+                              className="w-10 aspect-[4/5] rounded-lg object-cover border border-slate-200 dark:border-[#2C4238] shrink-0"
                             />
                             <div className="min-w-0">
                               <button
@@ -1369,11 +1389,11 @@ export const AdminCmsPage: React.FC = () => {
                                   setEditingProduct(p);
                                   setProductModalOpen(true);
                                 }}
-                                className="font-bold text-slate-900 hover:text-[#00552B] text-left cursor-pointer"
+                                className="font-bold text-slate-900 dark:text-slate-50 hover:text-[#00552B] text-left cursor-pointer"
                               >
                                 {lang === 'en' ? p.name_en : p.name_vi}
                               </button>
-                              <p className="text-[11px] font-mono text-slate-500">
+                              <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                                 {p.sku}
                                 {p.sub_category ? ` (${p.sub_category})` : ''}
                                 {p.barcode ? ` · Barcode: ${p.barcode}` : ''}
@@ -1388,8 +1408,8 @@ export const AdminCmsPage: React.FC = () => {
                           </div>
                         </td>
                         <td className="p-3">
-                          <div className="font-medium text-slate-800">{CATEGORY_LABELS_VI[p.category] || p.category}</div>
-                          <div className="text-[11px] text-slate-500">{localizeCoffeeType(p.coffee_type, lang)}</div>
+                          <div className="font-medium text-slate-800 dark:text-slate-100">{CATEGORY_LABELS_VI[p.category] || p.category}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">{localizeCoffeeType(p.coffee_type, lang)}</div>
                         </td>
                         <td className="p-3 text-right">
                           <VndInput
@@ -1398,7 +1418,7 @@ export const AdminCmsPage: React.FC = () => {
                             onBlurValue={(next) => {
                               if (next !== p.price_vnd) updateProductField(p.id, { price_vnd: next });
                             }}
-                            className="w-32 text-right border border-slate-200 rounded-md px-2 py-1 font-mono font-semibold tabular-nums"
+                            className="w-32 text-right border border-slate-200 dark:border-[#2C4238] rounded-md px-2 py-1 font-mono font-semibold tabular-nums"
                           />
                           {Array.isArray(p.pricing_tiers) && p.pricing_tiers.length > 0 && (
                             <button
@@ -1407,7 +1427,7 @@ export const AdminCmsPage: React.FC = () => {
                                 setEditingProduct(p);
                                 setProductModalOpen(true);
                               }}
-                              className="block ml-auto mt-1 text-[10px] font-semibold text-[#00552B] hover:underline cursor-pointer"
+                              className="block ml-auto mt-1 text-[10px] font-semibold text-[#00552B] dark:text-[#6EE7A8] hover:underline cursor-pointer"
                             >
                               {t('Sửa 5 mức giá kg', 'Edit 5 kg tiers')} →
                             </button>
@@ -1421,14 +1441,14 @@ export const AdminCmsPage: React.FC = () => {
                               const next = Number(e.target.value);
                               if (next !== p.inventory) updateProductField(p.id, { inventory: next });
                             }}
-                            className="w-20 text-right border border-slate-200 rounded-md px-2 py-1 font-mono tabular-nums"
+                            className="w-20 text-right border border-slate-200 dark:border-[#2C4238] rounded-md px-2 py-1 font-mono tabular-nums"
                           />
                         </td>
                         <td className="p-3">
                           <select
                             value={p.status}
                             onChange={(e) => updateProductField(p.id, { status: e.target.value })}
-                            className="border border-slate-200 rounded-md px-2 py-1 bg-white"
+                            className="border border-slate-200 dark:border-[#2C4238] rounded-md px-2 py-1 bg-white dark:bg-[#23362E] dark:text-slate-50"
                           >
                             {Object.entries(PRODUCT_STATUS_VI).map(([val, labelVi]) => (
                               <option key={val} value={val}>
@@ -1451,7 +1471,7 @@ export const AdminCmsPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setArchiveOfferProdId(null)}
-                                className="px-2 py-1 border border-slate-200 rounded bg-white cursor-pointer"
+                                className="px-2 py-1 border border-slate-200 dark:border-[#2C4238] rounded bg-white dark:bg-[#16221D] cursor-pointer"
                               >
                                 {t('Hủy', 'Cancel')}
                               </button>
@@ -1468,7 +1488,7 @@ export const AdminCmsPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteProdId(null)}
-                                className="px-2 py-1 border border-slate-200 rounded bg-white cursor-pointer"
+                                className="px-2 py-1 border border-slate-200 dark:border-[#2C4238] rounded bg-white dark:bg-[#16221D] cursor-pointer"
                               >
                                 {t('Hủy', 'Cancel')}
                               </button>
@@ -1481,14 +1501,14 @@ export const AdminCmsPage: React.FC = () => {
                                   setEditingProduct(p);
                                   setProductModalOpen(true);
                                 }}
-                                className="px-2.5 py-1.5 border border-slate-200 rounded-md hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1.5 border border-slate-200 dark:border-[#2C4238] rounded-md hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                                 {t('Sửa', 'Edit')}
                               </button>
                               <Link
                                 to={`/product/${p.slug}`}
-                                className="p-1.5 border border-slate-200 rounded-md hover:bg-slate-100 text-slate-600 inline-flex items-center"
+                                className="p-1.5 border border-slate-200 dark:border-[#2C4238] rounded-md hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] text-slate-600 dark:text-slate-300 inline-flex items-center"
                                 title={t('Xem trang sản phẩm', 'View Product')}
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -1496,7 +1516,7 @@ export const AdminCmsPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteProdId(p.id)}
-                                className="p-1.5 border border-slate-200 rounded-md hover:bg-red-50 text-red-600 cursor-pointer"
+                                className="p-1.5 border border-slate-200 dark:border-[#2C4238] rounded-md hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 text-red-600 dark:text-red-400 cursor-pointer"
                                 title={t('Xóa hoặc Lưu trữ sản phẩm', 'Delete or Archive')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1516,14 +1536,14 @@ export const AdminCmsPage: React.FC = () => {
           {resolvedSection === 'orders' && hasAdminPermission(user, 'orders') && (
             <div className="space-y-3 sm:space-y-4">
               {/* Shopee-style Segmented Status Tabs (Single-row scroll on mobile) */}
-              <div className="bg-white rounded-xl border border-slate-200 p-1.5 sm:p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap text-xs">
+              <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-1.5 sm:p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap text-xs">
                 <button
                   type="button"
                   onClick={() => setOrderStatusFilter('all')}
                   className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     orderStatusFilter === 'all'
                       ? 'bg-[#00552B] text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C]'
                   }`}
                 >
                   {t('Tất cả', 'All')} ({orders.length})
@@ -1545,17 +1565,17 @@ export const AdminCmsPage: React.FC = () => {
                       type="button"
                       onClick={() => setOrderStatusFilter(tab.id)}
                       className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                        active ? 'bg-[#00552B] text-white' : 'text-slate-600 hover:bg-slate-100'
+                        active ? 'bg-[#00552B] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C]'
                       }`}
                     >
                       <span>{lang === 'vi' ? tab.vi : localizeOrderStatus(tab.id, lang)}</span>
                       <span
                         className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
                           active
-                            ? 'bg-white/20 text-white'
+                            ? 'bg-white dark:bg-[#16221D]/20 text-white'
                             : tab.id === 'Pending' && count > 0
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300'
+                              : 'bg-slate-100 dark:bg-[#22342C] text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {count}
@@ -1566,7 +1586,7 @@ export const AdminCmsPage: React.FC = () => {
               </div>
 
               {/* Search & Payment Filter Bar */}
-              <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 text-xs">
+              <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-3 sm:p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 text-xs">
                 <div className="relative flex-1 min-w-[240px]">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -1577,15 +1597,15 @@ export const AdminCmsPage: React.FC = () => {
                       'Tìm mã đơn hàng, SĐT, email, tên khách, vận đơn hoặc SKU...',
                       'Search order #, phone, email, customer, tracking, or SKU...'
                     )}
-                    className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#00552B]"
+                    className="w-full pl-9 pr-3 py-2 border border-slate-200 dark:border-[#2C4238] rounded-lg focus:outline-none focus:border-[#00552B]"
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-500 font-medium">{t('Thanh toán:', 'Payment:')}</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">{t('Thanh toán:', 'Payment:')}</span>
                   <select
                     value={orderPaymentFilter}
                     onChange={(e) => setOrderPaymentFilter(e.target.value)}
-                    className="border border-slate-200 rounded-lg px-2.5 py-2 bg-white font-medium"
+                    className="border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 bg-white dark:bg-[#23362E] font-medium dark:text-slate-50"
                   >
                     <option value="all">{t('Tất cả trạng thái thanh toán', 'All Payment Statuses')}</option>
                     {PAYMENT_STATUS_LIST.map((pst) => (
@@ -1599,7 +1619,7 @@ export const AdminCmsPage: React.FC = () => {
 
               {/* Order Cards Stream */}
               {filteredOrders.length === 0 ? (
-                <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+                <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-10 text-center text-xs text-slate-500 dark:text-slate-400">
                   {t('Không có đơn hàng nào khớp bộ lọc hiện tại.', 'No orders matched your current filters.')}
                 </div>
               ) : (
@@ -1631,18 +1651,18 @@ export const AdminCmsPage: React.FC = () => {
                             : 'bg-rose-50 text-rose-700 border-rose-200';
 
                     return (
-                      <div key={o.id} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+                      <div key={o.id} className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-hidden shadow-xs">
                         {/* Shopee Card Header */}
-                        <div className="bg-slate-50/90 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="bg-slate-50 dark:bg-[#1D2D26]/90 px-4 py-3 border-b border-slate-200 dark:border-[#2C4238] flex flex-wrap items-center justify-between gap-3 text-xs">
                           <div className="flex flex-wrap items-center gap-3">
-                            <span className="font-bold text-slate-900">{o.customer_name}</span>
-                            <span className="text-slate-500">{o.customer_phone} · {o.customer_email}</span>
-                            <span className="px-2 py-0.5 rounded bg-slate-200/70 font-mono text-[10px] uppercase font-bold text-slate-700">
+                            <span className="font-bold text-slate-900 dark:text-slate-50">{o.customer_name}</span>
+                            <span className="text-slate-500 dark:text-slate-400">{o.customer_phone} · {o.customer_email}</span>
+                            <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-[#2A4036]/70 font-mono text-[10px] uppercase font-bold text-slate-700 dark:text-slate-200">
                               {o.payment_method}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono font-bold text-[#00552B]">{o.order_number}</span>
+                            <span className="font-mono font-bold text-[#00552B] dark:text-[#6EE7A8]">{o.order_number}</span>
                             <span className="text-slate-400 tabular-nums">{String(o.created_at || '').slice(0, 16)}</span>
                             <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${payColor}`}>
                               {localizePaymentStatus(o.payment_status, lang)}
@@ -1661,59 +1681,59 @@ export const AdminCmsPage: React.FC = () => {
                                 <img
                                   src={resolveMediaUrl(it.product_image_key || 'product_robusta_house')}
                                   alt={it.product_name_vi}
-                                  className="w-11 aspect-[4/5] rounded-lg object-cover border border-slate-200 shrink-0"
+                                  className="w-11 aspect-[4/5] rounded-lg object-cover border border-slate-200 dark:border-[#2C4238] shrink-0"
                                 />
                                 <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-slate-900 truncate">
+                                  <p className="font-semibold text-slate-900 dark:text-slate-50 truncate">
                                     {lang === 'en' ? it.product_name_en : it.product_name_vi}
                                   </p>
-                                  <p className="text-[11px] text-slate-500">
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                                     {it.sku} · {localizeVariantLabel(it.variant_label, lang)} ·{' '}
                                     {it.unit === 'kg'
                                       ? `${it.quantity} kg (${Number(it.unit_price_vnd || 0).toLocaleString()} ₫/kg)`
                                       : `×${it.quantity}`}
                                   </p>
                                 </div>
-                                <span className="font-mono font-semibold text-slate-800 tabular-nums shrink-0">
+                                <span className="font-mono font-semibold text-slate-800 dark:text-slate-100 tabular-nums shrink-0">
                                   {it.line_total_vnd.toLocaleString()} ₫
                                 </span>
                               </div>
                             ))}
                           </div>
 
-                          <div className="lg:col-span-3 space-y-1 border-t lg:border-t-0 lg:border-l border-slate-100 pt-3 lg:pt-0 lg:pl-4">
-                            <p className="text-slate-500 font-semibold">{t('Giao nhận & Ghi chú', 'Shipping & Notes')}</p>
-                            <p className="text-slate-700 line-clamp-2">{o.shipping_address}</p>
+                          <div className="lg:col-span-3 space-y-1 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-[#23352D] pt-3 lg:pt-0 lg:pl-4">
+                            <p className="text-slate-500 dark:text-slate-400 font-semibold">{t('Giao nhận & Ghi chú', 'Shipping & Notes')}</p>
+                            <p className="text-slate-700 dark:text-slate-200 line-clamp-2">{o.shipping_address}</p>
                             {o.tracking_code && (
-                              <p className="font-mono text-[#00552B] font-semibold">
+                              <p className="font-mono text-[#00552B] dark:text-[#6EE7A8] font-semibold">
                                 {t('Mã vận đơn:', 'Tracking:')} {o.tracking_code}
                               </p>
                             )}
                             {o.notes && (
-                              <p className="text-[11px] text-slate-500 line-clamp-2 bg-slate-50 p-1.5 rounded border border-slate-200/60">
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 bg-slate-50 dark:bg-[#1D2D26] p-1.5 rounded border border-slate-200 dark:border-[#2C4238]/60">
                                 {o.notes}
                               </p>
                             )}
                             {Boolean(o.require_invoice) && (
-                              <div className="text-[11px] bg-amber-50/80 border border-amber-200/80 rounded p-2 space-y-0.5 text-slate-700">
+                              <div className="text-[11px] bg-amber-50 dark:bg-amber-950/50/80 border border-amber-200 dark:border-amber-700/60/80 rounded p-2 space-y-0.5 text-slate-700 dark:text-slate-200">
                                 <span className="inline-block px-1.5 py-0.5 rounded bg-amber-200/70 text-amber-900 font-bold text-[10px]">
                                   {t('Xuất Hóa Đơn VAT', 'VAT Invoice')}
                                 </span>
-                                <p className="font-semibold text-slate-900">{o.invoice_company_name}</p>
+                                <p className="font-semibold text-slate-900 dark:text-slate-50">{o.invoice_company_name}</p>
                                 <p className="font-mono text-[10px]">MST: {o.invoice_tax_id}</p>
-                                <p className="text-[10px] text-slate-600 line-clamp-2">{o.invoice_company_address}</p>
-                                {o.invoice_email && <p className="text-[10px] text-slate-600">{o.invoice_email}</p>}
+                                <p className="text-[10px] text-slate-600 dark:text-slate-300 line-clamp-2">{o.invoice_company_address}</p>
+                                {o.invoice_email && <p className="text-[10px] text-slate-600 dark:text-slate-300">{o.invoice_email}</p>}
                               </div>
                             )}
                           </div>
 
-                          <div className="lg:col-span-3 flex flex-col lg:items-end gap-1 border-t lg:border-t-0 lg:border-l border-slate-100 pt-3 lg:pt-0 lg:pl-4">
-                            <span className="text-slate-500">{t('Tổng thu đơn hàng', 'Order Total')}</span>
-                            <span className="text-lg font-bold font-mono text-[#00552B] tabular-nums">
+                          <div className="lg:col-span-3 flex flex-col lg:items-end gap-1 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-[#23352D] pt-3 lg:pt-0 lg:pl-4">
+                            <span className="text-slate-500 dark:text-slate-400">{t('Tổng thu đơn hàng', 'Order Total')}</span>
+                            <span className="text-lg font-bold font-mono text-[#00552B] dark:text-[#6EE7A8] tabular-nums">
                               {o.total.toLocaleString()} ₫
                             </span>
                             {o.points_awarded > 0 && (
-                              <span className="text-[11px] text-emerald-700 font-medium tabular-nums">
+                              <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium tabular-nums">
                                 +{o.points_awarded} {t('điểm thưởng', 'pts')}
                               </span>
                             )}
@@ -1723,12 +1743,12 @@ export const AdminCmsPage: React.FC = () => {
                                 value={trackingVal}
                                 onChange={(e) => setTrackingDrafts((prev) => ({ ...prev, [o.id]: e.target.value }))}
                                 placeholder={t('Mã vận đơn GHN...', 'Tracking #...')}
-                                className="flex-1 lg:w-32 border border-slate-200 rounded px-2 py-1 text-[11px] font-mono"
+                                className="flex-1 lg:w-32 border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 text-[11px] font-mono"
                               />
                               <button
                                 type="button"
                                 onClick={() => updateOrderRecord(o.id, { trackingCode: trackingVal })}
-                                className="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded text-[11px] font-semibold cursor-pointer"
+                                className="px-2 py-1 bg-slate-100 dark:bg-[#22342C] hover:bg-slate-200 dark:hover:bg-[#2D453A] rounded text-[11px] font-semibold cursor-pointer"
                               >
                                 {t('Lưu', 'Save')}
                               </button>
@@ -1737,7 +1757,7 @@ export const AdminCmsPage: React.FC = () => {
                         </div>
 
                         {/* Shopee Seller Center 1-Click Action Footer */}
-                        <div className="px-4 py-3 bg-slate-50/50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="px-4 py-3 bg-slate-50 dark:bg-[#1D2D26]/50 border-t border-slate-100 dark:border-[#23352D] flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
                             {o.order_status === 'Pending' && (
                               <button
@@ -1806,7 +1826,7 @@ export const AdminCmsPage: React.FC = () => {
                                       resolutionNote: t('Đã đối soát & xác nhận thanh toán thành công.', 'Payment verified & settled.'),
                                     })
                                   }
-                                  className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold rounded-lg cursor-pointer"
+                                  className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-700/60 font-semibold rounded-lg cursor-pointer"
                                 >
                                   {t('Xác nhận đã thu tiền', 'Confirm Payment')}
                                 </button>
@@ -1816,9 +1836,9 @@ export const AdminCmsPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openResolutionModal(o)}
-                            className="px-3.5 py-1.5 border border-slate-300 bg-white hover:border-[#00552B] text-slate-800 font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3.5 py-1.5 border border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D] hover:border-[#00552B] text-slate-800 dark:text-slate-100 font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Eye className="w-3.5 h-3.5 text-[#00552B]" />
+                            <Eye className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
                             {t('Xem & Giải quyết đơn', 'Inspect & Resolve')}
                           </button>
                         </div>
@@ -1833,12 +1853,12 @@ export const AdminCmsPage: React.FC = () => {
           {/* 6. CUSTOMERS & LOYALTY + DIRECT NOTIFICATIONS */}
           {resolvedSection === 'customers' && hasAdminPermission(user, 'customers') && (
             <div className="space-y-5">
-              <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white dark:bg-[#16221D] p-4 rounded-xl border border-slate-200 dark:border-[#2C4238] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                     {t('Thành viên, Điểm thưởng & Thông báo Khách hàng', 'Members, Loyalty Points & Customer Notifications')}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {t(
                       'Điều chỉnh hạng thành viên, cộng điểm thủ công hoặc gửi thông báo khuyến mãi trực tiếp vào hộp thư tài khoản khách hàng.',
                       'Adjust member tiers, award points, or push promotions directly to customer notification inboxes.'
@@ -1861,43 +1881,43 @@ export const AdminCmsPage: React.FC = () => {
               {loyaltySettings && (
                 <form
                   onSubmit={saveLoyaltyPolicy}
-                  className="bg-white p-5 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs items-end"
+                  className="bg-white dark:bg-[#16221D] p-5 rounded-xl border border-slate-200 dark:border-[#2C4238] grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs items-end"
                 >
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('Điểm / 10.000đ', 'Points / 10k VND')}</label>
+                    <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Điểm / 10.000đ', 'Points / 10k VND')}</label>
                     <input
                       type="number"
                       value={loyaltySettings.points_per_10k_vnd}
                       onChange={(e) => setLoyaltySettings({ ...loyaltySettings, points_per_10k_vnd: Number(e.target.value) })}
-                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 font-mono tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('Giá trị 1 điểm (VND)', 'VND / Point')}</label>
+                    <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Giá trị 1 điểm (VND)', 'VND / Point')}</label>
                     <VndInput
                       min={0}
                       suffix="₫"
                       value={loyaltySettings.vnd_per_point}
                       onValueChange={(val) => setLoyaltySettings({ ...loyaltySettings, vnd_per_point: Math.max(0, Number(val || 0)) })}
-                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono font-semibold tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 font-mono font-semibold tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('Hạn sử dụng (Ngày)', 'Expiry (Days)')}</label>
+                    <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Hạn sử dụng (Ngày)', 'Expiry (Days)')}</label>
                     <input
                       type="number"
                       value={loyaltySettings.expiration_days}
                       onChange={(e) => setLoyaltySettings({ ...loyaltySettings, expiration_days: Number(e.target.value) })}
-                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 font-mono tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('Giảm tối đa (%)', 'Max Redeem %')}</label>
+                    <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Giảm tối đa (%)', 'Max Redeem %')}</label>
                     <input
                       type="number"
                       value={loyaltySettings.max_redeem_percent}
                       onChange={(e) => setLoyaltySettings({ ...loyaltySettings, max_redeem_percent: Number(e.target.value) })}
-                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 font-mono tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <button type="submit" className="py-2 px-4 bg-[#00552B] text-white font-semibold rounded-lg cursor-pointer">
@@ -1933,14 +1953,14 @@ export const AdminCmsPage: React.FC = () => {
                       onSettingsUpdated={(next) => setSiteSettings(next)}
                     />
 
-                    <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="bg-white dark:bg-[#16221D] p-3.5 rounded-xl border border-slate-200 dark:border-[#2C4238] flex flex-wrap items-center justify-between gap-2.5">
                       <div className="relative flex-1 min-w-[220px]">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                           value={customerSearch}
                           onChange={(e) => setCustomerSearch(e.target.value)}
                           placeholder={t('Tìm theo tên, email, SĐT, mã thành viên...', 'Search name, email, phone, member ID...')}
-                          className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#00552B]"
+                          className="w-full pl-8 pr-3 py-1.5 border border-slate-200 dark:border-[#2C4238] rounded-lg text-xs focus:outline-none focus:border-[#00552B] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -1969,7 +1989,7 @@ export const AdminCmsPage: React.FC = () => {
                             className={`px-2.5 py-1.5 rounded-lg font-medium cursor-pointer transition-colors ${
                               customerFilter === tab.key
                                 ? 'bg-[#00552B] text-white'
-                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2D453A]'
                             }`}
                           >
                             {t(tab.vi, tab.en)}
@@ -1981,7 +2001,7 @@ export const AdminCmsPage: React.FC = () => {
                             loadAll();
                             showToast(t('Đã cập nhật danh sách khách hàng mới nhất', 'Customer list refreshed'));
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] font-medium cursor-pointer"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                           <span>{t('Làm mới', 'Refresh')}</span>
@@ -1990,28 +2010,28 @@ export const AdminCmsPage: React.FC = () => {
                     </div>
 
                     {/* Mobile Compact Customer Cards */}
-                    <div className="md:hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
+                    <div className="md:hidden bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] divide-y divide-slate-100 dark:divide-[#263A31] text-xs">
                       {filteredCustomers.map((c) => (
                         <div key={c.id} className="p-3 space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="font-bold text-slate-900 truncate">{c.full_name}</p>
-                              <p className="text-[11px] text-slate-500 truncate">
+                              <p className="font-bold text-slate-900 dark:text-slate-50 truncate">{c.full_name}</p>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                 {c.member_code} · {c.email}
                               </p>
-                              {c.phone && <p className="text-[11px] text-slate-600 font-mono">{c.phone}</p>}
+                              {c.phone && <p className="text-[11px] text-slate-600 dark:text-slate-300 font-mono">{c.phone}</p>}
                             </div>
                             <div className="text-right shrink-0 font-mono tabular-nums">
-                              <span className="font-bold text-[#00552B] block">{Number(c.wallet_balance_vnd || 0).toLocaleString('vi-VN')} ₫</span>
+                              <span className="font-bold text-[#00552B] dark:text-[#6EE7A8] block">{Number(c.wallet_balance_vnd || 0).toLocaleString('vi-VN')} ₫</span>
                               <span className="text-[11px] font-semibold text-amber-600 block">{c.points.available} pts</span>
-                              <span className="text-[10px] text-slate-500">{c.orderCount || 0} {t('đơn', 'ord')}</span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400">{c.orderCount || 0} {t('đơn', 'ord')}</span>
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-1.5 pt-1">
                             <select
                               value={normalizeMembershipTierName(c.tier)}
                               onChange={(e) => adjustCustomer(c.id, e.target.value, 0)}
-                              className="border border-slate-200 rounded px-2 py-1 bg-white text-[11px]"
+                              className="border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 bg-white dark:bg-[#23362E] text-[11px] dark:text-slate-50"
                             >
                               {[
                                 { val: 'ROAR Member', labelVi: 'Thành viên ROAR' },
@@ -2028,7 +2048,7 @@ export const AdminCmsPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => adjustCustomer(c.id, normalizeMembershipTierName(c.tier), 50)}
-                                className="px-2 py-1 bg-slate-100 rounded font-mono text-[11px] cursor-pointer"
+                                className="px-2 py-1 bg-slate-100 dark:bg-[#22342C] rounded font-mono text-[11px] cursor-pointer"
                               >
                                 +50
                               </button>
@@ -2045,7 +2065,7 @@ export const AdminCmsPage: React.FC = () => {
                                     memberCode: c.member_code,
                                   })
                                 }
-                                className="px-2 py-1 bg-amber-50 border border-amber-200 text-amber-800 rounded font-semibold inline-flex items-center gap-1 text-[11px] cursor-pointer disabled:opacity-40"
+                                className="px-2 py-1 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 rounded font-semibold inline-flex items-center gap-1 text-[11px] cursor-pointer disabled:opacity-40"
                               >
                                 <KeyRound className="w-3 h-3" />
                                 {c.has_password === false ? t('Đặt MK', 'Set Pass') : t('Đặt lại MK', 'Reset Pass')}
@@ -2056,7 +2076,7 @@ export const AdminCmsPage: React.FC = () => {
                                   setNotifyCategory('promo');
                                   setNotifyModalTarget({ id: c.id, name: c.full_name, email: c.email });
                                 }}
-                                className="px-2.5 py-1 bg-[#00552B]/10 text-[#00552B] rounded font-semibold inline-flex items-center gap-1 text-[11px] cursor-pointer"
+                                className="px-2.5 py-1 bg-[#00552B]/10 text-[#00552B] dark:text-[#6EE7A8] rounded font-semibold inline-flex items-center gap-1 text-[11px] cursor-pointer"
                               >
                                 <Send className="w-3 h-3" />
                                 {t('Nhắn', 'Notify')}
@@ -2066,15 +2086,15 @@ export const AdminCmsPage: React.FC = () => {
                         </div>
                       ))}
                       {filteredCustomers.length === 0 && (
-                        <div className="p-6 text-center text-slate-500">
+                        <div className="p-6 text-center text-slate-500 dark:text-slate-400">
                           {t('Chưa có khách hàng phù hợp với bộ lọc.', 'No customers match the current filter.')}
                         </div>
                       )}
                     </div>
 
-                    <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
+                    <div className="hidden md:block bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-x-auto">
                       <table className="w-full text-xs">
-                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                        <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
                           <tr>
                             <th className="p-3 text-left">{t('Mã TV', 'Member ID')}</th>
                             <th className="p-3 text-left">{t('Họ tên, SĐT & Email', 'Customer')}</th>
@@ -2085,9 +2105,9 @@ export const AdminCmsPage: React.FC = () => {
                             <th className="p-3 text-right">{t('Thao tác & Thông báo', 'Actions & Notify')}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                           {filteredCustomers.map((c) => (
-                            <tr key={c.id} className="hover:bg-slate-50/70">
+                            <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26]/70">
                               <td className="p-3">
                                 <span className="font-mono font-semibold block">{c.member_code}</span>
                                 {c.created_at && (
@@ -2098,32 +2118,32 @@ export const AdminCmsPage: React.FC = () => {
                               </td>
                               <td className="p-3">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-slate-900">{c.full_name}</span>
+                                  <span className="font-semibold text-slate-900 dark:text-slate-50">{c.full_name}</span>
                                   {c.role === 'admin' && (
-                                    <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#2A4036] text-slate-700 dark:text-slate-200 text-[10px] font-semibold">
                                       Admin
                                     </span>
                                   )}
                                   {c.role === 'b2b_partner' && (
-                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
                                       B2B
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-slate-500">
+                                <div className="text-slate-500 dark:text-slate-400">
                                   {c.email}
                                   {c.phone ? ` · ${c.phone}` : ''}
                                 </div>
                               </td>
                               <td className="p-3 text-right font-mono tabular-nums">
-                                <div className="font-semibold text-slate-800">{c.orderCount || 0} {t('đơn', 'orders')}</div>
-                                <div className="text-[11px] text-slate-500">{(c.totalSpent || 0).toLocaleString()} ₫</div>
+                                <div className="font-semibold text-slate-800 dark:text-slate-100">{c.orderCount || 0} {t('đơn', 'orders')}</div>
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400">{(c.totalSpent || 0).toLocaleString()} ₫</div>
                               </td>
                               <td className="p-3">
                                 <select
                                   value={normalizeMembershipTierName(c.tier)}
                                   onChange={(e) => adjustCustomer(c.id, e.target.value, 0)}
-                                  className="border border-slate-200 rounded px-2 py-1 bg-white"
+                                  className="border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 bg-white dark:bg-[#23362E] dark:text-slate-50"
                                 >
                                   {[
                                     { val: 'ROAR Member', labelVi: 'Thành viên ROAR' },
@@ -2137,7 +2157,7 @@ export const AdminCmsPage: React.FC = () => {
                                   ))}
                                 </select>
                               </td>
-                              <td className="p-3 text-right font-mono font-bold text-[#00552B] tabular-nums whitespace-nowrap">
+                              <td className="p-3 text-right font-mono font-bold text-[#00552B] dark:text-[#6EE7A8] tabular-nums whitespace-nowrap">
                                 {Number(c.wallet_balance_vnd || 0).toLocaleString('vi-VN')} ₫
                               </td>
                               <td className="p-3 text-right font-mono font-bold tabular-nums">{c.points.available}</td>
@@ -2145,7 +2165,7 @@ export const AdminCmsPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => adjustCustomer(c.id, normalizeMembershipTierName(c.tier), 50)}
-                                  className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded font-mono cursor-pointer"
+                                  className="px-2.5 py-1 bg-slate-100 dark:bg-[#22342C] hover:bg-slate-200 dark:hover:bg-[#2D453A] rounded font-mono cursor-pointer"
                                 >
                                   +50 {t('điểm', 'pts')}
                                 </button>
@@ -2163,7 +2183,7 @@ export const AdminCmsPage: React.FC = () => {
                                     })
                                   }
                                   title={t('Đặt lại mật khẩu đăng nhập thủ công', 'Manually reset user password')}
-                                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 rounded font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                  className="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 rounded font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                 >
                                   <KeyRound className="w-3 h-3" />
                                   {c.has_password === false ? t('Đặt MK', 'Set Pass') : t('Đặt lại MK', 'Reset Pass')}
@@ -2189,7 +2209,7 @@ export const AdminCmsPage: React.FC = () => {
                           ))}
                           {filteredCustomers.length === 0 && (
                             <tr>
-                              <td colSpan={7} className="p-6 text-center text-slate-500">
+                              <td colSpan={7} className="p-6 text-center text-slate-500 dark:text-slate-400">
                                 {t('Chưa có khách hàng phù hợp với bộ lọc.', 'No customers match the current filter.')}
                               </td>
                             </tr>
@@ -2209,69 +2229,69 @@ export const AdminCmsPage: React.FC = () => {
               <AdminWalletPointsPanel onGoProducts={() => selectSection('products')} />
               <form
                 onSubmit={createPromo}
-                className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-2.5 sm:gap-3 text-xs items-end"
+                className="bg-white dark:bg-[#16221D] p-3.5 sm:p-5 rounded-xl border border-slate-200 dark:border-[#2C4238] grid grid-cols-1 sm:grid-cols-6 gap-2.5 sm:gap-3 text-xs items-end"
               >
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('Mã ưu đãi', 'Code')}</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Mã ưu đãi', 'Code')}</label>
                   <input
                     type="text"
                     required
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value)}
                     placeholder="ROAR15"
-                    className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono uppercase"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 font-mono uppercase dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('Tên chương trình (VI)', 'Title (VI)')}</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Tên chương trình (VI)', 'Title (VI)')}</label>
                   <input
                     type="text"
                     required
                     value={promoTitleVi}
                     onChange={(e) => setPromoTitleVi(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-semibold mb-1">{t('Tên chương trình (EN)', 'Title (EN)')}</label>
+                  <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Tên chương trình (EN)', 'Title (EN)')}</label>
                   <input
                     type="text"
                     value={promoTitleEn}
                     onChange={(e) => setPromoTitleEn(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div className="grid grid-cols-2 sm:contents gap-2">
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('Mức giảm (%)', 'Discount %')}</label>
+                    <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Mức giảm (%)', 'Discount %')}</label>
                     <input
                       type="number"
                       required
                       value={promoValue}
                       onChange={(e) => setPromoValue(Number(e.target.value))}
-                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 font-mono tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-600 font-semibold mb-1">{t('Ngày kết thúc', 'End Date')}</label>
+                    <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">{t('Ngày kết thúc', 'End Date')}</label>
                     <input
                       type="date"
                       required
                       value={promoEnd}
                       onChange={(e) => setPromoEnd(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                 </div>
                 <button type="submit" className="py-2 px-3 bg-[#00552B] text-white font-semibold rounded-lg cursor-pointer">
                   {t('+ Tạo mã ưu đãi', 'Create Promo')}
                 </button>
-                <label className="sm:col-span-6 inline-flex items-center gap-2 text-slate-600 cursor-pointer pt-1">
+                <label className="sm:col-span-6 inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={promoNotifyCustomers}
                     onChange={(e) => setPromoNotifyCustomers(e.target.checked)}
-                    className="accent-[#00552B]"
+                    className="accent-[#00552B] dark:text-slate-50"
                   />
                   <span>
                     {t(
@@ -2283,16 +2303,16 @@ export const AdminCmsPage: React.FC = () => {
               </form>
 
               {/* Mobile Compact Promotions Cards */}
-              <div className="md:hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
+              <div className="md:hidden bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] divide-y divide-slate-100 dark:divide-[#263A31] text-xs">
                 {promotions.map((pm) => (
                   <div key={pm.id} className="p-3 flex items-center justify-between gap-2.5">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-[#00552B]">{pm.code}</span>
+                        <span className="font-mono font-bold text-[#00552B] dark:text-[#6EE7A8]">{pm.code}</span>
                         <span className="text-[10px] font-mono text-slate-400 tabular-nums">{pm.used_count}/{pm.usage_limit}</span>
                       </div>
-                      <p className="font-semibold text-slate-900 truncate">{lang === 'en' ? pm.title_en : pm.title_vi}</p>
-                      <p className="text-[11px] font-mono text-slate-500 tabular-nums">{pm.start_date} → {pm.end_date}</p>
+                      <p className="font-semibold text-slate-900 dark:text-slate-50 truncate">{lang === 'en' ? pm.title_en : pm.title_vi}</p>
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">{pm.start_date} → {pm.end_date}</p>
                     </div>
                     <button
                       type="button"
@@ -2305,7 +2325,7 @@ export const AdminCmsPage: React.FC = () => {
                         loadAll();
                       }}
                       className={`px-2.5 py-1 rounded font-semibold shrink-0 cursor-pointer ${
-                        pm.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                        pm.active ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-slate-100 dark:bg-[#22342C] text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {pm.active ? t('Bật', 'On') : t('Tắt', 'Off')}
@@ -2314,9 +2334,9 @@ export const AdminCmsPage: React.FC = () => {
                 ))}
               </div>
 
-              <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <div className="hidden md:block bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
                     <tr>
                       <th className="p-3 text-left">{t('Mã ưu đãi', 'Code')}</th>
                       <th className="p-3 text-left">{t('Chương trình', 'Campaign')}</th>
@@ -2325,10 +2345,10 @@ export const AdminCmsPage: React.FC = () => {
                       <th className="p-3 text-left">{t('Trạng thái', 'Status')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                     {promotions.map((pm) => (
                       <tr key={pm.id}>
-                        <td className="p-3 font-mono font-bold text-[#00552B]">{pm.code}</td>
+                        <td className="p-3 font-mono font-bold text-[#00552B] dark:text-[#6EE7A8]">{pm.code}</td>
                         <td className="p-3">{lang === 'en' ? pm.title_en : pm.title_vi}</td>
                         <td className="p-3 font-mono tabular-nums">{pm.start_date} → {pm.end_date}</td>
                         <td className="p-3 text-right font-mono tabular-nums">{pm.used_count} / {pm.usage_limit}</td>
@@ -2344,7 +2364,7 @@ export const AdminCmsPage: React.FC = () => {
                               loadAll();
                             }}
                             className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
-                              pm.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                              pm.active ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-slate-100 dark:bg-[#22342C] text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             {pm.active ? t('Đang kích hoạt', 'Enabled') : t('Tạm tắt', 'Disabled')}
@@ -2402,13 +2422,13 @@ export const AdminCmsPage: React.FC = () => {
           {resolvedSection === 'b2b' && hasAdminPermission(user, 'b2b') && (
             <div className="space-y-4">
               {/* Sub-tabs */}
-              <div className="bg-white p-2 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="bg-white dark:bg-[#16221D] p-2 rounded-xl border border-slate-200 dark:border-[#2C4238] flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setB2bSubTab('inquiries')}
                     className={`px-3.5 py-2 rounded-lg font-semibold cursor-pointer ${
-                      b2bSubTab === 'inquiries' ? 'bg-[#00552B] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      b2bSubTab === 'inquiries' ? 'bg-[#00552B] text-white' : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2D453A]'
                     }`}
                   >
                     {t('Yêu cầu B2B & Liên hệ', 'B2B Inquiries')} ({inquiries.length})
@@ -2417,7 +2437,7 @@ export const AdminCmsPage: React.FC = () => {
                     type="button"
                     onClick={() => setB2bSubTab('newsletter')}
                     className={`px-3.5 py-2 rounded-lg font-semibold cursor-pointer ${
-                      b2bSubTab === 'newsletter' ? 'bg-[#00552B] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      b2bSubTab === 'newsletter' ? 'bg-[#00552B] text-white' : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2D453A]'
                     }`}
                   >
                     {t('Đăng ký nhận tin (Newsletter)', 'Newsletter Subscribers')} ({newsletterSubscribers.length})
@@ -2431,7 +2451,7 @@ export const AdminCmsPage: React.FC = () => {
                       navigator.clipboard?.writeText(newsletterSubscribers.map((n) => n.email).join(', '));
                       showToast(t(`Đã sao chép ${newsletterSubscribers.length} email Newsletter`, `Copied ${newsletterSubscribers.length} emails`));
                     }}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#00552B] font-semibold text-slate-700 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
                     {t('Sao chép tất cả Email', 'Copy All Emails')}
                   </button>
@@ -2440,24 +2460,24 @@ export const AdminCmsPage: React.FC = () => {
 
               {b2bSubTab === 'inquiries' ? (
                 inquiries.length === 0 ? (
-                  <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+                  <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-10 text-center text-xs text-slate-500 dark:text-slate-400">
                     {t('Chưa có yêu cầu B2B hoặc liên hệ hợp tác nào.', 'No B2B inquiries received yet.')}
                   </div>
                 ) : (
                   <>
-                    <div className="md:hidden bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
+                    <div className="md:hidden bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] divide-y divide-slate-100 dark:divide-[#263A31] text-xs">
                       {inquiries.map((inq) => (
                         <div key={inq.id} className="p-3 space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="font-bold text-slate-900 truncate">{inq.company_name || inq.contact_name}</p>
-                              <p className="text-[11px] text-[#00552B] font-medium">{localizeB2BType(inq.inquiry_type, lang)}</p>
-                              <p className="text-[11px] text-slate-500 truncate">{inq.email} · {inq.phone}</p>
+                              <p className="font-bold text-slate-900 dark:text-slate-50 truncate">{inq.company_name || inq.contact_name}</p>
+                              <p className="text-[11px] text-[#00552B] dark:text-[#6EE7A8] font-medium">{localizeB2BType(inq.inquiry_type, lang)}</p>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{inq.email} · {inq.phone}</p>
                             </div>
                             <select
                               value={inq.status}
                               onChange={(e) => updateB2b(inq.id, e.target.value, inq.quoted_price || '')}
-                              className="border border-slate-200 rounded px-2 py-1 bg-white text-[11px] shrink-0"
+                              className="border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 bg-white dark:bg-[#23362E] text-[11px] shrink-0 dark:text-slate-50"
                             >
                               {Object.entries(B2B_STATUS_VI).map(([val, labelVi]) => (
                                 <option key={val} value={val}>
@@ -2466,15 +2486,15 @@ export const AdminCmsPage: React.FC = () => {
                               ))}
                             </select>
                           </div>
-                          <p className="text-[11px] font-mono text-slate-600">{inq.product_sku || '—'} · {inq.estimated_volume || '—'}</p>
-                          {inq.message && <p className="text-[11px] text-slate-600 line-clamp-2">{inq.message}</p>}
+                          <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300">{inq.product_sku || '—'} · {inq.estimated_volume || '—'}</p>
+                          {inq.message && <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">{inq.message}</p>}
                         </div>
                       ))}
                     </div>
 
-                    <div className="hidden md:block bg-white rounded-xl border border-slate-200 overflow-x-auto">
+                    <div className="hidden md:block bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-x-auto">
                       <table className="w-full text-xs">
-                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                        <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
                           <tr>
                             <th className="p-3 text-left">{t('Loại yêu cầu', 'Inquiry Type')}</th>
                             <th className="p-3 text-left">{t('Doanh nghiệp / Liên hệ', 'Company / Contact')}</th>
@@ -2484,13 +2504,13 @@ export const AdminCmsPage: React.FC = () => {
                             <th className="p-3 text-right">{t('Xóa', 'Delete')}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                           {inquiries.map((inq) => (
                             <tr key={inq.id}>
                               <td className="p-3 font-medium">{localizeB2BType(inq.inquiry_type, lang)}</td>
                               <td className="p-3">
-                                <div className="font-semibold text-slate-900">{inq.company_name || inq.contact_name}</div>
-                                <div className="text-slate-500">{inq.email} · {inq.phone}</div>
+                                <div className="font-semibold text-slate-900 dark:text-slate-50">{inq.company_name || inq.contact_name}</div>
+                                <div className="text-slate-500 dark:text-slate-400">{inq.email} · {inq.phone}</div>
                               </td>
                               <td className="p-3 font-mono">{inq.product_sku || '—'} · {inq.estimated_volume || '—'}</td>
                               <td className="p-3 max-w-xs truncate">{inq.message}</td>
@@ -2498,7 +2518,7 @@ export const AdminCmsPage: React.FC = () => {
                                 <select
                                   value={inq.status}
                                   onChange={(e) => updateB2b(inq.id, e.target.value, inq.quoted_price || '')}
-                                  className="border border-slate-200 rounded px-2 py-1 bg-white"
+                                  className="border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 bg-white dark:bg-[#23362E] dark:text-slate-50"
                                 >
                                   {Object.entries(B2B_STATUS_VI).map(([val, labelVi]) => (
                                     <option key={val} value={val}>
@@ -2517,7 +2537,7 @@ export const AdminCmsPage: React.FC = () => {
                                       loadAll();
                                     }
                                   }}
-                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                  className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 rounded cursor-pointer"
                                   title={t('Xóa yêu cầu', 'Delete inquiry')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2531,13 +2551,13 @@ export const AdminCmsPage: React.FC = () => {
                   </>
                 )
               ) : newsletterSubscribers.length === 0 ? (
-                <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+                <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-10 text-center text-xs text-slate-500 dark:text-slate-400">
                   {t('Chưa có khách hàng nào đăng ký nhận bản tin (Newsletter).', 'No newsletter subscribers yet.')}
                 </div>
               ) : (
-                <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+                <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-x-auto">
                   <table className="w-full text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
                       <tr>
                         <th className="p-3 text-left">Email</th>
                         <th className="p-3 text-left">{t('Ngôn ngữ', 'Language')}</th>
@@ -2545,12 +2565,12 @@ export const AdminCmsPage: React.FC = () => {
                         <th className="p-3 text-right">{t('Xóa', 'Delete')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                       {newsletterSubscribers.map((sub) => (
                         <tr key={sub.id}>
-                          <td className="p-3 font-mono font-semibold text-slate-900">{sub.email}</td>
-                          <td className="p-3 uppercase font-mono text-slate-600">{sub.lang || 'vi'}</td>
-                          <td className="p-3 text-slate-500 tabular-nums">{String(sub.created_at || '').slice(0, 16)}</td>
+                          <td className="p-3 font-mono font-semibold text-slate-900 dark:text-slate-50">{sub.email}</td>
+                          <td className="p-3 uppercase font-mono text-slate-600 dark:text-slate-300">{sub.lang || 'vi'}</td>
+                          <td className="p-3 text-slate-500 dark:text-slate-400 tabular-nums">{String(sub.created_at || '').slice(0, 16)}</td>
                           <td className="p-3 text-right">
                             <button
                               type="button"
@@ -2561,7 +2581,7 @@ export const AdminCmsPage: React.FC = () => {
                                   loadAll();
                                 }
                               }}
-                              className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                              className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 rounded cursor-pointer"
                               title={t('Xóa email', 'Remove subscriber')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2579,30 +2599,30 @@ export const AdminCmsPage: React.FC = () => {
           {/* 9. BRAND PERSONALITIES & ORIGINS */}
           {resolvedSection === 'brand' && hasAdminPermission(user, 'brand') && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-4">
+              <div className="bg-white dark:bg-[#16221D] p-6 rounded-xl border border-slate-200 dark:border-[#2C4238] space-y-4">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                     {t('Quản lý hình ảnh 7 Linh vật Cá tính', 'Seven Personalities Artwork')}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {t('Chọn ảnh mới từ Thư viện hoặc dán đường dẫn ảnh tùy chỉnh cho từng linh vật.', 'Choose custom artwork from Media Library or paste image URL.')}
                   </p>
                 </div>
                 <div className="space-y-3 text-xs">
                   {personalities.map((m) => (
-                    <div key={m.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3">
+                    <div key={m.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238]/70 flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-bold text-slate-900">{lang === 'en' ? m.animal_en : m.animal_vi}</p>
-                        <p className="text-slate-500 truncate">
+                        <p className="font-bold text-slate-900 dark:text-slate-50">{lang === 'en' ? m.animal_en : m.animal_vi}</p>
+                        <p className="text-slate-500 dark:text-slate-400 truncate">
                           {m.is_future_collection ? t('Bộ sưu tập tương lai', 'Future Collection') : m.associated_product_slug}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setMascotPickerId(m.id)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#16221D] hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                       >
-                        <ImagePlus className="w-3.5 h-3.5 text-[#00552B]" />
+                        <ImagePlus className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
                         {m.custom_image_url ? t('Đổi ảnh', 'Change Art') : t('Chọn ảnh từ thư viện', 'Pick Artwork')}
                       </button>
                     </div>
@@ -2610,21 +2630,21 @@ export const AdminCmsPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white p-6 rounded-xl border border-slate-200 space-y-4">
+              <div className="bg-white dark:bg-[#16221D] p-6 rounded-xl border border-slate-200 dark:border-[#2C4238] space-y-4">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                     {t('Trạng thái các Vùng Nguyên liệu Việt Nam', 'Vietnam Coffee Origins Status')}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {t('Kiểm soát hiển thị vùng thu mua xác thực hay địa lý tham khảo trên bản đồ.', 'Toggle verified sourcing vs general coffee geography on origin map.')}
                   </p>
                 </div>
                 <div className="space-y-3 text-xs">
                   {origins.map((o) => (
-                    <div key={o.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3">
+                    <div key={o.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238]/70 flex items-center justify-between gap-3">
                       <div>
-                        <span className="font-bold text-slate-900">{lang === 'en' ? o.region_name_en : o.region_name_vi}</span>
-                        <p className="text-slate-500">{o.elevation}</p>
+                        <span className="font-bold text-slate-900 dark:text-slate-50">{lang === 'en' ? o.region_name_en : o.region_name_vi}</span>
+                        <p className="text-slate-500 dark:text-slate-400">{o.elevation}</p>
                       </div>
                       <select
                         value={o.sourcing_status}
@@ -2637,7 +2657,7 @@ export const AdminCmsPage: React.FC = () => {
                           refreshBootstrap();
                           showToast(t('Đã cập nhật trạng thái vùng trồng', 'Updated origin status'));
                         }}
-                        className="border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white"
+                        className="border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 bg-white dark:bg-[#16221D]"
                       >
                         <option value="confirmed_sourcing">{t('Thu mua xác thực ROAR', 'Confirmed Sourcing')}</option>
                         <option value="general_geography">{t('Vùng địa lý tham khảo', 'General Geography')}</option>
@@ -2670,99 +2690,99 @@ export const AdminCmsPage: React.FC = () => {
           {/* 10. SITE SETTINGS & GITHUB PORTABILITY SNAPSHOT */}
           {resolvedSection === 'settings' && hasAdminPermission(user, 'settings') && (
             <div className="space-y-4 sm:space-y-6 max-w-3xl text-xs">
-              <form onSubmit={handleSaveSettings} className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 space-y-4 sm:space-y-5">
+              <form onSubmit={handleSaveSettings} className="bg-white dark:bg-[#16221D] p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-[#2C4238] space-y-4 sm:space-y-5">
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900">{t('Cài đặt chung Website', 'General Site Settings')}</h2>
-                  <p className="text-slate-500 mt-0.5">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">{t('Cài đặt chung Website', 'General Site Settings')}</h2>
+                  <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                     {t('Thông tin thương hiệu, email liên hệ và khẩu hiệu hiển thị trên toàn trang.', 'Global brand details, contact emails, and taglines across storefront.')}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Email Chăm sóc khách hàng', 'Support Email')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Email Chăm sóc khách hàng', 'Support Email')}</label>
                     <input
                       type="email"
                       value={siteSettings.contact_email || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, contact_email: e.target.value })}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Email Hợp tác B2B & Xuất khẩu', 'B2B / Export Email')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Email Hợp tác B2B & Xuất khẩu', 'B2B / Export Email')}</label>
                     <input
                       type="email"
                       value={siteSettings.b2b_email || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, b2b_email: e.target.value })}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Số điện thoại Hotline (Nút Gọi ngay)', 'Hotline Phone (Call Button)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Số điện thoại Hotline (Nút Gọi ngay)', 'Hotline Phone (Call Button)')}</label>
                     <input
                       type="tel"
                       value={siteSettings.hotline || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, hotline: e.target.value })}
                       placeholder="0901234567"
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Số điện thoại Zalo (Nút Chat Zalo)', 'Zalo Phone (Zalo Button)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Số điện thoại Zalo (Nút Chat Zalo)', 'Zalo Phone (Zalo Button)')}</label>
                     <input
                       type="tel"
                       value={siteSettings.zalo_phone || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, zalo_phone: e.target.value })}
                       placeholder="0901234567"
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Khẩu hiệu thương hiệu (Tiếng Việt)', 'Brand Tagline (VI)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Khẩu hiệu thương hiệu (Tiếng Việt)', 'Brand Tagline (VI)')}</label>
                     <input
                       type="text"
                       value={siteSettings.tagline_vi || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, tagline_vi: e.target.value })}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Khẩu hiệu thương hiệu (Tiếng Anh)', 'Brand Tagline (EN)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Khẩu hiệu thương hiệu (Tiếng Anh)', 'Brand Tagline (EN)')}</label>
                     <input
                       type="text"
                       value={siteSettings.tagline_en || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, tagline_en: e.target.value })}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Địa chỉ văn phòng / Xưởng rang (Tiếng Việt)', 'Office Address (VI)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Địa chỉ văn phòng / Xưởng rang (Tiếng Việt)', 'Office Address (VI)')}</label>
                     <input
                       type="text"
                       value={siteSettings.office_address_vi || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, office_address_vi: e.target.value })}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Địa chỉ văn phòng (Tiếng Anh)', 'Office Address (EN)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Địa chỉ văn phòng (Tiếng Anh)', 'Office Address (EN)')}</label>
                     <input
                       type="text"
                       value={siteSettings.office_address_en || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, office_address_en: e.target.value })}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                 </div>
 
                 {/* Footer Social Media Icons Configuration */}
-                <div className="pt-4 border-t border-slate-200 space-y-3">
+                <div className="pt-4 border-t border-slate-200 dark:border-[#2C4238] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                         {t('Cấu hình Biểu tượng Mạng xã hội (Footer Social Icons)', 'Footer Social Media Icons Configuration')}
                       </h3>
-                      <p className="text-slate-500 text-[11px] mt-0.5">
+                      <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                         {t(
                           'Bật/tắt và nhập đường dẫn chính thức cho 5 biểu tượng mạng xã hội hiển thị ở chân trang website. Link phải bắt đầu bằng https://.',
                           'Enable/disable and set official URLs for the 5 social icons displayed in the storefront footer. Links must start with https://.'
@@ -2847,7 +2867,7 @@ export const AdminCmsPage: React.FC = () => {
                               <div
                                 key={row.key}
                                 className={`p-3 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center gap-3 ${
-                                  isEnabled ? 'bg-slate-50/70 border-slate-200' : 'bg-slate-100/60 border-slate-200/70 opacity-75'
+                                  isEnabled ? 'bg-slate-50 dark:bg-[#1D2D26]/70 border-slate-200 dark:border-[#2C4238]' : 'bg-slate-100 dark:bg-[#22342C]/60 border-slate-200 dark:border-[#2C4238]/70 opacity-75'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 sm:w-44 shrink-0">
@@ -2855,7 +2875,7 @@ export const AdminCmsPage: React.FC = () => {
                                     {row.icon}
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="font-bold text-slate-900 truncate">{row.label}</p>
+                                    <p className="font-bold text-slate-900 dark:text-slate-50 truncate">{row.label}</p>
                                     <p className="text-[10px] font-mono text-slate-400">{row.urlKey}</p>
                                   </div>
                                 </div>
@@ -2866,12 +2886,12 @@ export const AdminCmsPage: React.FC = () => {
                                     value={val}
                                     onChange={(e) => setSiteSettings({ ...siteSettings, [row.urlKey]: e.target.value })}
                                     placeholder={row.placeholder}
-                                    className={`w-full border rounded-lg px-3 py-1.5 bg-white font-mono text-[11px] ${
-                                      hasInvalidPrefix ? 'border-red-400 focus:outline-red-500' : 'border-slate-200'
+                                    className={`w-full border rounded-lg px-3 py-1.5 bg-white dark:bg-[#16221D] font-mono text-[11px] ${
+                                      hasInvalidPrefix ? 'border-red-400 focus:outline-red-500' : 'border-slate-200 dark:border-[#2C4238]'
                                     }`}
                                   />
                                   {hasInvalidPrefix && (
-                                    <p className="text-[10px] text-red-600 mt-0.5">
+                                    <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">
                                       {t('URL phải bắt đầu bằng https:// hoặc http://', 'URL must start with https:// or http://')}
                                     </p>
                                   )}
@@ -2893,8 +2913,8 @@ export const AdminCmsPage: React.FC = () => {
                                     }
                                     className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                                       isEnabled
-                                        ? 'bg-emerald-50 border-emerald-200 text-[#00552B] hover:bg-emerald-100'
-                                        : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                                        ? 'bg-emerald-50 dark:bg-emerald-950/55 border-emerald-200 dark:border-emerald-700/60 text-[#00552B] dark:text-[#6EE7A8] hover:bg-emerald-100'
+                                        : 'bg-white dark:bg-[#16221D] border-slate-200 dark:border-[#2C4238] text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#1E2E27]'
                                     }`}
                                   >
                                     {isEnabled ? t('Đang bật', 'Visible') : t('Đang ẩn', 'Hidden')}
@@ -2927,7 +2947,7 @@ export const AdminCmsPage: React.FC = () => {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     title={`${item.label}: ${previewHref}`}
-                                    className="w-8 h-8 rounded-full border border-white/15 bg-white/5 text-[#F8F5EF]/85 hover:bg-[#C6A667] hover:text-[#111111] hover:border-[#C6A667] transition-colors flex items-center justify-center"
+                                    className="w-8 h-8 rounded-full border border-white/15 bg-white dark:bg-[#16221D]/5 text-[#F8F5EF]/85 hover:bg-[#C6A667] hover:text-[#111111] hover:border-[#C6A667] transition-colors flex items-center justify-center"
                                   >
                                     {item.icon}
                                   </a>
@@ -2942,13 +2962,13 @@ export const AdminCmsPage: React.FC = () => {
                 </div>
 
                 {/* Dynamic Order-Total Shipping Rules Setup */}
-                <div className="pt-4 border-t border-slate-200 space-y-3">
+                <div className="pt-4 border-t border-slate-200 dark:border-[#2C4238] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                         {t('Cấu hình Phí vận chuyển theo Tổng tiền đơn hàng', 'Shipping Fee Rules by Order Total')}
                       </h3>
-                      <p className="text-slate-500 text-[11px] mt-0.5">
+                      <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                         {t(
                           'Tùy biến phí giao hàng tự động áp dụng tại Giỏ hàng & Thanh toán theo giá trị đơn hàng (VND). Để trống "Đến mức" cho bậc cao nhất.',
                           'Customize shipping fees automatically applied at Cart & Checkout based on order subtotal (VND). Leave Max blank for top tier.'
@@ -2965,16 +2985,16 @@ export const AdminCmsPage: React.FC = () => {
                         setShippingRules(next);
                         setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#22342C] hover:bg-slate-200 dark:hover:bg-[#2D453A] text-slate-800 dark:text-slate-100 font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       {t('Thêm bậc phí ship', 'Add Tier')}
                     </button>
                   </div>
 
-                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                  <div className="border border-slate-200 dark:border-[#2C4238] rounded-xl overflow-x-auto">
                     <table className="w-full text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                      <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
                         <tr>
                           <th className="p-2 text-left">{t('Từ tổng tiền (₫)', 'Min Subtotal (₫)')}</th>
                           <th className="p-2 text-left">{t('Đến mức (₫)', 'Max Subtotal (₫)')}</th>
@@ -2983,7 +3003,7 @@ export const AdminCmsPage: React.FC = () => {
                           <th className="p-2 text-right">{t('Xóa', 'Del')}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                         {shippingRules.map((rule, idx) => (
                           <tr key={idx}>
                             <td className="p-2">
@@ -2997,7 +3017,7 @@ export const AdminCmsPage: React.FC = () => {
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="w-32 border border-slate-200 rounded px-2 py-1 font-mono font-semibold tabular-nums"
+                                className="w-32 border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 font-mono font-semibold tabular-nums"
                               />
                             </td>
                             <td className="p-2">
@@ -3013,7 +3033,7 @@ export const AdminCmsPage: React.FC = () => {
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="w-32 border border-slate-200 rounded px-2 py-1 font-mono font-semibold tabular-nums"
+                                className="w-32 border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 font-mono font-semibold tabular-nums"
                               />
                             </td>
                             <td className="p-2">
@@ -3027,7 +3047,7 @@ export const AdminCmsPage: React.FC = () => {
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="w-28 border border-slate-200 rounded px-2 py-1 font-mono tabular-nums font-semibold text-[#00552B]"
+                                className="w-28 border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 font-mono tabular-nums font-semibold text-[#00552B] dark:text-[#6EE7A8]"
                               />
                             </td>
                             <td className="p-2">
@@ -3041,7 +3061,7 @@ export const AdminCmsPage: React.FC = () => {
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="w-full min-w-[140px] border border-slate-200 rounded px-2 py-1"
+                                className="w-full min-w-[140px] border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1"
                               />
                             </td>
                             <td className="p-2 text-right">
@@ -3053,7 +3073,7 @@ export const AdminCmsPage: React.FC = () => {
                                   setShippingRules(next);
                                   setSiteSettings({ ...siteSettings, shipping_rules_json: JSON.stringify(next) });
                                 }}
-                                className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer disabled:opacity-30"
+                                className="p-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 rounded cursor-pointer disabled:opacity-30"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -3077,16 +3097,16 @@ export const AdminCmsPage: React.FC = () => {
               </form>
 
               {/* Portable GitHub Snapshot Backup & Sync Card */}
-              <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 space-y-4">
+              <div className="bg-white dark:bg-[#16221D] p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-[#2C4238] space-y-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#00552B]/10 text-[#00552B] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-lg bg-[#00552B]/10 text-[#00552B] dark:text-[#6EE7A8] flex items-center justify-center shrink-0">
                     <Database className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                       {t('Sao lưu & Đồng bộ Source GitHub (Snapshot JSON)', 'Portable Backup & GitHub Sync (JSON Snapshot)')}
                     </h3>
-                    <p className="text-slate-500 mt-0.5 leading-relaxed">
+                    <p className="text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                       {t(
                         'CSDL chạy chế độ Single-File (không tách file WAL) và tự động đồng bộ toàn bộ sản phẩm, 10 vùng trồng, 12 trang con, bài viết & hình ảnh ra JSON để tải về hoặc đẩy lên GitHub mà không mất dữ liệu.',
                         'SQLite runs in single-file mode and auto-syncs all products, 10 origins, 12 subpages, posts & settings into portable JSON snapshots for GitHub clones and ZIP exports.'
@@ -3096,22 +3116,22 @@ export const AdminCmsPage: React.FC = () => {
                 </div>
 
                 {snapshotSummary?.counts && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-3 font-mono tabular-nums">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] rounded-lg p-3 font-mono tabular-nums">
                     <div>
                       <span className="text-slate-400 block text-[10px]">PRODUCTS</span>
-                      <span className="font-bold text-[#00552B]">{snapshotSummary.counts.products}</span>
+                      <span className="font-bold text-[#00552B] dark:text-[#6EE7A8]">{snapshotSummary.counts.products}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px]">ORIGINS</span>
-                      <span className="font-bold text-[#00552B]">{snapshotSummary.counts.origins}</span>
+                      <span className="font-bold text-[#00552B] dark:text-[#6EE7A8]">{snapshotSummary.counts.origins}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px]">SUBPAGES</span>
-                      <span className="font-bold text-[#00552B]">{snapshotSummary.counts.cmsPages}</span>
+                      <span className="font-bold text-[#00552B] dark:text-[#6EE7A8]">{snapshotSummary.counts.cmsPages}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px]">POSTS / MEDIA</span>
-                      <span className="font-bold text-[#00552B]">{snapshotSummary.counts.articles} / {snapshotSummary.counts.mediaAssets}</span>
+                      <span className="font-bold text-[#00552B] dark:text-[#6EE7A8]">{snapshotSummary.counts.articles} / {snapshotSummary.counts.mediaAssets}</span>
                     </div>
                   </div>
                 )}
@@ -3129,13 +3149,13 @@ export const AdminCmsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleDownloadSnapshot}
-                    className="px-3.5 py-2.5 rounded-lg border border-slate-300 hover:border-[#00552B] bg-white text-slate-800 font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-[#3E5C4E] hover:border-[#00552B] bg-white dark:bg-[#16221D] text-slate-800 dark:text-slate-100 font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5 text-[#00552B]" />
+                    <Download className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
                     {t('Tải file Backup (.json)', 'Download Backup (.json)')}
                   </button>
-                  <label className="px-3.5 py-2.5 rounded-lg border border-slate-300 hover:border-[#00552B] bg-slate-50 text-slate-800 font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer">
-                    <Upload className="w-3.5 h-3.5 text-[#00552B]" />
+                  <label className="px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-[#3E5C4E] hover:border-[#00552B] bg-slate-50 dark:bg-[#1D2D26] text-slate-800 dark:text-slate-100 font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
                     {restoringSnapshot ? t('Đang khôi phục...', 'Restoring...') : t('Khôi phục từ JSON', 'Restore from JSON')}
                     <input
                       type="file"
@@ -3205,22 +3225,22 @@ export const AdminCmsPage: React.FC = () => {
           onClick={() => setResolvingOrder(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 text-xs"
+            className="bg-white dark:bg-[#16221D] rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-[#2C4238] text-xs"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 sticky top-0 bg-white z-10">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#2C4238] flex items-center justify-between gap-4 sticky top-0 bg-white dark:bg-[#16221D] z-10">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00552B]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00552B] dark:text-[#6EE7A8]">
                   {t('Quản lý & Giải quyết Đơn hàng', 'Order Fulfillment & Resolution Center')}
                 </p>
-                <h2 className="text-base font-bold text-slate-900 font-mono">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-50 font-mono">
                   {resolvingOrder.order_number} · {resolvingOrder.customer_name}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setResolvingOrder(null)}
-                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3232,7 +3252,7 @@ export const AdminCmsPage: React.FC = () => {
                 <div
                   className={`p-3.5 rounded-xl border flex items-center gap-3 ${
                     resStatus === 'Cancelled'
-                      ? 'bg-red-50 border-red-200 text-red-800'
+                      ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-700/60 text-red-800 dark:text-red-300'
                       : 'bg-orange-50 border-orange-200 text-orange-800'
                   }`}
                 >
@@ -3252,7 +3272,7 @@ export const AdminCmsPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <div className="bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] rounded-xl p-4">
                   <div className="grid grid-cols-5 gap-2">
                     {[
                       { id: 'Pending', vi: 'Chờ duyệt', en: 'Pending', icon: Clock },
@@ -3271,12 +3291,12 @@ export const AdminCmsPage: React.FC = () => {
                             className={`w-8 h-8 rounded-full flex items-center justify-center border ${
                               reached
                                 ? 'bg-[#00552B] text-white border-[#00552B]'
-                                : 'bg-white text-slate-400 border-slate-200'
+                                : 'bg-white dark:bg-[#16221D] text-slate-400 border-slate-200 dark:border-[#2C4238]'
                             }`}
                           >
                             <IconComp className="w-4 h-4" />
                           </div>
-                          <span className={`text-[11px] font-semibold ${reached ? 'text-[#00552B]' : 'text-slate-400'}`}>
+                          <span className={`text-[11px] font-semibold ${reached ? 'text-[#00552B] dark:text-[#6EE7A8]' : 'text-slate-400'}`}>
                             {t(st.vi, st.en)}
                           </span>
                         </div>
@@ -3289,20 +3309,20 @@ export const AdminCmsPage: React.FC = () => {
               {/* Order Line Items (4:5 thumbnails) + Pricing Summary */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
                 <div className="md:col-span-7 space-y-2.5">
-                  <p className="font-bold text-slate-900">{t('Chi tiết sản phẩm', 'Order Items')}</p>
-                  <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+                  <p className="font-bold text-slate-900 dark:text-slate-50">{t('Chi tiết sản phẩm', 'Order Items')}</p>
+                  <div className="border border-slate-200 dark:border-[#2C4238] rounded-xl divide-y divide-slate-100 dark:divide-[#263A31]">
                     {(resolvingOrder.items || []).map((it: any) => (
                       <div key={it.id} className="p-3 flex items-center gap-3">
                         <img
                           src={resolveMediaUrl(it.product_image_key || 'product_robusta_house')}
                           alt={it.product_name_vi}
-                          className="w-11 aspect-[4/5] rounded-lg object-cover border border-slate-200 shrink-0"
+                          className="w-11 aspect-[4/5] rounded-lg object-cover border border-slate-200 dark:border-[#2C4238] shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-slate-900 truncate">
+                          <p className="font-semibold text-slate-900 dark:text-slate-50 truncate">
                             {lang === 'en' ? it.product_name_en : it.product_name_vi}
                           </p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             {it.sku} · {localizeVariantLabel(it.variant_label, lang)} ·{' '}
                             {it.unit === 'kg'
                               ? `${it.quantity} kg (${Number(it.unit_price_vnd || 0).toLocaleString()} ₫/kg)`
@@ -3315,35 +3335,35 @@ export const AdminCmsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="md:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-                  <p className="font-bold text-slate-900">{t('Thông tin khách & Thanh toán', 'Customer & Billing')}</p>
-                  <p className="text-slate-600">{resolvingOrder.customer_name} · {resolvingOrder.customer_phone}</p>
-                  <p className="text-slate-600">{resolvingOrder.customer_email}</p>
-                  <p className="text-slate-700 pt-1 border-t border-slate-200/70">
+                <div className="md:col-span-5 bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] rounded-xl p-4 space-y-2">
+                  <p className="font-bold text-slate-900 dark:text-slate-50">{t('Thông tin khách & Thanh toán', 'Customer & Billing')}</p>
+                  <p className="text-slate-600 dark:text-slate-300">{resolvingOrder.customer_name} · {resolvingOrder.customer_phone}</p>
+                  <p className="text-slate-600 dark:text-slate-300">{resolvingOrder.customer_email}</p>
+                  <p className="text-slate-700 dark:text-slate-200 pt-1 border-t border-slate-200 dark:border-[#2C4238]/70">
                     <strong>{t('Địa chỉ:', 'Ship to:')}</strong> {resolvingOrder.shipping_address}
                   </p>
-                  <div className="pt-2 border-t border-slate-200/70 space-y-1 tabular-nums">
+                  <div className="pt-2 border-t border-slate-200 dark:border-[#2C4238]/70 space-y-1 tabular-nums">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">{t('Tạm tính:', 'Subtotal:')}</span>
+                      <span className="text-slate-500 dark:text-slate-400">{t('Tạm tính:', 'Subtotal:')}</span>
                       <span className="font-mono">{(resolvingOrder.subtotal || 0).toLocaleString()} ₫</span>
                     </div>
                     {resolvingOrder.discount_amount > 0 && (
-                      <div className="flex justify-between text-emerald-700">
+                      <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                         <span>{t('Giảm giá / Voucher:', 'Discount:')}</span>
                         <span className="font-mono">-{resolvingOrder.discount_amount.toLocaleString()} ₫</span>
                       </div>
                     )}
                     {resolvingOrder.points_discount > 0 && (
-                      <div className="flex justify-between text-emerald-700">
+                      <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                         <span>{t('Quy đổi điểm:', 'Points Redeemed:')}</span>
                         <span className="font-mono">-{resolvingOrder.points_discount.toLocaleString()} ₫</span>
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-slate-500">{t('Phí vận chuyển:', 'Shipping:')}</span>
+                      <span className="text-slate-500 dark:text-slate-400">{t('Phí vận chuyển:', 'Shipping:')}</span>
                       <span className="font-mono">{(resolvingOrder.shipping_fee || 0).toLocaleString()} ₫</span>
                     </div>
-                    <div className="flex justify-between font-bold text-sm text-[#00552B] pt-1 border-t border-slate-200">
+                    <div className="flex justify-between font-bold text-sm text-[#00552B] dark:text-[#6EE7A8] pt-1 border-t border-slate-200 dark:border-[#2C4238]">
                       <span>{t('Tổng đơn hàng:', 'Total:')}</span>
                       <span className="font-mono">{(resolvingOrder.total || 0).toLocaleString()} ₫</span>
                     </div>
@@ -3352,21 +3372,21 @@ export const AdminCmsPage: React.FC = () => {
               </div>
 
               {resolvingOrder.notes && (
-                <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-1">
+                <div className="bg-amber-50 dark:bg-amber-950/50/70 border border-amber-200 dark:border-amber-700/60/80 rounded-xl p-3.5 space-y-1">
                   <p className="font-bold text-amber-900">{t('Lịch sử ghi chú & giải quyết trước đó', 'Previous Notes & Resolution Log')}</p>
-                  <p className="text-slate-700 whitespace-pre-line">{resolvingOrder.notes}</p>
+                  <p className="text-slate-700 dark:text-slate-200 whitespace-pre-line">{resolvingOrder.notes}</p>
                 </div>
               )}
 
               {/* Resolution Action Form */}
-              <form onSubmit={handleSaveOrderResolution} className="space-y-4 border-t border-slate-200 pt-4">
+              <form onSubmit={handleSaveOrderResolution} className="space-y-4 border-t border-slate-200 dark:border-[#2C4238] pt-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Trạng thái xử lý đơn', 'Order Status')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Trạng thái xử lý đơn', 'Order Status')}</label>
                     <select
                       value={resStatus}
                       onChange={(e) => setResStatus(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-semibold"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] font-semibold dark:text-slate-50"
                     >
                       {ORDER_STATUS_LIST.map((st) => (
                         <option key={st} value={st}>
@@ -3376,11 +3396,11 @@ export const AdminCmsPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Trạng thái thanh toán', 'Payment Status')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Trạng thái thanh toán', 'Payment Status')}</label>
                     <select
                       value={resPayment}
                       onChange={(e) => setResPayment(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-semibold"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] font-semibold dark:text-slate-50"
                     >
                       {PAYMENT_STATUS_LIST.map((pst) => (
                         <option key={pst} value={pst}>
@@ -3390,11 +3410,11 @@ export const AdminCmsPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Đơn vị vận chuyển', 'Shipping Carrier')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Đơn vị vận chuyển', 'Shipping Carrier')}</label>
                     <select
                       value={resCarrier}
                       onChange={(e) => setResCarrier(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
                     >
                       <option value="Giao Hàng Nhanh (GHN)">Giao Hàng Nhanh (GHN)</option>
                       <option value="Giao Hàng Tiết Kiệm (GHTK)">Giao Hàng Tiết Kiệm (GHTK)</option>
@@ -3403,20 +3423,20 @@ export const AdminCmsPage: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Mã vận đơn (Tracking Code)', 'Tracking Code')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mã vận đơn (Tracking Code)', 'Tracking Code')}</label>
                     <input
                       type="text"
                       value={resTracking}
                       onChange={(e) => setResTracking(e.target.value)}
                       placeholder="GHN-8826109..."
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <label className="font-semibold text-slate-700">
+                    <label className="font-semibold text-slate-700 dark:text-slate-200">
                       {t('Ghi chú giải quyết / Phản hồi gửi khách hàng', 'Resolution Note (Notifies Customer Account)')}
                     </label>
                     <div className="flex flex-wrap gap-1.5">
@@ -3429,7 +3449,7 @@ export const AdminCmsPage: React.FC = () => {
                           key={chip}
                           type="button"
                           onClick={() => setResNote(chip)}
-                          className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] text-slate-700 cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#22342C] hover:bg-slate-200 dark:hover:bg-[#2D453A] text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer"
                         >
                           + {chip}
                         </button>
@@ -3441,7 +3461,7 @@ export const AdminCmsPage: React.FC = () => {
                     value={resNote}
                     onChange={(e) => setResNote(e.target.value)}
                     placeholder={t('Nhập hướng xử lý, lý do hoàn tiền hoặc thông báo giao hàng cho khách...', 'Enter resolution note, courier note, or refund decision...')}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                   />
                 </div>
 
@@ -3449,7 +3469,7 @@ export const AdminCmsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setResolvingOrder(null)}
-                    className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
                   >
                     {t('Đóng', 'Close')}
                   </button>
@@ -3476,15 +3496,15 @@ export const AdminCmsPage: React.FC = () => {
           onClick={() => setNotifyModalTarget(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200 text-xs"
+            className="bg-white dark:bg-[#16221D] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-[#2C4238] text-xs"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2C4238] pb-3">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00552B]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00552B] dark:text-[#6EE7A8]">
                   {t('Gửi thông báo trực tiếp đến Khách hàng', 'Send Customer Notification')}
                 </p>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
                   {notifyModalTarget.name}
                   {notifyModalTarget.email ? ` (${notifyModalTarget.email})` : ''}
                 </h2>
@@ -3492,14 +3512,14 @@ export const AdminCmsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNotifyModalTarget(null)}
-                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              <span className="text-slate-500 py-1">{t('Mẫu nhanh:', 'Templates:')}</span>
+              <span className="text-slate-500 dark:text-slate-400 py-1">{t('Mẫu nhanh:', 'Templates:')}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -3509,7 +3529,7 @@ export const AdminCmsPage: React.FC = () => {
                   setNotifyMessageVi('Sử dụng mã THANHVIEN15 tại bước thanh toán để nhận ưu đãi 15% cho mọi dòng cà phê rang xay ROAR COFFEE.');
                   setNotifyMessageEn('Apply THANHVIEN15 at checkout for 15% off all ROAR COFFEE roasted selections.');
                 }}
-                className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-medium cursor-pointer"
+                className="px-2.5 py-1 rounded bg-slate-100 dark:bg-[#22342C] hover:bg-slate-200 dark:hover:bg-[#2D453A] font-medium cursor-pointer"
               >
                 + {t('Khuyến mãi 15%', '15% Promo')}
               </button>
@@ -3522,7 +3542,7 @@ export const AdminCmsPage: React.FC = () => {
                   setNotifyMessageVi('Tài khoản của bạn vừa được cập nhật quyền lợi thành viên ROAR COFFEE. Kiểm tra mục Điểm thưởng để quy đổi cho đơn hàng tiếp theo.');
                   setNotifyMessageEn('Your ROAR COFFEE membership benefits have been updated. Visit your Rewards ledger to redeem points.');
                 }}
-                className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-medium cursor-pointer"
+                className="px-2.5 py-1 rounded bg-slate-100 dark:bg-[#22342C] hover:bg-slate-200 dark:hover:bg-[#2D453A] font-medium cursor-pointer"
               >
                 + {t('Tri ân điểm thưởng', 'Loyalty Update')}
               </button>
@@ -3530,11 +3550,11 @@ export const AdminCmsPage: React.FC = () => {
 
             <form onSubmit={handleSendCustomerNotification} className="space-y-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Phân loại thông báo', 'Category')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Phân loại thông báo', 'Category')}</label>
                 <select
                   value={notifyCategory}
                   onChange={(e) => setNotifyCategory(e.target.value as any)}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
                 >
                   <option value="promo">{t('Khuyến mãi & Voucher', 'Promotion & Voucher')}</option>
                   <option value="loyalty">{t('Điểm thưởng & Hạng thành viên', 'Loyalty & Membership')}</option>
@@ -3544,49 +3564,49 @@ export const AdminCmsPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu đề (VI) *', 'Title (VI) *')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu đề (VI) *', 'Title (VI) *')}</label>
                   <input
                     type="text"
                     required
                     value={notifyTitleVi}
                     onChange={(e) => setNotifyTitleVi(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu đề (EN)', 'Title (EN)')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu đề (EN)', 'Title (EN)')}</label>
                   <input
                     type="text"
                     value={notifyTitleEn}
                     onChange={(e) => setNotifyTitleEn(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Nội dung thông báo (VI) *', 'Message (VI) *')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nội dung thông báo (VI) *', 'Message (VI) *')}</label>
                 <textarea
                   rows={3}
                   required
                   value={notifyMessageVi}
                   onChange={(e) => setNotifyMessageVi(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Nội dung (EN)', 'Message (EN)')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nội dung (EN)', 'Message (EN)')}</label>
                 <textarea
                   rows={2}
                   value={notifyMessageEn}
                   onChange={(e) => setNotifyMessageEn(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setNotifyModalTarget(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
                 >
                   {t('Hủy', 'Cancel')}
                 </button>

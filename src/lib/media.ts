@@ -10,7 +10,7 @@ import productRoastingDrumClean from '../assets/images/product_roasting_drum_cle
 import productBrewingRitual from '../assets/images/product_brewing_ritual_1794802753460.jpg';
 import originCentralHighlands from '../assets/images/origin_central_highlands_1794800574387.jpg';
 import mascotTiger from '../assets/images/mascot_tiger_1794800573783.jpg';
-import mascotLion from '../assets/images/mascot_lion_1794800574769.jpg';
+import mascotLion from '../assets/images/mascot_lion_head_1795846056798.jpg';
 import mascotFox from '../assets/images/mascot_fox_1794800575838.jpg';
 import mascotEagle from '../assets/images/mascot_eagle_1794800576333.jpg';
 import mascotWolf from '../assets/images/mascot_wolf_1794800576147.jpg';

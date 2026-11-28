@@ -346,15 +346,26 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
     }
   };
 
+  const fieldCls =
+    'mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#3E5C4E] bg-[#F8F5EF] dark:bg-[#23362E] text-slate-900 dark:text-slate-50 placeholder:text-slate-400 dark:placeholder:text-slate-400 text-xs focus:outline-none focus:border-[#00552B] dark:focus:border-[#E2C585] focus:ring-2 focus:ring-[#00552B]/15 dark:focus:ring-[#E2C585]/20 transition-colors';
+  const rowInputCls =
+    'px-2.5 py-1.5 rounded-md border border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#23362E] text-slate-900 dark:text-slate-50 placeholder:text-slate-400 dark:placeholder:text-slate-400 text-xs focus:outline-none focus:border-[#00552B] dark:focus:border-[#E2C585] transition-colors';
+  const subInputCls =
+    'px-2.5 py-1.5 rounded-md border border-slate-300 dark:border-[#3E5C4E] bg-[#F8F5EF] dark:bg-[#23362E] text-slate-900 dark:text-slate-50 placeholder:text-slate-400 dark:placeholder:text-slate-400 text-xs focus:outline-none focus:border-[#00552B] dark:focus:border-[#E2C585] transition-colors';
+  const subGroupInputCls =
+    'px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-[#354F43] bg-slate-50 dark:bg-[#1B2A24] text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-400 text-[11px] focus:outline-none focus:border-[#00552B] dark:focus:border-[#E2C585] transition-colors';
+  const cardCls =
+    'bg-white dark:bg-[#16221D] p-5 rounded-xl border border-slate-200 dark:border-[#2C4238]';
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-slate-900 dark:text-slate-100">
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10">
+      <div className={`flex flex-wrap items-center justify-between gap-4 ${cardCls}`}>
         <div>
-          <h2 className="text-xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50">
             {t('Quản lý Menu Cấp 1, Menu Cấp 2 & Danh mục', 'Level 1 & Level 2 Menus & Categories Manager')}
           </h2>
-          <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-1">
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
             {t(
               'Chỉnh sửa trực tiếp thanh điều hướng Đầu trang, Mega Menu cấp 2, Thanh danh mục nhanh, Chân trang và hệ thống Danh mục sản phẩm / Tạp chí.',
               'Configure Header primary menus, Level-2 Mega Menu sub-items, Quick-Access bar, Footer menus, and nested Categories.'
@@ -374,7 +385,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                 )
               );
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold hover:bg-[#202020]/5 dark:hover:bg-white/5 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 dark:border-[#3A5549] bg-white dark:bg-[#1F3029] text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-[#293E35] cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('Mặc định', 'Reset')}</span>
@@ -383,7 +394,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
             type="button"
             disabled={saving}
             onClick={saveAll}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00552B] text-white text-xs font-semibold hover:bg-[#004422] disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#004422] dark:bg-[#0F7E47] dark:hover:bg-[#129655] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? t('Đang lưu...', 'Saving...') : t('Lưu thay đổi', 'Save Changes')}</span>
@@ -392,14 +403,14 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-[#2C4238] pb-3">
         <button
           type="button"
           onClick={() => setSubTab('menus')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
             subTab === 'menus'
-              ? 'bg-[#00552B] text-white'
-              : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:bg-[#202020]/5 dark:hover:bg-white/5'
+              ? 'bg-[#00552B] dark:bg-[#0F7E47] text-white shadow-xs'
+              : 'bg-white dark:bg-[#182620] border border-slate-200 dark:border-[#2F463C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#22352D]'
           }`}
         >
           <MenuIcon className="w-4 h-4" />
@@ -413,8 +424,8 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
           onClick={() => setSubTab('categories')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
             subTab === 'categories'
-              ? 'bg-[#00552B] text-white'
-              : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:bg-[#202020]/5 dark:hover:bg-white/5'
+              ? 'bg-[#00552B] dark:bg-[#0F7E47] text-white shadow-xs'
+              : 'bg-white dark:bg-[#182620] border border-slate-200 dark:border-[#2F463C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#22352D]'
           }`}
         >
           <FolderTree className="w-4 h-4" />
@@ -429,8 +440,10 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Location selector + Add Level 1 / Level 2 form */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3">
-              <h3 className="text-sm font-bold">{t('Chọn vị trí Menu', 'Select Menu Location')}</h3>
+            <div className={`${cardCls} space-y-3`}>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                {t('Chọn vị trí Menu', 'Select Menu Location')}
+              </h3>
               <div className="flex flex-col gap-1.5">
                 {[
                   {
@@ -450,10 +463,10 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                     key={loc.id}
                     type="button"
                     onClick={() => setMenuLocation(loc.id as CmsMenuLocation)}
-                    className={`text-left px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`text-left px-3 py-2.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors border ${
                       menuLocation === loc.id
-                        ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/20 text-[#00552B] dark:text-[#C6A667] border border-[#00552B]/30 dark:border-[#C6A667]/40'
-                        : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/75 dark:text-[#F1EFEA]/75'
+                        ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/20 text-[#00552B] dark:text-[#F0D69A] border-[#00552B]/35 dark:border-[#C6A667]/60'
+                        : 'bg-[#F8F5EF] dark:bg-[#1E2E27] text-slate-700 dark:text-slate-200 border-transparent dark:border-[#2D4339] hover:bg-slate-200/70 dark:hover:bg-[#263A31]'
                     }`}
                   >
                     {t(loc.vi, loc.en)}
@@ -462,21 +475,20 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
               </div>
             </div>
 
-            <form
-              onSubmit={addMenuItem}
-              className="bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3"
-            >
-              <h3 className="text-sm font-bold">{t('Thêm mục vào Menu', 'Add Menu Item')}</h3>
+            <form onSubmit={addMenuItem} className={`${cardCls} space-y-3`}>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                {t('Thêm mục vào Menu', 'Add Menu Item')}
+              </h3>
 
               {menuLocation === 'header' && (
                 <div>
-                  <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                     {t('Cấp độ Menu (Cấp 1 hoặc Menu con Cấp 2)', 'Menu Level (Level 1 or Level 2 Submenu)')}
                   </label>
                   <select
                     value={newMenuParentId}
                     onChange={(e) => setNewMenuParentId(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-medium"
+                    className={`${fieldCls} font-medium`}
                   >
                     <option value="">{t('Menu Cấp 1 (Hiển thị trực tiếp trên thanh chính)', 'Level 1 (Top Header Item)')}</option>
                     {headerParentOptions.map((p) => (
@@ -489,7 +501,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
               )}
 
               <div>
-                <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                   {t('Chọn nhanh trang có sẵn', 'Quick-pick existing page')}
                 </label>
                 <select
@@ -502,7 +514,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                     }
                   }}
                   defaultValue=""
-                  className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                  className={fieldCls}
                 >
                   <option value="">{t('-- Chọn trang --', '-- Select page --')}</option>
                   {QUICK_CMS_PAGES.map((p) => (
@@ -514,50 +526,50 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                   {t('Tên hiển thị (Tiếng Việt)', 'Label (Vietnamese)')}
                 </label>
                 <input
                   value={newMenuVi}
                   onChange={(e) => setNewMenuVi(e.target.value)}
                   placeholder="VD: Cà phê Cold Brew"
-                  className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                  className={fieldCls}
                   required
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                   {t('Tên hiển thị (English)', 'Label (English)')}
                 </label>
                 <input
                   value={newMenuEn}
                   onChange={(e) => setNewMenuEn(e.target.value)}
                   placeholder="e.g. Cold Brew Coffee"
-                  className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                  className={fieldCls}
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                   {t('Đường dẫn (URL / Route)', 'URL / Route')}
                 </label>
                 <input
                   value={newMenuPath}
                   onChange={(e) => setNewMenuPath(e.target.value)}
                   placeholder="/shop hoặc https://..."
-                  className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-mono"
+                  className={`${fieldCls} font-mono`}
                   required
                 />
               </div>
 
               {menuLocation === 'header' && newMenuParentId && (
-                <div className="p-3 rounded-lg bg-[#00552B]/5 dark:bg-[#C6A667]/10 border border-[#00552B]/15 dark:border-[#C6A667]/25 space-y-2.5">
-                  <p className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667]">
+                <div className="p-3 rounded-lg bg-[#00552B]/5 dark:bg-[#C6A667]/12 border border-[#00552B]/20 dark:border-[#C6A667]/35 space-y-2.5">
+                  <p className="text-[11px] font-bold text-[#00552B] dark:text-[#E5C98B]">
                     {t('Nhóm cột Mega Menu (Tùy chọn)', 'Mega Menu Column Group (Optional)')}
                   </p>
                   {existingGroupsForSelectedParent.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {existingGroupsForSelectedParent.map((g) => (
                         <button
                           key={g.vi}
@@ -566,7 +578,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                             setNewMenuGroupVi(g.vi);
                             setNewMenuGroupEn(g.en);
                           }}
-                          className="px-2 py-0.5 rounded bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 text-[10px] hover:border-[#00552B] cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-white dark:bg-[#23362E] border border-slate-300 dark:border-[#3E5C4E] text-slate-700 dark:text-slate-200 text-[10px] font-medium hover:border-[#00552B] dark:hover:border-[#E2C585] cursor-pointer"
                         >
                           {g.vi}
                         </button>
@@ -578,21 +590,21 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                       value={newMenuGroupVi}
                       onChange={(e) => setNewMenuGroupVi(e.target.value)}
                       placeholder={t('Tên nhóm cột VI', 'Group VI')}
-                      className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                      className={rowInputCls}
                     />
                     <input
                       value={newMenuGroupEn}
                       onChange={(e) => setNewMenuGroupEn(e.target.value)}
                       placeholder={t('Tên nhóm cột EN', 'Group EN')}
-                      className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                      className={rowInputCls}
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={newMenuHighlight}
                       onChange={(e) => setNewMenuHighlight(e.target.checked)}
-                      className="rounded accent-[#00552B]"
+                      className="rounded accent-[#00552B] dark:accent-[#0F7E47]"
                     />
                     <span>{t('Làm nổi bật màu thương hiệu', 'Highlight with brand accent')}</span>
                   </label>
@@ -601,7 +613,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
 
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#00552B] text-white text-xs font-semibold hover:bg-[#004422] cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#00552B] hover:bg-[#004422] dark:bg-[#0F7E47] dark:hover:bg-[#129655] text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>
@@ -614,12 +626,12 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
           </div>
 
           {/* Right: Menu structure list with expandable Level-2 children */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3">
+          <div className={`lg:col-span-8 ${cardCls} space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                 {t('Danh sách mục trong Menu', 'Menu Structure')} ({filteredMenus.length})
               </h3>
-              <span className="text-[11px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
+              <span className="text-[11px] text-slate-600 dark:text-slate-300">
                 {menuLocation === 'header'
                   ? t('Bấm "Menu cấp 2" trên từng mục để mở rộng & chỉnh sửa danh mục con', 'Expand any header item to manage Level-2 dropdown links')
                   : t('Dùng nút lên/xuống để sắp xếp thứ tự', 'Use arrows to reorder')}
@@ -637,18 +649,18 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                     key={item.id}
                     className={`rounded-xl border transition-colors ${
                       item.visible
-                        ? 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512]'
-                        : 'border-dashed border-[#202020]/20 dark:border-white/15 opacity-60'
+                        ? 'border-slate-200 dark:border-[#324A3F] bg-[#F8F5EF] dark:bg-[#1B2B24]'
+                        : 'border-dashed border-slate-300 dark:border-[#354E43] bg-slate-100/70 dark:bg-[#15211C]/70 opacity-70'
                     }`}
                   >
                     {/* Level 1 Row */}
                     <div className="p-3 flex flex-wrap items-center gap-2.5">
-                      <div className="flex flex-col gap-0.5">
+                      <div className="flex flex-col gap-0.5 text-slate-600 dark:text-slate-300">
                         <button
                           type="button"
                           disabled={idx === 0}
                           onClick={() => moveMenuItem(item.id, -1)}
-                          className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                          className="p-1 rounded hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                           title={t('Lên trên', 'Move up')}
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -657,7 +669,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                           type="button"
                           disabled={idx === filteredMenus.length - 1}
                           onClick={() => moveMenuItem(item.id, 1)}
-                          className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                          className="p-1 rounded hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                           title={t('Xuống dưới', 'Move down')}
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
@@ -673,7 +685,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                             )
                           }
                           placeholder="Tên VI"
-                          className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs font-bold"
+                          className={`${rowInputCls} font-semibold`}
                         />
                         <input
                           value={item.labelEn}
@@ -683,7 +695,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                             )
                           }
                           placeholder="Label EN"
-                          className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs"
+                          className={rowInputCls}
                         />
                         <input
                           value={item.path}
@@ -693,19 +705,19 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                             )
                           }
                           placeholder="/path"
-                          className="px-2.5 py-1.5 rounded border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] text-xs font-mono"
+                          className={`${rowInputCls} font-mono`}
                         />
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {supportsLevel2 && (
                           <button
                             type="button"
                             onClick={() => toggleParentExpand(item.id)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                               isExpanded
-                                ? 'bg-[#00552B] text-white'
-                                : 'bg-white dark:bg-[#16221C] border border-[#00552B]/25 dark:border-[#C6A667]/30 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/5'
+                                ? 'bg-[#00552B] dark:bg-[#0F7E47] text-white'
+                                : 'bg-white dark:bg-[#23362E] border border-[#00552B]/30 dark:border-[#C6A667]/50 text-[#00552B] dark:text-[#E5C98B] hover:bg-[#00552B]/5 dark:hover:bg-[#2B4238]'
                             }`}
                           >
                             {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
@@ -721,19 +733,19 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                               prev.map((m) => (m.id === item.id ? { ...m, visible: !m.visible } : m))
                             )
                           }
-                          className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 cursor-pointer"
                           title={item.visible ? t('Đang hiện (bấm để ẩn)', 'Visible') : t('Đang ẩn (bấm để hiện)', 'Hidden')}
                         >
                           {item.visible ? (
-                            <Eye className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                            <Eye className="w-4 h-4 text-[#00552B] dark:text-[#E5C98B]" />
                           ) : (
-                            <EyeOff className="w-4 h-4" />
+                            <EyeOff className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                           )}
                         </button>
                         <button
                           type="button"
                           onClick={() => setMenus((prev) => prev.filter((m) => m.id !== item.id))}
-                          className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                          className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/15 cursor-pointer"
                           title={t('Xóa mục', 'Delete')}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -743,10 +755,10 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
 
                     {/* Level 2 Nested Children Panel */}
                     {supportsLevel2 && isExpanded && (
-                      <div className="px-3 pb-3 pt-1 border-t border-[#202020]/10 dark:border-white/10 bg-white/70 dark:bg-[#121D18]/70 rounded-b-xl">
-                        <div className="pl-3 sm:pl-5 border-l-2 border-[#00552B]/40 dark:border-[#C6A667]/45 space-y-2 pt-2">
+                      <div className="px-3 pb-3 pt-2 border-t border-slate-200 dark:border-[#2E443A] bg-white/80 dark:bg-[#131E19] rounded-b-xl">
+                        <div className="pl-3 sm:pl-4 border-l-2 border-[#00552B]/40 dark:border-[#C6A667]/60 space-y-2.5 pt-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#E5C98B] flex items-center gap-1.5">
                               <CornerDownRight className="w-3.5 h-3.5" />
                               {t(`Danh mục Menu Cấp 2 của "${item.labelVi}"`, `Level-2 Submenu of "${item.labelEn}"`)} ({subItems.length})
                             </span>
@@ -761,7 +773,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                 setInlineSubGroupEn(subItems[subItems.length - 1]?.groupEn || '');
                                 setInlineSubHighlight(false);
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#00552B] text-white text-[11px] font-semibold hover:bg-[#004422] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#00552B] hover:bg-[#004422] dark:bg-[#0F7E47] dark:hover:bg-[#129655] text-white text-[11px] font-semibold cursor-pointer transition-colors"
                             >
                               <Plus className="w-3 h-3" />
                               <span>{t('Thêm mục cấp 2', 'Add L2 Item')}</span>
@@ -772,27 +784,27 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                           {inlineSubParentId === item.id && (
                             <form
                               onSubmit={(e) => handleInlineAddSubMenu(e, item.id)}
-                              className="p-3 rounded-lg bg-[#00552B]/5 dark:bg-[#C6A667]/10 border border-[#00552B]/25 dark:border-[#C6A667]/30 space-y-2"
+                              className="p-3 rounded-lg bg-[#00552B]/5 dark:bg-[#C6A667]/12 border border-[#00552B]/25 dark:border-[#C6A667]/40 space-y-2"
                             >
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <input
                                   value={inlineSubVi}
                                   onChange={(e) => setInlineSubVi(e.target.value)}
                                   placeholder={t('Tên mục cấp 2 (VI) *', 'Submenu Label (VI) *')}
-                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                  className={rowInputCls}
                                   required
                                 />
                                 <input
                                   value={inlineSubEn}
                                   onChange={(e) => setInlineSubEn(e.target.value)}
                                   placeholder={t('Tên tiếng Anh (EN)', 'Label (EN)')}
-                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                  className={rowInputCls}
                                 />
                                 <input
                                   value={inlineSubPath}
                                   onChange={(e) => setInlineSubPath(e.target.value)}
                                   placeholder="/coffee/roasted"
-                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs font-mono"
+                                  className={`${rowInputCls} font-mono`}
                                   required
                                 />
                               </div>
@@ -801,35 +813,35 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                   value={inlineSubGroupVi}
                                   onChange={(e) => setInlineSubGroupVi(e.target.value)}
                                   placeholder={t('Nhóm cột Mega Menu (VI)', 'Column Group (VI)')}
-                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                  className={rowInputCls}
                                 />
                                 <input
                                   value={inlineSubGroupEn}
                                   onChange={(e) => setInlineSubGroupEn(e.target.value)}
                                   placeholder={t('Nhóm cột (EN)', 'Column Group (EN)')}
-                                  className="px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#0E1512] text-xs"
+                                  className={rowInputCls}
                                 />
                                 <div className="flex items-center justify-between gap-2">
-                                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                                  <label className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer">
                                     <input
                                       type="checkbox"
                                       checked={inlineSubHighlight}
                                       onChange={(e) => setInlineSubHighlight(e.target.checked)}
-                                      className="accent-[#00552B]"
+                                      className="accent-[#00552B] dark:accent-[#0F7E47]"
                                     />
                                     <span>{t('Nổi bật', 'Highlight')}</span>
                                   </label>
-                                  <div className="flex items-center gap-1">
+                                  <div className="flex items-center gap-1.5">
                                     <button
                                       type="button"
                                       onClick={() => setInlineSubParentId(null)}
-                                      className="px-2.5 py-1 rounded border border-[#202020]/15 text-[11px] cursor-pointer"
+                                      className="px-2.5 py-1 rounded border border-slate-300 dark:border-[#3E5C4E] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-[11px] font-medium cursor-pointer"
                                     >
                                       {t('Hủy', 'Cancel')}
                                     </button>
                                     <button
                                       type="submit"
-                                      className="px-3 py-1 rounded bg-[#00552B] text-white text-[11px] font-semibold cursor-pointer"
+                                      className="px-3 py-1 rounded bg-[#00552B] dark:bg-[#0F7E47] text-white text-[11px] font-semibold cursor-pointer"
                                     >
                                       {t('Thêm', 'Add')}
                                     </button>
@@ -840,29 +852,29 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                           )}
 
                           {subItems.length === 0 ? (
-                            <p className="text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55 py-2 italic">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 py-2 italic">
                               {t(
                                 'Chưa có mục menu cấp 2 nào. Bấm "Thêm mục cấp 2" để tạo dropdown menu cho mục này.',
                                 'No level-2 items yet. Click "Add L2 Item" to create a dropdown menu.'
                               )}
                             </p>
                           ) : (
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                               {subItems.map((sub, sIdx) => (
                                 <div
                                   key={sub.id}
                                   className={`p-2.5 rounded-lg border flex flex-wrap items-center gap-2 ${
                                     sub.visible
-                                      ? 'bg-white dark:bg-[#16221C] border-[#202020]/10 dark:border-white/10'
-                                      : 'bg-white/40 dark:bg-[#16221C]/40 border-dashed border-[#202020]/20 opacity-55'
+                                      ? 'bg-white dark:bg-[#192821] border-slate-200 dark:border-[#30473D]'
+                                      : 'bg-slate-50/70 dark:bg-[#16221D]/60 border-dashed border-slate-300 dark:border-[#354E43] opacity-65'
                                   }`}
                                 >
-                                  <div className="flex flex-col gap-0.5">
+                                  <div className="flex flex-col gap-0.5 text-slate-600 dark:text-slate-300">
                                     <button
                                       type="button"
                                       disabled={sIdx === 0}
                                       onClick={() => moveSubMenuItem(item.id, sub.id, -1)}
-                                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                                      className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                                       title={t('Lên trên', 'Move up')}
                                     >
                                       <ArrowUp className="w-3 h-3" />
@@ -871,7 +883,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                       type="button"
                                       disabled={sIdx === subItems.length - 1}
                                       onClick={() => moveSubMenuItem(item.id, sub.id, 1)}
-                                      className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                                      className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                                       title={t('Xuống dưới', 'Move down')}
                                     >
                                       <ArrowDown className="w-3 h-3" />
@@ -886,7 +898,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                           updateSubMenuItem(item.id, sub.id, { labelVi: e.target.value })
                                         }
                                         placeholder="Tên VI"
-                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-medium"
+                                        className={`${subInputCls} font-medium`}
                                       />
                                       <input
                                         value={sub.labelEn}
@@ -894,7 +906,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                           updateSubMenuItem(item.id, sub.id, { labelEn: e.target.value })
                                         }
                                         placeholder="Label EN"
-                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                                        className={subInputCls}
                                       />
                                       <input
                                         value={sub.path}
@@ -902,7 +914,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                           updateSubMenuItem(item.id, sub.id, { path: e.target.value })
                                         }
                                         placeholder="/path"
-                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] text-[11px] font-mono"
+                                        className={`${subInputCls} text-[11px] font-mono`}
                                       />
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -912,7 +924,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                           updateSubMenuItem(item.id, sub.id, { groupVi: e.target.value })
                                         }
                                         placeholder={t('Nhóm cột Mega Menu VI (vd: Cà Phê Rang Xay)', 'Column Group VI')}
-                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-transparent text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75"
+                                        className={subGroupInputCls}
                                       />
                                       <input
                                         value={sub.groupEn || ''}
@@ -920,12 +932,12 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                           updateSubMenuItem(item.id, sub.id, { groupEn: e.target.value })
                                         }
                                         placeholder={t('Nhóm cột Mega Menu EN', 'Column Group EN')}
-                                        className="px-2 py-1 rounded border border-[#202020]/10 dark:border-white/10 bg-transparent text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75"
+                                        className={subGroupInputCls}
                                       />
                                     </div>
                                   </div>
 
-                                  <div className="flex items-center gap-0.5 shrink-0">
+                                  <div className="flex items-center gap-1 shrink-0">
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -933,8 +945,8 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                       }
                                       className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
                                         sub.highlight
-                                          ? 'bg-[#C6A667]/20 text-[#9A7A3A] dark:text-[#C6A667]'
-                                          : 'text-[#202020]/40 dark:text-[#F1EFEA]/40 hover:bg-[#202020]/10'
+                                          ? 'bg-[#C6A667]/25 text-[#9A7A3A] dark:text-[#F0D69A] border border-[#C6A667]/40'
+                                          : 'text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'
                                       }`}
                                       title={t('Bật/Tắt làm nổi bật', 'Toggle brand highlight')}
                                     >
@@ -945,19 +957,19 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                                       onClick={() =>
                                         updateSubMenuItem(item.id, sub.id, { visible: !sub.visible })
                                       }
-                                      className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
+                                      className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 cursor-pointer"
                                       title={sub.visible ? t('Đang hiện', 'Visible') : t('Đang ẩn', 'Hidden')}
                                     >
                                       {sub.visible ? (
-                                        <Eye className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                                        <Eye className="w-3.5 h-3.5 text-[#00552B] dark:text-[#E5C98B]" />
                                       ) : (
-                                        <EyeOff className="w-3.5 h-3.5" />
+                                        <EyeOff className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                       )}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => deleteSubMenuItem(item.id, sub.id)}
-                                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                                      className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/15 cursor-pointer"
                                       title={t('Xóa mục cấp 2', 'Delete submenu item')}
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
@@ -982,13 +994,12 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
       {subTab === 'categories' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Add Category */}
-          <form
-            onSubmit={addCategoryItem}
-            className="lg:col-span-4 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3 h-fit"
-          >
-            <h3 className="text-sm font-bold">{t('Thêm danh mục (Cấp 1 / Cấp 2)', 'Add Category (Level 1 / 2)')}</h3>
+          <form onSubmit={addCategoryItem} className={`lg:col-span-4 ${cardCls} space-y-3 h-fit`}>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+              {t('Thêm danh mục (Cấp 1 / Cấp 2)', 'Add Category (Level 1 / 2)')}
+            </h3>
             <div>
-              <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 {t('Loại danh mục', 'Category Type')}
               </label>
               <select
@@ -997,20 +1008,20 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                   setNewCatType(e.target.value as 'product' | 'journal');
                   setNewCatParentId('');
                 }}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                className={fieldCls}
               >
                 <option value="product">{t('Danh mục Sản phẩm', 'Product Category')}</option>
                 <option value="journal">{t('Danh mục Nhật ký / Tạp chí', 'Journal Category')}</option>
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 {t('Danh mục cha (Chọn nếu là danh mục cấp 2)', 'Parent Category (Optional for Level 2)')}
               </label>
               <select
                 value={newCatParentId}
                 onChange={(e) => setNewCatParentId(e.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                className={fieldCls}
               >
                 <option value="">{t('— Không có (Danh mục cấp 1) —', '— None (Top-level Category) —')}</option>
                 {parentCategoriesForType.map((p) => (
@@ -1021,53 +1032,53 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 {t('Tên danh mục (Tiếng Việt)', 'Name (Vietnamese)')}
               </label>
               <input
                 value={newCatVi}
                 onChange={(e) => setNewCatVi(e.target.value)}
                 placeholder="VD: Cà phê Cold Brew"
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                className={fieldCls}
                 required
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 {t('Tên danh mục (English)', 'Name (English)')}
               </label>
               <input
                 value={newCatEn}
                 onChange={(e) => setNewCatEn(e.target.value)}
                 placeholder="e.g. Cold Brew Series"
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                className={fieldCls}
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 {t('Đường dẫn tĩnh (Slug)', 'Slug')}
               </label>
               <input
                 value={newCatSlug}
                 onChange={(e) => setNewCatSlug(e.target.value)}
                 placeholder="cold-brew (tự tạo nếu để trống)"
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-mono"
+                className={`${fieldCls} font-mono`}
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 {t('Mô tả ngắn', 'Description')}
               </label>
               <textarea
                 rows={2}
                 value={newCatDescVi}
                 onChange={(e) => setNewCatDescVi(e.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                className={fieldCls}
               />
             </div>
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#00552B] text-white text-xs font-semibold hover:bg-[#004422] cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#00552B] hover:bg-[#004422] dark:bg-[#0F7E47] dark:hover:bg-[#129655] text-white text-xs font-semibold cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t('Thêm danh mục', 'Add Category')}</span>
@@ -1075,8 +1086,8 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
           </form>
 
           {/* Right: Categories tree */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 space-y-3">
-            <h3 className="text-sm font-bold">
+          <div className={`lg:col-span-8 ${cardCls} space-y-3`}>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
               {t('Tất cả danh mục (Cấp 1 & Cấp 2)', 'All Categories (L1 & L2)')} ({categories.length})
             </h3>
             <div className="space-y-2">
@@ -1086,19 +1097,19 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                   <div
                     key={cat.id}
                     className={`p-3.5 rounded-lg border flex flex-wrap items-center gap-3 ${
-                      isChild ? 'ml-6 sm:ml-10 border-l-4 border-l-[#00552B]/40 dark:border-l-[#C6A667]/50' : ''
+                      isChild ? 'ml-6 sm:ml-10' : ''
                     } ${
                       cat.visible
-                        ? 'border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512]'
-                        : 'border-dashed border-[#202020]/15 dark:border-white/10 opacity-55'
+                        ? 'border-slate-200 dark:border-[#324A3F] bg-[#F8F5EF] dark:bg-[#1C2C25]'
+                        : 'border-dashed border-slate-300 dark:border-[#354E43] bg-slate-100/70 dark:bg-[#15211C]/60 opacity-65'
                     }`}
                   >
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex flex-col gap-0.5 text-slate-600 dark:text-slate-300">
                       <button
                         type="button"
                         disabled={rawIdx <= 0}
                         onClick={() => moveCategory(cat.id, -1)}
-                        className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                        className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -1106,7 +1117,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                         type="button"
                         disabled={rawIdx >= categories.length - 1}
                         onClick={() => moveCategory(cat.id, 1)}
-                        className="p-0.5 rounded hover:bg-[#202020]/10 disabled:opacity-25 cursor-pointer"
+                        className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -1115,26 +1126,26 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                     <div className="flex-1 min-w-[200px]">
                       <div className="flex flex-wrap items-center gap-2">
                         {isChild && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#00552B] dark:text-[#C6A667]">
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#00552B] dark:text-[#E5C98B]">
                             <CornerDownRight className="w-3 h-3" />
                             {t('Cấp 2', 'L2')}
                           </span>
                         )}
-                        <span className="font-bold text-xs">{cat.nameVi}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667]">
-                          {cat.type === 'product' ? t('Sản phẩm', 'Product') : t('Tạp chí', 'Journal')}
+                        <span className="font-bold text-xs text-slate-900 dark:text-slate-50">{cat.nameVi}</span>
+                        <span className="text-[11px] font-semibold text-[#00552B] dark:text-[#E5C98B]">
+                          · {cat.type === 'product' ? t('Sản phẩm', 'Product') : t('Tạp chí', 'Journal')}
                         </span>
-                        <span className="font-mono text-[10px] text-[#202020]/50 dark:text-[#F1EFEA]/50">
+                        <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                           /{cat.slug}
                         </span>
                         {parentName && (
-                          <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
                             ({t('Thuộc:', 'Under:')} {parentName})
                           </span>
                         )}
                       </div>
                       {cat.descriptionVi && (
-                        <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
                           {cat.descriptionVi}
                         </p>
                       )}
@@ -1148,12 +1159,12 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                             prev.map((c) => (c.id === cat.id ? { ...c, visible: !c.visible } : c))
                           )
                         }
-                        className="p-1.5 rounded-lg hover:bg-[#202020]/10 dark:hover:bg-white/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 cursor-pointer"
                       >
                         {cat.visible ? (
-                          <Eye className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                          <Eye className="w-4 h-4 text-[#00552B] dark:text-[#E5C98B]" />
                         ) : (
-                          <EyeOff className="w-4 h-4" />
+                          <EyeOff className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                         )}
                       </button>
                       <button
@@ -1165,7 +1176,7 @@ export const AdminMenuCategoryManager: React.FC<AdminMenuCategoryManagerProps> =
                               .map((c) => (c.parentId === cat.id ? { ...c, parentId: undefined } : c))
                           )
                         }
-                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-500/15 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

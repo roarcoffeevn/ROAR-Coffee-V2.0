@@ -775,8 +775,8 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       <span
         className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
           manualEnOverrides[fieldKey]
-            ? 'bg-amber-50 text-amber-700 border border-amber-200'
-            : 'bg-emerald-50 text-[#00552B] border border-emerald-200'
+            ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/60'
+            : 'bg-emerald-50 dark:bg-emerald-950/55 text-[#00552B] dark:text-[#6EE7A8] border border-emerald-200 dark:border-emerald-700/60'
         }`}
       >
         {manualEnOverrides[fieldKey] ? t('Đã tùy biến', 'Custom') : t('Tự động dịch', 'Auto-sync')}
@@ -788,7 +788,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
             setManualEnOverrides((p) => ({ ...p, [fieldKey]: false }));
             runTranslation({ onlyFields: [fieldKey], forceAll: false });
           }}
-          className="text-[10px] font-semibold text-[#00552B] hover:underline cursor-pointer"
+          className="text-[10px] font-semibold text-[#00552B] dark:text-[#6EE7A8] hover:underline cursor-pointer"
           title={t('Dịch lại trường này từ Tiếng Việt', 'Re-translate from Vietnamese')}
         >
           ↻ {t('Dịch lại', 'Re-translate')}
@@ -802,17 +802,17 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4">
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-xl border border-slate-200 w-full max-w-5xl max-h-[94vh] sm:max-h-[90vh] flex flex-col overflow-hidden"
+          className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] w-full max-w-5xl max-h-[94vh] sm:max-h-[90vh] flex flex-col overflow-hidden"
         >
           {/* Modal Header */}
-          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-[#2C4238] flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">
                 {product
                   ? `${t('Sửa sản phẩm:', 'Edit Product:')} ${product.name_vi}`
                   : t('Thêm sản phẩm mới', 'Add New Product')}
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 {product
                   ? `${t('Mã SKU:', 'SKU:')} ${product.sku}`
                   : t('Nhập Tiếng Việt tự dịch EN · Đổi USD theo tỉ giá Vietcombank · Quản lý ảnh chi tiết 4:5', 'Auto VI→EN translation · Vietcombank USD rate · Direct 4:5 gallery uploads')}
@@ -823,7 +823,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 type="button"
                 disabled={translating}
                 onClick={() => runTranslation({ forceAll: true })}
-                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#00552B]/10 hover:bg-[#00552B]/20 text-[#00552B] text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#00552B]/10 hover:bg-[#00552B]/20 text-[#00552B] dark:text-[#6EE7A8] text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Sparkles className={`w-3.5 h-3.5 ${translating ? 'animate-spin' : ''}`} />
                 <span className="hidden sm:inline">{translating ? t('Đang dịch...', 'Translating...') : t('Dịch toàn bộ VI → EN', 'Auto-Translate All')}</span>
@@ -832,7 +832,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#253930] dark:bg-[#22342C] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -840,7 +840,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           </div>
 
           {/* 4 WooCommerce Tabs */}
-          <div className="px-3 sm:px-6 bg-slate-50 border-b border-slate-200 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <div className="px-3 sm:px-6 bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] flex items-center gap-1 overflow-x-auto no-scrollbar">
             {[
               { id: 'general', label: t('1. Thông tin & Dịch', '1. General & VI→EN') },
               { id: 'pricing', label: t('2. Giá VCB & Biến thể', '2. VCB Price & Variants') },
@@ -853,8 +853,8 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 onClick={() => setTab(tb.id as any)}
                 className={`px-3 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-xs font-semibold border-b-2 whitespace-nowrap cursor-pointer ${
                   tab === tb.id
-                    ? 'border-[#00552B] text-[#00552B] bg-white'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    ? 'border-[#00552B] text-[#00552B] dark:text-[#6EE7A8] bg-white dark:bg-[#16221D]'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-50'
                 }`}
               >
                 {tb.label}
@@ -865,33 +865,33 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-4 sm:space-y-5 text-xs">
             {errorMsg && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium">{errorMsg}</div>
+              <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-700/60 text-red-700 dark:text-red-300 font-medium">{errorMsg}</div>
             )}
 
             {/* Auto-Translation Banner */}
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-emerald-50 dark:bg-emerald-950/55/70 border border-emerald-200 dark:border-emerald-700/60 rounded-xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Languages className="w-4 h-4 text-[#00552B] shrink-0" />
-                <span className="text-[11px] sm:text-xs text-slate-700">
+                <Languages className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8] shrink-0" />
+                <span className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200">
                   {t(
                     'Chỉ cần nhập Tiếng Việt — hệ thống tự động dịch sang Tiếng Anh tương ứng và bạn vẫn có thể tùy biến sửa trực tiếp.',
                     'Type Vietnamese only — English auto-translates automatically and remains freely editable.'
                   )}
                 </span>
               </div>
-              <label className="inline-flex items-center gap-1.5 font-semibold text-[#00552B] cursor-pointer shrink-0">
+              <label className="inline-flex items-center gap-1.5 font-semibold text-[#00552B] dark:text-[#6EE7A8] cursor-pointer shrink-0">
                 <input
                   type="checkbox"
                   checked={autoTranslate}
                   onChange={(e) => setAutoTranslate(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#00552B]"
+                  className="w-3.5 h-3.5 accent-[#00552B] dark:text-slate-50"
                 />
                 <span>{t('Tự động dịch VI→EN', 'Live VI→EN Sync')}</span>
               </label>
             </div>
 
             {translateNotice && (
-              <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px]">
+              <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-300 text-[11px]">
                 {translateNotice}
               </div>
             )}
@@ -900,7 +900,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
             {tab === 'general' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     {t('Tên sản phẩm (Tiếng Việt) *', 'Product Name (VI) *')}
                   </label>
                   <input
@@ -914,11 +914,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       markViDirty('nameEn');
                     }}
                     placeholder="VD: Cà phê Espresso Cao cấp"
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                   />
                 </div>
                 <div>
-                  <label className="flex flex-wrap items-center font-semibold text-slate-700 mb-1">
+                  <label className="flex flex-wrap items-center font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     <span>{t('Tên sản phẩm (Tiếng Anh)', 'Product Name (EN)')}</span>
                     {renderEnBadgeAndSync('nameEn', nameVi)}
                   </label>
@@ -930,23 +930,23 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       setManualEnOverrides((p) => ({ ...p, nameEn: true }));
                     }}
                     placeholder="ROAR COFFEE Espresso"
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Mã SKU *', 'SKU Code *')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mã SKU *', 'SKU Code *')}</label>
                   <input
                     type="text"
                     required
                     value={sku}
                     onChange={(e) => setSku(e.target.value.toUpperCase())}
                     placeholder="RC-RBN-ROS18"
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Đường dẫn tĩnh (Slug)', 'URL Slug')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Đường dẫn tĩnh (Slug)', 'URL Slug')}</label>
                   <input
                     type="text"
                     value={slug}
@@ -955,23 +955,23 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       setSlug(e.target.value);
                     }}
                     placeholder="roar-espresso"
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
 
                 {/* Barcode EAN-13 + Visual Barcode Strip */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <div className="bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] rounded-xl p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
-                      <Barcode className="w-4 h-4 text-[#00552B]" />
+                    <label className="font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5">
+                      <Barcode className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
                       <span>{t('Mã Barcode sản phẩm (EAN-13)', 'Product Barcode (EAN-13)')}</span>
                     </label>
                     {barcode.trim() && (
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                           isValidEan13(barcode)
-                            ? 'bg-emerald-100 text-[#00552B]'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-emerald-100 dark:bg-emerald-900/50 text-[#00552B] dark:text-[#6EE7A8]'
+                            : 'bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300'
                         }`}
                       >
                         {isValidEan13(barcode) ? t('Chuẩn EAN-13 hợp lệ', 'Valid EAN-13') : t('Mã tùy chỉnh', 'Custom code')}
@@ -984,7 +984,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       value={barcode}
                       onChange={(e) => setBarcode(e.target.value.replace(/\s+/g, ''))}
                       placeholder="8938551000017"
-                      className="flex-1 border border-slate-200 bg-white rounded-lg px-3 py-1.5 font-mono tabular-nums"
+                      className="flex-1 border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#23362E] rounded-lg px-3 py-1.5 font-mono tabular-nums dark:text-slate-50"
                     />
                     <button
                       type="button"
@@ -995,7 +995,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     </button>
                   </div>
                   {barcode.trim().length > 0 && (
-                    <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between gap-3">
+                    <div className="bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 flex items-center justify-between gap-3">
                       <svg viewBox="0 0 180 28" className="h-7 w-40 shrink-0" aria-hidden="true">
                         {barcode
                           .trim()
@@ -1012,7 +1012,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                             bar.on ? <rect key={bi} x={bar.x} y={1} width={bar.w} height={26} fill="#111827" /> : null
                           )}
                       </svg>
-                      <span className="font-mono text-xs font-bold tracking-[0.14em] text-slate-800 truncate">
+                      <span className="font-mono text-xs font-bold tracking-[0.14em] text-slate-800 dark:text-slate-100 truncate">
                         {barcode.trim()}
                       </span>
                     </div>
@@ -1020,7 +1020,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     {t('Mã phân loại / Tham chiếu hạt (Sub-SKU)', 'Grade / Sub-category Code')}
                   </label>
                   <input
@@ -1028,7 +1028,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     value={subCategory}
                     onChange={(e) => setSubCategory(e.target.value)}
                     placeholder="VD: RO-S18, CU-S18, AR-S18-CBU..."
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                   />
                   <p className="text-[11px] text-slate-400 mt-1">
                     {t('Hiển thị kèm SKU khi tra cứu mã tiêu chuẩn (như RO-S18, AR-S18-CBU).', 'Optional grade reference shown alongside SKU.')}
@@ -1036,7 +1036,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Danh mục sản phẩm', 'Category')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Danh mục sản phẩm', 'Category')}</label>
                   <select
                     value={category}
                     onChange={(e) => {
@@ -1058,7 +1058,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         );
                       }
                     }}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                   >
                     <option value="roasted">{t('Cà phê Rang xay', 'Roasted Coffee')}</option>
                     <option value="roasted_beans">{t('Cà phê Hạt rang (Sỉ kg / Gói 200g)', 'Roasted Coffee Beans')}</option>
@@ -1068,13 +1068,13 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     {t('Linh vật Cá tính Thương hiệu', 'Brand Personality Mascot')}
                   </label>
                   <select
                     value={mascotSlug}
                     onChange={(e) => setMascotSlug(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   >
                     <option value="">{t('-- Không gắn linh vật --', '-- None --')}</option>
                     <option value="tiger">{t('Hổ · Đậm đà & Bản lĩnh', 'Tiger')}</option>
@@ -1088,7 +1088,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">{t('Phụ đề (Tiếng Việt)', 'Subtitle (VI)')}</label>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Phụ đề (Tiếng Việt)', 'Subtitle (VI)')}</label>
                   <input
                     type="text"
                     value={subtitleVi}
@@ -1096,11 +1096,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       setSubtitleVi(e.target.value);
                       markViDirty('subtitleEn');
                     }}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="flex flex-wrap items-center font-semibold text-slate-700 mb-1">
+                  <label className="flex flex-wrap items-center font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     <span>{t('Phụ đề (Tiếng Anh)', 'Subtitle (EN)')}</span>
                     {renderEnBadgeAndSync('subtitleEn', subtitleVi)}
                   </label>
@@ -1111,12 +1111,12 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       setSubtitleEn(e.target.value);
                       setManualEnOverrides((p) => ({ ...p, subtitleEn: true }));
                     }}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block font-semibold text-slate-700 mb-1">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     {t('Mô tả chi tiết (Tiếng Việt)', 'Product Description (VI)')}
                   </label>
                   <textarea
@@ -1126,11 +1126,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       setDescriptionVi(e.target.value);
                       markViDirty('descriptionEn');
                     }}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="flex flex-wrap items-center font-semibold text-slate-700 mb-1">
+                  <label className="flex flex-wrap items-center font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     <span>{t('Mô tả chi tiết (Tiếng Anh)', 'Product Description (EN)')}</span>
                     {renderEnBadgeAndSync('descriptionEn', descriptionVi)}
                   </label>
@@ -1141,17 +1141,17 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       setDescriptionEn(e.target.value);
                       setManualEnOverrides((p) => ({ ...p, descriptionEn: true }));
                     }}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={featured}
                       onChange={(e) => setFeatured(e.target.checked)}
-                      className="w-4 h-4 accent-[#00552B]"
+                      className="w-4 h-4 accent-[#00552B] dark:text-slate-50"
                     />
                     {t('Đánh dấu là Sản phẩm nổi bật trên trang chủ', 'Feature this product on storefront highlights')}
                   </label>
@@ -1163,23 +1163,23 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
             {tab === 'pricing' && (
               <div className="space-y-5">
                 {/* Vietcombank Live Exchange Rate Bar */}
-                <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 space-y-2.5">
+                <div className="bg-emerald-50 dark:bg-emerald-950/55/80 border border-emerald-200 dark:border-emerald-700/60 rounded-xl p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-bold text-[#003D25] flex items-center gap-1.5">
                         <span>{t('Tỉ giá USD Ngân hàng Vietcombank (VCB)', 'Vietcombank Official USD Exchange Rate')}</span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                            vcbRateInfo?.isLive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                            vcbRateInfo?.isLive ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-[#2A4036] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           {vcbRateInfo?.isLive ? 'LIVE' : t('Đã lưu', 'Cached')}
                         </span>
                       </p>
-                      <p className="text-[11px] text-slate-600 mt-0.5 tabular-nums">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 tabular-nums">
                         {t('Mua TM:', 'Buy:')} <strong>{(vcbRateInfo?.buy || 25520).toLocaleString('vi-VN')} ₫</strong> ·{' '}
                         {t('Chuyển khoản:', 'Transfer:')} <strong>{(vcbRateInfo?.transfer || 25550).toLocaleString('vi-VN')} ₫</strong> ·{' '}
-                        {t('Bán ra:', 'Sell:')} <strong className="text-[#00552B]">{(vcbRateInfo?.sell || 25930).toLocaleString('vi-VN')} ₫</strong>
+                        {t('Bán ra:', 'Sell:')} <strong className="text-[#00552B] dark:text-[#6EE7A8]">{(vcbRateInfo?.sell || 25930).toLocaleString('vi-VN')} ₫</strong>
                         {vcbRateInfo?.bankDateTime ? ` · (${vcbRateInfo.bankDateTime})` : ''}
                       </p>
                     </div>
@@ -1198,7 +1198,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                             : effectiveVcbRate;
                           handleRecalcAllUsdByVcb(nextRate);
                         }}
-                        className="border border-emerald-300 bg-white rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800"
+                        className="border border-emerald-300 bg-white dark:bg-[#16221D] rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-slate-100"
                       >
                         <option value="sell">{t('Theo giá Bán ra (Khuyến nghị)', 'VCB Sell Rate (Recommended)')}</option>
                         <option value="transfer">{t('Theo giá Chuyển khoản', 'VCB Transfer Rate')}</option>
@@ -1208,7 +1208,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         type="button"
                         disabled={refreshingVcb}
                         onClick={handleRefreshVcbRate}
-                        className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-[#00552B] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white dark:bg-[#16221D] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-[#00552B] dark:text-[#6EE7A8] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${refreshingVcb ? 'animate-spin' : ''}`} />
                         {t('Lấy tỉ giá mới', 'Refresh VCB')}
@@ -1224,9 +1224,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 bg-slate-50 p-3.5 sm:p-4 rounded-xl border border-slate-200">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 bg-slate-50 dark:bg-[#1D2D26] p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-[#2C4238]">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Giá mặc định (VND)', 'Base Price (VND)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Giá mặc định (VND)', 'Base Price (VND)')}</label>
                     <VndInput
                       min={0}
                       suffix="₫"
@@ -1236,11 +1236,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         setPriceVnd(num);
                         setPriceUsd(calcUsdByVcb(num, effectiveVcbRate));
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono font-semibold tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#16221D] font-mono font-semibold tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                       {t('Giá (USD · VCB)', 'Price (USD · VCB)')}
                     </label>
                     <input
@@ -1249,34 +1249,34 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       min={0}
                       value={priceUsd}
                       onChange={(e) => setPriceUsd(Number(e.target.value))}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] font-mono tabular-nums dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Tồn kho', 'Inventory')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tồn kho', 'Inventory')}</label>
                     <input
                       type="number"
                       min={0}
                       value={inventory}
                       onChange={(e) => setInventory(Number(e.target.value))}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-mono tabular-nums"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] font-mono tabular-nums dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('MOQ', 'MOQ')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('MOQ', 'MOQ')}</label>
                     <input
                       type="text"
                       value={moq}
                       onChange={(e) => setMoq(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Trạng thái bán', 'Status')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Trạng thái bán', 'Status')}</label>
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
                     >
                       <option value="active">{t('Đang bán', 'Active')}</option>
                       <option value="configurable_on_request">{t('Đặt theo cấu hình', 'Configurable on Request')}</option>
@@ -1290,10 +1290,10 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                         {t('Biến thể & Quy cách đóng gói (WooCommerce)', 'Product Variations & Packaging')}
                       </h4>
-                      <p className="text-slate-500">
+                      <p className="text-slate-500 dark:text-slate-400">
                         {t('Khi nhập VND, giá USD tự động tính theo tỉ giá Vietcombank (1 USD = ', 'USD auto-calculates via Vietcombank rate (1 USD = ')}
                         {effectiveVcbRate.toLocaleString('vi-VN')} ₫).
                       </p>
@@ -1302,21 +1302,21 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       <button
                         type="button"
                         onClick={() => addVariantRow('250g · Hạt nguyên chất', priceVnd, calcUsdByVcb(priceVnd, effectiveVcbRate))}
-                        className="px-2.5 py-1.5 rounded border border-slate-200 hover:bg-slate-50 font-medium cursor-pointer"
+                        className="px-2.5 py-1.5 rounded border border-slate-200 dark:border-[#2C4238] hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] font-medium cursor-pointer"
                       >
                         + 250g Hạt
                       </button>
                       <button
                         type="button"
                         onClick={() => addVariantRow('500g · Hạt nguyên chất', priceVnd * 2, calcUsdByVcb(priceVnd * 2, effectiveVcbRate))}
-                        className="px-2.5 py-1.5 rounded border border-slate-200 hover:bg-slate-50 font-medium cursor-pointer"
+                        className="px-2.5 py-1.5 rounded border border-slate-200 dark:border-[#2C4238] hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] font-medium cursor-pointer"
                       >
                         + 500g Hạt
                       </button>
                       <button
                         type="button"
                         onClick={() => addVariantRow('1kg · Gói chuyên dụng quán (HORECA)', Math.round(priceVnd * 3.7), calcUsdByVcb(Math.round(priceVnd * 3.7), effectiveVcbRate))}
-                        className="px-2.5 py-1.5 rounded border border-slate-200 hover:bg-slate-50 font-medium cursor-pointer"
+                        className="px-2.5 py-1.5 rounded border border-slate-200 dark:border-[#2C4238] hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26] font-medium cursor-pointer"
                       >
                         + 1kg HORECA
                       </button>
@@ -1332,13 +1332,13 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   </div>
 
                   {variants.length === 0 ? (
-                    <div className="p-6 text-center border border-dashed border-slate-200 rounded-xl text-slate-500">
+                    <div className="p-6 text-center border border-dashed border-slate-200 dark:border-[#2C4238] rounded-xl text-slate-500 dark:text-slate-400">
                       {t('Chưa có biến thể nào. Sản phẩm sẽ dùng Giá mặc định ở trên.', 'No variants defined. Storefront will use the base price above.')}
                     </div>
                   ) : (
-                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                    <div className="border border-slate-200 dark:border-[#2C4238] rounded-xl overflow-x-auto">
                       <table className="w-full text-xs">
-                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                        <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
                           <tr>
                             <th className="p-2.5 text-left">{t('Tên quy cách / Biến thể', 'Variation Label')}</th>
                             <th className="p-2.5 text-right">{t('Giá (VND)', 'Price (VND)')}</th>
@@ -1346,7 +1346,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                             <th className="p-2.5 text-right">{t('Xóa', 'Remove')}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                           {variants.map((v, idx) => (
                             <tr key={idx}>
                               <td className="p-2">
@@ -1355,7 +1355,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                   value={v.label}
                                   onChange={(e) => updateVariantRow(idx, { label: e.target.value })}
                                   placeholder="VD: 500g · Xay pha Phin"
-                                  className="w-full min-w-[160px] border border-slate-200 rounded px-2.5 py-1.5"
+                                  className="w-full min-w-[160px] border border-slate-200 dark:border-[#2C4238] rounded px-2.5 py-1.5"
                                 />
                               </td>
                               <td className="p-2 text-right">
@@ -1369,7 +1369,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                       priceUsd: calcUsdByVcb(vnd, effectiveVcbRate),
                                     });
                                   }}
-                                  className="w-32 sm:w-36 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono font-semibold tabular-nums"
+                                  className="w-32 sm:w-36 text-right border border-slate-200 dark:border-[#2C4238] rounded px-2.5 py-1.5 font-mono font-semibold tabular-nums"
                                 />
                               </td>
                               <td className="p-2 text-right">
@@ -1378,14 +1378,14 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                   step="0.01"
                                   value={v.priceUsd}
                                   onChange={(e) => updateVariantRow(idx, { priceUsd: Number(e.target.value) })}
-                                  className="w-20 sm:w-24 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono tabular-nums"
+                                  className="w-20 sm:w-24 text-right border border-slate-200 dark:border-[#2C4238] rounded px-2.5 py-1.5 font-mono tabular-nums dark:bg-[#23362E] dark:text-slate-50"
                                 />
                               </td>
                               <td className="p-2 text-right">
                                 <button
                                   type="button"
                                   onClick={() => removeVariantRow(idx)}
-                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                  className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 rounded cursor-pointer"
                                   aria-label={t('Xóa biến thể', 'Remove variation')}
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -1400,13 +1400,13 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 </div>
 
                 {/* 5-Tier Kg Volume Pricing Table (Roasted Coffee Beans) */}
-                <div className="space-y-3 pt-4 border-t border-slate-200">
+                <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-[#2C4238]">
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                         {t('Bảng giá 5 mức theo số lượng kg (Cà phê Hạt rang / Sỉ)', '5-Tier Volume Pricing (per kg)')}
                       </h4>
-                      <p className="text-slate-500">
+                      <p className="text-slate-500 dark:text-slate-400">
                         {t(
                           'Tự động áp dụng theo số kg khách chọn trên website: 1 kg, 5–19 kg, 20–49 kg, 50–99 kg và Sỉ ≥100 kg.',
                           'Auto-applied based on customer kg quantity: 1 kg, 5–19 kg, 20–49 kg, 50–99 kg, Wholesale ≥100 kg.'
@@ -1440,7 +1440,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setPricingTiers([])}
-                        className="px-2.5 py-1.5 rounded border border-red-200 text-red-600 hover:bg-red-50 font-semibold cursor-pointer"
+                        className="px-2.5 py-1.5 rounded border border-red-200 dark:border-red-700/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 font-semibold cursor-pointer"
                       >
                         {t('Tắt bảng giá kg', 'Remove Tier Pricing')}
                       </button>
@@ -1448,9 +1448,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   </div>
 
                   {pricingTiers.length > 0 && (
-                    <div className="border border-emerald-200 rounded-xl overflow-x-auto bg-emerald-50/30">
+                    <div className="border border-emerald-200 dark:border-emerald-700/60 rounded-xl overflow-x-auto bg-emerald-50 dark:bg-emerald-950/55/30">
                       <table className="w-full text-xs">
-                        <thead className="bg-emerald-50 border-b border-emerald-200 text-[#003D25]">
+                        <thead className="bg-emerald-50 dark:bg-emerald-950/55 border-b border-emerald-200 dark:border-emerald-700/60 text-[#003D25]">
                           <tr>
                             <th className="p-2.5 text-left">{t('Mức số lượng', 'Quantity Tier')}</th>
                             <th className="p-2.5 text-left">{t('Khoảng kg', 'Kg Range')}</th>
@@ -1458,13 +1458,13 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                             <th className="p-2.5 text-right">{t('Đơn giá / kg (USD · VCB)', 'Price / kg (USD · VCB)')}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-emerald-100 bg-white">
+                        <tbody className="divide-y divide-emerald-100 bg-white dark:bg-[#16221D]">
                           {pricingTiers.map((tier, idx) => (
                             <tr key={`${tier.minKg}-${idx}`}>
-                              <td className="p-2.5 font-semibold text-slate-900">
+                              <td className="p-2.5 font-semibold text-slate-900 dark:text-slate-50">
                                 {lang === 'en' ? tier.labelEn : tier.labelVi}
                               </td>
-                              <td className="p-2.5 font-mono text-slate-500">
+                              <td className="p-2.5 font-mono text-slate-500 dark:text-slate-400">
                                 {tier.maxKg === null ? `≥ ${tier.minKg} kg` : `${tier.minKg} – ${tier.maxKg} kg`}
                               </td>
                               <td className="p-2 text-right">
@@ -1478,7 +1478,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                       priceUsd: calcUsdByVcb(vnd, effectiveVcbRate),
                                     });
                                   }}
-                                  className="w-36 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono tabular-nums font-semibold"
+                                  className="w-36 text-right border border-slate-200 dark:border-[#2C4238] rounded px-2.5 py-1.5 font-mono tabular-nums font-semibold"
                                 />
                               </td>
                               <td className="p-2 text-right">
@@ -1490,7 +1490,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                   onChange={(e) =>
                                     updatePricingTierRow(idx, { priceUsd: Math.max(0, Number(e.target.value)) })
                                   }
-                                  className="w-24 text-right border border-slate-200 rounded px-2.5 py-1.5 font-mono tabular-nums"
+                                  className="w-24 text-right border border-slate-200 dark:border-[#2C4238] rounded px-2.5 py-1.5 font-mono tabular-nums"
                                 />
                               </td>
                             </tr>
@@ -1509,14 +1509,14 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 {/* Main Featured Image (Slide #1) */}
                 <div className="md:col-span-4 space-y-3">
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                       {t('Ảnh đại diện chính (Slide #1)', 'Featured Image (Slide #1)')}
                     </h4>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {t('Hiển thị ở cửa hàng & ảnh đầu trang chi tiết (4:5).', 'Shown in catalog & first detail slide (4:5).')}
                     </p>
                   </div>
-                  <div className="max-w-[240px] aspect-[4/5] rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+                  <div className="max-w-[240px] aspect-[4/5] rounded-xl border border-slate-200 dark:border-[#2C4238] bg-slate-50 dark:bg-[#1D2D26] overflow-hidden">
                     <img
                       src={resolveMediaUrl(imageKey)}
                       alt={nameVi || 'Featured product'}
@@ -1541,7 +1541,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setPickerTarget('main')}
-                      className="py-2 px-2.5 border border-slate-200 hover:border-[#00552B] bg-white text-slate-800 font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer text-[11px]"
+                      className="py-2 px-2.5 border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] bg-white dark:bg-[#16221D] text-slate-800 dark:text-slate-100 font-semibold rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer text-[11px]"
                     >
                       <ImagePlus className="w-3.5 h-3.5" />
                       {t('Thư viện', 'Library')}
@@ -1554,21 +1554,21 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                 <div className="md:col-span-8 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
                         <span>
                           {t('Hình ảnh trong Chi tiết Sản phẩm', 'Product Detail Carousel Slides')} ({displayedGallery.length})
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                             galleryCustomized
-                              ? 'bg-emerald-50 text-[#00552B] border border-emerald-200'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/55 text-[#00552B] dark:text-[#6EE7A8] border border-emerald-200 dark:border-emerald-700/60'
+                              : 'bg-slate-100 dark:bg-[#22342C] text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {galleryCustomized ? t('Đã tùy biến riêng', 'Customized') : t('Bộ mặc định theo dòng SP', 'Category Default')}
                         </span>
                       </h4>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {t(
                           'Tải lên, thay thế hoặc sắp xếp lại từng hình chi tiết hiển thị ở trang sản phẩm.',
                           'Upload, replace, reorder, or caption every detail slide shown on the product page.'
@@ -1584,7 +1584,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                             setCustomGallery([]);
                             showToast(t('Đã khôi phục bộ ảnh mặc định theo dòng sản phẩm', 'Restored default gallery slides'));
                           }}
-                          className="px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-600 hover:bg-slate-50 font-semibold inline-flex items-center gap-1 text-[11px] cursor-pointer"
+                          className="px-2.5 py-1.5 border border-slate-200 dark:border-[#2C4238] rounded-lg bg-white dark:bg-[#16221D] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1E2E27] font-semibold inline-flex items-center gap-1 text-[11px] cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                           {t('Mặc định', 'Reset')}
@@ -1617,14 +1617,14 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   </div>
 
                   {displayedGallery.length === 0 ? (
-                    <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-xl text-slate-500">
+                    <div className="p-8 text-center border-2 border-dashed border-slate-200 dark:border-[#2C4238] rounded-xl text-slate-500 dark:text-slate-400">
                       {t('Chưa có ảnh phụ nào. Hãy bấm "Tải ảnh lên" hoặc "Từ thư viện" để thêm ảnh chi tiết.', 'No detail slides yet. Click Upload Images or From Library to add.')}
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       {displayedGallery.map((slide, idx) => (
-                        <div key={`${slide.imageKey}-${idx}`} className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
-                          <div className="aspect-[4/5] bg-slate-100 relative group">
+                        <div key={`${slide.imageKey}-${idx}`} className="border border-slate-200 dark:border-[#2C4238] rounded-xl overflow-hidden bg-white dark:bg-[#16221D] flex flex-col">
+                          <div className="aspect-[4/5] bg-slate-100 dark:bg-[#22342C] relative group">
                             <img src={resolveMediaUrl(slide.imageKey)} alt={slide.captionVi} className="w-full h-full object-cover" />
                             <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/65 text-white font-mono text-[10px]">
                               #{idx + 2}
@@ -1637,9 +1637,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                           </div>
 
                           {/* Upload / Replace actions directly on each slide */}
-                          <div className="p-2 space-y-1.5 border-t border-slate-100 bg-slate-50/70">
+                          <div className="p-2 space-y-1.5 border-t border-slate-100 dark:border-[#23352D] bg-slate-50 dark:bg-[#1D2D26]/70">
                             <div className="grid grid-cols-2 gap-1">
-                              <label className="px-1.5 py-1 rounded bg-[#00552B]/10 hover:bg-[#00552B]/20 text-[#00552B] font-semibold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer">
+                              <label className="px-1.5 py-1 rounded bg-[#00552B]/10 hover:bg-[#00552B]/20 text-[#00552B] dark:text-[#6EE7A8] font-semibold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer">
                                 <Upload className="w-3 h-3" />
                                 {t('Tải thay', 'Upload')}
                                 <input
@@ -1656,7 +1656,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setPickerTarget(idx)}
-                                className="px-1.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                                className="px-1.5 py-1 rounded border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#16221D] hover:bg-slate-100 dark:hover:bg-[#253930] text-slate-700 dark:text-slate-200 font-semibold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
                               >
                                 <ImagePlus className="w-3 h-3" />
                                 {t('Đổi ảnh', 'Library')}
@@ -1668,14 +1668,14 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                               value={slide.captionVi}
                               onChange={(e) => updateSlideCaption(idx, 'captionVi', e.target.value)}
                               placeholder={t('Chú thích ảnh (VI)...', 'Caption (VI)...')}
-                              className="w-full border border-slate-200 rounded px-2 py-1 text-[11px] bg-white"
+                              className="w-full border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 text-[11px] bg-white dark:bg-[#16221D]"
                             />
                             <input
                               type="text"
                               value={slide.captionEn}
                               onChange={(e) => updateSlideCaption(idx, 'captionEn', e.target.value)}
                               placeholder={t('Chú thích (EN - tự dịch)', 'Caption (EN - auto)')}
-                              className="w-full border border-slate-200 rounded px-2 py-1 text-[11px] bg-white text-slate-600"
+                              className="w-full border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 text-[11px] bg-white dark:bg-[#16221D] text-slate-600 dark:text-slate-300"
                             />
 
                             <div className="flex items-center justify-between pt-0.5">
@@ -1684,7 +1684,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                   type="button"
                                   disabled={idx === 0}
                                   onClick={() => moveGalleryItem(idx, -1)}
-                                  className="p-1 rounded hover:bg-slate-200 disabled:opacity-30 cursor-pointer"
+                                  className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#2D453A] dark:bg-[#2A4036] disabled:opacity-30 cursor-pointer"
                                   aria-label={t('Chuyển sang trái', 'Move left')}
                                 >
                                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -1693,7 +1693,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                                   type="button"
                                   disabled={idx === displayedGallery.length - 1}
                                   onClick={() => moveGalleryItem(idx, 1)}
-                                  className="p-1 rounded hover:bg-slate-200 disabled:opacity-30 cursor-pointer"
+                                  className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#2D453A] dark:bg-[#2A4036] disabled:opacity-30 cursor-pointer"
                                   aria-label={t('Chuyển sang phải', 'Move right')}
                                 >
                                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1702,7 +1702,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => removeGalleryItem(idx)}
-                                className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                                className="p-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 rounded cursor-pointer"
                                 aria-label={t('Xóa ảnh này', 'Remove slide')}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1722,46 +1722,46 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Loại hạt / Dòng cà phê', 'Coffee Type')}</label>
-                    <input type="text" value={coffeeType} onChange={(e) => setCoffeeType(e.target.value)} className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Loại hạt / Dòng cà phê', 'Coffee Type')}</label>
+                    <input type="text" value={coffeeType} onChange={(e) => setCoffeeType(e.target.value)} className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Vùng nguyên liệu', 'Origin Region')}</label>
-                    <input type="text" value={originRegion} onChange={(e) => setOriginRegion(e.target.value)} className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Vùng nguyên liệu', 'Origin Region')}</label>
+                    <input type="text" value={originRegion} onChange={(e) => setOriginRegion(e.target.value)} className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Cỡ sàng', 'Screen Size')}</label>
-                    <input type="text" value={screenSize} onChange={(e) => setScreenSize(e.target.value)} placeholder="S14 / S16 / S18" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Cỡ sàng', 'Screen Size')}</label>
+                    <input type="text" value={screenSize} onChange={(e) => setScreenSize(e.target.value)} placeholder="S14 / S16 / S18" className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Phương pháp sơ chế', 'Processing Method')}</label>
-                    <input type="text" value={processingMethod} onChange={(e) => setProcessingMethod(e.target.value)} placeholder="Natural / Honey / CBU" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Phương pháp sơ chế', 'Processing Method')}</label>
+                    <input type="text" value={processingMethod} onChange={(e) => setProcessingMethod(e.target.value)} placeholder="Natural / Honey / CBU" className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Niên vụ thu hoạch', 'Harvest Year')}</label>
-                    <input type="text" value={harvestYear} onChange={(e) => setHarvestYear(e.target.value)} className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Niên vụ thu hoạch', 'Harvest Year')}</label>
+                    <input type="text" value={harvestYear} onChange={(e) => setHarvestYear(e.target.value)} className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Độ ẩm (COA)', 'Moisture Content')}</label>
-                    <input type="text" value={moistureContent} onChange={(e) => setMoistureContent(e.target.value)} className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Độ ẩm (COA)', 'Moisture Content')}</label>
+                    <input type="text" value={moistureContent} onChange={(e) => setMoistureContent(e.target.value)} className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Tỷ trọng hạt', 'Density')}</label>
-                    <input type="text" value={density} onChange={(e) => setDensity(e.target.value)} className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tỷ trọng hạt', 'Density')}</label>
+                    <input type="text" value={density} onChange={(e) => setDensity(e.target.value)} className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Thông số lỗi hạt', 'Defect Spec')}</label>
-                    <input type="text" value={defectInfo} onChange={(e) => setDefectInfo(e.target.value)} className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Thông số lỗi hạt', 'Defect Spec')}</label>
+                    <input type="text" value={defectInfo} onChange={(e) => setDefectInfo(e.target.value)} className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu chuẩn phân loại', 'Grading Spec')}</label>
-                    <input type="text" value={gradingSpec} onChange={(e) => setGradingSpec(e.target.value)} className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu chuẩn phân loại', 'Grading Spec')}</label>
+                    <input type="text" value={gradingSpec} onChange={(e) => setGradingSpec(e.target.value)} className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50" />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Hồ sơ rang (Tiếng Việt)', 'Roast Profile (VI)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Hồ sơ rang (Tiếng Việt)', 'Roast Profile (VI)')}</label>
                     <input
                       type="text"
                       value={roastProfileVi}
@@ -1769,11 +1769,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         setRoastProfileVi(e.target.value);
                         markViDirty('roastProfileEn');
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="flex flex-wrap items-center font-semibold text-slate-700 mb-1">
+                    <label className="flex flex-wrap items-center font-semibold text-slate-700 dark:text-slate-200 mb-1">
                       <span>{t('Hồ sơ rang (Tiếng Anh)', 'Roast Profile (EN)')}</span>
                       {renderEnBadgeAndSync('roastProfileEn', roastProfileVi)}
                     </label>
@@ -1784,11 +1784,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         setRoastProfileEn(e.target.value);
                         setManualEnOverrides((p) => ({ ...p, roastProfileEn: true }));
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Ghi chú thử nếm (Tiếng Việt)', 'Tasting Notes (VI)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Ghi chú thử nếm (Tiếng Việt)', 'Tasting Notes (VI)')}</label>
                     <input
                       type="text"
                       value={tastingNotesVi}
@@ -1796,11 +1796,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         setTastingNotesVi(e.target.value);
                         markViDirty('tastingNotesEn');
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="flex flex-wrap items-center font-semibold text-slate-700 mb-1">
+                    <label className="flex flex-wrap items-center font-semibold text-slate-700 dark:text-slate-200 mb-1">
                       <span>{t('Ghi chú thử nếm (Tiếng Anh)', 'Tasting Notes (EN)')}</span>
                       {renderEnBadgeAndSync('tastingNotesEn', tastingNotesVi)}
                     </label>
@@ -1811,11 +1811,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         setTastingNotesEn(e.target.value);
                         setManualEnOverrides((p) => ({ ...p, tastingNotesEn: true }));
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">{t('Tóm tắt phối trộn (VI)', 'Blend Summary (VI)')}</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tóm tắt phối trộn (VI)', 'Blend Summary (VI)')}</label>
                     <input
                       type="text"
                       value={blendSummaryVi}
@@ -1823,11 +1823,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         setBlendSummaryVi(e.target.value);
                         markViDirty('blendSummaryEn');
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
                   <div>
-                    <label className="flex flex-wrap items-center font-semibold text-slate-700 mb-1">
+                    <label className="flex flex-wrap items-center font-semibold text-slate-700 dark:text-slate-200 mb-1">
                       <span>{t('Tóm tắt phối trộn (EN)', 'Blend Summary (EN)')}</span>
                       {renderEnBadgeAndSync('blendSummaryEn', blendSummaryVi)}
                     </label>
@@ -1838,25 +1838,25 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                         setBlendSummaryEn(e.target.value);
                         setManualEnOverrides((p) => ({ ...p, blendSummaryEn: true }));
                       }}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                      className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={blendPublic}
                       onChange={(e) => setBlendPublic(e.target.checked)}
-                      className="w-4 h-4 accent-[#00552B]"
+                      className="w-4 h-4 accent-[#00552B] dark:text-slate-50"
                     />
                     {t('Công khai tỷ lệ phối trộn trên cửa hàng', 'Publicly display blend formula on storefront')}
                   </label>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-2">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-2">
                     {t('Phương pháp pha chế gợi ý', 'Recommended Brewing Methods')}
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -1870,7 +1870,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                           className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                             checked
                               ? 'bg-[#00552B] text-white border-[#00552B]'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                              : 'bg-white dark:bg-[#16221D] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#2C4238] hover:bg-slate-50 dark:hover:bg-[#1E2E27]'
                           }`}
                         >
                           {localizeBrewingMethod(m, lang)}
@@ -1884,11 +1884,11 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
           </div>
 
           {/* Sticky Footer */}
-          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2.5">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 dark:border-[#2C4238] bg-slate-50 dark:bg-[#1D2D26] flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] rounded-lg hover:bg-slate-100 dark:hover:bg-[#253930] cursor-pointer"
             >
               {t('Hủy bỏ', 'Cancel')}
             </button>

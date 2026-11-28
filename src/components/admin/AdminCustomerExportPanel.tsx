@@ -422,26 +422,26 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
   const autoTargetCount = resolveRecords(autoCfg.scope).length;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-hidden">
       {/* Compact Always-Visible Action Strip */}
       <div className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-[#00552B] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/55 border border-emerald-200 dark:border-emerald-700/60 text-[#00552B] dark:text-[#6EE7A8] flex items-center justify-center shrink-0">
             <FileSpreadsheet className="w-4.5 h-4.5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-50">
                 {t('Xuất Danh Sách Khách Hàng ra Excel (.xlsx)', 'Export Customer List to Excel (.xlsx)')}
               </h3>
               {autoCfg.enabled && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-[#00552B] text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-[#00552B] dark:text-[#6EE7A8] text-[10px] font-bold">
                   <Clock className="w-3 h-3" />
                   {t('Tự động: Đang bật', 'Auto: Active')}
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {t(
                 'Xuất nhanh 1 chạm, chọn trường thủ công theo cột mong muốn hoặc hẹn lịch tự động xuất Excel định kỳ.',
                 'One-click instant export, manual column picker, or scheduled automatic Excel reports.'
@@ -473,8 +473,8 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
               panelOpen && activeTab === 'manual'
-                ? 'bg-[#00552B]/10 border-[#00552B] text-[#00552B]'
-                : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#00552B]/10 border-[#00552B] text-[#00552B] dark:text-[#6EE7A8]'
+                : 'border-slate-200 dark:border-[#2C4238] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26]'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -489,8 +489,8 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
               panelOpen && activeTab === 'auto'
-                ? 'bg-amber-50 border-amber-400 text-amber-900'
-                : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-400 text-amber-900'
+                : 'border-slate-200 dark:border-[#2C4238] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26]'
             }`}
           >
             <Settings2 className="w-3.5 h-3.5" />
@@ -501,41 +501,41 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
 
       {/* Expandable Manual Picker / Auto Schedule Workspace */}
       {panelOpen && (
-        <div className="border-t border-slate-200 bg-slate-50/70 p-4 space-y-4">
+        <div className="border-t border-slate-200 dark:border-[#2C4238] bg-slate-50 dark:bg-[#1D2D26]/70 p-4 space-y-4">
           {activeTab === 'manual' ? (
             <div className="space-y-4">
               {/* Presets + Scope + Format */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
                 <div className="lg:col-span-5 space-y-1.5">
-                  <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                  <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                     {t('Mẫu chọn cột nhanh', 'Quick Field Presets')}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => setSelectedFields([...DEFAULT_SELECTED_FIELDS])}
-                      className="px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:border-[#00552B] text-[11px] font-semibold text-slate-700 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
                       {t('Tất cả (14 cột)', 'All (14 cols)')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedFields([...PRESET_MARKETING])}
-                      className="px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:border-[#00552B] text-[11px] font-semibold text-slate-700 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
                       {t('Marketing & Chăm sóc', 'Marketing & CRM')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedFields([...PRESET_B2B])}
-                      className="px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:border-[#00552B] text-[11px] font-semibold text-slate-700 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
                       {t('B2B & Doanh thu', 'B2B & Revenue')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedFields([])}
-                      className="px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:border-red-300 text-[11px] font-medium text-slate-500 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] hover:border-red-300 text-[11px] font-medium text-slate-500 dark:text-slate-400 cursor-pointer"
                     >
                       {t('Bỏ chọn tất cả', 'Clear All')}
                     </button>
@@ -543,13 +543,13 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                 </div>
 
                 <div className="lg:col-span-4">
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
                     {t('Phạm vi dữ liệu', 'Data Scope')}
                   </label>
                   <select
                     value={scope}
                     onChange={(e) => setScope(e.target.value as ExportScope)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#23362E] text-xs font-medium dark:text-slate-50"
                   >
                     <option value="filtered">
                       {t(`Theo bộ lọc hiện tại (${filteredCustomers.length})`, `Current Filter (${filteredCustomers.length})`)}
@@ -579,13 +579,13 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                 </div>
 
                 <div className="lg:col-span-3">
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
                     {t('Định dạng tệp', 'File Format')}
                   </label>
                   <select
                     value={format}
                     onChange={(e) => setFormat(e.target.value as ExportFormat)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#23362E] text-xs font-medium dark:text-slate-50"
                   >
                     <option value="xlsx">Excel (.xlsx — Chuẩn 2 Sheet)</option>
                     <option value="csv">CSV UTF-8 (.csv)</option>
@@ -595,7 +595,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
 
               {/* Field checkboxes */}
               <div>
-                <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
+                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2">
                   {t(
                     `Chọn các trường cần xuất (${selectedFields.length}/${CUSTOMER_EXPORT_FIELDS.length} trường)`,
                     `Select Export Columns (${selectedFields.length}/${CUSTOMER_EXPORT_FIELDS.length})`
@@ -612,14 +612,14 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                         onClick={() => toggleField(field.key, 'manual')}
                         className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
                           checked
-                            ? 'bg-emerald-50/80 border-[#00552B] text-[#00552B] font-semibold'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/55/80 border-[#00552B] text-[#00552B] dark:text-[#6EE7A8] font-semibold'
+                            : 'bg-white dark:bg-[#16221D] border-slate-200 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:border-[#3E5C4E]'
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5 min-w-0">
                           <span
                             className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
-                              checked ? 'bg-[#00552B] border-[#00552B] text-white' : 'border-slate-300 bg-white'
+                              checked ? 'bg-[#00552B] border-[#00552B] text-white' : 'border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D]'
                             }`}
                           >
                             {checked && <Check className="w-3 h-3" />}
@@ -627,7 +627,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                           <span className="truncate">{lang === 'en' ? field.labelEn : field.labelVi}</span>
                         </span>
                         {orderNum !== null && (
-                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#00552B]/15 text-[#00552B] shrink-0">
+                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#00552B]/15 text-[#00552B] dark:text-[#6EE7A8] shrink-0">
                             #{orderNum}
                           </span>
                         )}
@@ -639,8 +639,8 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
 
               {/* Selected column order reorder bar */}
               {selectedFields.length > 0 && (
-                <div className="bg-white rounded-lg border border-slate-200 p-3 space-y-2">
-                  <p className="text-[11px] font-semibold text-slate-600">
+                <div className="bg-white dark:bg-[#16221D] rounded-lg border border-slate-200 dark:border-[#2C4238] p-3 space-y-2">
+                  <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                     {t('Thứ tự cột trong file Excel (bấm mũi tên để đổi thứ tự):', 'Excel Column Order (use arrows to reorder):')}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -650,15 +650,15 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                       return (
                         <div
                           key={key}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-800"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#22342C] border border-slate-200 dark:border-[#2C4238] text-[11px] font-medium text-slate-800 dark:text-slate-100"
                         >
-                          <span className="font-mono text-[10px] text-slate-500">{idx + 1}.</span>
+                          <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">{idx + 1}.</span>
                           <span>{lang === 'en' ? f.labelEn : f.labelVi}</span>
                           <button
                             type="button"
                             disabled={idx === 0}
                             onClick={() => moveSelectedField(key, -1)}
-                            className="p-0.5 hover:bg-slate-200 rounded disabled:opacity-30 cursor-pointer"
+                            className="p-0.5 hover:bg-slate-200 dark:hover:bg-[#2D453A] dark:bg-[#2A4036] rounded disabled:opacity-30 cursor-pointer"
                             title={t('Sang trái', 'Move left')}
                           >
                             <ArrowUp className="w-3 h-3 -rotate-90" />
@@ -667,7 +667,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                             type="button"
                             disabled={idx === selectedFields.length - 1}
                             onClick={() => moveSelectedField(key, 1)}
-                            className="p-0.5 hover:bg-slate-200 rounded disabled:opacity-30 cursor-pointer"
+                            className="p-0.5 hover:bg-slate-200 dark:hover:bg-[#2D453A] dark:bg-[#2A4036] rounded disabled:opacity-30 cursor-pointer"
                             title={t('Sang phải', 'Move right')}
                           >
                             <ArrowDown className="w-3 h-3 -rotate-90" />
@@ -680,7 +680,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-slate-600 dark:text-slate-300">
                   {t(
                     `Sẵn sàng xuất ${targetCount} khách hàng · ${selectedFields.length} cột · định dạng .${format}`,
                     `Ready to export ${targetCount} customers · ${selectedFields.length} columns · .${format}`
@@ -710,31 +710,31 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
           ) : (
             /* AUTO EXPORT SCHEDULE TAB */
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-lg border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#16221D] p-3.5 rounded-lg border border-slate-200 dark:border-[#2C4238]">
                 <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#00552B]" />
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-50 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
                     {t('Tự động xuất Excel Danh sách Khách hàng định kỳ', 'Scheduled Automatic Customer Excel Export')}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {t(
                       'Khi bật, hệ thống tự động tải xuống tệp Excel mới nhất ngay khi quản trị viên mở mục Khách hàng đến hạn chu kỳ.',
                       'When enabled, automatically downloads a fresh Excel report when opening the Customers section once each interval elapses.'
                     )}
                   </p>
                   {lastAutoExportTs > 0 && (
-                    <p className="text-[11px] font-mono text-[#00552B] pt-0.5">
+                    <p className="text-[11px] font-mono text-[#00552B] dark:text-[#6EE7A8] pt-0.5">
                       {t('Lần xuất tự động gần nhất:', 'Last auto-export:')}{' '}
                       {new Date(lastAutoExportTs).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')}
                     </p>
                   )}
                 </div>
-                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold cursor-pointer">
+                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-slate-50 dark:bg-[#1D2D26] text-xs font-bold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoCfg.enabled}
                     onChange={(e) => setAutoCfg((prev) => ({ ...prev, enabled: e.target.checked }))}
-                    className="w-4 h-4 accent-[#00552B]"
+                    className="w-4 h-4 accent-[#00552B] dark:text-slate-50"
                   />
                   <span>{autoCfg.enabled ? t('Đang BẬT tự động', 'Auto ON') : t('Đang TẮT', 'Auto OFF')}</span>
                 </label>
@@ -742,13 +742,13 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
                     {t('Tần suất tự động xuất', 'Export Frequency')}
                   </label>
                   <select
                     value={autoCfg.frequency}
                     onChange={(e) => setAutoCfg((prev) => ({ ...prev, frequency: e.target.value as AutoFrequency }))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#23362E] text-xs font-medium dark:text-slate-50"
                   >
                     <option value="daily">{t('Hàng ngày (Mỗi 24 giờ)', 'Daily (Every 24h)')}</option>
                     <option value="weekly">{t('Hàng tuần (Mỗi 7 ngày)', 'Weekly (Every 7 days)')}</option>
@@ -758,7 +758,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
                     {t('Nhóm khách hàng xuất tự động', 'Auto Export Scope')}
                   </label>
                   <select
@@ -766,7 +766,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                     onChange={(e) =>
                       setAutoCfg((prev) => ({ ...prev, scope: e.target.value as Exclude<ExportScope, 'filtered'> }))
                     }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#16221D] text-xs font-medium"
                   >
                     <option value="members">{t('Khách hàng thành viên (trừ Admin)', 'Customer Members (excl. Admin)')}</option>
                     <option value="all">{t('Tất cả tài khoản', 'All Accounts')}</option>
@@ -776,13 +776,13 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
                     {t('Định dạng xuất tự động', 'Auto Export Format')}
                   </label>
                   <select
                     value={autoCfg.format}
                     onChange={(e) => setAutoCfg((prev) => ({ ...prev, format: e.target.value as ExportFormat }))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#23362E] text-xs font-medium dark:text-slate-50"
                   >
                     <option value="xlsx">Excel (.xlsx)</option>
                     <option value="csv">CSV UTF-8 (.csv)</option>
@@ -792,7 +792,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                  <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                     {t(
                       `Các trường tự động đưa vào file Excel (${autoCfg.fields.length}/${CUSTOMER_EXPORT_FIELDS.length})`,
                       `Columns Included in Auto Export (${autoCfg.fields.length}/${CUSTOMER_EXPORT_FIELDS.length})`
@@ -801,7 +801,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                   <button
                     type="button"
                     onClick={() => setAutoCfg((prev) => ({ ...prev, fields: [...selectedFields] }))}
-                    className="text-[11px] font-semibold text-[#00552B] hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#00552B] dark:text-[#6EE7A8] hover:underline cursor-pointer"
                   >
                     {t('Sao chép từ bộ chọn thủ công', 'Copy from manual selection')}
                   </button>
@@ -816,13 +816,13 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                         onClick={() => toggleField(field.key, 'auto')}
                         className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
                           checked
-                            ? 'bg-amber-50 border-amber-400 text-amber-950 font-semibold'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                            ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-400 text-amber-950 font-semibold'
+                            : 'bg-white dark:bg-[#16221D] border-slate-200 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:border-[#3E5C4E]'
                         }`}
                       >
                         <span
                           className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
-                            checked ? 'bg-amber-600 border-amber-600 text-white' : 'border-slate-300 bg-white'
+                            checked ? 'bg-amber-600 border-amber-600 text-white' : 'border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D]'
                           }`}
                         >
                           {checked && <Check className="w-3 h-3" />}
@@ -853,7 +853,7 @@ export const AdminCustomerExportPanel: React.FC<AdminCustomerExportPanelProps> =
                       );
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#00552B]/30 text-[#00552B] bg-white hover:bg-emerald-50 text-xs font-semibold cursor-pointer disabled:opacity-45"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#00552B]/30 text-[#00552B] dark:text-[#6EE7A8] bg-white dark:bg-[#16221D] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-xs font-semibold cursor-pointer disabled:opacity-45"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{t(`Chạy xuất thử ngay (${autoTargetCount})`, `Test Auto-Export Now (${autoTargetCount})`)}</span>

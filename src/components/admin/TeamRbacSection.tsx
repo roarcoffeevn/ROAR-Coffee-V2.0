@@ -215,13 +215,13 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
   return (
     <div className="space-y-3.5 sm:space-y-5 text-xs">
       {/* Top Action Header */}
-      <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-3.5 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5 sm:space-y-1">
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#00552B]" />
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
             {t('Phân quyền Thành viên (RBAC)', 'Team & Access Control (RBAC)')}
           </h2>
-          <p className="text-[11px] sm:text-xs text-slate-500">
+          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
             {t(
               'Kiểm soát chi tiết quyền truy cập từng phân hệ CMS trên máy chủ.',
               'Assign preset roles or granular module permissions enforced live across CMS APIs.'
@@ -239,18 +239,18 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
       </div>
 
       {/* Compact Collapsible Role Preset Guide on Mobile */}
-      <details className="lg:hidden bg-white rounded-xl border border-slate-200 px-3.5 py-2.5">
-        <summary className="font-bold text-slate-800 cursor-pointer select-none">
+      <details className="lg:hidden bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] px-3.5 py-2.5">
+        <summary className="font-bold text-slate-800 dark:text-slate-100 cursor-pointer select-none">
           {t('Xem 5 Nhóm vai trò mẫu (RBAC Presets)', 'View 5 Role Presets Guide')}
         </summary>
         <div className="mt-2.5 grid grid-cols-1 gap-2">
           {ADMIN_ROLE_PRESETS.filter((r) => r.key !== 'custom_staff').map((preset) => (
-            <div key={preset.key} className="bg-slate-50 rounded-lg border border-slate-200/80 p-2.5 flex items-start justify-between gap-2">
+            <div key={preset.key} className="bg-slate-50 dark:bg-[#1D2D26] rounded-lg border border-slate-200 dark:border-[#2C4238]/80 p-2.5 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="font-bold text-slate-900 block">{lang === 'vi' ? preset.labelVi : preset.labelEn}</span>
-                <p className="text-[11px] text-slate-500">{lang === 'vi' ? preset.descVi : preset.descEn}</p>
+                <span className="font-bold text-slate-900 dark:text-slate-50 block">{lang === 'vi' ? preset.labelVi : preset.labelEn}</span>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">{lang === 'vi' ? preset.descVi : preset.descEn}</p>
               </div>
-              <span className="font-mono text-[11px] text-[#00552B] font-semibold tabular-nums shrink-0">
+              <span className="font-mono text-[11px] text-[#00552B] dark:text-[#6EE7A8] font-semibold tabular-nums shrink-0">
                 {preset.permissions.length}/12
               </span>
             </div>
@@ -261,28 +261,28 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
       {/* Desktop Role Preset Guide Strip */}
       <div className="hidden lg:grid lg:grid-cols-3 gap-3">
         {ADMIN_ROLE_PRESETS.filter((r) => r.key !== 'custom_staff').map((preset) => (
-          <div key={preset.key} className="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
+          <div key={preset.key} className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-slate-900">{lang === 'vi' ? preset.labelVi : preset.labelEn}</span>
-              <span className="font-mono text-[11px] text-[#00552B] font-semibold tabular-nums">
+              <span className="font-bold text-slate-900 dark:text-slate-50">{lang === 'vi' ? preset.labelVi : preset.labelEn}</span>
+              <span className="font-mono text-[11px] text-[#00552B] dark:text-[#6EE7A8] font-semibold tabular-nums">
                 {preset.permissions.length}/12
               </span>
             </div>
-            <p className="text-slate-500 leading-relaxed">{lang === 'vi' ? preset.descVi : preset.descEn}</p>
+            <p className="text-slate-500 dark:text-slate-400 leading-relaxed">{lang === 'vi' ? preset.descVi : preset.descEn}</p>
           </div>
         ))}
       </div>
 
       {/* Add / Promote Admin Form */}
       {createOpen && (
-        <form onSubmit={handleCreateOrPromote} className="bg-white rounded-xl border border-[#00552B]/30 p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <form onSubmit={handleCreateOrPromote} className="bg-white dark:bg-[#16221D] rounded-xl border border-[#00552B]/30 p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#2C4238] pb-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMode('new')}
                 className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  mode === 'new' ? 'bg-[#00552B] text-white' : 'bg-slate-100 text-slate-700'
+                  mode === 'new' ? 'bg-[#00552B] text-white' : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200'
                 }`}
               >
                 <Plus className="w-3.5 h-3.5 inline mr-1" />
@@ -292,14 +292,14 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                 type="button"
                 onClick={() => setMode('promote')}
                 className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  mode === 'promote' ? 'bg-[#00552B] text-white' : 'bg-slate-100 text-slate-700'
+                  mode === 'promote' ? 'bg-[#00552B] text-white' : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200'
                 }`}
               >
                 <UserCheck className="w-3.5 h-3.5 inline mr-1" />
                 {t('Nâng cấp từ tài khoản hiện có', 'Promote Existing Account')}
               </button>
             </div>
-            <button type="button" onClick={() => setCreateOpen(false)} className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+            <button type="button" onClick={() => setCreateOpen(false)} className="p-1 text-slate-400 hover:text-slate-700 dark:text-slate-200 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -307,39 +307,39 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
           {mode === 'new' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Họ và tên *', 'Full Name *')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Họ và tên *', 'Full Name *')}</label>
                 <input
                   type="text"
                   required
                   value={newFullName}
                   onChange={(e) => setNewFullName(e.target.value)}
                   placeholder="Nguyễn Hoàng Nam"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Email *</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Email *</label>
                 <input
                   type="email"
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="staff@roarcoffee.vn"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Số điện thoại', 'Phone')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Số điện thoại', 'Phone')}</label>
                 <input
                   type="tel"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
                   placeholder="0909..."
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Mật khẩu (≥8 ký tự) *', 'Password (≥8 chars) *')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mật khẩu (≥8 ký tự) *', 'Password (≥8 chars) *')}</label>
                 <input
                   type="password"
                   required
@@ -347,19 +347,19 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Chọn tài khoản cần cấp quyền CMS', 'Select User Account to Promote')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Chọn tài khoản cần cấp quyền CMS', 'Select User Account to Promote')}</label>
                 <select
                   value={promoteEmail}
                   onChange={(e) => setPromoteEmail(e.target.value)}
                   required
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] dark:text-slate-50"
                 >
                   {nonAdmins.length === 0 && (
                     <option value="">{t('Chưa có tài khoản khách hàng khả dụng', 'No non-admin accounts available')}</option>
@@ -372,7 +372,7 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                   {t('Đặt mật khẩu đăng nhập mới (≥8 ký tự, tùy chọn)', 'Set New Login Password (≥8 chars, optional)')}
                 </label>
                 <input
@@ -381,9 +381,9 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                   value={promotePassword}
                   onChange={(e) => setPromotePassword(e.target.value)}
                   placeholder={t('Để trống nếu giữ mật khẩu cũ...', 'Leave blank to keep existing password...')}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                 />
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                   {t(
                     'Khuyên nhập mật khẩu mới nếu tài khoản được tạo tự động từ đơn hàng hoặc đăng nhập nhanh.',
                     'Recommended if this account was auto-created from checkout or social sign-in.'
@@ -394,13 +394,13 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
           )}
 
           {/* Role + Permission Grid */}
-          <div className="space-y-3 pt-2 border-t border-slate-200">
+          <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-[#2C4238]">
             <div className="max-w-sm">
-              <label className="block font-semibold text-slate-700 mb-1">{t('Vai trò quản trị mẫu', 'Role Preset')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Vai trò quản trị mẫu', 'Role Preset')}</label>
               <select
                 value={newRole}
                 onChange={(e) => handleRolePresetChange(e.target.value as AdminRoleKey, setNewRole, setNewPerms)}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white font-semibold"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 bg-white dark:bg-[#23362E] font-semibold dark:text-slate-50"
               >
                 {ADMIN_ROLE_PRESETS.map((p) => (
                   <option key={p.key} value={p.key}>
@@ -411,7 +411,7 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
             </div>
 
             <div>
-              <p className="font-semibold text-slate-700 mb-2">{t('Chi tiết quyền truy cập từng phân hệ CMS', 'Granular Module Permissions')}</p>
+              <p className="font-semibold text-slate-700 dark:text-slate-200 mb-2">{t('Chi tiết quyền truy cập từng phân hệ CMS', 'Granular Module Permissions')}</p>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2">
                 {ADMIN_PERMISSION_META.map((pm) => {
                   const checked = newRole === 'super_admin' || newPerms.includes(pm.key);
@@ -419,7 +419,7 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                     <label
                       key={pm.key}
                       className={`flex items-center gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-lg border cursor-pointer transition-colors ${
-                        checked ? 'bg-[#00552B]/8 border-[#00552B]/35 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-500'
+                        checked ? 'bg-[#00552B]/8 border-[#00552B]/35 text-slate-900 dark:text-slate-50' : 'bg-slate-50 dark:bg-[#1D2D26] border-slate-200 dark:border-[#2C4238] text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       <input
@@ -427,7 +427,7 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                         checked={checked}
                         disabled={newRole === 'super_admin'}
                         onChange={() => togglePerm(pm.key, newPerms, setNewPerms, setNewRole)}
-                        className="accent-[#00552B]"
+                        className="accent-[#00552B] dark:text-slate-50"
                       />
                       <span className="font-medium">{lang === 'vi' ? pm.labelVi : pm.labelEn}</span>
                     </label>
@@ -438,7 +438,7 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
           </div>
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 font-semibold cursor-pointer">
+            <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300 font-semibold cursor-pointer">
               {t('Hủy', 'Cancel')}
             </button>
             <button
@@ -453,13 +453,13 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
       )}
 
       {/* Active Admin Members Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 className="font-bold text-slate-900 text-sm">
+      <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-[#2C4238] flex items-center justify-between">
+          <h3 className="font-bold text-slate-900 dark:text-slate-50 text-sm">
             {t('Danh sách Thành viên Quản trị CMS', 'Active CMS Administrators')} ({admins.length})
           </h3>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-[#263A31]">
           {admins.map((m) => {
             const preset = getRolePreset(m.adminRole);
             const isEditing = editingMemberId === m.id;
@@ -470,27 +470,27 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-sm text-slate-900">{m.fullName}</span>
+                      <span className="font-bold text-sm text-slate-900 dark:text-slate-50">{m.fullName}</span>
                       {isSelf && (
-                        <span className="text-[11px] font-semibold text-[#00552B]">
+                        <span className="text-[11px] font-semibold text-[#00552B] dark:text-[#6EE7A8]">
                           · {t('Đang đăng nhập', 'Current Session')}
                         </span>
                       )}
                       {m.hasPassword === false && (
-                        <span className="text-[11px] font-semibold text-amber-700">
+                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                           · {t('Chưa đặt mật khẩu', 'Password Not Set')}
                         </span>
                       )}
                     </div>
-                    <p className="text-slate-500 font-mono">
+                    <p className="text-slate-500 dark:text-slate-400 font-mono">
                       {m.email} · {m.memberCode} {m.phone ? `· ${m.phone}` : ''}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     <div className="text-right">
-                      <span className="block font-semibold text-slate-800">{lang === 'vi' ? preset.labelVi : preset.labelEn}</span>
-                      <span className="text-[11px] text-slate-500 font-mono tabular-nums">
+                      <span className="block font-semibold text-slate-800 dark:text-slate-100">{lang === 'vi' ? preset.labelVi : preset.labelEn}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                         {m.adminRole === 'super_admin'
                           ? t('Toàn quyền 12/12 phân hệ', 'All 12/12 modules')
                           : `${(Array.isArray(m.adminPermissions) ? m.adminPermissions : []).length}/12 ${t('phân hệ', 'modules')}`}
@@ -516,8 +516,8 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                       }
                       className={`px-3 py-1.5 rounded-lg border font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         m.hasPassword === false
-                          ? 'border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-900'
-                          : 'border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-800'
+                          ? 'border-amber-400 bg-amber-100 dark:bg-amber-900/45 hover:bg-amber-200 text-amber-900'
+                          : 'border-amber-200 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/50/70 hover:bg-amber-100 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       <LockKeyhole className="w-3.5 h-3.5" />
@@ -526,9 +526,9 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => startEditingMember(m)}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <KeyRound className="w-3.5 h-3.5 text-[#00552B]" />
+                      <KeyRound className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
                       {isEditing ? t('Thu gọn', 'Close') : t('Chỉnh quyền', 'Edit Permissions')}
                     </button>
                   </div>
@@ -536,7 +536,7 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
 
                 {/* Permission summary line (zero-pill unboxed metadata) */}
                 {!isEditing && (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {m.adminRole === 'super_admin'
                       ? ADMIN_PERMISSION_META.map((p) => (lang === 'vi' ? p.labelVi : p.labelEn)).join(' · ')
                       : (Array.isArray(m.adminPermissions) ? m.adminPermissions : [])
@@ -550,23 +550,23 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
 
                 {/* Inline RBAC Editor */}
                 {isEditing && (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">{t('Họ tên hiển thị', 'Display Name')}</label>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Họ tên hiển thị', 'Display Name')}</label>
                         <input
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2"
+                          className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">{t('Vai trò quản trị', 'Admin Role')}</label>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Vai trò quản trị', 'Admin Role')}</label>
                         <select
                           value={editRole}
                           onChange={(e) => handleRolePresetChange(e.target.value as AdminRoleKey, setEditRole, setEditPerms)}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 font-semibold"
+                          className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-semibold dark:text-slate-50"
                         >
                           {ADMIN_ROLE_PRESETS.map((p) => (
                             <option key={p.key} value={p.key}>
@@ -584,7 +584,7 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                           <label
                             key={pm.key}
                             className={`flex items-center gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-lg border cursor-pointer ${
-                              checked ? 'bg-white border-[#00552B] text-slate-900' : 'bg-slate-100/70 border-slate-200 text-slate-500'
+                              checked ? 'bg-white dark:bg-[#16221D] border-[#00552B] text-slate-900 dark:text-slate-50' : 'bg-slate-100 dark:bg-[#22342C]/70 border-slate-200 dark:border-[#2C4238] text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             <input
@@ -600,12 +600,12 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                       })}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-[#2C4238]">
                       <button
                         type="button"
                         disabled={isSelf || savingId === m.id}
                         onClick={() => revokeMember(m)}
-                        className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                        className="px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-700/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 dark:bg-red-950/50 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         {t('Thu hồi quyền Quản trị', 'Revoke Admin Role')}
@@ -630,15 +630,15 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
       </div>
 
       {/* RBAC Audit Trail */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200">
-          <h3 className="font-bold text-slate-900 text-sm">
+      <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-[#2C4238]">
+          <h3 className="font-bold text-slate-900 dark:text-slate-50 text-sm">
             {t('Nhật ký Hoạt động Quản trị viên (Audit Trail)', 'Administrator Action Audit Log')}
           </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <thead className="bg-slate-50 dark:bg-[#1D2D26] border-b border-slate-200 dark:border-[#2C4238] text-slate-600 dark:text-slate-300">
               <tr>
                 <th className="p-3 text-left">{t('Thời gian', 'Timestamp')}</th>
                 <th className="p-3 text-left">{t('Tài khoản thực hiện', 'Actor')}</th>
@@ -646,13 +646,13 @@ export const TeamRbacSection: React.FC<TeamRbacSectionProps> = ({
                 <th className="p-3 text-left">{t('Đối tượng', 'Target')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
               {auditLogs.slice(0, 20).map((log) => (
                 <tr key={log.id}>
-                  <td className="p-3 font-mono text-slate-500 whitespace-nowrap tabular-nums">{log.created_at}</td>
-                  <td className="p-3 font-medium text-slate-900">{log.actor_email}</td>
-                  <td className="p-3 font-mono text-[#00552B] font-semibold">{log.action}</td>
-                  <td className="p-3 text-slate-600 font-mono">
+                  <td className="p-3 font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">{log.created_at}</td>
+                  <td className="p-3 font-medium text-slate-900 dark:text-slate-50">{log.actor_email}</td>
+                  <td className="p-3 font-mono text-[#00552B] dark:text-[#6EE7A8] font-semibold">{log.action}</td>
+                  <td className="p-3 text-slate-600 dark:text-slate-300 font-mono">
                     {log.entity_type} #{log.entity_id}
                   </td>
                 </tr>

@@ -321,7 +321,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#16221D] p-5 rounded-xl border border-[#202020]/10 dark:border-[#2E443A]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-bold text-[#202020] dark:text-[#F1EFEA]">
@@ -334,7 +334,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-1">
+          <p className="text-xs text-[#202020]/65 dark:text-slate-300 mt-1">
             {t(
               'Thêm, xóa, sửa nội dung song ngữ, nhân bản, sắp xếp thứ tự hoặc bật/tắt hiển thị cho Slide Hero Trang chủ, Carousel chỉ số và Banner Danh mục (/shop).',
               'Add, edit, duplicate, reorder, hide, or delete Homepage Hero Slides, Metrics Carousel cards, and Product Category Banners.'
@@ -350,7 +350,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
               setCategoryBanners(DEFAULT_CATEGORY_BANNERS);
               showToast(t('Đã khôi phục mặc định (bấm Lưu tất cả Banner để áp dụng)', 'Reset to defaults (click Save All Banners to apply)'));
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold hover:bg-[#202020]/5 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] text-xs font-semibold hover:bg-[#202020]/5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('Khôi phục mặc định', 'Reset Defaults')}</span>
@@ -368,12 +368,12 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-[#202020]/10 dark:border-[#2E443A] pb-2">
         <button
           type="button"
           onClick={() => setSubTab('slides')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
-            subTab === 'slides' ? 'bg-[#00552B] text-white' : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:bg-[#202020]/5'
+            subTab === 'slides' ? 'bg-[#00552B] text-white' : 'text-[#202020]/70 dark:text-slate-300 hover:bg-[#202020]/5'
           }`}
         >
           <ImageIcon className="w-4 h-4" />
@@ -383,7 +383,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
           type="button"
           onClick={() => setSubTab('carousel')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
-            subTab === 'carousel' ? 'bg-[#00552B] text-white' : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:bg-[#202020]/5'
+            subTab === 'carousel' ? 'bg-[#00552B] text-white' : 'text-[#202020]/70 dark:text-slate-300 hover:bg-[#202020]/5'
           }`}
         >
           <Layers className="w-4 h-4" />
@@ -393,7 +393,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
           type="button"
           onClick={() => setSubTab('category_banners')}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${
-            subTab === 'category_banners' ? 'bg-[#00552B] text-white' : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:bg-[#202020]/5'
+            subTab === 'category_banners' ? 'bg-[#00552B] text-white' : 'text-[#202020]/70 dark:text-slate-300 hover:bg-[#202020]/5'
           }`}
         >
           <LayoutTemplate className="w-4 h-4" />
@@ -405,7 +405,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
       {subTab === 'slides' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+            <p className="text-xs text-[#202020]/65 dark:text-slate-300">
               {t(
                 `Đang có ${slides.length} Slide Hero (${slides.filter((s) => s.visible !== false).length} đang hiển thị).`,
                 `${slides.length} Hero Slides (${slides.filter((s) => s.visible !== false).length} visible).`
@@ -422,8 +422,8 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
           </div>
 
           {slides.length === 0 ? (
-            <div className="bg-white dark:bg-[#16221C] p-8 rounded-xl border border-dashed border-[#202020]/20 dark:border-white/20 text-center space-y-3">
-              <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
+            <div className="bg-white dark:bg-[#16221D] p-8 rounded-xl border border-dashed border-[#202020]/20 dark:border-white/20 text-center space-y-3">
+              <p className="text-sm text-[#202020]/70 dark:text-slate-300">
                 {t('Chưa có Slide Hero nào. Hãy thêm Slide mới hoặc khôi phục 4 Slide mặc định.', 'No Hero Slides configured yet.')}
               </p>
               <div className="flex justify-center gap-2">
@@ -438,7 +438,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => setSlides(DEFAULT_HERO_SLIDES)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] text-xs font-semibold cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{t('Khôi phục 4 Slide mặc định', 'Restore 4 Defaults')}</span>
@@ -451,18 +451,18 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
               return (
                 <div
                   key={s.id}
-                  className={`bg-white dark:bg-[#16221C] p-5 rounded-xl border space-y-4 transition-opacity ${
+                  className={`bg-white dark:bg-[#16221D] p-5 rounded-xl border space-y-4 transition-opacity ${
                     isVisible
-                      ? 'border-[#202020]/10 dark:border-white/10'
-                      : 'border-amber-400/50 bg-amber-50/30 dark:bg-[#16221C]/70 opacity-85'
+                      ? 'border-[#202020]/10 dark:border-[#2E443A]'
+                      : 'border-amber-400/50 bg-amber-50/30 dark:bg-[#16221D]/70 opacity-85'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202020]/10 dark:border-[#2E443A] pb-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
                         Slide #{idx + 1}
                       </span>
-                      <span className="text-xs font-medium text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                      <span className="text-xs font-medium text-[#202020]/60 dark:text-slate-300">
                         · {s.tabLabelVi || s.titleVi}
                       </span>
                       {!isVisible && (
@@ -524,7 +524,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     {/* Live Thumbnail + Image Picker + Surface Theme */}
                     <div className="lg:col-span-4 space-y-2.5">
-                      <div className="aspect-[4/3] rounded-xl overflow-hidden bg-[#0D1B14] border border-[#202020]/15 dark:border-white/15">
+                      <div className="aspect-[4/3] rounded-xl overflow-hidden bg-[#0D1B14] border border-[#202020]/15 dark:border-[#3D5B4D]">
                         <MediaImage
                           imageKey={s.imageKey}
                           alt={s.titleVi}
@@ -536,7 +536,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                           value={s.imageKey}
                           onChange={(e) => updateSlide(s.id, { imageKey: e.target.value })}
                           placeholder="hero_roar_coffee hoặc https://..."
-                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-mono text-[11px]"
+                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-mono text-[11px] dark:text-slate-50"
                         />
                         <button
                           type="button"
@@ -548,13 +548,13 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                         </button>
                       </div>
                       <div className="text-xs">
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Màu nền Hero', 'Hero Surface Theme')}
                         </label>
                         <select
                           value={s.surfaceClass}
                           onChange={(e) => updateSlide(s.id, { surfaceClass: e.target.value })}
-                          className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                          className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] text-xs dark:text-slate-50"
                         >
                           {SURFACE_PRESETS.map((sp) => (
                             <option key={sp.value} value={sp.value}>
@@ -568,142 +568,142 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                     {/* Editorial Fields */}
                     <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Tên Tab Chọn nhanh (VI)', 'Selector Tab Label (VI)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Tên Tab Chọn nhanh (VI)', 'Selector Tab Label (VI)')}</label>
                         <input
                           value={s.tabLabelVi}
                           onChange={(e) => updateSlide(s.id, { tabLabelVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Tên Tab Chọn nhanh (EN)', 'Selector Tab Label (EN)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Tên Tab Chọn nhanh (EN)', 'Selector Tab Label (EN)')}</label>
                         <input
                           value={s.tabLabelEn}
                           onChange={(e) => updateSlide(s.id, { tabLabelEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
 
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Nhãn phụ (VI)', 'Badge (VI)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Nhãn phụ (VI)', 'Badge (VI)')}</label>
                         <input
                           value={s.badgeVi}
                           onChange={(e) => updateSlide(s.id, { badgeVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Nhãn phụ (EN)', 'Badge (EN)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Nhãn phụ (EN)', 'Badge (EN)')}</label>
                         <input
                           value={s.badgeEn}
                           onChange={(e) => updateSlide(s.id, { badgeEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
 
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Tiêu đề chính (VI)', 'Title (VI)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Tiêu đề chính (VI)', 'Title (VI)')}</label>
                         <input
                           value={s.titleVi}
                           onChange={(e) => updateSlide(s.id, { titleVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-semibold"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-semibold dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Tiêu đề chính (EN)', 'Title (EN)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Tiêu đề chính (EN)', 'Title (EN)')}</label>
                         <input
                           value={s.titleEn}
                           onChange={(e) => updateSlide(s.id, { titleEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-semibold"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-semibold dark:text-slate-50"
                         />
                       </div>
 
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Mô tả ngắn (VI)', 'Description (VI)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Mô tả ngắn (VI)', 'Description (VI)')}</label>
                         <textarea
                           rows={2}
                           value={s.descVi}
                           onChange={(e) => updateSlide(s.id, { descVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Mô tả ngắn (EN)', 'Description (EN)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Mô tả ngắn (EN)', 'Description (EN)')}</label>
                         <textarea
                           rows={2}
                           value={s.descEn}
                           onChange={(e) => updateSlide(s.id, { descEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
 
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Chú thích ảnh (VI)', 'Image Caption (VI)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Chú thích ảnh (VI)', 'Image Caption (VI)')}</label>
                         <input
                           value={s.captionVi}
                           onChange={(e) => updateSlide(s.id, { captionVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Chú thích ảnh (EN)', 'Image Caption (EN)')}</label>
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Chú thích ảnh (EN)', 'Image Caption (EN)')}</label>
                         <input
                           value={s.captionEn}
                           onChange={(e) => updateSlide(s.id, { captionEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
 
                       <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Nút chính (VI)', 'Primary CTA (VI)')}</label>
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Nút chính (VI)', 'Primary CTA (VI)')}</label>
                           <input
                             value={s.primaryCtaVi}
                             onChange={(e) => updateSlide(s.id, { primaryCtaVi: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Nút chính (EN)', 'Primary CTA (EN)')}</label>
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Nút chính (EN)', 'Primary CTA (EN)')}</label>
                           <input
                             value={s.primaryCtaEn}
                             onChange={(e) => updateSlide(s.id, { primaryCtaEn: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Link nút chính', 'Primary Link')}</label>
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Link nút chính', 'Primary Link')}</label>
                           <input
                             value={s.primaryTo}
                             onChange={(e) => updateSlide(s.id, { primaryTo: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-mono"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-mono dark:text-slate-50"
                           />
                         </div>
                       </div>
 
                       <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Nút phụ (VI)', 'Secondary CTA (VI)')}</label>
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Nút phụ (VI)', 'Secondary CTA (VI)')}</label>
                           <input
                             value={s.secondaryCtaVi}
                             onChange={(e) => updateSlide(s.id, { secondaryCtaVi: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Nút phụ (EN)', 'Secondary CTA (EN)')}</label>
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Nút phụ (EN)', 'Secondary CTA (EN)')}</label>
                           <input
                             value={s.secondaryCtaEn}
                             onChange={(e) => updateSlide(s.id, { secondaryCtaEn: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Link nút phụ', 'Secondary Link')}</label>
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">{t('Link nút phụ', 'Secondary Link')}</label>
                           <input
                             value={s.secondaryTo}
                             onChange={(e) => updateSlide(s.id, { secondaryTo: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-mono"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-mono dark:text-slate-50"
                           />
                         </div>
                       </div>
@@ -731,7 +731,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
       {subTab === 'carousel' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+            <p className="text-xs text-[#202020]/65 dark:text-slate-300">
               {t(
                 `Đang có ${metrics.length} thẻ Carousel chỉ số chạy ngang trên Hero (${metrics.filter((m) => m.visible !== false).length} đang hiển thị).`,
                 `${metrics.length} Metrics Carousel cards (${metrics.filter((m) => m.visible !== false).length} visible).`
@@ -748,8 +748,8 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
           </div>
 
           {metrics.length === 0 ? (
-            <div className="bg-white dark:bg-[#16221C] p-8 rounded-xl border border-dashed border-[#202020]/20 dark:border-white/20 text-center space-y-3">
-              <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
+            <div className="bg-white dark:bg-[#16221D] p-8 rounded-xl border border-dashed border-[#202020]/20 dark:border-white/20 text-center space-y-3">
+              <p className="text-sm text-[#202020]/70 dark:text-slate-300">
                 {t('Chưa có thẻ Carousel nào. Thêm thẻ mới hoặc khôi phục 8 thẻ mặc định.', 'No Carousel cards configured.')}
               </p>
               <div className="flex justify-center gap-2">
@@ -764,7 +764,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => setMetrics(DEFAULT_HERO_METRICS)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] text-xs font-semibold cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{t('Khôi phục 8 thẻ mặc định', 'Restore 8 Defaults')}</span>
@@ -777,13 +777,13 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
               return (
                 <div
                   key={m.id}
-                  className={`bg-white dark:bg-[#16221C] p-4 rounded-xl border space-y-3 transition-opacity ${
+                  className={`bg-white dark:bg-[#16221D] p-4 rounded-xl border space-y-3 transition-opacity ${
                     isVisible
-                      ? 'border-[#202020]/10 dark:border-white/10'
-                      : 'border-amber-400/50 bg-amber-50/30 dark:bg-[#16221C]/70 opacity-85'
+                      ? 'border-[#202020]/10 dark:border-[#2E443A]'
+                      : 'border-amber-400/50 bg-amber-50/30 dark:bg-[#16221D]/70 opacity-85'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202020]/10 dark:border-[#2E443A] pb-2.5">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#003D25] text-[#C6A667] font-mono text-[11px] font-bold">
                         <span className={`w-2 h-2 rounded-full ${m.dot || 'bg-[#C6A667]'}`} />
@@ -850,24 +850,24 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                         {t('Giá trị / Số liệu nổi bật', 'Value / Stat')}
                       </label>
                       <input
                         value={m.value}
                         onChange={(e) => updateMetric(m.id, { value: e.target.value })}
                         placeholder="7 / 27+ SKUs"
-                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-mono font-bold"
+                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-mono font-bold dark:text-slate-50"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                         {t('Màu chấm điểm nhấn', 'Dot Accent Color')}
                       </label>
                       <select
                         value={m.dot || 'bg-[#C6A667]'}
                         onChange={(e) => updateMetric(m.id, { dot: e.target.value })}
-                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                       >
                         {DOT_COLOR_PRESETS.map((dp) => (
                           <option key={dp.value} value={dp.value}>
@@ -877,59 +877,59 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                       </select>
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                         {t('Đường dẫn khi bấm thẻ (Link)', 'Target Path')}
                       </label>
                       <input
                         value={m.to}
                         onChange={(e) => updateMetric(m.id, { to: e.target.value })}
                         placeholder="/shop"
-                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-mono"
+                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-mono dark:text-slate-50"
                       />
                     </div>
 
                     <div>
-                      <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                         {t('Tiêu đề thẻ (VI)', 'Title (VI)')}
                       </label>
                       <input
                         value={m.titleVi}
                         onChange={(e) => updateMetric(m.id, { titleVi: e.target.value })}
                         placeholder="Tiêu đề thẻ (VI)"
-                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-semibold"
+                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-semibold dark:text-slate-50"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                         {t('Tiêu đề thẻ (EN)', 'Title (EN)')}
                       </label>
                       <input
                         value={m.titleEn}
                         onChange={(e) => updateMetric(m.id, { titleEn: e.target.value })}
                         placeholder="Card Title (EN)"
-                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-semibold"
+                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-semibold dark:text-slate-50"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                         {t('Chú thích nhỏ (VI)', 'Subtitle (VI)')}
                       </label>
                       <input
                         value={m.subVi}
                         onChange={(e) => updateMetric(m.id, { subVi: e.target.value })}
                         placeholder="Chú thích nhỏ (VI)"
-                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                         {t('Chú thích nhỏ (EN)', 'Subtitle (EN)')}
                       </label>
                       <input
                         value={m.subEn}
                         onChange={(e) => updateMetric(m.id, { subEn: e.target.value })}
                         placeholder="Short caption (EN)"
-                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                        className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                       />
                     </div>
                   </div>
@@ -955,7 +955,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
       {subTab === 'category_banners' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+            <p className="text-xs text-[#202020]/65 dark:text-slate-300">
               {t(
                 `Đang có ${categoryBanners.length} Banner Danh Mục (${categoryBanners.filter((b) => b.visible).length} đang hiển thị). Hỗ trợ gắn nhiều banner xoay vòng cho cùng 1 danh mục.`,
                 `${categoryBanners.length} Category Banners (${categoryBanners.filter((b) => b.visible).length} visible). Multiple banners per category rotate automatically.`
@@ -972,8 +972,8 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
           </div>
 
           {categoryBanners.length === 0 ? (
-            <div className="bg-white dark:bg-[#16221C] p-8 rounded-xl border border-dashed border-[#202020]/20 dark:border-white/20 text-center space-y-3">
-              <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
+            <div className="bg-white dark:bg-[#16221D] p-8 rounded-xl border border-dashed border-[#202020]/20 dark:border-white/20 text-center space-y-3">
+              <p className="text-sm text-[#202020]/70 dark:text-slate-300">
                 {t('Chưa có Banner Danh Mục nào. Hãy thêm mới hoặc khôi phục 6 Banner mặc định.', 'No Category Banners configured yet.')}
               </p>
               <div className="flex justify-center gap-2">
@@ -988,7 +988,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => setCategoryBanners(DEFAULT_CATEGORY_BANNERS)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] text-xs font-semibold cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{t('Khôi phục 6 Banner mặc định', 'Restore 6 Defaults')}</span>
@@ -1006,18 +1006,18 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
               return (
                 <div
                   key={bannerId}
-                  className={`bg-white dark:bg-[#16221C] p-5 rounded-xl border space-y-4 transition-opacity ${
+                  className={`bg-white dark:bg-[#16221D] p-5 rounded-xl border space-y-4 transition-opacity ${
                     b.visible
-                      ? 'border-[#202020]/10 dark:border-white/10'
-                      : 'border-amber-400/50 bg-amber-50/30 dark:bg-[#16221C]/70 opacity-85'
+                      ? 'border-[#202020]/10 dark:border-[#2E443A]'
+                      : 'border-amber-400/50 bg-amber-50/30 dark:bg-[#16221D]/70 opacity-85'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#202020]/10 dark:border-white/10 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#202020]/10 dark:border-[#2E443A] pb-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
                         Banner #{idx + 1} · {t(meta.labelVi, meta.labelEn)}
                       </span>
-                      <span className="font-mono text-[11px] text-[#202020]/50 dark:text-[#F1EFEA]/50">
+                      <span className="font-mono text-[11px] text-[#202020]/50 dark:text-slate-400">
                         {meta.route}
                       </span>
                     </div>
@@ -1074,7 +1074,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     {/* Live Thumbnail + Image Picker + Category Target */}
                     <div className="lg:col-span-4 space-y-2.5">
-                      <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#0D1B14] border border-[#202020]/15 dark:border-white/15">
+                      <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#0D1B14] border border-[#202020]/15 dark:border-[#3D5B4D]">
                         <MediaImage
                           imageKey={b.imageUrl}
                           alt={b.titleVi}
@@ -1086,7 +1086,7 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                           value={b.imageUrl}
                           onChange={(e) => updateCategoryBanner(bannerId, { imageUrl: e.target.value })}
                           placeholder="hero_roar_coffee hoặc /assets/..."
-                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-mono text-[11px]"
+                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-mono text-[11px] dark:text-slate-50"
                         />
                         <button
                           type="button"
@@ -1098,13 +1098,13 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                         </button>
                       </div>
                       <div className="text-xs">
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Hiển thị tại Danh mục', 'Target Category')}
                         </label>
                         <select
                           value={b.categoryKey}
                           onChange={(e) => updateCategoryBanner(bannerId, { categoryKey: e.target.value })}
-                          className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-medium"
+                          className="mt-1 w-full px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] text-xs font-medium dark:text-slate-50"
                         >
                           {CATEGORY_BANNER_OPTIONS.map((opt) => (
                             <option key={opt.key} value={opt.key}>
@@ -1121,99 +1121,99 @@ export const AdminHeroBannerManager: React.FC<AdminHeroBannerManagerProps> = ({
                     {/* Bilingual Editorial Inputs */}
                     <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Nhãn phụ Eyebrow (VI)', 'Eyebrow (VI)')}
                         </label>
                         <input
                           value={b.eyebrowVi}
                           onChange={(e) => updateCategoryBanner(bannerId, { eyebrowVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Nhãn phụ Eyebrow (EN)', 'Eyebrow (EN)')}
                         </label>
                         <input
                           value={b.eyebrowEn}
                           onChange={(e) => updateCategoryBanner(bannerId, { eyebrowEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
 
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Tiêu đề Banner (VI)', 'Headline (VI)')}
                         </label>
                         <input
                           value={b.titleVi}
                           onChange={(e) => updateCategoryBanner(bannerId, { titleVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-semibold"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-semibold dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Tiêu đề Banner (EN)', 'Headline (EN)')}
                         </label>
                         <input
                           value={b.titleEn}
                           onChange={(e) => updateCategoryBanner(bannerId, { titleEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-semibold"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-semibold dark:text-slate-50"
                         />
                       </div>
 
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Mô tả ngắn (VI)', 'Subtitle (VI)')}
                         </label>
                         <textarea
                           rows={2}
                           value={b.subtitleVi}
                           onChange={(e) => updateCategoryBanner(bannerId, { subtitleVi: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                        <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                           {t('Mô tả ngắn (EN)', 'Subtitle (EN)')}
                         </label>
                         <textarea
                           rows={2}
                           value={b.subtitleEn}
                           onChange={(e) => updateCategoryBanner(bannerId, { subtitleEn: e.target.value })}
-                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                          className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                         />
                       </div>
 
                       <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                             {t('Chữ nút CTA (VI)', 'CTA Label (VI)')}
                           </label>
                           <input
                             value={b.ctaLabelVi}
                             onChange={(e) => updateCategoryBanner(bannerId, { ctaLabelVi: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                             {t('Chữ nút CTA (EN)', 'CTA Label (EN)')}
                           </label>
                           <input
                             value={b.ctaLabelEn}
                             onChange={(e) => updateCategoryBanner(bannerId, { ctaLabelEn: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] dark:text-slate-50"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                          <label className="font-semibold text-[#202020]/65 dark:text-slate-300">
                             {t('Đường dẫn CTA', 'CTA Path')}
                           </label>
                           <input
                             value={b.ctaPath}
                             onChange={(e) => updateCategoryBanner(bannerId, { ctaPath: e.target.value })}
-                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] font-mono"
+                            className="mt-1 w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-[#F8F5EF] dark:bg-[#23362E] font-mono dark:text-slate-50"
                           />
                         </div>
                       </div>

@@ -120,7 +120,7 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
 
   if (!pages.length) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+      <div className="bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-8 text-center text-xs text-slate-500 dark:text-slate-400">
         {t('Đang tải danh sách trang con website...', 'Loading storefront subpages...')}
       </div>
     );
@@ -131,18 +131,18 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-start">
       {/* Compact Mobile Subpage Picker */}
-      <div className="lg:hidden bg-white rounded-xl border border-slate-200 p-3 space-y-1.5 text-xs">
+      <div className="lg:hidden bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-3 space-y-1.5 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="mobile-subpage-select" className="font-bold text-slate-900">
+          <label htmlFor="mobile-subpage-select" className="font-bold text-slate-900 dark:text-slate-50">
             {t('Chọn Trang con cần sửa (12 trang)', 'Select Storefront Subpage (12)')}
           </label>
-          <span className="font-mono text-[11px] text-[#00552B]">{draft?.route_path}</span>
+          <span className="font-mono text-[11px] text-[#00552B] dark:text-[#6EE7A8]">{draft?.route_path}</span>
         </div>
         <select
           id="mobile-subpage-select"
           value={selectedSlug}
           onChange={(e) => setSelectedSlug(e.target.value)}
-          className="w-full border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 font-semibold text-slate-900"
+          className="w-full border border-slate-300 dark:border-[#3E5C4E] rounded-lg px-3 py-2 bg-slate-50 dark:bg-[#23362E] font-semibold text-slate-900 dark:text-slate-50"
         >
           {groups.map((grp) => {
             const grpPages = pages.filter((p) => p.group_name === grp);
@@ -161,10 +161,10 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
       </div>
 
       {/* Left Directory of Subpages (Desktop) */}
-      <div className="hidden lg:block lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 space-y-4">
+      <div className="hidden lg:block lg:col-span-4 bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-4 space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">{t('Danh sách Trang con (12 trang)', 'Storefront Subpages (12)')}</h2>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">{t('Danh sách Trang con (12 trang)', 'Storefront Subpages (12)')}</h2>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
             {t('Chọn trang để chỉnh sửa tiêu đề, nội dung song ngữ, ảnh đại diện và các thẻ mục.', 'Select a subpage to edit bilingual copy, imagery, and content blocks.')}
           </p>
         </div>
@@ -189,14 +189,14 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
                         className={`w-full text-left px-3 py-2.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                           active
                             ? 'bg-[#00552B] text-white border-[#00552B]'
-                            : 'bg-slate-50/70 text-slate-800 border-slate-200/70 hover:border-[#00552B]/40'
+                            : 'bg-slate-50 dark:bg-[#1D2D26]/70 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-[#2C4238]/70 hover:border-[#00552B]/40'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold truncate">{lang === 'vi' ? p.title_vi : p.title_en}</span>
                           <FileEdit className="w-3.5 h-3.5 shrink-0 opacity-75" />
                         </div>
-                        <span className={`block text-[10px] font-mono mt-0.5 ${active ? 'text-white/75' : 'text-slate-500'}`}>
+                        <span className={`block text-[10px] font-mono mt-0.5 ${active ? 'text-white/75' : 'text-slate-500 dark:text-slate-400'}`}>
                           {p.route_path}
                         </span>
                       </button>
@@ -211,11 +211,11 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
 
       {/* Right Bilingual Page Editor */}
       {draft && (
-        <form onSubmit={handleSave} className="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-3.5 sm:p-6 space-y-4 sm:space-y-5 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 sm:pb-4 border-b border-slate-200">
+        <form onSubmit={handleSave} className="lg:col-span-8 bg-white dark:bg-[#16221D] rounded-xl border border-slate-200 dark:border-[#2C4238] p-3.5 sm:p-6 space-y-4 sm:space-y-5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 sm:pb-4 border-b border-slate-200 dark:border-[#2C4238]">
             <div className="min-w-0">
-              <span className="font-mono text-[11px] text-[#00552B] font-semibold">{draft.route_path}</span>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">{lang === 'vi' ? draft.title_vi : draft.title_en}</h3>
+              <span className="font-mono text-[11px] text-[#00552B] dark:text-[#6EE7A8] font-semibold">{draft.route_path}</span>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">{lang === 'vi' ? draft.title_vi : draft.title_en}</h3>
               {draft.updated_at && (
                 <p className="text-[11px] text-slate-400">
                   {t('Cập nhật:', 'Updated:')} {draft.updated_at}
@@ -225,7 +225,7 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <Link
                 to={draft.route_path}
-                className="flex-1 sm:flex-none justify-center px-3 py-1.5 sm:py-2 rounded-lg border border-slate-200 text-slate-700 hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5"
+                className="flex-1 sm:flex-none justify-center px-3 py-1.5 sm:py-2 rounded-lg border border-slate-200 dark:border-[#2C4238] text-slate-700 dark:text-slate-200 hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 {t('Xem trang', 'Live Page')}
@@ -244,59 +244,59 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
           {/* Bilingual Headline & Eyebrow */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Nhãn mở đầu / Kicker (VI)', 'Eyebrow / Kicker (VI)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nhãn mở đầu / Kicker (VI)', 'Eyebrow / Kicker (VI)')}</label>
               <input
                 type="text"
                 value={draft.eyebrow_vi}
                 onChange={(e) => setDraft({ ...draft, eyebrow_vi: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Nhãn mở đầu / Kicker (EN)', 'Eyebrow / Kicker (EN)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nhãn mở đầu / Kicker (EN)', 'Eyebrow / Kicker (EN)')}</label>
               <input
                 type="text"
                 value={draft.eyebrow_en}
                 onChange={(e) => setDraft({ ...draft, eyebrow_en: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu đề chính H1 (VI) *', 'Main Heading H1 (VI) *')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu đề chính H1 (VI) *', 'Main Heading H1 (VI) *')}</label>
               <input
                 type="text"
                 required
                 value={draft.title_vi}
                 onChange={(e) => setDraft({ ...draft, title_vi: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-semibold"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-semibold dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Tiêu đề chính H1 (EN) *', 'Main Heading H1 (EN) *')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Tiêu đề chính H1 (EN) *', 'Main Heading H1 (EN) *')}</label>
               <input
                 type="text"
                 required
                 value={draft.title_en}
                 onChange={(e) => setDraft({ ...draft, title_en: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 font-semibold"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-semibold dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Mô tả phụ (VI)', 'Subtitle (VI)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mô tả phụ (VI)', 'Subtitle (VI)')}</label>
               <input
                 type="text"
                 value={draft.subtitle_vi}
                 onChange={(e) => setDraft({ ...draft, subtitle_vi: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('Mô tả phụ (EN)', 'Subtitle (EN)')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Mô tả phụ (EN)', 'Subtitle (EN)')}</label>
               <input
                 type="text"
                 value={draft.subtitle_en}
                 onChange={(e) => setDraft({ ...draft, subtitle_en: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
           </div>
@@ -304,35 +304,35 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
           {/* Body Content */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                 {t('Nội dung giới thiệu / Đoạn văn (VI)', 'Lead Copy / Paragraphs (VI)')}
               </label>
               <textarea
                 rows={5}
                 value={draft.body_vi}
                 onChange={(e) => setDraft({ ...draft, body_vi: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 leading-relaxed"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 leading-relaxed dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
                 {t('Nội dung giới thiệu / Đoạn văn (EN)', 'Lead Copy / Paragraphs (EN)')}
               </label>
               <textarea
                 rows={5}
                 value={draft.body_en}
                 onChange={(e) => setDraft({ ...draft, body_en: e.target.value })}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 leading-relaxed"
+                className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 leading-relaxed dark:bg-[#23362E] dark:text-slate-50"
               />
             </div>
           </div>
 
           {/* Hero Image + CTA */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2 border-t border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2 border-t border-slate-200 dark:border-[#2C4238]">
             <div className="sm:col-span-5 space-y-2">
-              <label className="block font-semibold text-slate-700">{t('Hình ảnh đại diện trang', 'Page Hero Image')}</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-200">{t('Hình ảnh đại diện trang', 'Page Hero Image')}</label>
               <div className="flex items-center gap-3">
-                <div className="w-20 aspect-[4/3] rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                <div className="w-20 aspect-[4/3] rounded-lg overflow-hidden border border-slate-200 dark:border-[#2C4238] bg-slate-100 dark:bg-[#22342C] shrink-0">
                   {draft.hero_image_key ? (
                     <img
                       src={resolveMediaUrl(draft.hero_image_key)}
@@ -347,9 +347,9 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => setPickerOpen(true)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] hover:border-[#00552B] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <ImagePlus className="w-3.5 h-3.5 text-[#00552B]" />
+                    <ImagePlus className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
                     {t('Chọn từ Thư viện ảnh', 'Select Image')}
                   </button>
                   <input
@@ -357,7 +357,7 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
                     value={draft.hero_image_key}
                     onChange={(e) => setDraft({ ...draft, hero_image_key: e.target.value })}
                     placeholder="media_key or /uploads/..."
-                    className="w-full border border-slate-200 rounded px-2 py-1 text-[11px] font-mono text-slate-600"
+                    className="w-full border border-slate-200 dark:border-[#2C4238] rounded px-2 py-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 dark:bg-[#23362E]"
                   />
                 </div>
               </div>
@@ -365,44 +365,44 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
 
             <div className="sm:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Nhãn nút CTA (VI)', 'CTA Label (VI)')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nhãn nút CTA (VI)', 'CTA Label (VI)')}</label>
                 <input
                   type="text"
                   value={draft.cta_label_vi}
                   onChange={(e) => setDraft({ ...draft, cta_label_vi: e.target.value })}
-                  className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Nhãn nút CTA (EN)', 'CTA Label (EN)')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Nhãn nút CTA (EN)', 'CTA Label (EN)')}</label>
                 <input
                   type="text"
                   value={draft.cta_label_en}
                   onChange={(e) => setDraft({ ...draft, cta_label_en: e.target.value })}
-                  className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t('Đường dẫn CTA', 'CTA URL')}</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">{t('Đường dẫn CTA', 'CTA URL')}</label>
                 <input
                   type="text"
                   value={draft.cta_url}
                   onChange={(e) => setDraft({ ...draft, cta_url: e.target.value })}
                   placeholder="/shop"
-                  className="w-full border border-slate-200 rounded-lg px-2.5 py-2 font-mono"
+                  className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                 />
               </div>
             </div>
           </div>
 
           {/* Dynamic Structured Section Cards / Stages / Slides */}
-          <div className="pt-3 border-t border-slate-200 space-y-3">
+          <div className="pt-3 border-t border-slate-200 dark:border-[#2C4238] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h4 className="font-bold text-slate-900">
+                <h4 className="font-bold text-slate-900 dark:text-slate-50">
                   {t('Các khối nội dung / Thẻ mục / Slide trên trang', 'Page Cards, Stages & Booklet Slides')} ({draft.sections.length})
                 </h4>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {t(
                     'Chỉnh sửa từng thẻ giá trị, giai đoạn nông trại, slide Signature Reserve hoặc hành trình hợp tác.',
                     'Edit structured pillars, 8 farm-to-cup stages, Reserve slides, or partner pathways.'
@@ -412,7 +412,7 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
               <button
                 type="button"
                 onClick={addSectionItem}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#22342C] hover:bg-slate-200 dark:hover:bg-[#2D453A] text-slate-800 dark:text-slate-100 font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('Thêm mục mới', 'Add Block')}
@@ -420,21 +420,21 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
             </div>
 
             {draft.sections.length === 0 ? (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-500 text-center">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238]/80 text-slate-500 dark:text-slate-400 text-center">
                 {t('Trang này hiện chưa có thẻ mục bổ sung. Nhấn "Thêm mục mới" nếu muốn hiển thị thêm khối thông tin.', 'No extra structured blocks on this page yet.')}
               </div>
             ) : (
               <div className="space-y-3">
                 {draft.sections.map((sec, idx) => (
-                  <div key={idx} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div key={idx} className="p-4 rounded-xl bg-slate-50 dark:bg-[#1D2D26] border border-slate-200 dark:border-[#2C4238] space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-[#00552B]">#{idx + 1}</span>
+                      <span className="font-mono font-bold text-[#00552B] dark:text-[#6EE7A8]">#{idx + 1}</span>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => moveSectionItem(idx, -1)}
                           disabled={idx === 0}
-                          className="p-1 rounded border border-slate-200 bg-white disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#16221D] disabled:opacity-30 cursor-pointer"
                           title={t('Đưa lên', 'Move up')}
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -443,7 +443,7 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
                           type="button"
                           onClick={() => moveSectionItem(idx, 1)}
                           disabled={idx === draft.sections.length - 1}
-                          className="p-1 rounded border border-slate-200 bg-white disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#16221D] disabled:opacity-30 cursor-pointer"
                           title={t('Đưa xuống', 'Move down')}
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
@@ -451,7 +451,7 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
                         <button
                           type="button"
                           onClick={() => removeSectionItem(idx)}
-                          className="p-1 rounded border border-red-200 bg-white text-red-600 hover:bg-red-50 cursor-pointer"
+                          className="p-1 rounded border border-red-200 dark:border-red-700/60 bg-white dark:bg-[#16221D] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
                           title={t('Xóa mục', 'Delete block')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -461,63 +461,63 @@ export const PagesManagerSection: React.FC<PagesManagerSectionProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-medium text-slate-600 mb-1">{t('Tiêu đề mục (VI)', 'Block Title (VI)')}</label>
+                        <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">{t('Tiêu đề mục (VI)', 'Block Title (VI)')}</label>
                         <input
                           type="text"
                           value={sec.title_vi}
                           onChange={(e) => updateSectionItem(idx, { title_vi: e.target.value })}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"
+                          className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 font-semibold dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="block font-medium text-slate-600 mb-1">{t('Tiêu đề mục (EN)', 'Block Title (EN)')}</label>
+                        <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">{t('Tiêu đề mục (EN)', 'Block Title (EN)')}</label>
                         <input
                           type="text"
                           value={sec.title_en}
                           onChange={(e) => updateSectionItem(idx, { title_en: e.target.value })}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold"
+                          className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 font-semibold dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="block font-medium text-slate-600 mb-1">{t('Nội dung (VI)', 'Block Body (VI)')}</label>
+                        <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">{t('Nội dung (VI)', 'Block Body (VI)')}</label>
                         <textarea
                           rows={2}
                           value={sec.body_vi}
                           onChange={(e) => updateSectionItem(idx, { body_vi: e.target.value })}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                          className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="block font-medium text-slate-600 mb-1">{t('Nội dung (EN)', 'Block Body (EN)')}</label>
+                        <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">{t('Nội dung (EN)', 'Block Body (EN)')}</label>
                         <textarea
                           rows={2}
                           value={sec.body_en}
                           onChange={(e) => updateSectionItem(idx, { body_en: e.target.value })}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                          className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 dark:text-slate-50"
                         />
                       </div>
                       {(sec.tag_vi || sec.tag_en || draft.slug === 'partners' || draft.slug === 'farm-membership') && (
                         <>
                           <div>
-                            <label className="block font-medium text-slate-600 mb-1">
+                            <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">
                               {t('Nhãn phụ / Gạch đầu dòng (VI)', 'Tag / Checklist Lines (VI)')}
                             </label>
                             <textarea
                               rows={2}
                               value={sec.tag_vi || ''}
                               onChange={(e) => updateSectionItem(idx, { tag_vi: e.target.value })}
-                              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                              className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 dark:text-slate-50"
                             />
                           </div>
                           <div>
-                            <label className="block font-medium text-slate-600 mb-1">
+                            <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">
                               {t('Nhãn phụ / Gạch đầu dòng (EN)', 'Tag / Checklist Lines (EN)')}
                             </label>
                             <textarea
                               rows={2}
                               value={sec.tag_en || ''}
                               onChange={(e) => updateSectionItem(idx, { tag_en: e.target.value })}
-                              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+                              className="w-full bg-white dark:bg-[#23362E] border border-slate-200 dark:border-[#2C4238] rounded-lg px-2.5 py-1.5 dark:text-slate-50"
                             />
                           </div>
                         </>

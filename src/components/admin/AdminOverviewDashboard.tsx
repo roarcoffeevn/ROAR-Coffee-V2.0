@@ -269,15 +269,15 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
   if (!overview) {
     return (
       <div className="space-y-4">
-        <div className="h-24 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+        <div className="h-24 rounded-2xl bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] animate-pulse" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+            <div key={i} className="h-32 rounded-2xl bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] animate-pulse" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 h-80 rounded-2xl bg-white border border-slate-200 animate-pulse" />
-          <div className="lg:col-span-4 h-80 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+          <div className="lg:col-span-8 h-80 rounded-2xl bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] animate-pulse" />
+          <div className="lg:col-span-4 h-80 rounded-2xl bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] animate-pulse" />
         </div>
       </div>
     );
@@ -329,7 +329,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={handleRefreshClick}
-              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/18 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-[#16221D]/10 hover:bg-white/18 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{t('Làm mới', 'Refresh')}</span>
@@ -354,7 +354,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('orders')}
-              className="px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Đơn hàng', 'Orders')}</span>
@@ -364,7 +364,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('pages')}
-              className="px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <FileEdit className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Trang con', 'Pages')}</span>
@@ -374,7 +374,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('posts')}
-              className="px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <FileText className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Bài viết', 'Posts')}</span>
@@ -384,7 +384,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('media')}
-              className="px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <ImageIcon className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Thư viện ảnh', 'Media')}</span>
@@ -394,7 +394,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('games')}
-              className="px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Game & Quà', 'Games')}</span>
@@ -406,15 +406,15 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
       {/* 2. 4-COLUMN KPI CARDS WITH SILKY SPARKLINES */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {/* KPI 1: Revenue */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between gap-2">
+        <div className="bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-xs font-medium text-slate-500">{t('Tổng doanh thu', 'Gross Revenue')}</span>
-              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1 truncate">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Tổng doanh thu', 'Gross Revenue')}</span>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50 mt-1 truncate">
                 {Number(m.revenue || 0).toLocaleString('vi-VN')} ₫
               </p>
             </div>
-            <span className="w-8 h-8 rounded-xl bg-[#00552B]/8 text-[#00552B] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-[#00552B]/8 text-[#00552B] dark:text-[#6EE7A8] flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
@@ -438,21 +438,21 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
             {t('TB đơn:', 'Avg order:')} {Number(m.avgOrderValue || 0).toLocaleString('vi-VN')} ₫
           </p>
         </div>
 
         {/* KPI 2: Orders & Fulfillment */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between gap-2">
+        <div className="bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-xs font-medium text-slate-500">{t('Đơn hàng & Vận hành', 'Orders & Fulfillment')}</span>
-              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-                {m.totalOrders} <span className="text-sm font-semibold text-slate-500">{t('đơn', 'orders')}</span>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Đơn hàng & Vận hành', 'Orders & Fulfillment')}</span>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50 mt-1">
+                {m.totalOrders} <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">{t('đơn', 'orders')}</span>
               </p>
             </div>
-            <span className="w-8 h-8 rounded-xl bg-amber-500/12 text-amber-700 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
               <ShoppingBag className="w-4 h-4" />
             </span>
           </div>
@@ -476,21 +476,21 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
             {completionRate}% {t('hoàn tất', 'done')} · {m.pendingOrders || 0} {t('đang xử lý', 'active')}
           </p>
         </div>
 
         {/* KPI 3: Members & Loyalty */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between gap-2">
+        <div className="bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-xs font-medium text-slate-500">{t('Thành viên & Điểm', 'Members & Loyalty')}</span>
-              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-                {m.members} <span className="text-sm font-semibold text-slate-500">{t('khách', 'members')}</span>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Thành viên & Điểm', 'Members & Loyalty')}</span>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50 mt-1">
+                {m.members} <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">{t('khách', 'members')}</span>
               </p>
             </div>
-            <span className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-700 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
               <Users className="w-4 h-4" />
             </span>
           </div>
@@ -514,22 +514,22 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
             +{Number(m.pointsIssued || 0).toLocaleString('vi-VN')} {t('điểm cấp', 'pts issued')} · {m.newsletterCount || 0} {t('đăng ký tin', 'subs')}
           </p>
         </div>
 
         {/* KPI 4: Games & B2B */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between gap-2">
+        <div className="bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-xs font-medium text-slate-500">{t('Game & Đối tác B2B', 'Play & Win · B2B')}</span>
-              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('Game & Đối tác B2B', 'Play & Win · B2B')}</span>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50 mt-1">
                 {Number(m.totalGamePlays || 0).toLocaleString('vi-VN')}{' '}
-                <span className="text-sm font-semibold text-slate-500">{t('lượt', 'plays')}</span>
+                <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">{t('lượt', 'plays')}</span>
               </p>
             </div>
-            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 text-[#00552B] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-emerald-500/12 text-[#00552B] dark:text-[#6EE7A8] flex items-center justify-center shrink-0">
               <Gamepad2 className="w-4 h-4" />
             </span>
           </div>
@@ -553,7 +553,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
             {m.b2bInquiries} {t('hồ sơ B2B', 'B2B leads')} · {m.gameClaims || 0} {t('quà game', 'claims')}
           </p>
         </div>
@@ -562,25 +562,25 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
       {/* 3. PRIMARY CHARTS: TREND CURVE (8 COLS) + DONUT BREAKDOWN (4 COLS) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Daily Revenue / Orders / Engagement Curve */}
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+        <div className="lg:col-span-8 bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                 {t(`Nhịp Tăng Trưởng ${rangeDays} Ngày Gần Nhất`, `${rangeDays}-Day Performance Rhythm`)}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {trendMode === 'commerce'
                   ? t('Biểu đồ doanh thu hàng ngày và số lượng đơn phát sinh', 'Daily net order revenue & order volume')
                   : t('Biểu đồ lượt tham gia Play & Win và thành viên mới đăng ký', 'Daily Play & Win engagement & member signups')}
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 text-xs">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#22342C] text-xs">
               <button
                 type="button"
                 onClick={() => setTrendMode('commerce')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  trendMode === 'commerce' ? 'bg-white text-[#00552B] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  trendMode === 'commerce' ? 'bg-white dark:bg-[#16221D] text-[#00552B] dark:text-[#6EE7A8] shadow-xs' : 'text-slate-600 hover:text-slate-900 dark:text-slate-50'
                 }`}
               >
                 {t('Doanh thu & Đơn', 'Revenue & Orders')}
@@ -589,7 +589,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                 type="button"
                 onClick={() => setTrendMode('community')}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  trendMode === 'community' ? 'bg-white text-[#00552B] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  trendMode === 'community' ? 'bg-white dark:bg-[#16221D] text-[#00552B] dark:text-[#6EE7A8] shadow-xs' : 'text-slate-600 hover:text-slate-900 dark:text-slate-50'
                 }`}
               >
                 {t('Game & Thành viên', 'Games & Members')}
@@ -682,16 +682,16 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         </div>
 
         {/* Interactive Donut Chart: Orders / Categories / Payment */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-4 bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 sm:p-5 flex flex-col justify-between gap-3">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                 {t('Phân Bổ Cơ Cấu', 'Portfolio Mix')}
               </h3>
-              <Layers className="w-4 h-4 text-[#00552B]" />
+              <Layers className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8]" />
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 text-[11px]">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#22342C] text-[11px]">
               {(
                 [
                   { id: 'orders', label: t('Trạng thái đơn', 'Orders') },
@@ -704,7 +704,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                   type="button"
                   onClick={() => setDonutMode(tab.id)}
                   className={`flex-1 py-1.5 px-2 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap truncate ${
-                    donutMode === tab.id ? 'bg-white text-[#00552B] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    donutMode === tab.id ? 'bg-white dark:bg-[#16221D] text-[#00552B] dark:text-[#6EE7A8] shadow-xs' : 'text-slate-600 hover:text-slate-900 dark:text-slate-50'
                   }`}
                 >
                   {tab.label}
@@ -748,7 +748,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                   <span className="text-[10px] font-medium text-slate-400">
                     {donutMode === 'categories' ? t('Tổng giá trị', 'Total') : t('Tổng số', 'Count')}
                   </span>
-                  <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                  <span className="font-mono text-sm font-bold text-slate-900 dark:text-slate-50 tabular-nums">
                     {donutTotal >= 1_000_000 ? `${formatCompactVnd(donutTotal)}₫` : donutTotal.toLocaleString('vi-VN')}
                   </span>
                 </div>
@@ -764,9 +764,9 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                           className="w-2.5 h-2.5 rounded-sm shrink-0"
                           style={{ backgroundColor: item.color }}
                         />
-                        <span className="text-slate-700 truncate">{item.name}</span>
+                        <span className="text-slate-700 dark:text-slate-200 truncate">{item.name}</span>
                       </span>
-                      <span className="font-mono tabular-nums text-slate-500 shrink-0">
+                      <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
                         {pct}% · {item.extra}
                       </span>
                     </div>
@@ -785,13 +785,13 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
       {/* 4. SECONDARY ANALYTICS: TOP SKU BAR CHART + LOYALTY & MINI-GAMES */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Top SKUs Horizontal Bar Chart + Crisp Table */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+        <div className="lg:col-span-7 bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                 {t('Sản Phẩm Dẫn Đầu Doanh Số', 'Top Performing SKUs')}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('So sánh doanh thu và sản lượng bán ra theo từng mã hàng', 'Revenue and unit volume across leading SKUs')}
               </p>
             </div>
@@ -799,7 +799,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectSection('products')}
-                className="text-xs font-semibold text-[#00552B] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                className="text-xs font-semibold text-[#00552B] dark:text-[#6EE7A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>{t('Kho sản phẩm', 'Catalog')}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -844,7 +844,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                 </ResponsiveContainer>
               </div>
 
-              <div className="overflow-x-auto border-t border-slate-100 pt-2">
+              <div className="overflow-x-auto border-t border-slate-100 dark:border-[#23352D] pt-2">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="text-left text-slate-400">
@@ -854,15 +854,15 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                       <th className="py-1.5 text-right font-medium">{t('Doanh thu', 'Revenue')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                     {(overview.productPerformance || []).slice(0, 5).map((row) => (
-                      <tr key={row.sku} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-2 pr-2 font-mono text-[#00552B] font-semibold whitespace-nowrap">{row.sku}</td>
-                        <td className="py-2 pr-2 truncate max-w-[160px] sm:max-w-none text-slate-700">
+                      <tr key={row.sku} className="hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26]/70 transition-colors">
+                        <td className="py-2 pr-2 font-mono text-[#00552B] dark:text-[#6EE7A8] font-semibold whitespace-nowrap">{row.sku}</td>
+                        <td className="py-2 pr-2 truncate max-w-[160px] sm:max-w-none text-slate-700 dark:text-slate-200">
                           {lang === 'en' ? row.product_name_en : row.product_name_vi || row.product_name_en}
                         </td>
-                        <td className="py-2 text-right font-mono tabular-nums text-slate-700">{row.units_sold}</td>
-                        <td className="py-2 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                        <td className="py-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">{row.units_sold}</td>
+                        <td className="py-2 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-50 whitespace-nowrap">
                           {Number(row.revenue || 0).toLocaleString('vi-VN')} ₫
                         </td>
                       </tr>
@@ -874,7 +874,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           ) : (
             <div className="py-14 text-center space-y-2">
               <Package className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {t('Chưa có dữ liệu đơn hàng để xếp hạng SKU bán chạy.', 'No order items yet to rank top SKUs.')}
               </p>
             </div>
@@ -882,14 +882,14 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         </div>
 
         {/* Member Tiers + Play & Win Top Games + Catalog/CMS Snapshot */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-5 bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 sm:p-5 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                   {t('Phân Tầng Thành Viên & Mini-Game', 'Loyalty Tiers & Game Pulse')}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {t('Cơ cấu hạng thẻ ROAR và mức độ tham gia trò chơi', 'Membership distribution & interactive game activity')}
                 </p>
               </div>
@@ -897,7 +897,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectSection('customers')}
-                  className="text-xs font-semibold text-[#00552B] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  className="text-xs font-semibold text-[#00552B] dark:text-[#6EE7A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span>{t('Khách hàng', 'Customers')}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -935,16 +935,16 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           </div>
 
           {/* Top Mini-Games Mini Progress Bars */}
-          <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <div className="pt-3 border-t border-slate-100 dark:border-[#23352D] space-y-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
                 {t('Top trò chơi được yêu thích', 'Most Played Mini-Games')}
               </span>
               {hasAdminPermission(user, 'promotions') && (
                 <button
                   type="button"
                   onClick={() => onSelectSection('games')}
-                  className="text-[#00552B] font-semibold hover:underline cursor-pointer"
+                  className="text-[#00552B] dark:text-[#6EE7A8] font-semibold hover:underline cursor-pointer"
                 >
                   {t('Phân tích Game', 'Game Analytics')}
                 </button>
@@ -961,12 +961,12 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
                   return (
                     <div key={g.game_key} className="space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-slate-700">{label}</span>
-                        <span className="font-mono tabular-nums text-slate-500">
+                        <span className="font-medium text-slate-700 dark:text-slate-200">{label}</span>
+                        <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
                           {g.plays} {t('lượt', 'plays')} · {g.wins} {t('thưởng', 'wins')}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-[#22342C] overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all"
                           style={{
@@ -987,18 +987,18 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           </div>
 
           {/* Quiet CMS & B2B Summary Row */}
-          <div className="pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 rounded-xl bg-slate-50">
-              <p className="font-mono text-sm font-bold text-slate-900 tabular-nums">{m.products}</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">{t('Sản phẩm', 'Products')}</p>
+          <div className="pt-3 border-t border-slate-100 dark:border-[#23352D] grid grid-cols-3 gap-2 text-center">
+            <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#1D2D26]">
+              <p className="font-mono text-sm font-bold text-slate-900 dark:text-slate-50 tabular-nums">{m.products}</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{t('Sản phẩm', 'Products')}</p>
             </div>
-            <div className="p-2 rounded-xl bg-slate-50">
-              <p className="font-mono text-sm font-bold text-slate-900 tabular-nums">{m.articles}</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">{t('Bài viết', 'Articles')}</p>
+            <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#1D2D26]">
+              <p className="font-mono text-sm font-bold text-slate-900 dark:text-slate-50 tabular-nums">{m.articles}</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{t('Bài viết', 'Articles')}</p>
             </div>
-            <div className="p-2 rounded-xl bg-slate-50">
-              <p className="font-mono text-sm font-bold text-slate-900 tabular-nums">{m.mediaAssets || 0}</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">{t('Media', 'Media')}</p>
+            <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#1D2D26]">
+              <p className="font-mono text-sm font-bold text-slate-900 dark:text-slate-50 tabular-nums">{m.mediaAssets || 0}</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{t('Media', 'Media')}</p>
             </div>
           </div>
         </div>
@@ -1007,13 +1007,13 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
       {/* 5. OPERATIONAL PULSE: RECENT ORDERS + LOW STOCK / B2B + AUDIT LOG */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Recent Orders & Inventory Watch */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+        <div className="lg:col-span-7 bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                 {t('Đơn Hàng Gần Nhất', 'Recent Orders')}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('Theo dõi nhanh các đơn vừa phát sinh trên cửa hàng', 'Latest storefront checkouts and statuses')}
               </p>
             </div>
@@ -1021,7 +1021,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectSection('orders')}
-                className="text-xs font-semibold text-[#00552B] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                className="text-xs font-semibold text-[#00552B] dark:text-[#6EE7A8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>{t('Quản lý đơn hàng', 'All Orders')}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1033,26 +1033,26 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-slate-400 border-b border-slate-100">
+                  <tr className="text-left text-slate-400 border-b border-slate-100 dark:border-[#23352D]">
                     <th className="py-2 pr-2 font-medium">{t('Mã đơn', 'Order')}</th>
                     <th className="py-2 pr-2 font-medium">{t('Khách hàng', 'Customer')}</th>
                     <th className="py-2 pr-2 font-medium">{t('Trạng thái', 'Status')}</th>
                     <th className="py-2 text-right font-medium">{t('Giá trị', 'Total')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#263A31]">
                   {(overview.recentOrders || []).map((ord) => (
-                    <tr key={ord.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-2.5 pr-2 font-mono font-semibold text-[#00552B] whitespace-nowrap">
+                    <tr key={ord.id} className="hover:bg-slate-50 dark:hover:bg-[#1E2E27] dark:bg-[#1D2D26]/70 transition-colors">
+                      <td className="py-2.5 pr-2 font-mono font-semibold text-[#00552B] dark:text-[#6EE7A8] whitespace-nowrap">
                         {ord.order_number}
                       </td>
-                      <td className="py-2.5 pr-2 truncate max-w-[130px] sm:max-w-none text-slate-700">
+                      <td className="py-2.5 pr-2 truncate max-w-[130px] sm:max-w-none text-slate-700 dark:text-slate-200">
                         {ord.customer_name}
                       </td>
-                      <td className="py-2.5 pr-2 whitespace-nowrap text-slate-600">
+                      <td className="py-2.5 pr-2 whitespace-nowrap text-slate-600 dark:text-slate-300">
                         {localizeOrderStatus(ord.order_status, lang)}
                       </td>
-                      <td className="py-2.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                      <td className="py-2.5 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-50 whitespace-nowrap">
                         {Number(ord.total || 0).toLocaleString('vi-VN')} ₫
                       </td>
                     </tr>
@@ -1067,23 +1067,23 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           )}
 
           {/* Low Stock / B2B Summary Footer */}
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="pt-3 border-t border-slate-100 dark:border-[#23352D] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1.5">
-              <Briefcase className="w-3.5 h-3.5 text-[#00552B]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
               <span>
                 {t('B2B & Xuất khẩu:', 'B2B Pipeline:')}{' '}
-                <strong className="font-mono text-slate-800">{m.b2bInquiries}</strong> {t('yêu cầu', 'leads')}
+                <strong className="font-mono text-slate-800 dark:text-slate-100">{m.b2bInquiries}</strong> {t('yêu cầu', 'leads')}
               </span>
             </span>
             {(overview.lowStockProducts || []).length > 0 ? (
-              <span className="text-amber-700 font-medium">
+              <span className="text-amber-700 dark:text-amber-300 font-medium">
                 {t(
                   `${overview.lowStockProducts!.length} SP tồn kho ≤ 15`,
                   `${overview.lowStockProducts!.length} low-stock SKUs (≤15)`
                 )}
               </span>
             ) : (
-              <span className="text-emerald-700 font-medium">
+              <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                 {t('Tồn kho đang bán ổn định', 'Catalog inventory healthy')}
               </span>
             )}
@@ -1091,31 +1091,31 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         </div>
 
         {/* System Activity Log */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-3">
+        <div className="lg:col-span-5 bg-white dark:bg-[#16221D] rounded-2xl border border-slate-200 dark:border-[#2C4238]/90 p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
                 {t('Nhật Ký Hoạt Động', 'Activity Stream')}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('Các thao tác cập nhật mới nhất trong hệ thống', 'Latest administrative actions')}
               </p>
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs pr-1">
+          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-[#263A31] text-xs pr-1">
             {(overview.auditLogs || []).length > 0 ? (
               (overview.auditLogs || []).slice(0, 14).map((log: any) => (
                 <div key={log.id} className="py-2.5 flex justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-slate-800 truncate">
-                      <span className="font-mono font-semibold text-[#00552B]">{log.action}</span>
+                    <p className="text-slate-800 dark:text-slate-100 truncate">
+                      <span className="font-mono font-semibold text-[#00552B] dark:text-[#6EE7A8]">{log.action}</span>
                       <span className="text-slate-400"> · </span>
                       <span>
                         {log.entity_type} #{log.entity_id}
                       </span>
                     </p>
-                    <p className="text-[11px] text-slate-500 truncate">{log.actor_email}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{log.actor_email}</p>
                   </div>
                   <span className="text-slate-400 font-mono text-[10px] sm:text-[11px] shrink-0 tabular-nums">
                     {String(log.created_at || '').slice(5, 16)}
