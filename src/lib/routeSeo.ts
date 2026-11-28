@@ -92,6 +92,30 @@ const STATIC_ROUTE_SEO: Record<string, RouteSeoMeta> = {
     descEn:
       'Inspect specs, request samples, and export quotes for 27 standardized Vietnamese green coffee lots (S14–S18, NAT/HON/CBU).',
   },
+  '/coffee/ca-phe-phin-giay': {
+    titleVi: 'Cà Phê Phin Giấy ROAR Coffee — Đậm Vị, Gu Việt, Vị Thanh | ROAR COFFEE®',
+    titleEn: 'Drip Bag Coffee — Đậm Vị, Gu Việt, Vị Thanh | ROAR COFFEE®',
+    descVi:
+      'Cà phê rang xay trong phin giấy có quai gài miệng ly. Mỗi phin được bọc kín riêng. Chọn hộp 10 phin để thử gu hoặc túi zip 30 phin để pha hằng ngày.',
+    descEn:
+      'Ground coffee in a paper filter that hooks onto your cup. Each drip bag is individually sealed. Choose a box of 10 to find your favorite or a zip pouch of 30 for everyday brewing.',
+  },
+  '/category/ca-phe-phin-giay': {
+    titleVi: 'Cà Phê Phin Giấy ROAR Coffee — Đậm Vị, Gu Việt, Vị Thanh | ROAR COFFEE®',
+    titleEn: 'Drip Bag Coffee — Đậm Vị, Gu Việt, Vị Thanh | ROAR COFFEE®',
+    descVi:
+      'Cà phê rang xay trong phin giấy có quai gài miệng ly. Mỗi phin được bọc kín riêng. Chọn hộp 10 phin để thử gu hoặc túi zip 30 phin để pha hằng ngày.',
+    descEn:
+      'Ground coffee in a paper filter that hooks onto your cup. Each drip bag is individually sealed. Choose a box of 10 to find your favorite or a zip pouch of 30 for everyday brewing.',
+  },
+  '/coffee/drip-bag': {
+    titleVi: 'Cà Phê Phin Giấy ROAR Coffee — Đậm Vị, Gu Việt, Vị Thanh | ROAR COFFEE®',
+    titleEn: 'Drip Bag Coffee — Đậm Vị, Gu Việt, Vị Thanh | ROAR COFFEE®',
+    descVi:
+      'Cà phê rang xay trong phin giấy có quai gài miệng ly. Mỗi phin được bọc kín riêng. Chọn hộp 10 phin để thử gu hoặc túi zip 30 phin để pha hằng ngày.',
+    descEn:
+      'Ground coffee in a paper filter that hooks onto your cup. Each drip bag is individually sealed. Choose a box of 10 to find your favorite or a zip pouch of 30 for everyday brewing.',
+  },
   '/coffee/instant': {
     titleVi: 'Cà Phê Hòa Tan Silver & Gold | ROAR COFFEE®',
     titleEn: 'ROAR Instant Coffee — Silver & Gold | ROAR COFFEE®',

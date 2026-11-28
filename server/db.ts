@@ -59,7 +59,7 @@ export function initDatabase(): void {
       slug TEXT NOT NULL UNIQUE,
       sku TEXT NOT NULL UNIQUE,
       barcode TEXT NOT NULL DEFAULT '',
-      category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'green_bean', 'instant', 'pepper')),
+      category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'drip_bag', 'green_bean', 'instant', 'pepper')),
       sub_category TEXT DEFAULT '',
       name_vi TEXT NOT NULL,
       name_en TEXT NOT NULL,
@@ -926,7 +926,7 @@ export function initDatabase(): void {
 
 function ensureProductsSchemaUpgraded(): void {
   const tbl = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='products'").get() as { sql: string } | undefined;
-  if (tbl && (!tbl.sql.includes("'roasted_beans'") || !tbl.sql.includes("'pepper'"))) {
+  if (tbl && (!tbl.sql.includes("'roasted_beans'") || !tbl.sql.includes("'pepper'") || !tbl.sql.includes("'drip_bag'"))) {
     const existingCols = (db.prepare('PRAGMA table_info(products)').all() as Array<{ name: string }>).map((c) => c.name);
     const hasBarcode = existingCols.includes('barcode');
     const hasPricingTiers = existingCols.includes('pricing_tiers_json');
@@ -940,7 +940,7 @@ function ensureProductsSchemaUpgraded(): void {
           slug TEXT NOT NULL UNIQUE,
           sku TEXT NOT NULL UNIQUE,
           barcode TEXT NOT NULL DEFAULT '',
-          category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'green_bean', 'instant', 'pepper')),
+          category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'drip_bag', 'green_bean', 'instant', 'pepper')),
           sub_category TEXT DEFAULT '',
           name_vi TEXT NOT NULL,
           name_en TEXT NOT NULL,
@@ -4766,6 +4766,273 @@ function runIncrementalMigrations(): void {
       'Signature Reserve & Bold Morning Ritual Gift Set (-12%)',
       JSON.stringify(['signature-reserve', 'roar-phin-heritage'])
     );
+  }
+
+  // 21. Seed 3 Drip Bag Coffee products (Cà phê phin giấy · 6 SKUs) idempotently in exact display order: Đậm Vị -> Gu Việt -> Vị Thanh
+  const dripBagSeeds = [
+    {
+      slug: 'phin-giay-dam-vi',
+      sku: 'ROAR-PG-DV-10',
+      barcode: generateEan13Barcode(9301),
+      name_vi: 'Cà phê phin giấy Đậm Vị',
+      name_en: 'Đậm Vị Drip Bag Coffee',
+      subtitle_vi: '100% Robusta chế biến ướt. Vị đậm, thiên về cacao.',
+      subtitle_en: '100% Washed Robusta. Bold with cocoa notes.',
+      description_vi: 'Vị đậm, thiên về cacao. Hợp pha cà phê sữa đá hoặc uống đen đậm.',
+      description_en: 'Bold washed Robusta with cocoa notes. Enjoy it black or with condensed milk over ice.',
+      coffee_type: '100% Washed Robusta',
+      blend_summary_vi: '100% Robusta chế biến ướt.',
+      blend_summary_en: '100% Washed Robusta.',
+      roast_profile_vi: 'Rang Vừa-Đậm (Medium-Dark) · Xay chuẩn phin giấy',
+      roast_profile_en: 'Medium-Dark Roast · Drip Bag Precision Grind',
+      tasting_notes_vi: 'Cacao đậm · Vị dày mạnh mẽ · Hậu ngọt êm',
+      tasting_notes_en: 'Deep cocoa · Full bold body · Clean finish',
+      brewing_methods: ['Drip Bag (Iced Milk Coffee)', 'Drip Bag (Iced Black)', 'Drip Bag (Hot Black)'],
+      origin_region: 'Đắk Lắk, Tây Nguyên',
+      processing_method: 'CBU (Chế biến ướt / Washed)',
+      image_key: 'drip_dam_vi_box10',
+      variants: [
+        {
+          label: 'Hộp 10 phin · 100 g',
+          labelEn: 'Box of 10 · 100 g',
+          sku: 'ROAR-PG-DV-10',
+          priceVnd: 119000,
+          priceUsd: Math.round((119000 / activeVcbRate) * 100) / 100,
+          packCount: 10,
+          weightGrams: 100,
+          imageKey: 'drip_dam_vi_box10',
+        },
+        {
+          label: 'Túi zip 30 phin · 300 g',
+          labelEn: 'Zip pouch of 30 · 300 g',
+          sku: 'ROAR-PG-DV-30',
+          priceVnd: 299000,
+          priceUsd: Math.round((299000 / activeVcbRate) * 100) / 100,
+          packCount: 30,
+          weightGrams: 300,
+          imageKey: 'drip_dam_vi_pouch30',
+        },
+      ],
+    },
+    {
+      slug: 'phin-giay-gu-viet',
+      sku: 'ROAR-PG-GV-10',
+      barcode: generateEan13Barcode(9302),
+      name_vi: 'Cà phê phin giấy Gu Việt',
+      name_en: 'Gu Việt Drip Bag Coffee',
+      subtitle_vi: '80% Robusta, 20% Arabica. Vị đậm vừa, hương thơm cân bằng.',
+      subtitle_en: '80% Robusta, 20% Arabica. Medium body, balanced aroma.',
+      description_vi: 'Bản phối Robusta và Arabica với vị đậm vừa, hương thơm cân bằng. Hợp pha đen đá hoặc sữa đá.',
+      description_en: 'A balanced blend of Robusta and Arabica with medium body. Enjoy it over ice, black or with condensed milk.',
+      coffee_type: '80% Robusta, 20% Arabica',
+      blend_summary_vi: '80% Robusta, 20% Arabica.',
+      blend_summary_en: '80% Robusta, 20% Arabica.',
+      roast_profile_vi: 'Rang Vừa (Medium) · Xay chuẩn phin giấy',
+      roast_profile_en: 'Medium Roast · Drip Bag Precision Grind',
+      tasting_notes_vi: 'Hương thơm cân bằng · Đậm vừa hài hòa · Hậu dịu chuẩn gu Việt',
+      tasting_notes_en: 'Balanced aromatics · Medium body · Smooth Vietnamese finish',
+      brewing_methods: ['Drip Bag (Iced Black)', 'Drip Bag (Iced Milk Coffee)', 'Drip Bag (Hot Black)'],
+      origin_region: 'Đắk Lắk & Lâm Đồng',
+      processing_method: 'Robusta & Arabica Blend',
+      image_key: 'drip_gu_viet_box10',
+      variants: [
+        {
+          label: 'Hộp 10 phin · 100 g',
+          labelEn: 'Box of 10 · 100 g',
+          sku: 'ROAR-PG-GV-10',
+          priceVnd: 139000,
+          priceUsd: Math.round((139000 / activeVcbRate) * 100) / 100,
+          packCount: 10,
+          weightGrams: 100,
+          imageKey: 'drip_gu_viet_box10',
+        },
+        {
+          label: 'Túi zip 30 phin · 300 g',
+          labelEn: 'Zip pouch of 30 · 300 g',
+          sku: 'ROAR-PG-GV-30',
+          priceVnd: 349000,
+          priceUsd: Math.round((349000 / activeVcbRate) * 100) / 100,
+          packCount: 30,
+          weightGrams: 300,
+          imageKey: 'drip_gu_viet_pouch30',
+        },
+      ],
+    },
+    {
+      slug: 'phin-giay-vi-thanh',
+      sku: 'ROAR-PG-VT-10',
+      barcode: generateEan13Barcode(9303),
+      name_vi: 'Cà phê phin giấy Vị Thanh',
+      name_en: 'Vị Thanh Drip Bag Coffee',
+      subtitle_vi: '100% Arabica chế biến ướt. Hương thơm, vị thanh và chua nhẹ.',
+      subtitle_en: '100% Washed Arabica. Light body with gentle acidity.',
+      description_vi: 'Hương thơm, vị thanh và chua nhẹ. Hợp uống đen nóng hoặc đen đá.',
+      description_en: 'Aromatic washed Arabica with a light body and gentle acidity. Enjoy it black, hot or over ice.',
+      coffee_type: '100% Washed Arabica',
+      blend_summary_vi: '100% Arabica chế biến ướt.',
+      blend_summary_en: '100% Washed Arabica.',
+      roast_profile_vi: 'Rang Sáng-Vừa (Light-Medium) · Xay chuẩn phin giấy',
+      roast_profile_en: 'Light-Medium Roast · Drip Bag Precision Grind',
+      tasting_notes_vi: 'Hương hoa & trái cây thanh · Chua nhẹ tinh tế · Hậu sạch ngọt',
+      tasting_notes_en: 'Floral aromatics · Light body · Gentle bright acidity',
+      brewing_methods: ['Drip Bag (Hot Black)', 'Drip Bag (Iced Black)'],
+      origin_region: 'Cầu Đất, Lâm Đồng',
+      processing_method: 'CBU (Chế biến ướt / Washed)',
+      image_key: 'drip_vi_thanh_box10',
+      variants: [
+        {
+          label: 'Hộp 10 phin · 100 g',
+          labelEn: 'Box of 10 · 100 g',
+          sku: 'ROAR-PG-VT-10',
+          priceVnd: 159000,
+          priceUsd: Math.round((159000 / activeVcbRate) * 100) / 100,
+          packCount: 10,
+          weightGrams: 100,
+          imageKey: 'drip_vi_thanh_box10',
+        },
+        {
+          label: 'Túi zip 30 phin · 300 g',
+          labelEn: 'Zip pouch of 30 · 300 g',
+          sku: 'ROAR-PG-VT-30',
+          priceVnd: 399000,
+          priceUsd: Math.round((399000 / activeVcbRate) * 100) / 100,
+          packCount: 30,
+          weightGrams: 300,
+          imageKey: 'drip_vi_thanh_pouch30',
+        },
+      ],
+    },
+  ];
+
+  const insertDripBag = db.prepare(`
+    INSERT OR IGNORE INTO products (
+      slug, sku, barcode, category, sub_category, name_vi, name_en, subtitle_vi, subtitle_en,
+      description_vi, description_en, coffee_type, blend_summary_vi, blend_summary_en, blend_public,
+      roast_profile_vi, roast_profile_en, tasting_notes_vi, tasting_notes_en,
+      brewing_methods_json, variants_json, pricing_tiers_json, packaging_options_json,
+      price_vnd, price_usd, inventory, moq, status, is_demo_data,
+      mascot_slug, screen_size, processing_method, origin_region,
+      harvest_year, moisture_content, density, defect_info, grading_spec,
+      image_key, gallery_images_json, featured
+    ) VALUES (?, ?, ?, 'drip_bag', 'Cà phê phin giấy', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 200, '1 hộp', 'active', 0, '', '10 g / phin', ?, ?, 'Vụ mùa mới nhất', '≤ 5.0% sau rang', '10 g × 10 / 30 phin', 'Bọc kín từng phin riêng', 'Phin giấy có quai gài miệng ly · 10 g/phin', ?, '[]', 1)
+  `);
+
+  const placeholderDripImages = new Set([
+    'product_robusta_house',
+    'product_brewing_ritual',
+    'product_arabica_selection',
+  ]);
+  const selectDripRow = db.prepare('SELECT id, image_key, variants_json FROM products WHERE slug = ?');
+  const updateDripMedia = db.prepare(
+    'UPDATE products SET image_key = ?, variants_json = ? WHERE id = ?'
+  );
+
+  for (const item of dripBagSeeds) {
+    const baseVar = item.variants[0];
+    insertDripBag.run(
+      item.slug,
+      item.sku,
+      item.barcode,
+      item.name_vi,
+      item.name_en,
+      item.subtitle_vi,
+      item.subtitle_en,
+      item.description_vi,
+      item.description_en,
+      item.coffee_type,
+      item.blend_summary_vi,
+      item.blend_summary_en,
+      item.roast_profile_vi,
+      item.roast_profile_en,
+      item.tasting_notes_vi,
+      item.tasting_notes_en,
+      JSON.stringify(item.brewing_methods),
+      JSON.stringify(item.variants),
+      JSON.stringify(['Hộp 10 phin × 10 g (100 g)', 'Túi zip 30 phin × 10 g (300 g)']),
+      baseVar.priceVnd,
+      baseVar.priceUsd,
+      item.processing_method,
+      item.origin_region,
+      item.image_key
+    );
+
+    // 21b. Idempotently upgrade existing placeholder Drip Bag photos & per-SKU variant imageKeys
+    const existingRow = selectDripRow.get(item.slug) as
+      | { id: number; image_key: string; variants_json: string }
+      | undefined;
+    if (existingRow) {
+      let existingVariants: any[] = [];
+      try {
+        existingVariants = JSON.parse(existingRow.variants_json || '[]');
+      } catch {
+        existingVariants = [];
+      }
+      const needsImageUpgrade = !existingRow.image_key || placeholderDripImages.has(existingRow.image_key);
+      const nextImageKey = needsImageUpgrade ? item.image_key : existingRow.image_key;
+      let variantsChanged = false;
+      const mergedVariants = Array.isArray(existingVariants) && existingVariants.length > 0
+        ? existingVariants.map((ev: any) => {
+            const matchedSeed = item.variants.find((sv) => sv.sku === ev?.sku);
+            if (matchedSeed && !ev?.imageKey) {
+              variantsChanged = true;
+              return { ...ev, imageKey: matchedSeed.imageKey };
+            }
+            return ev;
+          })
+        : ((variantsChanged = true), item.variants);
+      if (needsImageUpgrade || variantsChanged) {
+        updateDripMedia.run(nextImageKey, JSON.stringify(mergedVariants), existingRow.id);
+      }
+    }
+  }
+
+  // Ensure saved CMS quickbar & category banners include Cà phê phin giấy and upgraded image
+  const savedMenusRow = db.prepare("SELECT value FROM site_settings WHERE key = 'cms_menus_json'").get() as { value: string } | undefined;
+  if (savedMenusRow?.value) {
+    try {
+      const parsedMenus = JSON.parse(savedMenusRow.value);
+      if (Array.isArray(parsedMenus) && !parsedMenus.some((m: any) => m?.path === '/coffee/ca-phe-phin-giay')) {
+        const instantIdx = parsedMenus.findIndex((m: any) => m?.location === 'header_quickbar' && m?.path === '/coffee/instant');
+        const newItem = {
+          id: 'qb-drip-bag',
+          location: 'header_quickbar',
+          labelVi: 'Cà phê phin giấy',
+          labelEn: 'Drip Bag Coffee',
+          path: '/coffee/ca-phe-phin-giay',
+          visible: true,
+        };
+        if (instantIdx >= 0) {
+          parsedMenus.splice(instantIdx + 1, 0, newItem);
+        } else {
+          parsedMenus.push(newItem);
+        }
+        db.prepare("UPDATE site_settings SET value = ? WHERE key = 'cms_menus_json'").run(JSON.stringify(parsedMenus));
+      }
+    } catch {
+      // ignore invalid JSON
+    }
+  }
+
+  const savedBannersRow = db.prepare("SELECT value FROM site_settings WHERE key = 'cms_category_banners_json'").get() as { value: string } | undefined;
+  if (savedBannersRow?.value) {
+    try {
+      const parsedBanners = JSON.parse(savedBannersRow.value);
+      if (Array.isArray(parsedBanners)) {
+        let bannerChanged = false;
+        const nextBanners = parsedBanners.map((b: any) => {
+          if (b?.categoryKey === 'drip_bag' && b?.imageUrl === 'product_brewing_ritual') {
+            bannerChanged = true;
+            return { ...b, imageUrl: 'drip_gu_viet_box10' };
+          }
+          return b;
+        });
+        if (bannerChanged) {
+          db.prepare("UPDATE site_settings SET value = ? WHERE key = 'cms_category_banners_json'").run(JSON.stringify(nextBanners));
+        }
+      }
+    } catch {
+      // ignore invalid JSON
+    }
   }
 }
 

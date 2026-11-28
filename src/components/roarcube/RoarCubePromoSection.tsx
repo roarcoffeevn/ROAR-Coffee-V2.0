@@ -63,104 +63,103 @@ export const RoarCubePromoSection: React.FC<{ compact?: boolean }> = ({ compact 
   }
 
   return (
-    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
-      <div className="rounded-3xl bg-gradient-to-br from-[#062214] via-[#0B2F1D] to-[#1A1F17] border border-[#C6A667]/35 overflow-hidden shadow-xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 sm:p-9 items-center">
-          {/* Left: Brand Headline, Perks & Primary CTA */}
-          <div className="lg:col-span-7 space-y-5 text-[#F8F5EF]">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C6A667]/15 border border-[#C6A667]/40 text-[#C6A667] text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{t('LOYALTY MINI-GAME 3D CHÍNH THỨC', 'OFFICIAL 3D LOYALTY MINI-GAME')}</span>
-            </div>
-
-            <div className="space-y-2.5">
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-balance">
+    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5">
+      <div className="rounded-2xl bg-gradient-to-br from-[#062214] via-[#0B2F1D] to-[#1A1F17] border border-[#C6A667]/35 overflow-hidden shadow-lg">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 p-4 sm:p-5 items-center">
+          {/* Left: Compact Brand Headline, Inline Perks & Primary CTA */}
+          <div className="lg:col-span-7 space-y-3 text-[#F8F5EF]">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#C6A667]">
+                <Sparkles className="w-3 h-3" />
+                <span>{t('LOYALTY MINI-GAME 3D CHÍNH THỨC', 'OFFICIAL 3D LOYALTY MINI-GAME')}</span>
+              </div>
+              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold leading-snug text-balance">
                 {t(
                   'Chơi ROAR Cube 3D – Săn Voucher Miễn Phí Mỗi Ngày',
                   'Play ROAR Cube 3D – Unlock Free Coffee Vouchers Daily'
                 )}
               </h2>
-              <p className="text-sm text-[#F8F5EF]/78 max-w-xl leading-relaxed">
+              <p className="text-xs text-[#F8F5EF]/75 max-w-xl leading-relaxed">
                 {t(
-                  'Xoay khối kính mờ 3D qua 240+ màn chơi, tích ROAR Beans (Xu) từ điểm danh 7 ngày & Vòng Quay May Mắn để đổi Voucher áp dụng trực tiếp vào giỏ hàng ROAR Coffee.',
-                  'Solve 240+ frosted-glass 3D cube puzzles, collect ROAR Beans from 7-day check-ins & the Daily Lucky Wheel, and apply instant vouchers directly at ROAR Coffee Checkout.'
+                  'Xoay khối 3D qua 240+ màn, tích ROAR Beans từ điểm danh 7 ngày & Vòng Quay May Mắn để đổi Voucher trực tiếp vào giỏ hàng.',
+                  'Solve 240+ 3D cube levels, collect ROAR Beans via 7-day check-ins & Daily Wheel, and redeem instant vouchers at checkout.'
                 )}
               </p>
             </div>
 
-            {/* Quick Value Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <div className="bg-white/6 border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
-                <Ticket className="w-4 h-4 text-[#C6A667] shrink-0" />
+            {/* Compact Inline Value Highlights */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#F8F5EF]/85">
+              <span className="inline-flex items-center gap-1.5">
+                <Ticket className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
                 <span>{t('Đổi mã -10%, -25K, -60K VIP', 'Redeem -10%, -25K, -60K VIP')}</span>
-              </div>
-              <div className="bg-white/6 border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
-                <Gift className="w-4 h-4 text-emerald-300 shrink-0" />
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Gift className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                 <span>{t('Điểm danh & Quay free mỗi ngày', 'Free Daily Wheel & Check-In')}</span>
-              </div>
-              <div className="bg-white/6 border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
-                <Box className="w-4 h-4 text-amber-300 shrink-0" />
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Box className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span>{t('240+ màn · 8 khối · Đấu 1v1 PvP', '240+ Levels · 8 Shapes · PvP')}</span>
-              </div>
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
               <Link
                 to={localePath('/game')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C6A667] hover:bg-[#D5B87B] text-[#0E1512] text-sm font-extrabold transition-colors shadow-lg whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#D5B87B] text-[#0E1512] text-xs sm:text-sm font-extrabold transition-colors shadow whitespace-nowrap"
               >
                 <span>{t('Chơi ngay nhận ưu đãi', 'Play Now & Win Vouchers')}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
-              <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/12 text-xs">
-                <Clock className="w-4 h-4 text-[#C6A667]" />
-                <span className="text-white/70">{t('Reset Chủ Nhật 23:59:', 'Resets Sun 23:59:')}</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-black/30 border border-white/12 text-[11px]">
+                <Clock className="w-3.5 h-3.5 text-[#C6A667]" />
+                <span className="text-white/70">{t('Reset CN 23:59:', 'Resets Sun 23:59:')}</span>
                 <span className="font-mono font-bold text-[#86EFAC] tabular-nums">{countdown.formatted}</span>
               </div>
             </div>
           </div>
 
-          {/* Right: Top 3 Weekly Tournament Card */}
-          <div className="lg:col-span-5 bg-[#091811]/90 border border-[#C6A667]/30 rounded-2xl p-5 space-y-4 text-[#F8F5EF]">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-[#FACC15]" />
-                <h3 className="text-sm font-bold">{t('Top 3 Giải Đấu Tuần', 'Weekly Tournament Top 3')}</h3>
+          {/* Right: Compact Top 3 Weekly Tournament Card */}
+          <div className="lg:col-span-5 bg-[#091811]/90 border border-[#C6A667]/25 rounded-xl p-3.5 space-y-2 text-[#F8F5EF]">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+              <div className="flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 text-[#FACC15]" />
+                <h3 className="text-xs font-bold">{t('Top 3 Giải Đấu Tuần', 'Weekly Tournament Top 3')}</h3>
               </div>
-              <span className="text-[11px] font-mono text-[#C6A667]">{weekKey}</span>
+              <span className="text-[10px] font-mono text-[#C6A667]">{weekKey}</span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-1.5">
               {top3.map((entry, idx) => {
                 const prize = WEEKLY_TOURNAMENT_PRIZES[idx];
                 return (
                   <div
                     key={`${entry.uid}-${idx}`}
-                    className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border ${
+                    className={`flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-lg border ${
                       idx === 0
-                        ? 'bg-[#00552B]/35 border-[#C6A667]/50'
+                        ? 'bg-[#00552B]/35 border-[#C6A667]/45'
                         : 'bg-white/5 border-white/10'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="w-7 h-7 rounded-lg flex items-center justify-center font-mono text-xs font-extrabold shrink-0 bg-black/35"
+                        className="w-6 h-6 rounded-md flex items-center justify-center font-mono text-[11px] font-extrabold shrink-0 bg-black/35"
                         style={{ color: prize?.accent || '#C6A667' }}
                       >
-                        {idx === 0 ? <Crown className="w-4 h-4" /> : `#${idx + 1}`}
+                        {idx === 0 ? <Crown className="w-3.5 h-3.5" /> : `#${idx + 1}`}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-white truncate">{entry.displayName}</p>
-                        <p className="text-[11px] text-[#C6A667] truncate">
+                        <p className="text-xs font-bold text-white truncate leading-tight">{entry.displayName}</p>
+                        <p className="text-[10px] text-[#C6A667] truncate leading-tight">
                           {lang === 'vi' ? prize?.titleVi : prize?.titleEn}
                         </p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-mono text-xs font-bold text-[#86EFAC] tabular-nums">
+                      <p className="font-mono text-xs font-bold text-[#86EFAC] tabular-nums leading-tight">
                         {entry.score.toLocaleString('vi-VN')} pts
                       </p>
-                      <p className="text-[10px] text-white/55 tabular-nums">
+                      <p className="text-[10px] text-white/55 tabular-nums leading-tight">
                         {entry.levelsCleared} {t('màn', 'clears')}
                       </p>
                     </div>

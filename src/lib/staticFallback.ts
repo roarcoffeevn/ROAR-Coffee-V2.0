@@ -41,7 +41,7 @@ async function fetchJsonSafe(url: string): Promise<any | null> {
   }
 }
 
-const SNAPSHOT_CACHE_BUSTER = '20261128-51';
+const SNAPSHOT_CACHE_BUSTER = '20261128-53';
 
 export async function loadStaticSnapshot(): Promise<SnapshotFile | null> {
   if (!cachedSnapshotPromise) {
@@ -164,17 +164,25 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
   const status = queryParams?.get('status');
   const search = queryParams?.get('search')?.trim().toLowerCase();
 
+  const normalizedCategory =
+    category === 'ca-phe-phin-giay' || category === 'drip-bag' ? 'drip_bag' : category;
+  const dripBagOrder: Record<string, number> = {
+    'phin-giay-dam-vi': 1,
+    'phin-giay-gu-viet': 2,
+    'phin-giay-vi-thanh': 3,
+  };
+
   return snap.tables.products
     .filter((p) => p.status !== 'draft')
     .filter((p) => {
-      if (!category || category === 'all') return true;
-      if (category === 'gift_voucher') {
+      if (!normalizedCategory || normalizedCategory === 'all') return true;
+      if (normalizedCategory === 'gift_voucher') {
         return p.sub_category === 'Gift Voucher' || String(p.slug || '').startsWith('gift-voucher-');
       }
-      if (category === 'roasted') {
+      if (normalizedCategory === 'roasted') {
         return p.category === 'roasted' && p.sub_category !== 'Gift Voucher';
       }
-      return p.category === category;
+      return p.category === normalizedCategory;
     })
     .filter((p) => (!screen || screen === 'all' ? true : p.screen_size === screen))
     .filter((p) => (!processing || processing === 'all' ? true : p.processing_method === processing))
@@ -187,6 +195,7 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
         String(p.name_vi || '').toLowerCase().includes(search) ||
         String(p.name_en || '').toLowerCase().includes(search) ||
         String(p.sku || '').toLowerCase().includes(search) ||
+        String(p.variants_json || '').toLowerCase().includes(search) ||
         String(p.barcode || '').toLowerCase().includes(search) ||
         String(p.sub_category || '').toLowerCase().includes(search) ||
         String(p.grading_spec || '').toLowerCase().includes(search) ||
@@ -194,7 +203,14 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
         String(p.origin_region || '').toLowerCase().includes(search)
       );
     })
-    .sort((a, b) => (b.featured || 0) - (a.featured || 0) || (a.id || 0) - (b.id || 0))
+    .sort((a, b) => {
+      if (normalizedCategory === 'drip_bag' || (a.category === 'drip_bag' && b.category === 'drip_bag')) {
+        const oa = dripBagOrder[String(a.slug)] ?? 99;
+        const ob = dripBagOrder[String(b.slug)] ?? 99;
+        if (oa !== ob) return oa - ob;
+      }
+      return (b.featured || 0) - (a.featured || 0) || (a.id || 0) - (b.id || 0);
+    })
     .map(mapProductRow);
 }
 

@@ -9,8 +9,13 @@ export type { VolumePriceTier };
 
 export interface ProductVariant {
   label: string;
+  labelEn?: string;
+  sku?: string;
   priceVnd: number;
   priceUsd: number;
+  packCount?: number;
+  weightGrams?: number;
+  imageKey?: string;
 }
 
 export interface Product {
@@ -18,7 +23,7 @@ export interface Product {
   slug: string;
   sku: string;
   barcode?: string;
-  category: 'roasted' | 'roasted_beans' | 'green_bean' | 'instant' | 'pepper';
+  category: 'roasted' | 'roasted_beans' | 'drip_bag' | 'green_bean' | 'instant' | 'pepper';
   sub_category: string;
   name_vi: string;
   name_en: string;
@@ -581,7 +586,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const isKg = item.unit === 'kg' || (Array.isArray(item.pricingTiers) && item.pricingTiers.length > 0);
       const idx = isKg
         ? prev.findIndex((i) => i.productId === item.productId && (i.unit === 'kg' || (i.pricingTiers?.length || 0) > 0))
-        : prev.findIndex((i) => i.productId === item.productId && i.variantLabel === item.variantLabel);
+        : prev.findIndex((i) => i.productId === item.productId && i.variantLabel === item.variantLabel && i.sku === item.sku);
 
       if (idx >= 0) {
         const next = [...prev];

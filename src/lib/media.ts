@@ -51,6 +51,12 @@ import instant3in1Pouch45Chill from '../assets/images/instant_3in1_pouch_45_chil
 import instantSaltedCoffeeChill from '../assets/images/instant_salted_coffee_chill_1795427600994.jpg';
 import instantSilverChill from '../assets/images/instant_silver_chill_1795427600928.jpg';
 import instantGoldChill from '../assets/images/instant_gold_chill_1795427602130.jpg';
+import dripDamViBox10 from '../assets/images/drip_dam_vi_box10_1795872028014.jpg';
+import dripDamViPouch30 from '../assets/images/drip_dam_vi_pouch30_1795872030635.jpg';
+import dripGuVietBox10 from '../assets/images/drip_gu_viet_box10_1795872031300.jpg';
+import dripGuVietPouch30 from '../assets/images/drip_gu_viet_pouch30_1795872035389.jpg';
+import dripViThanhBox10 from '../assets/images/drip_vi_thanh_box10_1795872037363.jpg';
+import dripViThanhPouch30 from '../assets/images/drip_vi_thanh_pouch30_1795872038982.jpg';
 
 export const OFFICIAL_LOGOS = {
   horizontal: '/assets/aistudio/ROAR_COFFEE_Logo_Ngang_1_Mau_e2b7f050.png',
@@ -112,6 +118,12 @@ export const MEDIA_ASSETS: Record<string, string> = {
   instant_salted_coffee_chill: instantSaltedCoffeeChill,
   instant_silver_chill: instantSilverChill,
   instant_gold_chill: instantGoldChill,
+  drip_dam_vi_box10: dripDamViBox10,
+  drip_dam_vi_pouch30: dripDamViPouch30,
+  drip_gu_viet_box10: dripGuVietBox10,
+  drip_gu_viet_pouch30: dripGuVietPouch30,
+  drip_vi_thanh_box10: dripViThanhBox10,
+  drip_vi_thanh_pouch30: dripViThanhPouch30,
   '/assets/pepper/tieu-den-xay.svg': pepperGroundBlackJar,
   '/assets/pepper/tieu-den-so.svg': pepperHulledWhiteJar,
   '/assets/pepper/tieu-den-coi-xay.svg': pepperBlackGrinderJar,
@@ -152,6 +164,12 @@ export const BUILTIN_MEDIA_ITEMS: BuiltinMediaItem[] = [
   { key: 'instant_3in1_box_chill', labelVi: 'Cà phê Hòa tan 3in1 Hộp 10 gói (Chill)', labelEn: '3in1 Instant Box 10 Sticks (Chill)', category: 'Sản phẩm', url: instant3in1BoxChill },
   { key: 'instant_3in1_pouch_45_chill', labelVi: 'Cà phê Hòa tan 3in1 Túi 45 gói (Chill)', labelEn: '3in1 Instant Pouch 45 Sticks (Chill)', category: 'Sản phẩm', url: instant3in1Pouch45Chill },
   { key: 'instant_salted_coffee_chill', labelVi: 'Cà phê Muối Hòa tan Hộp 10 gói (Chill)', labelEn: 'Salted Instant Coffee Box 10 Sticks (Chill)', category: 'Sản phẩm', url: instantSaltedCoffeeChill },
+  { key: 'drip_dam_vi_box10', labelVi: 'Phin giấy Đậm Vị — Hộp 10 phin · 100 g (ROAR-PG-DV-10)', labelEn: 'Đậm Vị Drip Bag — Box of 10 · 100 g (ROAR-PG-DV-10)', category: 'Cà phê phin giấy', url: dripDamViBox10 },
+  { key: 'drip_dam_vi_pouch30', labelVi: 'Phin giấy Đậm Vị — Túi zip 30 phin · 300 g (ROAR-PG-DV-30)', labelEn: 'Đậm Vị Drip Bag — Zip pouch of 30 · 300 g (ROAR-PG-DV-30)', category: 'Cà phê phin giấy', url: dripDamViPouch30 },
+  { key: 'drip_gu_viet_box10', labelVi: 'Phin giấy Gu Việt — Hộp 10 phin · 100 g (ROAR-PG-GV-10)', labelEn: 'Gu Việt Drip Bag — Box of 10 · 100 g (ROAR-PG-GV-10)', category: 'Cà phê phin giấy', url: dripGuVietBox10 },
+  { key: 'drip_gu_viet_pouch30', labelVi: 'Phin giấy Gu Việt — Túi zip 30 phin · 300 g (ROAR-PG-GV-30)', labelEn: 'Gu Việt Drip Bag — Zip pouch of 30 · 300 g (ROAR-PG-GV-30)', category: 'Cà phê phin giấy', url: dripGuVietPouch30 },
+  { key: 'drip_vi_thanh_box10', labelVi: 'Phin giấy Vị Thanh — Hộp 10 phin · 100 g (ROAR-PG-VT-10)', labelEn: 'Vị Thanh Drip Bag — Box of 10 · 100 g (ROAR-PG-VT-10)', category: 'Cà phê phin giấy', url: dripViThanhBox10 },
+  { key: 'drip_vi_thanh_pouch30', labelVi: 'Phin giấy Vị Thanh — Túi zip 30 phin · 300 g (ROAR-PG-VT-30)', labelEn: 'Vị Thanh Drip Bag — Zip pouch of 30 · 300 g (ROAR-PG-VT-30)', category: 'Cà phê phin giấy', url: dripViThanhPouch30 },
   { key: '/assets/vouchers/gift-voucher-50k.jpg', labelVi: 'Thẻ Quà Tặng Gift Voucher 50.000₫', labelEn: 'Gift Voucher 50,000 VND', category: 'Voucher', url: '/assets/vouchers/gift-voucher-50k.jpg' },
   { key: '/assets/vouchers/gift-voucher-100k.jpg', labelVi: 'Thẻ Quà Tặng Gift Voucher 100.000₫', labelEn: 'Gift Voucher 100,000 VND', category: 'Voucher', url: '/assets/vouchers/gift-voucher-100k.jpg' },
   { key: '/assets/vouchers/gift-voucher-500k.jpg', labelVi: 'Thẻ Quà Tặng Gift Voucher 500.000₫', labelEn: 'Gift Voucher 500,000 VND', category: 'Voucher', url: '/assets/vouchers/gift-voucher-500k.jpg' },
@@ -278,6 +296,42 @@ export function getMainProductSlide(product: {
       captionEn: 'ROAR COFFEE ESPRESSO GOLD (RC-RST-ESG · Eagle Edition)',
     };
   }
+  if (product.category === 'drip_bag') {
+    const dripSlideLabels: Record<string, { vi: string; en: string }> = {
+      drip_dam_vi_box10: {
+        vi: 'Cà phê phin giấy Đậm Vị — Hộp 10 phin · 100 g (ROAR-PG-DV-10)',
+        en: 'Đậm Vị Drip Bag Coffee — Box of 10 · 100 g (ROAR-PG-DV-10)',
+      },
+      drip_dam_vi_pouch30: {
+        vi: 'Cà phê phin giấy Đậm Vị — Túi zip 30 phin · 300 g (ROAR-PG-DV-30)',
+        en: 'Đậm Vị Drip Bag Coffee — Zip pouch of 30 · 300 g (ROAR-PG-DV-30)',
+      },
+      drip_gu_viet_box10: {
+        vi: 'Cà phê phin giấy Gu Việt — Hộp 10 phin · 100 g (ROAR-PG-GV-10)',
+        en: 'Gu Việt Drip Bag Coffee — Box of 10 · 100 g (ROAR-PG-GV-10)',
+      },
+      drip_gu_viet_pouch30: {
+        vi: 'Cà phê phin giấy Gu Việt — Túi zip 30 phin · 300 g (ROAR-PG-GV-30)',
+        en: 'Gu Việt Drip Bag Coffee — Zip pouch of 30 · 300 g (ROAR-PG-GV-30)',
+      },
+      drip_vi_thanh_box10: {
+        vi: 'Cà phê phin giấy Vị Thanh — Hộp 10 phin · 100 g (ROAR-PG-VT-10)',
+        en: 'Vị Thanh Drip Bag Coffee — Box of 10 · 100 g (ROAR-PG-VT-10)',
+      },
+      drip_vi_thanh_pouch30: {
+        vi: 'Cà phê phin giấy Vị Thanh — Túi zip 30 phin · 300 g (ROAR-PG-VT-30)',
+        en: 'Vị Thanh Drip Bag Coffee — Zip pouch of 30 · 300 g (ROAR-PG-VT-30)',
+      },
+    };
+    const matched = dripSlideLabels[product.image_key];
+    if (matched) {
+      return {
+        imageKey: product.image_key,
+        captionVi: matched.vi,
+        captionEn: matched.en,
+      };
+    }
+  }
   return {
     imageKey: product.image_key,
     captionVi: product.name_vi || 'Sản phẩm chính thức ROAR COFFEE®',
@@ -289,6 +343,7 @@ export function getDefaultAdditionalGallerySlides(product: {
   category: string;
   slug: string;
   mascot_slug?: string;
+  image_key?: string;
 }): ProductGallerySlide[] {
   const mascotKey = product.mascot_slug
     ? `mascot_${product.mascot_slug.replace('black-panther', 'panther').replace(/-/g, '_')}`
@@ -342,6 +397,67 @@ export function getDefaultAdditionalGallerySlides(product: {
       { imageKey: '/assets/vouchers/promo-reserve.jpg', captionVi: 'Phiên bản Thẻ cứng ép kim vàng & phong bì quà tặng cao cấp', captionEn: 'Champagne-gold foil physical gift card & presentation sleeve' },
       { imageKey: '/assets/vouchers/promo-member.jpg', captionVi: 'Áp dụng thanh toán trực tiếp hoặc quy đổi tại ROAR COFFEE®', captionEn: 'Redeemable directly at checkout or across ROAR COFFEE® collections' },
       { imageKey: '/assets/roasted-ground/signature-reserve.jpg', captionVi: 'Áp dụng cho mọi dòng Signature Reserve, Rang xay & Hạt rang', captionEn: 'Valid for Signature Reserve, Roasted Ground & Whole Beans' },
+    ];
+  }
+
+  if (product.category === 'drip_bag') {
+    const pairBySlug: Record<string, [ProductGallerySlide, ProductGallerySlide]> = {
+      'phin-giay-dam-vi': [
+        {
+          imageKey: 'drip_dam_vi_box10',
+          captionVi: 'Hộp 10 phin × 10 g (100 g) — ROAR-PG-DV-10',
+          captionEn: 'Box of 10 × 10 g (100 g) — ROAR-PG-DV-10',
+        },
+        {
+          imageKey: 'drip_dam_vi_pouch30',
+          captionVi: 'Túi zip 30 phin × 10 g (300 g) — ROAR-PG-DV-30',
+          captionEn: 'Zip pouch of 30 × 10 g (300 g) — ROAR-PG-DV-30',
+        },
+      ],
+      'phin-giay-gu-viet': [
+        {
+          imageKey: 'drip_gu_viet_box10',
+          captionVi: 'Hộp 10 phin × 10 g (100 g) — ROAR-PG-GV-10',
+          captionEn: 'Box of 10 × 10 g (100 g) — ROAR-PG-GV-10',
+        },
+        {
+          imageKey: 'drip_gu_viet_pouch30',
+          captionVi: 'Túi zip 30 phin × 10 g (300 g) — ROAR-PG-GV-30',
+          captionEn: 'Zip pouch of 30 × 10 g (300 g) — ROAR-PG-GV-30',
+        },
+      ],
+      'phin-giay-vi-thanh': [
+        {
+          imageKey: 'drip_vi_thanh_box10',
+          captionVi: 'Hộp 10 phin × 10 g (100 g) — ROAR-PG-VT-10',
+          captionEn: 'Box of 10 × 10 g (100 g) — ROAR-PG-VT-10',
+        },
+        {
+          imageKey: 'drip_vi_thanh_pouch30',
+          captionVi: 'Túi zip 30 phin × 10 g (300 g) — ROAR-PG-VT-30',
+          captionEn: 'Zip pouch of 30 × 10 g (300 g) — ROAR-PG-VT-30',
+        },
+      ],
+    };
+    const packPair = pairBySlug[product.slug] || [];
+    const altPackSlides = packPair.filter((s) => s.imageKey !== product.image_key);
+    return [
+      ...altPackSlides,
+      {
+        imageKey: 'product_brewing_ritual',
+        captionVi: 'Phin giấy có quai gài miệng ly — pha nhanh gọn tại nhà & văn phòng',
+        captionEn: 'Hook-on paper drip bag filter — fresh brew anywhere',
+      },
+      {
+        imageKey: 'product_roasting_drum_clean',
+        captionVi: 'Rang xay chuẩn độ mịn cho chiết xuất phin giấy 10 g/phin',
+        captionEn: 'Precision roasted & ground for 10 g single-serve drip bags',
+      },
+      {
+        imageKey: 'origin_central_highlands',
+        captionVi: 'Nguồn hạt Robusta & Arabica chọn lọc từ cao nguyên Việt Nam',
+        captionEn: 'Curated Robusta & Arabica from Vietnam’s Central Highlands',
+      },
     ];
   }
 

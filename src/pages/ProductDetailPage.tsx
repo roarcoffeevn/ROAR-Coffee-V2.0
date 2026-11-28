@@ -150,11 +150,13 @@ export const ProductDetailPage: React.FC = () => {
         ? { labelVi: 'Cà phê Nhân xanh B2B', labelEn: 'Green Coffee Matrix', to: '/coffee/green-beans' }
         : product.category === 'roasted_beans'
           ? { labelVi: 'Cà phê Hạt rang', labelEn: 'Roasted Coffee Beans', to: '/coffee/roasted-beans' }
-          : product.category === 'instant'
-            ? { labelVi: 'Cà phê Hòa tan', labelEn: 'Instant Coffee', to: '/coffee/instant' }
-            : product.category === 'pepper'
-              ? { labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', to: '/coffee/pepper' }
-              : { labelVi: 'Cà phê Rang xay', labelEn: 'Roasted Coffee', to: '/coffee/roasted' };
+          : product.category === 'drip_bag'
+            ? { labelVi: 'Cà phê phin giấy', labelEn: 'Drip Bag Coffee', to: '/coffee/ca-phe-phin-giay' }
+            : product.category === 'instant'
+              ? { labelVi: 'Cà phê Hòa tan', labelEn: 'Instant Coffee', to: '/coffee/instant' }
+              : product.category === 'pepper'
+                ? { labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', to: '/coffee/pepper' }
+                : { labelVi: 'Cà phê Rang xay', labelEn: 'Roasted Coffee', to: '/coffee/roasted' };
     setCustomBreadcrumb([
       { labelVi: 'Cửa hàng', labelEn: 'Shop', to: '/shop' },
       catNode,
@@ -231,6 +233,23 @@ export const ProductDetailPage: React.FC = () => {
                 a: t(
                   'Đóng nắp kín ngay sau khi sử dụng, đặt ở nơi khô ráo, thoáng mát, tránh hơi ẩm trực tiếp từ bếp đun. Hạn sử dụng 24 tháng.',
                   'Keep the lid tightly sealed in a cool, dry pantry away from cooking steam. Best aroma within 24 months.'
+                ),
+              },
+            ]
+        : product.category === 'drip_bag'
+          ? [
+              {
+                q: t('Cách pha cà phê phin giấy ROAR Coffee chuẩn vị?', 'How do I brew ROAR Drip Bag Coffee?'),
+                a: t(
+                  'Xé theo đường đánh dấu trên miệng phin giấy, mở hai quai gài lên thành ly. Rót khoảng 20–30 ml nước nóng (90–94°C) ủ nở 20 giây, sau đó rót tiếp 80–120 ml tùy gu đậm hay thanh. Có thể uống đen nóng, đen đá hoặc thêm sữa đặc.',
+                  'Tear open the top of the drip bag, hook the paper ears onto your cup, pour 20–30 ml of hot water (90–94°C) to bloom for 20 seconds, then slowly pour 80–120 ml more to taste. Enjoy black hot, iced, or with condensed milk.'
+                ),
+              },
+              {
+                q: t('Hộp 10 phin và túi zip 30 phin khác nhau thế nào?', 'What is the difference between the box of 10 and the zip pouch of 30?'),
+                a: t(
+                  'Cả hai quy cách đều chứa phin giấy 10 g được bọc kín riêng từng phin để giữ trọn hương thơm. Hộp 10 phin (100 g) gọn nhẹ để thử gu hoặc mang đi; túi zip 30 phin (300 g) tiết kiệm hơn cho nhu cầu pha hằng ngày.',
+                  'Both formats contain individually sealed 10 g drip bags to lock in aroma. The box of 10 (100 g) is ideal for discovering your favorite flavor, while the zip pouch of 30 (300 g) offers better value for everyday brewing.'
                 ),
               },
             ]
@@ -331,6 +350,8 @@ export const ProductDetailPage: React.FC = () => {
     priceVnd: product.price_vnd,
     priceUsd: product.price_usd,
   };
+  const effectiveSku = activeVariant.sku || product.sku;
+  const effectiveImageKey = activeVariant.imageKey || product.image_key;
   const effectiveUnitVnd = activeTier ? activeTier.priceVnd : activeVariant.priceVnd;
   const effectiveUnitUsd = activeTier ? activeTier.priceUsd : activeVariant.priceUsd;
   const wished = wishlist.includes(product.slug);
@@ -341,7 +362,7 @@ export const ProductDetailPage: React.FC = () => {
     addToCart({
       productId: product.id,
       slug: product.slug,
-      sku: product.sku,
+      sku: effectiveSku,
       nameVi: product.name_vi,
       nameEn: product.name_en,
       variantLabel: hasVolumeTiers
@@ -350,7 +371,7 @@ export const ProductDetailPage: React.FC = () => {
       unitPriceVnd: effectiveUnitVnd,
       unitPriceUsd: effectiveUnitUsd,
       quantity,
-      imageKey: product.image_key,
+      imageKey: effectiveImageKey,
       unit: hasVolumeTiers ? 'kg' : 'unit',
       pricingTiers: hasVolumeTiers ? product.pricing_tiers : undefined,
     });
@@ -420,9 +441,11 @@ export const ProductDetailPage: React.FC = () => {
             ? '/coffee/green-beans'
             : product.category === 'roasted_beans'
               ? '/coffee/roasted-beans'
-              : product.category === 'pepper'
-                ? '/coffee/pepper'
-                : '/shop'
+              : product.category === 'drip_bag'
+                ? '/coffee/ca-phe-phin-giay'
+                : product.category === 'pepper'
+                  ? '/coffee/pepper'
+                  : '/shop'
         )}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]"
       >
@@ -432,15 +455,17 @@ export const ProductDetailPage: React.FC = () => {
             ? t('Quay lại Ma trận Nhân xanh', 'Back to Green Coffee Matrix')
             : product.category === 'roasted_beans'
               ? t('Quay lại Cà phê Hạt rang', 'Back to Roasted Coffee Beans')
-              : product.category === 'pepper'
-                ? t('Quay lại Tiêu Tây Nguyên', 'Back to Highland Pepper')
-                : t('Quay lại danh mục', 'Back to Shop')}
+              : product.category === 'drip_bag'
+                ? t('Quay lại Cà phê phin giấy', 'Back to Drip Bag Coffee')
+                : product.category === 'pepper'
+                  ? t('Quay lại Tiêu Tây Nguyên', 'Back to Highland Pepper')
+                  : t('Quay lại danh mục', 'Back to Shop')}
         </span>
       </Link>
 
       {/* Main Contiguous Purchase / Spec Module with Multi-Image Gallery */}
       {(() => {
-        const gallery = getProductGallery(product);
+        const gallery = getProductGallery({ ...product, image_key: effectiveImageKey });
         const safeIdx = activeImageIdx < gallery.length ? activeImageIdx : 0;
         const currentSlide = gallery[safeIdx];
         return (
@@ -574,7 +599,7 @@ export const ProductDetailPage: React.FC = () => {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#00552B] dark:text-[#C6A667] font-mono">
               <span>
-                {t('Mã SP:', 'SKU:')} {product.sku}
+                {t('Mã SP:', 'SKU:')} {effectiveSku}
                 {product.sub_category && hasVolumeTiers ? ` (${product.sub_category})` : ''}
                 {product.barcode ? ` · Barcode: ${product.barcode}` : ''}
                 {' · '}
@@ -615,6 +640,13 @@ export const ProductDetailPage: React.FC = () => {
                 let estCups = 0;
                 if (hasVolumeTiers) {
                   estCups = 50; // 1kg / 20g
+                } else if (product.category === 'drip_bag') {
+                  if (activeVariant.packCount && activeVariant.packCount > 0) {
+                    estCups = activeVariant.packCount;
+                  } else {
+                    const m = activeVariant.label.match(/(\d+)\s*(phin|bag|of)/i);
+                    estCups = m ? Math.max(1, Number(m[1])) : 10;
+                  }
                 } else if (product.category === 'instant') {
                   const m = activeVariant.label.match(/(\d+)\s*(gói|stick|sachet|hộp|túi|x)/i);
                   estCups = m ? Math.max(1, Number(m[1])) : 10;
@@ -713,18 +745,22 @@ export const ProductDetailPage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {product.variants.map((v, idx) => (
                     <button
-                      key={v.label}
+                      key={v.sku || v.label}
                       type="button"
-                      onClick={() => setSelectedVariantIdx(idx)}
-                      className={`px-3.5 py-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
+                      onClick={() => {
+                        setSelectedVariantIdx(idx);
+                        if (v.imageKey) setActiveImageIdx(0);
+                      }}
+                      className={`min-h-[54px] px-3.5 py-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
                         idx === selectedVariantIdx
                           ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B]/6 dark:bg-[#00552B]/30 text-[#003D25] dark:text-[#C6A667] font-semibold'
                           : 'border-[#202020]/15 dark:border-white/15 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/40'
                       }`}
                     >
-                      <span className="block">{localizeVariantLabel(v.label, lang)}</span>
-                      <span className="font-mono text-[11px] opacity-80 tabular-nums">
-                        {formatPrice(v.priceVnd, v.priceUsd)}
+                      <span className="block">{lang === 'en' && v.labelEn ? v.labelEn : localizeVariantLabel(v.label, lang)}</span>
+                      <span className="flex items-center justify-between gap-2 font-mono text-[11px] opacity-80 tabular-nums mt-0.5">
+                        <span>{formatPrice(v.priceVnd, v.priceUsd)}</span>
+                        {v.sku && <span className="text-[10px] opacity-75">{v.sku}</span>}
                       </span>
                     </button>
                   ))}
@@ -1608,7 +1644,7 @@ export const ProductDetailPage: React.FC = () => {
         open={b2bOpen}
         onClose={() => setB2bOpen(false)}
         defaultType={b2bType}
-        productSku={product.sku}
+        productSku={effectiveSku}
         productTitle={lang === 'vi' ? product.name_vi : product.name_en}
       />
 

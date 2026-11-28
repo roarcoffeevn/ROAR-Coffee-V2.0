@@ -56,6 +56,7 @@ interface AdminInventoryManagerProps {
 const CATEGORY_VI_MAP: Record<string, string> = {
   roasted: 'Cà phê Rang xay',
   roasted_beans: 'Cà phê Hạt rang (kg)',
+  drip_bag: 'Cà phê phin giấy',
   green_bean: 'Cà phê Nhân xanh B2B',
   instant: 'Cà phê Hòa tan',
   pepper: 'Tiêu Tây Nguyên',

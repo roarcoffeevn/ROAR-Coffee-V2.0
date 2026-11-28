@@ -1068,6 +1068,8 @@ export async function handleStaticApiFallback(
       const variants = Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]');
       let unitPriceVnd = Number(p.price_vnd || 0);
       let variantLabel = String(item.variantLabel || 'Standard');
+      let resolvedSku = String(p.sku || '');
+      let resolvedImageKey = String(p.image_key || '');
       let unit: 'kg' | 'unit' = 'unit';
       if (tiers.length > 0) {
         const tier = resolveVolumeTier(tiers, qty);
@@ -1077,10 +1079,17 @@ export async function handleStaticApiFallback(
           unit = 'kg';
         }
       } else if (variants.length > 0) {
-        const matchedVariant = variants.find((v: any) => v.label === item.variantLabel);
+        const matchedVariant = variants.find(
+          (v: any) =>
+            (item.sku && v.sku && v.sku === item.sku) ||
+            v.label === item.variantLabel ||
+            (v.labelEn && v.labelEn === item.variantLabel)
+        );
         if (matchedVariant) {
           unitPriceVnd = Number(matchedVariant.priceVnd || p.price_vnd || 0);
           variantLabel = String(matchedVariant.label || variantLabel);
+          if (matchedVariant.sku) resolvedSku = String(matchedVariant.sku);
+          if (matchedVariant.imageKey) resolvedImageKey = String(matchedVariant.imageKey);
         }
       }
       const lineTotalVnd = unitPriceVnd * qty;
@@ -1088,10 +1097,10 @@ export async function handleStaticApiFallback(
       resolvedItems.push({
         id: Date.now() + Math.floor(Math.random() * 1000),
         product_id: p.id,
-        sku: p.sku,
+        sku: resolvedSku,
         product_name_vi: p.name_vi,
         product_name_en: p.name_en,
-        product_image_key: p.image_key,
+        product_image_key: resolvedImageKey,
         variant_label: variantLabel,
         quantity: qty,
         unit,

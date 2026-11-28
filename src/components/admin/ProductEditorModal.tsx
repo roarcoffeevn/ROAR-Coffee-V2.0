@@ -129,7 +129,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
   const [subCategory, setSubCategory] = useState('');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
-  const [category, setCategory] = useState<'roasted' | 'roasted_beans' | 'instant' | 'pepper' | 'green_bean'>('roasted');
+  const [category, setCategory] = useState<'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean'>('roasted');
   const [nameVi, setNameVi] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [subtitleVi, setSubtitleVi] = useState('');
@@ -1040,7 +1040,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   <select
                     value={category}
                     onChange={(e) => {
-                      const nextCat = e.target.value as 'roasted' | 'roasted_beans' | 'instant' | 'pepper' | 'green_bean';
+                      const nextCat = e.target.value as 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean';
                       setCategory(nextCat);
                       if (nextCat === 'roasted_beans' && pricingTiers.length === 0 && !product) {
                         const baseSeed = priceVnd >= 100000 ? priceVnd : 240000;
@@ -1062,6 +1062,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   >
                     <option value="roasted">{t('Cà phê Rang xay', 'Roasted Coffee')}</option>
                     <option value="roasted_beans">{t('Cà phê Hạt rang (Sỉ kg / Gói 200g)', 'Roasted Coffee Beans')}</option>
+                    <option value="drip_bag">{t('Cà phê phin giấy', 'Drip Bag Coffee')}</option>
                     <option value="instant">{t('Cà phê Hòa tan', 'Instant Coffee')}</option>
                     <option value="pepper">{t('Tiêu Tây Nguyên', 'Highland Pepper')}</option>
                     <option value="green_bean">{t('Cà phê Nhân xanh B2B', 'Green Coffee Beans')}</option>

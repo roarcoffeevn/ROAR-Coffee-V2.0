@@ -127,6 +127,11 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
+              <Link to={localePath('/coffee/ca-phe-phin-giay')} className="hover:text-white">
+                {t('Cà phê phin giấy', 'Drip Bag Coffee')}
+              </Link>
+            </li>
+            <li>
               <Link to={localePath('/coffee/instant')} className="hover:text-white">
                 {t('Cà phê hòa tan', 'Instant Coffee')}
               </Link>

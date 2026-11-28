@@ -33,11 +33,21 @@ const VARIANT_VI_MAP: Record<string, string> = {
   'Hũ 45g': 'Hũ 45g',
   'Hũ 90g': 'Hũ 90g',
   'Hũ Cối Xay 70g': 'Hũ Cối Xay 70g',
+  'Hộp 10 phin · 100 g': 'Hộp 10 phin · 100 g',
+  'Túi zip 30 phin · 300 g': 'Túi zip 30 phin · 300 g',
+  'Box of 10 · 100 g': 'Hộp 10 phin · 100 g',
+  'Zip pouch of 30 · 300 g': 'Túi zip 30 phin · 300 g',
   Standard: 'Tiêu chuẩn',
+};
+
+const VARIANT_EN_MAP: Record<string, string> = {
+  'Hộp 10 phin · 100 g': 'Box of 10 · 100 g',
+  'Túi zip 30 phin · 300 g': 'Zip pouch of 30 · 300 g',
 };
 
 export function localizeVariantLabel(label: string, lang: Lang): string {
   if (lang === 'en') {
+    if (VARIANT_EN_MAP[label]) return VARIANT_EN_MAP[label];
     return label.replace(/Sỉ:\s*≥\s*100\s*kg/gi, 'Wholesale: ≥100 kg');
   }
   return VARIANT_VI_MAP[label] || label;
@@ -103,6 +113,9 @@ const BREW_METHOD_VI: Record<string, string> = {
   'Iced Milk Coffee': 'Cà phê Sữa Đá',
   'Hot Water (70–80°C)': 'Nước nóng (70–80°C)',
   'Iced Coffee': 'Cà phê Đá',
+  'Drip Bag (Hot Black)': 'Phin giấy (Đen nóng)',
+  'Drip Bag (Iced Black)': 'Phin giấy (Đen đá)',
+  'Drip Bag (Iced Milk Coffee)': 'Phin giấy (Sữa đá)',
   'Commercial Roasting': 'Rang thương mại',
   'Sample Roasting': 'Rang thử mẫu',
   'Export Blending': 'Phối trộn xuất khẩu',
@@ -133,6 +146,9 @@ const COFFEE_TYPE_VI: Record<string, string> = {
   'White / Hulled Pepper': 'Tiêu Đen Sọ Tuyển Chọn',
   'Black Peppercorns Grinder': 'Tiêu Đen Hạt Cối Xay',
   'White Peppercorns Grinder': 'Tiêu Sọ Hạt Cối Xay',
+  '100% Washed Robusta': '100% Robusta chế biến ướt',
+  '80% Robusta, 20% Arabica': '80% Robusta, 20% Arabica',
+  '100% Washed Arabica': '100% Arabica chế biến ướt',
 };
 
 export function localizeCoffeeType(type: string, lang: Lang): string {

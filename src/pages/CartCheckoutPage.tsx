@@ -748,7 +748,7 @@ export const CartPage: React.FC = () => {
 
                   return (
                     <div
-                      key={`${item.productId}-${item.variantLabel}`}
+                      key={`${item.productId}-${item.sku}-${item.variantLabel}`}
                       className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 sm:p-5 space-y-3"
                     >
                       <div className="flex gap-4 items-start sm:items-center">
@@ -794,10 +794,14 @@ export const CartPage: React.FC = () => {
                             {item.sku} · {localizeVariantLabel(item.variantLabel, lang)}
                           </p>
 
-                          {isBulkKg && (
+                          {isBulkKg ? (
                             <p className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums">
                               {formatPrice(item.unitPriceVnd, item.unitPriceUsd)}/kg × {item.quantity} kg
                               {currentTier ? ` · ${lang === 'vi' ? currentTier.labelVi : currentTier.labelEn}` : ''}
+                            </p>
+                          ) : (
+                            <p className="text-[11px] font-mono text-[#202020]/60 dark:text-[#F1EFEA]/60 tabular-nums">
+                              {t('Đơn giá:', 'Unit price:')} {formatPrice(item.unitPriceVnd, item.unitPriceUsd)}
                             </p>
                           )}
 
@@ -931,14 +935,14 @@ export const CartPage: React.FC = () => {
                               addToCart({
                                 productId: p.id,
                                 slug: p.slug,
-                                sku: p.sku,
+                                sku: v?.sku || p.sku,
                                 nameVi: p.name_vi,
                                 nameEn: p.name_en,
                                 variantLabel,
                                 unitPriceVnd: unitVnd,
                                 unitPriceUsd: unitUsd,
                                 quantity: 1,
-                                imageKey: p.image_key,
+                                imageKey: v?.imageKey || p.image_key,
                                 unit: isKgUnit ? 'kg' : 'unit',
                                 pricingTiers: isKgUnit ? p.pricing_tiers : undefined,
                               });
@@ -1324,7 +1328,7 @@ export const CheckoutPage: React.FC = () => {
           customerPhone,
           shippingAddress,
           currency,
-          items: cart.map((c) => ({ productId: c.productId, variantLabel: c.variantLabel, quantity: c.quantity })),
+          items: cart.map((c) => ({ productId: c.productId, sku: c.sku, variantLabel: c.variantLabel, quantity: c.quantity })),
           voucherCode:
             voucherDiscount > 0 || appliedVoucherType === 'free_shipping' || appliedVoucherType === 'product_gift'
               ? voucherCode.trim()
@@ -1777,9 +1781,16 @@ export const CheckoutPage: React.FC = () => {
           <h2 className="text-lg font-bold">{t('Tóm tắt & Ưu đãi', 'Summary & Vouchers')}</h2>
           <div className="space-y-2 max-h-48 overflow-y-auto text-xs border-b border-[#202020]/10 dark:border-white/10 pb-3">
             {cart.map((c) => (
-              <div key={`${c.productId}-${c.variantLabel}`} className="flex justify-between gap-2">
-                <span>{lang === 'vi' ? c.nameVi : c.nameEn} ({localizeVariantLabel(c.variantLabel, lang)}) × {c.quantity}</span>
-                <span className="font-mono font-semibold tabular-nums">{formatPrice(c.unitPriceVnd * c.quantity)}</span>
+              <div key={`${c.productId}-${c.sku}-${c.variantLabel}`} className="flex justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-medium block truncate">
+                    {lang === 'vi' ? c.nameVi : c.nameEn} × {c.quantity}
+                  </span>
+                  <span className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 font-mono">
+                    {c.sku} · {localizeVariantLabel(c.variantLabel, lang)} ({formatPrice(c.unitPriceVnd, c.unitPriceUsd)})
+                  </span>
+                </div>
+                <span className="font-mono font-semibold tabular-nums shrink-0">{formatPrice(c.unitPriceVnd * c.quantity, c.unitPriceUsd * c.quantity)}</span>
               </div>
             ))}
           </div>

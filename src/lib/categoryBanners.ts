@@ -2,6 +2,7 @@ export type CategoryBannerKey =
   | 'all'
   | 'roasted'
   | 'roasted_beans'
+  | 'drip_bag'
   | 'green_bean'
   | 'instant'
   | 'pepper'
@@ -25,7 +26,7 @@ export interface CmsCategoryBanner {
 }
 
 export const CATEGORY_BANNER_OPTIONS: Array<{
-  key: 'all' | 'roasted' | 'roasted_beans' | 'green_bean' | 'instant' | 'pepper' | 'gift_voucher';
+  key: 'all' | 'roasted' | 'roasted_beans' | 'drip_bag' | 'green_bean' | 'instant' | 'pepper' | 'gift_voucher';
   labelVi: string;
   labelEn: string;
   route: string;
@@ -33,6 +34,7 @@ export const CATEGORY_BANNER_OPTIONS: Array<{
   { key: 'all', labelVi: 'Tất cả sản phẩm', labelEn: 'All Products', route: '/shop' },
   { key: 'roasted', labelVi: 'Cà phê Rang Xay', labelEn: 'Roasted Coffee', route: '/coffee/roasted' },
   { key: 'roasted_beans', labelVi: 'Cà phê Hạt Rang (kg)', labelEn: 'Roasted Beans (kg)', route: '/coffee/roasted-beans' },
+  { key: 'drip_bag', labelVi: 'Cà phê phin giấy', labelEn: 'Drip Bag Coffee', route: '/coffee/ca-phe-phin-giay' },
   { key: 'green_bean', labelVi: 'Cà phê Nhân Xanh', labelEn: 'Green Coffee Beans', route: '/coffee/green-coffee' },
   { key: 'instant', labelVi: 'Cà phê Hòa Tan', labelEn: 'Instant Coffee', route: '/coffee/instant' },
   { key: 'pepper', labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', route: '/coffee/pepper' },
@@ -94,6 +96,23 @@ export const DEFAULT_CATEGORY_BANNERS: CmsCategoryBanner[] = [
     ctaLabelVi: 'Mở Cẩm nang Pha chế',
     ctaLabelEn: 'Open Brewing Handbook',
     ctaPath: '/brewing-handbook',
+    visible: true,
+  },
+  {
+    id: 'cat-drip_bag',
+    categoryKey: 'drip_bag',
+    eyebrowVi: 'PHIN GIẤY TIỆN LỢI · 10 G / PHIN BỌC KÍN RIÊNG',
+    eyebrowEn: 'SINGLE-SERVE DRIP BAG · INDIVIDUALLY SEALED 10 G',
+    titleVi: 'Cà phê phin giấy',
+    titleEn: 'Drip Bag Coffee',
+    subtitleVi:
+      'Cà phê rang xay trong phin giấy có quai gài miệng ly. Mỗi phin được bọc kín riêng. Chọn hộp 10 phin để thử gu hoặc túi zip 30 phin để pha hằng ngày.',
+    subtitleEn:
+      'Ground coffee in a paper filter that hooks onto your cup. Each drip bag is individually sealed. Choose a box of 10 to find your favorite or a zip pouch of 30 for everyday brewing.',
+    imageUrl: 'drip_gu_viet_box10',
+    ctaLabelVi: 'Xem hướng dẫn pha chế',
+    ctaLabelEn: 'Brewing Guide',
+    ctaPath: '/brewing',
     visible: true,
   },
   {
@@ -171,7 +190,7 @@ export function parseCategoryBanners(rawJson?: string | null): CmsCategoryBanner
   try {
     const parsed = JSON.parse(rawJson);
     if (!Array.isArray(parsed)) return DEFAULT_CATEGORY_BANNERS;
-    return parsed
+    const normalized: CmsCategoryBanner[] = parsed
       .filter((item): item is Record<string, any> => Boolean(item && typeof item === 'object'))
       .map((item, idx) => {
         const key = String(item.categoryKey || 'all').trim() || 'all';
@@ -192,6 +211,11 @@ export function parseCategoryBanners(rawJson?: string | null): CmsCategoryBanner
           visible: typeof item.visible === 'boolean' ? item.visible : true,
         };
       });
+    if (!normalized.some((b) => b.categoryKey === 'drip_bag')) {
+      const dripDefault = DEFAULT_CATEGORY_BANNERS.find((d) => d.categoryKey === 'drip_bag');
+      if (dripDefault) normalized.push(dripDefault);
+    }
+    return normalized;
   } catch {
     return DEFAULT_CATEGORY_BANNERS;
   }

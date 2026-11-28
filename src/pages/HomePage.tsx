@@ -586,6 +586,9 @@ export const HomePage: React.FC = () => {
   const [heroPaused, setHeroPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const categoryTrackRef = useRef<HTMLDivElement | null>(null);
+  const categoryPausedRef = useRef(false);
+  const categoryResumeTimerRef = useRef<number | null>(null);
 
   // Quick interactive Green Coffee selector
   const [gcType, setGcType] = useState('RO');
@@ -624,6 +627,68 @@ export const HomePage: React.FC = () => {
     }, 6500);
     return () => window.clearInterval(timer);
   }, [isCarouselPaused, heroSlides.length]);
+
+  useEffect(() => {
+    const el = categoryTrackRef.current;
+    if (!el) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    let lastTs = 0;
+    let carryPx = 0;
+    const speedPxPerSec = 28; // Slow, smooth gallery glide
+
+    const step = (ts: number) => {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.08);
+      lastTs = ts;
+
+      if (!categoryPausedRef.current && el.scrollWidth > el.clientWidth + 8) {
+        carryPx += speedPxPerSec * dt;
+        if (carryPx >= 0.5) {
+          const delta = Math.floor(carryPx);
+          carryPx -= delta;
+          el.scrollLeft += delta;
+          const halfWidth = el.scrollWidth / 2;
+          if (halfWidth > 0 && el.scrollLeft >= halfWidth) {
+            el.scrollLeft -= halfWidth;
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (categoryResumeTimerRef.current) {
+        window.clearTimeout(categoryResumeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const nudgeCategoryCarousel = (direction: -1 | 1) => {
+    const el = categoryTrackRef.current;
+    if (!el) return;
+    categoryPausedRef.current = true;
+    const halfWidth = el.scrollWidth / 2;
+    if (direction === -1 && el.scrollLeft < 260 && halfWidth > 0) {
+      el.scrollLeft += halfWidth;
+    } else if (direction === 1 && halfWidth > 0 && el.scrollLeft >= halfWidth) {
+      el.scrollLeft -= halfWidth;
+    }
+    el.scrollBy({ left: direction * 252, behavior: 'smooth' });
+    if (categoryResumeTimerRef.current) {
+      window.clearTimeout(categoryResumeTimerRef.current);
+    }
+    categoryResumeTimerRef.current = window.setTimeout(() => {
+      categoryPausedRef.current = false;
+    }, 1800);
+  };
 
   const safeHeroIdx = heroSlides.length > 0 ? heroIdx % heroSlides.length : 0;
   const activeSlide = heroSlides[safeHeroIdx];
@@ -1268,7 +1333,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2B. DIRECT SHOP-BY-CATEGORY DIRECTORY */}
+      {/* 2B. DIRECT SHOP-BY-CATEGORY DIRECTORY — SINGLE-ROW SLOW CAROUSEL */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-2 space-y-4">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
@@ -1279,83 +1344,162 @@ export const HomePage: React.FC = () => {
               {t('Chọn Nhanh Theo Dòng Sản Phẩm', 'Direct Category Access')}
             </h2>
           </div>
-          <Link to={localePath('/shop')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
-            {t('Mở toàn bộ cửa hàng →', 'Open Full Catalog →')}
-          </Link>
+          <div className="flex items-center justify-between sm:justify-end gap-3">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => nudgeCategoryCarousel(-1)}
+                aria-label={t('Danh mục trước', 'Previous categories')}
+                className="w-8 h-8 rounded-full border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667] hover:text-[#00552B] dark:hover:text-[#C6A667] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => nudgeCategoryCarousel(1)}
+                aria-label={t('Danh mục tiếp theo', 'Next categories')}
+                className="w-8 h-8 rounded-full border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667] hover:text-[#00552B] dark:hover:text-[#C6A667] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <Link to={localePath('/shop')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+              {t('Mở toàn bộ cửa hàng →', 'Open Full Catalog →')}
+            </Link>
+          </div>
         </ScrollReveal>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          {[
-            {
-              to: '/coffee/roasted',
-              titleVi: 'Cà phê Rang Xay',
-              titleEn: 'Roasted Ground',
-              subVi: '7 dòng chuẩn Phin & Espresso',
-              subEn: '7 Phin & Espresso blends',
-              img: '/assets/roasted-ground/robusta-house-blend.jpg',
-            },
-            {
-              to: '/coffee/roasted-beans',
-              titleVi: 'Cà phê Hạt Rang (kg)',
-              titleEn: 'Roasted Beans (kg)',
-              subVi: '6 mã S18 · Giá sỉ 5 bậc kg',
-              subEn: '6 S18 SKUs · 5-tier kg pricing',
-              img: '/assets/roasted-beans/robusta-s18.jpg',
-            },
-            {
-              to: '/coffee/green-coffee',
-              titleVi: 'Cà phê Nhân Xanh',
-              titleEn: 'Green Coffee Beans',
-              subVi: '27 mã S14/S16/S18 · Đặt theo kg',
-              subEn: '27 S14/S16/S18 lots · Per kg',
-              img: '/assets/green-beans/robusta-natural.jpg',
-            },
-            {
-              to: '/coffee/instant',
-              titleVi: 'Cà phê Hòa Tan',
-              titleEn: 'Instant Coffee',
-              subVi: 'Bộ sưu tập Silver & Gold',
-              subEn: 'Silver & Gold collections',
-              img: 'instant_gold_chill',
-            },
-            {
-              to: '/coffee/gift-vouchers',
-              titleVi: 'Gift Voucher ROAR',
-              titleEn: 'Gift Vouchers',
-              subVi: 'Thẻ quà 50.000 · 100.000 · 500.000 · 1.000.000₫',
-              subEn: '50.000 · 100.000 · 500.000 · 1.000.000 VND',
-              img: '/assets/vouchers/gift-voucher-500k.jpg',
-            },
-          ].map((cat, idx) => (
-            <ScrollReveal key={cat.to} variant="card" staggerIndex={idx} columns={5} className="h-full">
-              <Link
-                to={localePath(cat.to)}
-                className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B] dark:hover:border-[#C6A667] hover:-translate-y-0.5 transition-all"
-              >
-                <div className="aspect-[4/5] bg-[#0B120E] overflow-hidden relative">
-                  <MediaImage
-                    imageKey={cat.img}
-                    alt={t(cat.titleVi, cat.titleEn)}
-                    brandMark="top-left"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <span className="absolute bottom-2.5 right-2.5 px-2 py-1 rounded bg-[#111111]/85 text-[#C6A667] text-[11px] font-semibold inline-flex items-center gap-1">
-                    <span>{t('Mở', 'View')}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </span>
+        <ScrollReveal variant="section" className="relative">
+          <div
+            ref={categoryTrackRef}
+            onMouseEnter={() => {
+              categoryPausedRef.current = true;
+            }}
+            onMouseLeave={() => {
+              categoryPausedRef.current = false;
+            }}
+            onFocus={() => {
+              categoryPausedRef.current = true;
+            }}
+            onBlur={() => {
+              categoryPausedRef.current = false;
+            }}
+            onTouchStart={() => {
+              categoryPausedRef.current = true;
+              if (categoryResumeTimerRef.current) {
+                window.clearTimeout(categoryResumeTimerRef.current);
+              }
+            }}
+            onTouchEnd={() => {
+              if (categoryResumeTimerRef.current) {
+                window.clearTimeout(categoryResumeTimerRef.current);
+              }
+              categoryResumeTimerRef.current = window.setTimeout(() => {
+                categoryPausedRef.current = false;
+              }, 2200);
+            }}
+            className="flex flex-nowrap overflow-x-auto no-scrollbar py-1 touch-pan-x"
+          >
+            {(() => {
+              const directCategories = [
+                {
+                  to: '/coffee/roasted',
+                  titleVi: 'Cà phê Rang Xay',
+                  titleEn: 'Roasted Ground',
+                  subVi: '7 dòng chuẩn Phin & Espresso',
+                  subEn: '7 Phin & Espresso blends',
+                  img: '/assets/roasted-ground/robusta-house-blend.jpg',
+                },
+                {
+                  to: '/coffee/roasted-beans',
+                  titleVi: 'Cà phê Hạt Rang (kg)',
+                  titleEn: 'Roasted Beans (kg)',
+                  subVi: '6 mã S18 · Giá sỉ 5 bậc kg',
+                  subEn: '6 S18 SKUs · 5-tier kg pricing',
+                  img: '/assets/roasted-beans/robusta-s18.jpg',
+                },
+                {
+                  to: '/coffee/ca-phe-phin-giay',
+                  titleVi: 'Cà phê phin giấy',
+                  titleEn: 'Drip Bag Coffee',
+                  subVi: 'Đậm Vị · Gu Việt · Vị Thanh (6 SKU)',
+                  subEn: 'Đậm Vị · Gu Việt · Vị Thanh (6 SKUs)',
+                  img: 'drip_gu_viet_box10',
+                },
+                {
+                  to: '/coffee/green-coffee',
+                  titleVi: 'Cà phê Nhân Xanh',
+                  titleEn: 'Green Coffee Beans',
+                  subVi: '27 mã S14/S16/S18 · Đặt theo kg',
+                  subEn: '27 S14/S16/S18 lots · Per kg',
+                  img: '/assets/green-beans/robusta-natural.jpg',
+                },
+                {
+                  to: '/coffee/instant',
+                  titleVi: 'Cà phê Hòa Tan',
+                  titleEn: 'Instant Coffee',
+                  subVi: '3in1, Cà Phê Muối, Silver & Gold',
+                  subEn: '3in1, Salted Coffee, Silver & Gold',
+                  img: 'instant_gold_chill',
+                },
+                {
+                  to: '/coffee/pepper',
+                  titleVi: 'Tiêu Tây Nguyên',
+                  titleEn: 'Highland Pepper',
+                  subVi: 'Tiêu Đen, Tiêu Sọ & Hũ Cối Xay 70g',
+                  subEn: 'Black & White Pepper · 70g Grinders',
+                  img: 'pepper_black_grinder_jar',
+                },
+                {
+                  to: '/coffee/gift-vouchers',
+                  titleVi: 'Gift Voucher ROAR',
+                  titleEn: 'Gift Vouchers',
+                  subVi: 'Thẻ quà 50.000 · 100.000 · 500.000 · 1.000.000₫',
+                  subEn: '50.000 · 100.000 · 500.000 · 1.000.000 VND',
+                  img: '/assets/vouchers/gift-voucher-500k.jpg',
+                },
+              ];
+
+              return [0, 1].map((loopIdx) => (
+                <div
+                  key={loopIdx}
+                  aria-hidden={loopIdx === 1 ? true : undefined}
+                  className="flex flex-nowrap gap-4 pr-4 shrink-0"
+                >
+                  {directCategories.map((cat) => (
+                    <Link
+                      key={`${loopIdx}-${cat.to}`}
+                      to={localePath(cat.to)}
+                      tabIndex={loopIdx === 1 ? -1 : undefined}
+                      className="group w-[176px] sm:w-[214px] lg:w-[234px] shrink-0 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B] dark:hover:border-[#C6A667] hover:-translate-y-0.5 transition-all"
+                    >
+                      <div className="aspect-[4/5] bg-[#0B120E] overflow-hidden relative">
+                        <MediaImage
+                          imageKey={cat.img}
+                          alt={t(cat.titleVi, cat.titleEn)}
+                          brandMark="top-left"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <span className="absolute bottom-2.5 right-2.5 px-2 py-1 rounded bg-[#111111]/85 text-[#C6A667] text-[11px] font-semibold inline-flex items-center gap-1">
+                          <span>{t('Mở', 'View')}</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                      <div className="p-3.5 space-y-1">
+                        <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] leading-snug">
+                          {t(cat.titleVi, cat.titleEn)}
+                        </h3>
+                        <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-1">
+                          {t(cat.subVi, cat.subEn)}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
-                <div className="p-3.5 space-y-1">
-                  <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] leading-snug">
-                    {t(cat.titleVi, cat.titleEn)}
-                  </h3>
-                  <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-1">
-                    {t(cat.subVi, cat.subEn)}
-                  </p>
-                </div>
-              </Link>
-            </ScrollReveal>
-          ))}
-        </div>
+              ));
+            })()}
+          </div>
+        </ScrollReveal>
       </section>
 
       {/* 2C. PERSONALIZED PICKS, 15-SECOND COFFEE TASTE FINDER & SEASONAL COMBOS */}

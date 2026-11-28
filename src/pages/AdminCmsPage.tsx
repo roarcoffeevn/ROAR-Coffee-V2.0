@@ -88,6 +88,7 @@ type CmsSection = AdminPermission | 'menus' | 'hero' | 'games' | 'roar_cube' | '
 const CATEGORY_LABELS_VI: Record<string, string> = {
   roasted: 'Cà phê Rang xay',
   roasted_beans: 'Cà phê Hạt rang',
+  drip_bag: 'Cà phê phin giấy',
   instant: 'Cà phê Hòa tan',
   pepper: 'Tiêu Tây Nguyên',
   green_bean: 'Nhân xanh B2B',
@@ -161,7 +162,7 @@ export const AdminCmsPage: React.FC = () => {
   const [teamAuditLogs, setTeamAuditLogs] = useState<any[]>([]);
 
   // Products filters & modals
-  const [prodCatFilter, setProdCatFilter] = useState<'all' | 'roasted' | 'roasted_beans' | 'instant' | 'pepper' | 'green_bean'>('all');
+  const [prodCatFilter, setProdCatFilter] = useState<'all' | 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean'>('all');
   const [prodSearch, setProdSearch] = useState('');
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
@@ -1206,6 +1207,7 @@ export const AdminCmsPage: React.FC = () => {
                     { id: 'all', label: `${t('Tất cả', 'All')} (${products.length})` },
                     { id: 'roasted', label: `${t('Rang xay', 'Roasted')} (${products.filter((p) => p.category === 'roasted').length})` },
                     { id: 'roasted_beans', label: `${t('Hạt rang', 'Roasted Beans')} (${products.filter((p) => p.category === 'roasted_beans').length})` },
+                    { id: 'drip_bag', label: `${t('Phin giấy', 'Drip Bag')} (${products.filter((p) => p.category === 'drip_bag').length})` },
                     { id: 'instant', label: `${t('Hòa tan', 'Instant')} (${products.filter((p) => p.category === 'instant').length})` },
                     { id: 'pepper', label: `${t('Tiêu Tây Nguyên', 'Pepper')} (${products.filter((p) => p.category === 'pepper').length})` },
                     { id: 'green_bean', label: `${t('Nhân xanh', 'Green')} (${products.filter((p) => p.category === 'green_bean').length})` },

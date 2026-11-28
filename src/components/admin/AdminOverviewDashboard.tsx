@@ -110,6 +110,7 @@ const CHART_PALETTE = ['#00552B', '#C6A667', '#2E7D5B', '#7C5A3C', '#0284C7', '#
 const CATEGORY_NAMES: Record<string, { vi: string; en: string }> = {
   roasted: { vi: 'Rang xay', en: 'Roasted Ground' },
   roasted_beans: { vi: 'Hạt rang', en: 'Roasted Beans' },
+  drip_bag: { vi: 'Phin giấy', en: 'Drip Bag Coffee' },
   instant: { vi: 'Hòa tan', en: 'Instant' },
   pepper: { vi: 'Tiêu Tây Nguyên', en: 'Highland Pepper' },
   green_bean: { vi: 'Nhân xanh B2B', en: 'Green Coffee' },

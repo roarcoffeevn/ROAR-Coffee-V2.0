@@ -242,7 +242,7 @@ export const CartDrawer: React.FC = () => {
           ) : (
             cart.map((item) => (
               <div
-                key={`${item.productId}-${item.variantLabel}`}
+                key={`${item.productId}-${item.sku}-${item.variantLabel}`}
                 className="flex gap-3.5 bg-white dark:bg-[#16221C] p-3.5 rounded-xl border border-[#202020]/8 dark:border-white/10"
               >
                 <div className="w-16 aspect-[4/5] rounded-lg overflow-hidden shrink-0 bg-[#F8F5EF] dark:bg-[#0E1512]">
@@ -273,9 +273,13 @@ export const CartDrawer: React.FC = () => {
                   <p className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60 mt-0.5">
                     {item.sku} · {localizeVariantLabel(item.variantLabel, lang)}
                   </p>
-                  {(item.unit === 'kg' || (item.pricingTiers?.length || 0) > 0) && (
+                  {item.unit === 'kg' || (item.pricingTiers?.length || 0) > 0 ? (
                     <p className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] mt-0.5 tabular-nums">
                       {formatPrice(item.unitPriceVnd, item.unitPriceUsd)}/kg × {item.quantity} kg
+                    </p>
+                  ) : (
+                    <p className="text-[11px] font-mono text-[#202020]/55 dark:text-[#F1EFEA]/55 mt-0.5 tabular-nums">
+                      {t('Đơn giá:', 'Unit:')} {formatPrice(item.unitPriceVnd, item.unitPriceUsd)}
                     </p>
                   )}
                   <div className="flex items-center justify-between mt-3">
@@ -370,14 +374,14 @@ export const CartDrawer: React.FC = () => {
                             addToCart({
                               productId: p.id,
                               slug: p.slug,
-                              sku: p.sku,
+                              sku: firstVar?.sku || p.sku,
                               nameVi: p.name_vi,
                               nameEn: p.name_en,
                               variantLabel: firstVar?.label || 'Standard',
                               unitPriceVnd: priceVnd,
                               unitPriceUsd: priceUsd,
                               quantity: 1,
-                              imageKey: p.image_key,
+                              imageKey: firstVar?.imageKey || p.image_key,
                             });
                             showToast(t(`Đã thêm ${p.name_vi}`, `Added ${p.name_en}`));
                           }}

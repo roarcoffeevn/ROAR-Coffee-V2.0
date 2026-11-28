@@ -23,6 +23,7 @@ export const Header: React.FC = () => {
   const [drawerExpanded, setDrawerExpanded] = useState<string | null>('m-coffee');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [quickbarPaused, setQuickbarPaused] = useState(false);
 
   const allMenus = useMemo(() => parseCmsMenus(settings.cms_menus_json), [settings.cms_menus_json]);
 
@@ -65,7 +66,8 @@ export const Header: React.FC = () => {
   const renderNavLink = (
     item: { path: string; labelVi: string; labelEn: string; openInNewTab?: boolean },
     className: string,
-    onMouseEnter?: () => void
+    onMouseEnter?: () => void,
+    tabIndex?: number
   ) => {
     const label = lang === 'vi' ? item.labelVi : item.labelEn;
     if (isExternalHref(item.path) || item.openInNewTab) {
@@ -76,6 +78,7 @@ export const Header: React.FC = () => {
           rel="noopener noreferrer"
           onClick={closeAll}
           onMouseEnter={onMouseEnter}
+          tabIndex={tabIndex}
           className={className}
         >
           {label}
@@ -83,7 +86,7 @@ export const Header: React.FC = () => {
       );
     }
     return (
-      <Link to={localePath(item.path)} onClick={closeAll} onMouseEnter={onMouseEnter} className={className}>
+      <Link to={localePath(item.path)} onClick={closeAll} onMouseEnter={onMouseEnter} tabIndex={tabIndex} className={className}>
         {label}
       </Link>
     );
@@ -362,29 +365,56 @@ export const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Always-Visible Product Category Quick-Access Bar (Managed via Admin CMS) */}
+        {/* Always-Visible Product Category Quick-Access Slow Carousel Bar (Managed via Admin CMS) */}
         {quickBarMenus.length > 0 && (
-          <div className="bg-[#003D25] text-[#F8F5EF] border-t border-white/10">
+          <div
+            className="bg-[#003D25] text-[#F8F5EF] border-t border-white/10"
+            onTouchStart={() => setQuickbarPaused(true)}
+            onTouchEnd={() => setQuickbarPaused(false)}
+            onTouchCancel={() => setQuickbarPaused(false)}
+          >
             <nav
               aria-label={t('Danh mục sản phẩm nhanh', 'Quick product categories')}
-              className="max-w-[1280px] mx-auto px-4 sm:px-6 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1.5 text-xs"
+              className="relative max-w-[1280px] mx-auto overflow-hidden py-1.5 text-xs"
             >
-              {quickBarMenus.map((cat) => {
-                const active =
-                  cleanPath === cat.path ||
-                  (cat.path === '/coffee/green-coffee' && cleanPath === '/shop' && search.includes('category=green_bean')) ||
-                  (cat.path === '/shop' && cleanPath === '/shop' && !search.includes('category='));
-                const cls = `px-3 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[#C6A667] text-[#111111] font-bold'
-                    : 'text-[#F8F5EF]/85 hover:text-white hover:bg-white/10 font-medium'
-                }`;
-                return (
-                  <React.Fragment key={cat.id}>
-                    {renderNavLink(cat, cls)}
-                  </React.Fragment>
-                );
-              })}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-12 z-10 bg-gradient-to-r from-[#003D25] to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-12 z-10 bg-gradient-to-l from-[#003D25] to-transparent"
+              />
+              <div
+                className="animate-quickbar-carousel items-center"
+                data-paused={quickbarPaused ? 'true' : 'false'}
+              >
+                {[0, 1].map((loopIdx) => (
+                  <div
+                    key={loopIdx}
+                    aria-hidden={loopIdx === 1 ? true : undefined}
+                    className="flex items-center gap-1.5 sm:gap-2 pr-1.5 sm:pr-2 shrink-0"
+                  >
+                    {quickBarMenus.map((cat) => {
+                      const active =
+                        cleanPath === cat.path ||
+                        (cat.path === '/coffee/green-coffee' && cleanPath === '/shop' && search.includes('category=green_bean')) ||
+                        (cat.path === '/coffee/ca-phe-phin-giay' && cleanPath === '/shop' && (search.includes('category=drip_bag') || search.includes('category=ca-phe-phin-giay'))) ||
+                        (cat.path === '/shop' && cleanPath === '/shop' && !search.includes('category='));
+                      const cls = `px-3 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
+                        active
+                          ? 'bg-[#C6A667] text-[#111111] font-bold'
+                          : 'text-[#F8F5EF]/85 hover:text-white hover:bg-white/10 font-medium'
+                      }`;
+                      return (
+                        <React.Fragment key={`${loopIdx}-${cat.id}`}>
+                          {renderNavLink(cat, cls, undefined, loopIdx === 1 ? -1 : undefined)}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </nav>
           </div>
         )}

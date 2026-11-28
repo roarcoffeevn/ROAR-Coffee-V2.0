@@ -160,6 +160,8 @@ function renderPublicRoutes() {
     <Route path="shop" element={<ShopPage />} />
     <Route path="coffee/roasted" element={<ShopPage defaultCategory="roasted" />} />
     <Route path="coffee/roasted-beans" element={<ShopPage defaultCategory="roasted_beans" />} />
+    <Route path="coffee/ca-phe-phin-giay" element={<ShopPage defaultCategory="drip_bag" />} />
+    <Route path="coffee/drip-bag" element={<ShopPage defaultCategory="drip_bag" />} />
     <Route path="coffee/green-coffee" element={<ShopPage defaultCategory="green_bean" />} />
     <Route path="coffee/instant" element={<ShopPage defaultCategory="instant" />} />
     <Route path="coffee/pepper" element={<ShopPage defaultCategory="pepper" />} />
@@ -168,6 +170,8 @@ function renderPublicRoutes() {
     <Route path="green-coffee" element={<GreenCoffeePage />} />
     <Route path="category/roasted-coffee" element={<ShopPage defaultCategory="roasted" />} />
     <Route path="category/roasted-beans" element={<ShopPage defaultCategory="roasted_beans" />} />
+    <Route path="category/ca-phe-phin-giay" element={<ShopPage defaultCategory="drip_bag" />} />
+    <Route path="category/drip-bag" element={<ShopPage defaultCategory="drip_bag" />} />
     <Route path="category/instant" element={<ShopPage defaultCategory="instant" />} />
     <Route path="category/pepper" element={<ShopPage defaultCategory="pepper" />} />
     <Route path="pepper" element={<ShopPage defaultCategory="pepper" />} />

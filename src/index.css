@@ -156,6 +156,31 @@
   animation-play-state: paused;
 }
 
+@keyframes quickbarCarousel {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-quickbar-carousel {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: quickbarCarousel 48s linear infinite;
+}
+
+.animate-quickbar-carousel:hover,
+.animate-quickbar-carousel:focus-within {
+  animation-play-state: paused;
+}
+
+.animate-quickbar-carousel[data-paused="true"] {
+  animation-play-state: paused;
+}
+
 @keyframes bbPlacePop {
   0% {
     transform: scale(0.72);

@@ -234,6 +234,16 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
         visible: true,
       },
       {
+        id: 'm-drip-bag',
+        labelVi: 'Cà phê phin giấy (Đậm Vị · Gu Việt · Vị Thanh)',
+        labelEn: 'Drip Bag Coffee (Đậm Vị · Gu Việt · Vị Thanh)',
+        path: '/coffee/ca-phe-phin-giay',
+        groupVi: 'Cà Phê Hòa Tan & Quà Tặng',
+        groupEn: 'Instant Coffee & Gifts',
+        highlight: true,
+        visible: true,
+      },
+      {
         id: 'm-inst-all',
         labelVi: 'Xem bộ sưu tập hòa tan',
         labelEn: 'View Instant Coffee',
@@ -562,6 +572,7 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
   // Quick-Access Secondary Bar below Header
   { id: 'qb-roasted', location: 'header_quickbar', labelVi: 'Cà phê Rang Xay', labelEn: 'Roasted Coffee', path: '/coffee/roasted', visible: true },
   { id: 'qb-beans', location: 'header_quickbar', labelVi: 'Cà phê Hạt Rang (kg)', labelEn: 'Roasted Beans (kg)', path: '/coffee/roasted-beans', visible: true },
+  { id: 'qb-drip-bag', location: 'header_quickbar', labelVi: 'Cà phê phin giấy', labelEn: 'Drip Bag Coffee', path: '/coffee/ca-phe-phin-giay', visible: true },
   { id: 'qb-green', location: 'header_quickbar', labelVi: 'Cà phê Nhân Xanh', labelEn: 'Green Coffee', path: '/coffee/green-coffee', visible: true },
   { id: 'qb-instant', location: 'header_quickbar', labelVi: 'Cà phê Hòa Tan', labelEn: 'Instant Coffee', path: '/coffee/instant', visible: true },
   { id: 'qb-pepper', location: 'header_quickbar', labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', path: '/coffee/pepper', visible: true },
@@ -602,6 +613,18 @@ export const DEFAULT_CMS_CATEGORIES: CmsCategoryItem[] = [
     type: 'product',
     descriptionVi: '6 dòng hạt rang chuyên biệt cho quán & văn phòng',
     descriptionEn: '6 specialty roasted bean lines for cafes & offices',
+    visible: true,
+  },
+  {
+    id: 'cat-drip-bag',
+    slug: 'ca-phe-phin-giay',
+    nameVi: 'Cà phê phin giấy',
+    nameEn: 'Drip Bag Coffee',
+    type: 'product',
+    descriptionVi:
+      'Cà phê rang xay trong phin giấy có quai gài miệng ly. Mỗi phin được bọc kín riêng. Chọn hộp 10 phin để thử gu hoặc túi zip 30 phin để pha hằng ngày.',
+    descriptionEn:
+      'Ground coffee in a paper filter that hooks onto your cup. Each drip bag is individually sealed. Choose a box of 10 to find your favorite or a zip pouch of 30 for everyday brewing.',
     visible: true,
   },
   {

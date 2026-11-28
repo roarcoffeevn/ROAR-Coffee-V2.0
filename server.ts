@@ -241,6 +241,7 @@ app.get('/sitemap.xml', (_req, res) => {
     '',
     '/shop',
     '/coffee/roasted',
+    '/coffee/ca-phe-phin-giay',
     '/coffee/green-beans',
     '/coffee/instant',
     '/personalities',
@@ -1535,14 +1536,17 @@ app.get('/api/products', (req, res) => {
   let sql = "SELECT * FROM products WHERE status != 'draft'";
   const params: any[] = [];
 
-  if (category && category !== 'all') {
-    if (category === 'gift_voucher') {
+  const normalizedCategory =
+    category === 'ca-phe-phin-giay' || category === 'drip-bag' ? 'drip_bag' : category;
+
+  if (normalizedCategory && normalizedCategory !== 'all') {
+    if (normalizedCategory === 'gift_voucher') {
       sql += " AND (sub_category = 'Gift Voucher' OR slug LIKE 'gift-voucher-%')";
-    } else if (category === 'roasted') {
+    } else if (normalizedCategory === 'roasted') {
       sql += " AND category = 'roasted' AND COALESCE(sub_category, '') != 'Gift Voucher'";
     } else {
       sql += ' AND category = ?';
-      params.push(category);
+      params.push(normalizedCategory);
     }
   }
   if (screen && screen !== 'all') {
@@ -1567,12 +1571,20 @@ app.get('/api/products', (req, res) => {
   }
   if (search) {
     const q = `%${String(search).trim().toLowerCase()}%`;
-    sql += ' AND (LOWER(name_vi) LIKE ? OR LOWER(name_en) LIKE ? OR LOWER(sku) LIKE ? OR LOWER(barcode) LIKE ? OR LOWER(sub_category) LIKE ? OR LOWER(grading_spec) LIKE ? OR LOWER(coffee_type) LIKE ? OR LOWER(origin_region) LIKE ?)';
-    params.push(q, q, q, q, q, q, q, q);
+    sql += ' AND (LOWER(name_vi) LIKE ? OR LOWER(name_en) LIKE ? OR LOWER(sku) LIKE ? OR LOWER(variants_json) LIKE ? OR LOWER(barcode) LIKE ? OR LOWER(sub_category) LIKE ? OR LOWER(grading_spec) LIKE ? OR LOWER(coffee_type) LIKE ? OR LOWER(origin_region) LIKE ?)';
+    params.push(q, q, q, q, q, q, q, q, q);
   }
 
   sql += ' ORDER BY featured DESC, id ASC';
   const rows = db.prepare(sql).all(...params) as any[];
+  const dripBagOrder: Record<string, number> = {
+    'phin-giay-dam-vi': 1,
+    'phin-giay-gu-viet': 2,
+    'phin-giay-vi-thanh': 3,
+  };
+  if (normalizedCategory === 'drip_bag') {
+    rows.sort((a, b) => (dripBagOrder[a.slug] ?? 99) - (dripBagOrder[b.slug] ?? 99) || a.id - b.id);
+  }
   const products = rows.map((p) => ({
     ...p,
     barcode: p.barcode || '',
@@ -2277,10 +2289,11 @@ app.post('/api/orders', (req: AuthedRequest, res) => {
       if (!product) throw new Error('Product not found in catalog');
       const qty = Math.max(1, Number(item.quantity || 1));
       const pricingTiers = JSON.parse(product.pricing_tiers_json || '[]');
-      const variants = JSON.parse(product.variants_json || '[]') as Array<{ label: string; priceVnd: number }>;
+      const variants = JSON.parse(product.variants_json || '[]') as Array<{ label: string; labelEn?: string; sku?: string; priceVnd: number }>;
 
       let unitPriceVnd = product.price_vnd;
       let variantLabel = String(item.variantLabel || 'Standard');
+      let resolvedSku = String(product.sku || '');
 
       if (Array.isArray(pricingTiers) && pricingTiers.length > 0) {
         const tier = resolveVolumeTier(pricingTiers, qty);
@@ -2291,16 +2304,22 @@ app.post('/api/orders', (req: AuthedRequest, res) => {
           variantLabel = `${qty} kg`;
         }
       } else {
-        const matchedVariant = variants.find((v) => v.label === item.variantLabel);
+        const matchedVariant = variants.find(
+          (v) =>
+            (item.sku && v.sku && v.sku === item.sku) ||
+            v.label === item.variantLabel ||
+            (v.labelEn && v.labelEn === item.variantLabel)
+        );
         unitPriceVnd = matchedVariant ? matchedVariant.priceVnd : product.price_vnd;
         variantLabel = matchedVariant ? matchedVariant.label : String(item.variantLabel || 'Standard');
+        if (matchedVariant?.sku) resolvedSku = String(matchedVariant.sku);
       }
 
       const lineTotalVnd = unitPriceVnd * qty;
       subtotal += lineTotalVnd;
       resolvedItems.push({
         productId: product.id,
-        sku: product.sku,
+        sku: resolvedSku,
         nameVi: product.name_vi,
         nameEn: product.name_en,
         variantLabel,
@@ -2317,7 +2336,7 @@ app.post('/api/orders', (req: AuthedRequest, res) => {
           VALUES (?, ?, ?, ?, ?, ?, 'order_deduct', ?, ?)
         `).run(
           product.id,
-          product.sku,
+          resolvedSku,
           product.name_vi,
           nextQty - Number(product.inventory),
           Number(product.inventory),
