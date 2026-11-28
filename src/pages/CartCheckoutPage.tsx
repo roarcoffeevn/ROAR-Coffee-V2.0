@@ -1426,7 +1426,7 @@ export const CheckoutPage: React.FC = () => {
                 <div>
                   <p className="font-bold text-[#C6A667]">
                     {t(
-                      `Tặng ngay +${confirmedOrder.orderBonusPoints} điểm ROAR Play (+2 lượt chơi 22 Mini-Game)!`,
+                      `Tặng ngay +${confirmedOrder.orderBonusPoints} điểm ROAR Play (+2 lượt chơi 26 Mini-Game)!`,
                       `Unlocked +${confirmedOrder.orderBonusPoints} Instant ROAR Play Points (+2 Mini-Game Plays)!`
                     )}
                   </p>
@@ -1446,6 +1446,31 @@ export const CheckoutPage: React.FC = () => {
               </Link>
             </div>
           )}
+          <div className="rounded-lg bg-gradient-to-r from-[#5A1818] via-[#3A1412] to-[#0E281B] text-[#F8F5EF] border border-[#C6A667]/45 px-4 py-3 text-xs text-left flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Gift className="w-5 h-5 text-[#C6A667] shrink-0" />
+              <div>
+                <p className="font-bold text-[#F3D79B]">
+                  {t(
+                    'Chia Lộc Sau Đơn Hàng · Tặng 5 Bao Lì Xì ROAR cho bạn bè!',
+                    'Share Post-Order Luck · Send 5 ROAR Lucky Envelopes to Friends!'
+                  )}
+                </p>
+                <p className="text-[11px] text-[#F8F5EF]/80 mt-0.5">
+                  {t(
+                    'Mỗi bạn bốc 1 phong bì nhận voucher -50K, -25K, -10% hoặc Freeship; đủ 3 người mở bạn nhận thêm thưởng.',
+                    'Each friend opens 1 envelope for 50K, 25K, 10% OFF or Freeship vouchers — instant viral gifting.'
+                  )}
+                </p>
+              </div>
+            </div>
+            <Link
+              to={localePath(`/lucky-envelope?fromOrder=${encodeURIComponent(confirmedOrder.orderNumber)}`)}
+              className="px-3.5 py-1.5 rounded bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] font-bold whitespace-nowrap shrink-0"
+            >
+              {t('Tạo Bao Lì Xì 5 Suất →', 'Create 5-Slot Envelope →')}
+            </Link>
+          </div>
           <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-4 rounded-lg text-sm space-y-1 text-left">
             <div className="flex justify-between">
               <span>{t('Tổng thanh toán:', 'Total Due:')}</span>

@@ -39,6 +39,10 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   memory: 'Lật Thẻ',
   harvest: 'Hứng Hạt',
   mystery: 'Hộp Bí Ẩn',
+  roar2048: 'ROAR 2048',
+  coffeeconnect: 'Coffee Connect',
+  roarfarm: 'ROAR Farm',
+  phindrip: 'Phin Drip',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

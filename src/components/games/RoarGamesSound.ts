@@ -104,6 +104,26 @@ class RoarGameSoundEngine {
     });
   }
 
+  playClick() {
+    this.flip();
+  }
+
+  playTick() {
+    this.tick();
+  }
+
+  playCorrect() {
+    this.match();
+  }
+
+  playWrong() {
+    this.catchBad();
+  }
+
+  playWin() {
+    this.win();
+  }
+
   private lofiTimer: number | null = null;
   private lofiStep = 0;
   private noiseSource: AudioBufferSourceNode | null = null;

@@ -929,6 +929,18 @@ export async function handleStaticApiFallback(
           ? { dtype: 'percent', val: 15, min: 800000, max: 350000, vi: 'Đặt Đơn Nhóm Văn Phòng · Giảm 15%', en: 'Office Group Order · 15% OFF' }
           : /^ROAR-BDAY-[A-Z0-9]{4,10}$/.test(code)
           ? { dtype: 'percent', val: 20, min: 199000, max: 120000, vi: 'Ưu Đãi Sinh Nhật ROAR Club · Giảm 20%', en: 'ROAR Birthday Club · 20% OFF' }
+          : code === 'ROARLOC50K'
+          ? { dtype: 'fixed', val: 50000, min: 350000, max: 50000, vi: 'Bao Lì Xì Chia Lộc · Giảm 50.000₫', en: 'ROAR Lucky Envelope · 50,000 VND OFF' }
+          : code === 'ROARLOC25K'
+          ? { dtype: 'fixed', val: 25000, min: 199000, max: 25000, vi: 'Bao Lì Xì Chia Lộc · Giảm 25.000₫', en: 'ROAR Lucky Envelope · 25,000 VND OFF' }
+          : code === 'ROARLOC10'
+          ? { dtype: 'percent', val: 10, min: 149000, max: 60000, vi: 'Bao Lì Xì Chia Lộc · Giảm 10%', en: 'ROAR Lucky Envelope · 10% OFF' }
+          : code === 'ROARLOCSHIP'
+          ? { dtype: 'free_shipping', val: 35000, min: 120000, max: 35000, vi: 'Bao Lì Xì Chia Lộc · Freeship Toàn Quốc', en: 'ROAR Lucky Envelope · Free Shipping' }
+          : code === 'ROARRECIPE15'
+          ? { dtype: 'percent', val: 15, min: 199000, max: 75000, vi: 'Cuộc Thi Công Thức Pha Chế · Giảm 15%', en: 'Brew Recipe Contest · 15% OFF' }
+          : code === 'ROARMAP10'
+          ? { dtype: 'percent', val: 10, min: 149000, max: 50000, vi: 'Check-in Bản Đồ Việt Nam ROAR · Giảm 10%', en: 'Vietnam Coffee Map Check-in · 10% OFF' }
           : null;
       if (extRule) {
         if (usedExt.includes(code)) return jsonResponse({ error: 'Mã Voucher ROAR Cube 3D này đã được sử dụng.' }, 400);
@@ -2575,6 +2587,10 @@ export async function handleStaticApiFallback(
         'pinball',
         'beandash',
         'wordbrew',
+        'roar2048',
+        'coffeeconnect',
+        'roarfarm',
+        'phindrip',
       ] as const) {
         if (!state.gameRewards.some((r) => r.game_key === defKey)) {
           for (const rw of DEFAULT_GAME_REWARDS.filter((x) => x.game_key === defKey)) {
@@ -2671,6 +2687,10 @@ export async function handleStaticApiFallback(
       'pinball',
       'beandash',
       'wordbrew',
+      'roar2048',
+      'coffeeconnect',
+      'roarfarm',
+      'phindrip',
     ];
     if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });

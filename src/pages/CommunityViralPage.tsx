@@ -1,17 +1,32 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bell, Coffee, Compass, Gift, Sparkles, Users, Wand2 } from 'lucide-react';
+import { Award, Bell, Coffee, Compass, Flame, Gift, MapPin, Sparkles, Users, Wand2 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { BrewCommunityFeed } from '../components/BrewCommunityFeed';
 import { CoffeePassportStudio } from '../components/CoffeePassportStudio';
 import { CoffeeTarotOracle } from '../components/CoffeeTarotOracle';
 import { GroupOrderHub } from '../components/GroupOrderHub';
+import { LuckyEnvelopeHub } from '../components/LuckyEnvelopeHub';
+import { MascotBadgeVault } from '../components/MascotBadgeVault';
+import { RecipeContestHub } from '../components/RecipeContestHub';
 import { ReferralMilestonePanel } from '../components/ReferralMilestonePanel';
 import { SmartRestockBirthdayHub } from '../components/SmartRestockBirthdayHub';
 import { StoryCardGenerator } from '../components/StoryCardGeneratorModal';
+import { VietnamCheckinMapHub } from '../components/VietnamCheckinMapHub';
 
-type HubTab = 'feed' | 'tarot' | 'group' | 'passport' | 'restock' | 'referral' | 'story';
+type HubTab =
+  | 'feed'
+  | 'tarot'
+  | 'group'
+  | 'passport'
+  | 'restock'
+  | 'referral'
+  | 'story'
+  | 'lucky'
+  | 'recipes'
+  | 'map'
+  | 'badges';
 
 export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultTab = 'feed' }) => {
   const { t } = useI18n();
@@ -27,9 +42,16 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
       param === 'passport' ||
       param === 'restock' ||
       param === 'referral' ||
-      param === 'story'
+      param === 'story' ||
+      param === 'lucky' ||
+      param === 'recipes' ||
+      param === 'map' ||
+      param === 'badges'
     ) {
       return param;
+    }
+    if (searchParams.get('fromOrder') || searchParams.get('envelope') || searchParams.get('e')) {
+      return 'lucky';
     }
     if (searchParams.get('boost')) return 'referral';
     if (searchParams.get('room') || searchParams.get('gdata')) return 'group';
@@ -57,6 +79,10 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
 
   const tabs: Array<{ id: HubTab; vi: string; en: string; icon: React.ReactNode }> = [
     { id: 'feed', vi: 'Khoe Ly Sáng', en: 'Brew Feed', icon: <Coffee className="w-4 h-4" /> },
+    { id: 'lucky', vi: 'Bao Lì Xì', en: 'Lucky Envelope', icon: <Gift className="w-4 h-4" /> },
+    { id: 'recipes', vi: 'Thi Công Thức', en: 'Recipe Contest', icon: <Flame className="w-4 h-4" /> },
+    { id: 'map', vi: 'Bản Đồ VN', en: 'Vietnam Map', icon: <MapPin className="w-4 h-4" /> },
+    { id: 'badges', vi: '7 Huy Hiệu', en: '7 Badges', icon: <Award className="w-4 h-4" /> },
     { id: 'tarot', vi: 'Rút Quẻ Cà Phê', en: 'Coffee Tarot', icon: <Wand2 className="w-4 h-4" /> },
     { id: 'group', vi: 'Đơn Nhóm Live', en: 'Group Order', icon: <Users className="w-4 h-4" /> },
     { id: 'passport', vi: 'Hộ Chiếu 8 Vùng', en: 'Coffee Passport', icon: <Compass className="w-4 h-4" /> },
@@ -79,8 +105,8 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
             </h1>
             <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
               {t(
-                'Rút quẻ “Hôm nay uống gì?”, gom đơn nhóm văn phòng thời gian thực, đóng mộc Hộ chiếu 8 vùng cà phê Việt Nam, tính ngày hết hạt & nhận quà sinh nhật -20%, hoặc chia sẻ Story 9:16.',
-                'Draw your daily Coffee Tarot, organize real-time team group orders, stamp your 8-region Vietnamese Coffee Passport, track bean restock & birthday perks, or craft 9:16 Stories.'
+                'Gửi Bao Lì Xì chia lộc 5 bạn bè, thi công thức pha chế tuần, ghim ly cà phê lên Bản đồ Việt Nam, sưu tập 7 Huy hiệu Linh vật, rút quẻ cà phê hay gom đơn nhóm trực tiếp.',
+                'Share 5-slot Lucky Envelopes, enter weekly brew recipe contests, pin your cup on the Vietnam Coffee Map, unlock all 7 Mascot Badges, draw Coffee Tarot, or host live team group orders.'
               )}
             </p>
           </div>
@@ -108,6 +134,10 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
 
       {/* Active Feature Panel */}
       {activeTab === 'feed' && <BrewCommunityFeed />}
+      {activeTab === 'lucky' && <LuckyEnvelopeHub />}
+      {activeTab === 'recipes' && <RecipeContestHub />}
+      {activeTab === 'map' && <VietnamCheckinMapHub />}
+      {activeTab === 'badges' && <MascotBadgeVault />}
       {activeTab === 'tarot' && <CoffeeTarotOracle />}
       {activeTab === 'group' && <GroupOrderHub />}
       {activeTab === 'passport' && <CoffeePassportStudio />}

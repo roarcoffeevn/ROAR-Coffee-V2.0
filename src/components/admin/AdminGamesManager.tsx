@@ -53,6 +53,10 @@ const GAME_LABELS: Record<GameKey, string> = {
   memory: 'Lật Thẻ Ghép Đôi',
   harvest: 'Hứng Hạt Tây Nguyên',
   mystery: 'Hộp Quà Bí Ẩn',
+  roar2048: 'ROAR 2048 · Tiến Hóa Cà Phê',
+  coffeeconnect: 'Coffee Connect · Nối Cặp Hương Vị',
+  roarfarm: 'ROAR Farm Mini · Nông Trại Tây Nguyên',
+  phindrip: 'Phin Drip Master · Canh Nhịp Chiết Xuất',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

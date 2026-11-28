@@ -117,7 +117,7 @@ export const DailyChillRitualBar: React.FC = () => {
             href="#games-launcher"
             className="hover:text-[#00552B] dark:hover:text-[#C6A667] hover:underline underline-offset-4 whitespace-nowrap transition-colors"
           >
-            {t('22 Mini-Game', '22 Mini-Games')}
+            {t('26 Mini-Game', '26 Mini-Games')}
           </a>
           <a
             href="#picks"

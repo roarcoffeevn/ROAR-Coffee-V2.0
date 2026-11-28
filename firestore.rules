@@ -428,7 +428,100 @@ service cloud.firestore {
         data.uid == userId &&
         (!('lastPlayedGame' in data) || data.lastPlayedGame == null || isValidString(data.lastPlayedGame, 0, 40)) &&
         data.progressByGame is map &&
-        data.progressByGame.size() <= 30 &&
+        data.progressByGame.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLuckyEnvelope(data, envelopeId) {
+      return data.keys().hasAll([
+          'envelopeId', 'hostUid', 'hostName', 'orderCode', 'message',
+          'maxSlots', 'claims', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'envelopeId', 'hostUid', 'hostName', 'orderCode', 'message',
+          'maxSlots', 'claims', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.envelopeId) &&
+        data.envelopeId == envelopeId &&
+        data.envelopeId.size() >= 6 &&
+        data.envelopeId.size() <= 64 &&
+        isValidId(data.hostUid) &&
+        isValidString(data.hostName, 1, 60) &&
+        isValidString(data.orderCode, 0, 40) &&
+        isValidString(data.message, 1, 240) &&
+        isValidInt(data.maxSlots, 2, 5) &&
+        data.claims is list &&
+        data.claims.size() <= 5 &&
+        (data.claims.size() == 0 || data.claims[0] is map) &&
+        data.isPublic == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRecipeEntry(data, entryId) {
+      return data.keys().hasAll([
+          'entryId', 'authorId', 'authorName', 'title', 'category',
+          'productSlug', 'ratio', 'ingredients', 'steps', 'weekKey',
+          'votesCount', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'entryId', 'authorId', 'authorName', 'title', 'category',
+          'productSlug', 'ratio', 'ingredients', 'steps', 'weekKey',
+          'votesCount', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.entryId) &&
+        data.entryId == entryId &&
+        data.entryId.size() >= 6 &&
+        data.entryId.size() <= 64 &&
+        isValidId(data.authorId) &&
+        isValidString(data.authorName, 1, 40) &&
+        isValidString(data.title, 2, 80) &&
+        data.category in ['phin', 'coldbrew', 'salt', 'espresso', 'creative'] &&
+        isValidString(data.productSlug, 1, 80) &&
+        isValidString(data.ratio, 1, 40) &&
+        isValidString(data.ingredients, 2, 300) &&
+        isValidString(data.steps, 2, 600) &&
+        isValidString(data.weekKey, 6, 16) &&
+        isValidInt(data.votesCount, 0, 100000) &&
+        data.isPublic == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVietnamCheckin(data, checkinId) {
+      return data.keys().hasAll([
+          'checkinId', 'uid', 'displayName', 'cityId', 'cityName',
+          'drinkName', 'note', 'isPublic', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'checkinId', 'uid', 'displayName', 'cityId', 'cityName',
+          'drinkName', 'note', 'isPublic', 'createdAt'
+        ]) &&
+        isValidId(data.checkinId) &&
+        data.checkinId == checkinId &&
+        data.checkinId.size() >= 6 &&
+        data.checkinId.size() <= 64 &&
+        isValidId(data.uid) &&
+        isValidString(data.displayName, 1, 40) &&
+        isValidString(data.cityId, 2, 32) &&
+        isValidString(data.cityName, 2, 40) &&
+        isValidString(data.drinkName, 2, 60) &&
+        isValidString(data.note, 0, 180) &&
+        data.isPublic == true &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserBadgeVault(data, userId) {
+      return data.keys().hasAll(['uid', 'equippedFrame', 'unlockedBadges', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'equippedFrame', 'unlockedBadges', 'customTitle', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.equippedFrame in ['none', 'tiger', 'lion', 'fox', 'eagle', 'wolf', 'owl', 'panther'] &&
+        data.unlockedBadges is list &&
+        data.unlockedBadges.size() <= 12 &&
+        (data.unlockedBadges.size() == 0 || (data.unlockedBadges[0] is string && data.unlockedBadges[0].size() <= 32)) &&
+        (!('customTitle' in data) || data.customTitle == null || isValidString(data.customTitle, 0, 40)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -895,6 +988,113 @@ service cloud.firestore {
             isOwner(userId) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'lastPlayedGame', 'progressByGame', 'updatedAt'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Collection: /lucky_envelopes/{envelopeId} (Post-Order 5-Slot Lucky Envelopes) ---
+    match /lucky_envelopes/{envelopeId} {
+      allow get: if isValidId(envelopeId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(envelopeId) &&
+        isValidLuckyEnvelope(incoming(), envelopeId) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().claims.size() == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(envelopeId) &&
+        isValidLuckyEnvelope(incoming(), envelopeId) &&
+        incoming().envelopeId == existing().envelopeId &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().maxSlots == existing().maxSlots &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().claims.size() < existing().maxSlots &&
+            incoming().claims.size() == existing().claims.size() + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['claims', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(envelopeId) && (existing().hostUid == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: /recipe_entries/{entryId} (Weekly Brew Recipe Contest & Voting) ---
+    match /recipe_entries/{entryId} {
+      allow get: if isValidId(entryId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(entryId) &&
+        isValidRecipeEntry(incoming(), entryId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().votesCount == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(entryId) &&
+        isValidRecipeEntry(incoming(), entryId) &&
+        incoming().entryId == existing().entryId &&
+        incoming().authorId == existing().authorId &&
+        incoming().weekKey == existing().weekKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            incoming().votesCount == existing().votesCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['votesCount', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(entryId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: /vietnam_checkins/{checkinId} (Vietnam Coffee Check-in Map) ---
+    match /vietnam_checkins/{checkinId} {
+      allow get: if isValidId(checkinId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true && request.query.limit <= 150;
+
+      allow create: if isSignedIn() &&
+        isValidId(checkinId) &&
+        isValidVietnamCheckin(incoming(), checkinId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(checkinId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: /user_badges/{userId} (Owner-Isolated 7-Mascot Badges & Frames) ---
+    match /user_badges/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserBadgeVault(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserBadgeVault(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'equippedFrame', 'unlockedBadges', 'customTitle', 'updatedAt'
             ])
           ) ||
           isAdmin()

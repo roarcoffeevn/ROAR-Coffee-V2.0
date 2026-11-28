@@ -139,6 +139,22 @@ const WordBrewGame = React.lazy(() =>
   import('../components/games/WordBrewGame').then((m) => ({ default: m.WordBrewGame }))
 );
 
+const Roar2048Game = React.lazy(() =>
+  import('../components/games/Roar2048Game').then((m) => ({ default: m.Roar2048Game }))
+);
+
+const CoffeeConnectGame = React.lazy(() =>
+  import('../components/games/CoffeeConnectGame').then((m) => ({ default: m.CoffeeConnectGame }))
+);
+
+const RoarFarmGame = React.lazy(() =>
+  import('../components/games/RoarFarmGame').then((m) => ({ default: m.RoarFarmGame }))
+);
+
+const PhinDripGame = React.lazy(() =>
+  import('../components/games/PhinDripGame').then((m) => ({ default: m.PhinDripGame }))
+);
+
 interface RecentWinner {
   id: number;
   game_key: GameKey;
@@ -153,6 +169,10 @@ interface RecentWinner {
 
 const VALID_GAME_KEYS: GameKey[] = [
   'wheel',
+  'roar2048',
+  'coffeeconnect',
+  'roarfarm',
+  'phindrip',
   'latteart',
   'roaster',
   'phinstack',
@@ -201,6 +221,10 @@ export const PlayGamesPage: React.FC = () => {
   );
   const [remainingFreeToday, setRemainingFreeToday] = useState<Record<string, number>>({
     wheel: 1,
+    roar2048: 2,
+    coffeeconnect: 2,
+    roarfarm: 2,
+    phindrip: 2,
     latteart: 2,
     roaster: 2,
     phinstack: 2,
@@ -348,12 +372,16 @@ export const PlayGamesPage: React.FC = () => {
     tagEn: string;
     isNew?: boolean;
   }> = [
-    { key: 'latteart', category: GAME_CATEGORY_MAP.latteart, icon: <Palette className="w-4 h-4" />, shortVi: 'Latte Art', shortEn: 'Latte Art', tagVi: 'Vẽ bọt sữa nghệ thuật', tagEn: 'Precision milk pour', isNew: true },
-    { key: 'roaster', category: GAME_CATEGORY_MAP.roaster, icon: <Flame className="w-4 h-4" />, shortVi: 'Master Roaster', shortEn: 'Master Roaster', tagVi: 'Rang hạt chuẩn nhiệt', tagEn: 'Drum roast curve lab', isNew: true },
-    { key: 'phinstack', category: GAME_CATEGORY_MAP.phinstack, icon: <Layers className="w-4 h-4" />, shortVi: 'Phin Stack', shortEn: 'Phin Stack', tagVi: 'Xếp tháp phin 1 chạm', tagEn: 'One-tap Phin tower', isNew: true },
-    { key: 'pinball', category: GAME_CATEGORY_MAP.pinball, icon: <Zap className="w-4 h-4" />, shortVi: 'ROAR Pinball', shortEn: 'ROAR Pinball', tagVi: 'Bắn bi 2D Multi-Ball', tagEn: 'Highland 2D pinball', isNew: true },
-    { key: 'beandash', category: GAME_CATEGORY_MAP.beandash, icon: <Navigation className="w-4 h-4" />, shortVi: 'Bean Dash', shortEn: 'Bean Dash', tagVi: 'Shipper chạy 3 làn', tagEn: '3-lane coffee runner', isNew: true },
-    { key: 'wordbrew', category: GAME_CATEGORY_MAP.wordbrew, icon: <Type className="w-4 h-4" />, shortVi: 'Word Brew', shortEn: 'Word Brew', tagVi: 'Ô chữ cà phê mỗi ngày', tagEn: 'Daily coffee wordle', isNew: true },
+    { key: 'roar2048', category: GAME_CATEGORY_MAP.roar2048, icon: <LayoutGrid className="w-4 h-4" />, shortVi: 'ROAR 2048', shortEn: 'ROAR 2048', tagVi: 'Tiến hóa cà phê 2048', tagEn: '2048 coffee evolution', isNew: true },
+    { key: 'coffeeconnect', category: GAME_CATEGORY_MAP.coffeeconnect, icon: <Sparkles className="w-4 h-4" />, shortVi: 'Coffee Connect', shortEn: 'Coffee Connect', tagVi: 'Nối cặp hương vị Pikachu', tagEn: 'Classic flavor connect', isNew: true },
+    { key: 'roarfarm', category: GAME_CATEGORY_MAP.roarfarm, icon: <Sprout className="w-4 h-4" />, shortVi: 'ROAR Farm', shortEn: 'ROAR Farm', tagVi: 'Nông trại Tây Nguyên', tagEn: 'Idle highland farm', isNew: true },
+    { key: 'phindrip', category: GAME_CATEGORY_MAP.phindrip, icon: <Droplets className="w-4 h-4" />, shortVi: 'Phin Drip', shortEn: 'Phin Drip', tagVi: 'Canh nhịp chiết xuất vàng', tagEn: 'Golden phin rhythm', isNew: true },
+    { key: 'latteart', category: GAME_CATEGORY_MAP.latteart, icon: <Palette className="w-4 h-4" />, shortVi: 'Latte Art', shortEn: 'Latte Art', tagVi: 'Vẽ bọt sữa nghệ thuật', tagEn: 'Precision milk pour' },
+    { key: 'roaster', category: GAME_CATEGORY_MAP.roaster, icon: <Flame className="w-4 h-4" />, shortVi: 'Master Roaster', shortEn: 'Master Roaster', tagVi: 'Rang hạt chuẩn nhiệt', tagEn: 'Drum roast curve lab' },
+    { key: 'phinstack', category: GAME_CATEGORY_MAP.phinstack, icon: <Layers className="w-4 h-4" />, shortVi: 'Phin Stack', shortEn: 'Phin Stack', tagVi: 'Xếp tháp phin 1 chạm', tagEn: 'One-tap Phin tower' },
+    { key: 'pinball', category: GAME_CATEGORY_MAP.pinball, icon: <Zap className="w-4 h-4" />, shortVi: 'ROAR Pinball', shortEn: 'ROAR Pinball', tagVi: 'Bắn bi 2D Multi-Ball', tagEn: 'Highland 2D pinball' },
+    { key: 'beandash', category: GAME_CATEGORY_MAP.beandash, icon: <Navigation className="w-4 h-4" />, shortVi: 'Bean Dash', shortEn: 'Bean Dash', tagVi: 'Shipper chạy 3 làn', tagEn: '3-lane coffee runner' },
+    { key: 'wordbrew', category: GAME_CATEGORY_MAP.wordbrew, icon: <Type className="w-4 h-4" />, shortVi: 'Word Brew', shortEn: 'Word Brew', tagVi: 'Ô chữ cà phê mỗi ngày', tagEn: 'Daily coffee wordle' },
     { key: 'mergecup', category: GAME_CATEGORY_MAP.mergecup, icon: <CupSoda className="w-4 h-4" />, shortVi: 'Merge Cup', shortEn: 'Merge Cup', tagVi: 'Hợp nhất kiểu Suika', tagEn: 'Suika coffee drop' },
     { key: 'tripletile', category: GAME_CATEGORY_MAP.tripletile, icon: <Layers className="w-4 h-4" />, shortVi: 'Triple Tile', shortEn: 'Triple Tile', tagVi: 'Ghép 3 tầng xoắn não', tagEn: '3-tier tile match' },
     { key: 'layersort', category: GAME_CATEGORY_MAP.layersort, icon: <Droplets className="w-4 h-4" />, shortVi: 'Layer Sort', shortEn: 'Layer Sort', tagVi: 'Rót tầng cà phê chill', tagEn: 'ASMR coffee sort' },
@@ -1572,6 +1600,94 @@ export const PlayGamesPage: React.FC = () => {
                   savedProgress={gameProgressMap.wordbrew}
                   onSaveProgress={(p) => handleSaveGameProgress('wordbrew', p)}
                   onPlayReal={(useExtra, score) => handlePlayReal('wordbrew', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roar2048' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071A11] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR 2048 Tiến Hóa Cà Phê...', 'Opening ROAR 2048...')}
+                  </div>
+                }
+              >
+                <Roar2048Game
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roar2048 ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roar2048}
+                  onSaveProgress={(p) => handleSaveGameProgress('roar2048', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roar2048', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'coffeeconnect' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071A11] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở Coffee Connect...', 'Opening Coffee Connect...')}
+                  </div>
+                }
+              >
+                <CoffeeConnectGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.coffeeconnect ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.coffeeconnect}
+                  onSaveProgress={(p) => handleSaveGameProgress('coffeeconnect', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('coffeeconnect', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarfarm' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071A11] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở Nông Trại Tây Nguyên ROAR Farm...', 'Opening ROAR Farm Mini...')}
+                  </div>
+                }
+              >
+                <RoarFarmGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarfarm ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarfarm}
+                  onSaveProgress={(p) => handleSaveGameProgress('roarfarm', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarfarm', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'phindrip' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071A11] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở Phin Drip Master...', 'Opening Phin Drip Master...')}
+                  </div>
+                }
+              >
+                <PhinDripGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.phindrip ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.phindrip}
+                  onSaveProgress={(p) => handleSaveGameProgress('phindrip', p)}
+                  onPlayReal={(useExtra, score) => handlePlayReal('phindrip', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
                 />

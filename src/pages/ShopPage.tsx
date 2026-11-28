@@ -288,7 +288,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                   <Gamepad2 className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
                   <p className="text-[#202020]/80 dark:text-[#F1EFEA]/80 truncate">
                     {t(
-                      'Mỗi đơn từ 100k tặng ngay +40 điểm ROAR (+2 lượt chơi 22 Mini-Game săn quà & voucher giảm giá).',
+                      'Mỗi đơn từ 100k tặng ngay +40 điểm ROAR (+2 lượt chơi 26 Mini-Game săn quà & voucher giảm giá).',
                       'Every order from 100k VND earns +40 instant ROAR points (+2 Mini-Game plays for gifts & vouchers).'
                     )}
                   </p>
@@ -297,7 +297,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                   to={localePath('/play')}
                   className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0"
                 >
-                  {t('Chơi 22 Mini-Game săn mã →', 'Play 22 Mini-Games →')}
+                  {t('Chơi 26 Mini-Game săn mã →', 'Play 26 Mini-Games →')}
                 </Link>
               </>
             )}

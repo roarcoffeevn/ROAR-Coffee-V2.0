@@ -222,37 +222,74 @@ export async function fetchProductBySlugWithFallback(
   };
 }
 
+let cachedBundledJournal: any[] | null = null;
+
+async function loadBundledJournalArticles(): Promise<any[]> {
+  if (cachedBundledJournal) return cachedBundledJournal;
+  try {
+    const mod = await import('../data/journalArticlesBundle.json');
+    const arr = Array.isArray(mod.default) ? mod.default : [];
+    cachedBundledJournal = arr;
+    return arr;
+  } catch {
+    return [];
+  }
+}
+
+function normalizeJournalArticle(a: any) {
+  return {
+    ...a,
+    published: a.published === 0 || a.published === false ? 0 : 1,
+    tags: Array.isArray(a.tags) ? a.tags : safeParseJson(a.tags_json, []),
+    gallery: Array.isArray(a.gallery) ? a.gallery : safeParseJson(a.gallery_json, []),
+    chart_type: String(a.chart_type || ''),
+  };
+}
+
+function mergeJournalLists(bundled: any[], primary: any[]): any[] {
+  const bySlug = new Map<string, any>();
+  for (const a of bundled) {
+    if (a?.slug) bySlug.set(String(a.slug), normalizeJournalArticle(a));
+  }
+  for (const a of primary) {
+    if (a?.slug) bySlug.set(String(a.slug), normalizeJournalArticle(a));
+  }
+  return Array.from(bySlug.values()).filter((a) => a.published === 1 || a.published === true);
+}
+
 export async function fetchJournalWithFallback(queryParams?: URLSearchParams): Promise<any[]> {
   const qs = queryParams ? queryParams.toString() : '';
-  const live = await fetchJsonSafe(`/api/journal${qs ? `?${qs}` : ''}`);
-  if (live && Array.isArray(live.articles)) {
-    return live.articles;
-  }
-
-  const snap = await loadStaticSnapshot();
-  if (!snap?.tables?.journal_articles) return [];
-
   const category = queryParams?.get('category');
   const search = queryParams?.get('search')?.trim().toLowerCase();
 
-  return snap.tables.journal_articles
-    .filter((a) => a.published === 1 || a.published === true)
-    .filter((a) => (!category || category === 'all' ? true : a.category === category))
-    .filter((a) => {
+  const [live, snap, bundled] = await Promise.all([
+    fetchJsonSafe(`/api/journal${qs ? `?${qs}` : ''}`),
+    loadStaticSnapshot(),
+    loadBundledJournalArticles(),
+  ]);
+
+  const primary =
+    live && Array.isArray(live.articles) && live.articles.length > 0
+      ? live.articles
+      : snap?.tables?.journal_articles || [];
+
+  // Always merge with the 50-article bundled curriculum unless filtered server-side
+  const merged = qs && live && Array.isArray(live.articles) && live.articles.length >= 50
+    ? live.articles.map(normalizeJournalArticle)
+    : mergeJournalLists(bundled, primary);
+
+  return merged
+    .filter((a: any) => (!category || category === 'all' ? true : a.category === category))
+    .filter((a: any) => {
       if (!search) return true;
       return (
         String(a.title_vi || '').toLowerCase().includes(search) ||
         String(a.title_en || '').toLowerCase().includes(search) ||
         String(a.excerpt_vi || '').toLowerCase().includes(search) ||
-        String(a.excerpt_en || '').toLowerCase().includes(search)
+        String(a.excerpt_en || '').toLowerCase().includes(search) ||
+        String(a.slug || '').toLowerCase().includes(search)
       );
-    })
-    .map((a) => ({
-      ...a,
-      tags: Array.isArray(a.tags) ? a.tags : safeParseJson(a.tags_json, []),
-      gallery: Array.isArray(a.gallery) ? a.gallery : safeParseJson(a.gallery_json, []),
-      chart_type: String(a.chart_type || ''),
-    }));
+    });
 }
 
 export async function fetchArticleBySlugWithFallback(
@@ -263,24 +300,21 @@ export async function fetchArticleBySlugWithFallback(
     return live;
   }
 
-  const snap = await loadStaticSnapshot();
-  if (!snap?.tables?.journal_articles) return null;
-
-  const found = snap.tables.journal_articles.find((a) => a.slug === slug && (a.published === 1 || a.published === true));
+  const [snap, bundled] = await Promise.all([
+    loadStaticSnapshot(),
+    loadBundledJournalArticles(),
+  ]);
+  const all = mergeJournalLists(bundled, snap?.tables?.journal_articles || []);
+  const found = all.find((a) => a.slug === slug);
   if (!found) return null;
 
-  const related = snap.tables.journal_articles
-    .filter((a) => a.id !== found.id && (a.published === 1 || a.published === true))
+  const related = all
+    .filter((a) => a.slug !== found.slug)
     .sort((a, b) => (a.category === found.category ? 0 : 1) - (b.category === found.category ? 0 : 1))
     .slice(0, 3);
 
   return {
-    article: {
-      ...found,
-      tags: Array.isArray(found.tags) ? found.tags : safeParseJson(found.tags_json, []),
-      gallery: Array.isArray(found.gallery) ? found.gallery : safeParseJson(found.gallery_json, []),
-      chart_type: String(found.chart_type || ''),
-    },
+    article: found,
     related,
   };
 }

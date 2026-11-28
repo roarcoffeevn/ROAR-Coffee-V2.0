@@ -261,7 +261,7 @@ export const RoarCubePage: React.FC = () => {
             className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-xs font-medium text-[#F8F5EF]/85 transition-colors whitespace-nowrap"
           >
             <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
-            <span>{t('22 Mini-Game', '22 Games')}</span>
+            <span>{t('26 Mini-Game', '26 Games')}</span>
           </Link>
 
           <Link to={localePath('/')} className="hidden md:flex items-center shrink-0">

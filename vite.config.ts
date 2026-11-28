@@ -62,17 +62,8 @@ export default defineConfig(() => {
           navigateFallbackDenylist: [/^\/api\//, /^\/roar-snapshot\.json$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
           runtimeCaching: [
             {
-              urlPattern: /\/roar-snapshot\.json$/i,
-              handler: 'NetworkFirst',
-              options: {
-                cacheName: 'roar-snapshot-cache',
-                networkTimeoutSeconds: 4,
-                expiration: {
-                  maxEntries: 2,
-                  maxAgeSeconds: 60 * 60 * 24,
-                },
-                cacheableResponse: { statuses: [0, 200] },
-              },
+              urlPattern: /\/roar-snapshot\.json(\?.*)?$/i,
+              handler: 'NetworkOnly',
             },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

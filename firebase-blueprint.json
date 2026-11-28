@@ -948,7 +948,7 @@
     },
     "GameProgressHub": {
       "title": "GameProgressHub",
-      "description": "Owner-isolated unified progress map across all 22 ROAR Play games (current level, max level, best score, last played game).",
+      "description": "Owner-isolated unified progress map across all 26 ROAR Play games (current level, max level, best score, last played game).",
       "type": "object",
       "properties": {
         "uid": {
@@ -976,6 +976,256 @@
       "required": [
         "uid",
         "progressByGame",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LuckyEnvelope": {
+      "title": "LuckyEnvelope",
+      "description": "Post-order shareable 5-slot ROAR Coffee Lucky Envelope allowing up to 5 friends to draw random vouchers or ROAR Beans.",
+      "type": "object",
+      "properties": {
+        "envelopeId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "orderCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "maxSlots": {
+          "type": "integer"
+        },
+        "claims": {
+          "type": "array"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "envelopeId",
+        "hostUid",
+        "hostName",
+        "orderCode",
+        "message",
+        "maxSlots",
+        "claims",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecipeEntry": {
+      "title": "RecipeEntry",
+      "description": "Weekly Brew Recipe Contest community submission with live voting counter.",
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["phin", "coldbrew", "salt", "espresso", "creative"]
+        },
+        "productSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ratio": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "ingredients": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "steps": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "weekKey": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 16
+        },
+        "votesCount": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "entryId",
+        "authorId",
+        "authorName",
+        "title",
+        "category",
+        "productSlug",
+        "ratio",
+        "ingredients",
+        "steps",
+        "weekKey",
+        "votesCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VietnamCheckin": {
+      "title": "VietnamCheckin",
+      "description": "Public morning ROAR coffee check-in pin lighting up the Vietnam Coffee Map.",
+      "type": "object",
+      "properties": {
+        "checkinId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "cityId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "cityName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "drinkName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "checkinId",
+        "uid",
+        "displayName",
+        "cityId",
+        "cityName",
+        "drinkName",
+        "note",
+        "isPublic",
+        "createdAt"
+      ]
+    },
+    "UserBadgeVault": {
+      "title": "UserBadgeVault",
+      "description": "Owner-isolated 7-Mascot Badges & equippable avatar frame vault.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equippedFrame": {
+          "type": "string",
+          "enum": ["none", "tiger", "lion", "fox", "eagle", "wolf", "owl", "panther"]
+        },
+        "unlockedBadges": {
+          "type": "array"
+        },
+        "customTitle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "equippedFrame",
+        "unlockedBadges",
         "createdAt",
         "updatedAt"
       ]
@@ -1028,7 +1278,23 @@
     },
     "/game_progress/{userId}": {
       "schema": { "$ref": "#/entities/GameProgressHub" },
-      "description": "Owner-isolated unified progress & resume checkpoint across all 22 ROAR Coffee mini-games."
+      "description": "Owner-isolated unified progress & resume checkpoint across all 26 ROAR Coffee mini-games."
+    },
+    "/lucky_envelopes/{envelopeId}": {
+      "schema": { "$ref": "#/entities/LuckyEnvelope" },
+      "description": "Post-order shareable 5-slot Lucky Envelopes with random ROAR Coffee vouchers and beans."
+    },
+    "/recipe_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/RecipeEntry" },
+      "description": "Weekly Brew Recipe Contest submissions with public community voting."
+    },
+    "/vietnam_checkins/{checkinId}": {
+      "schema": { "$ref": "#/entities/VietnamCheckin" },
+      "description": "Vietnam Coffee Check-in Map entries showing morning cups across provinces."
+    },
+    "/user_badges/{userId}": {
+      "schema": { "$ref": "#/entities/UserBadgeVault" },
+      "description": "Owner-isolated 7-Mascot Badges & equippable avatar frames."
     }
   }
 }
