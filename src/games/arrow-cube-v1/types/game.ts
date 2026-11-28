@@ -362,6 +362,7 @@ export interface PvPMatch {
   guestScore: number;
   winnerId: string;
   startedAt: number;
+  wagerCoins?: number;
 }
 
 export interface BlockInteractionResult {

@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { MediaImage } from '../components/MediaImage';
+import { SmartRestockBirthdayHub } from '../components/SmartRestockBirthdayHub';
 import { type Product, useStore } from '../context/StoreContext';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -728,6 +729,11 @@ export const SubscriptionPage: React.FC = () => {
             )}
           </div>
         )}
+      </section>
+
+      {/* Smart Bean Restock & Birthday Club */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+        <SmartRestockBirthdayHub />
       </section>
     </div>
   );

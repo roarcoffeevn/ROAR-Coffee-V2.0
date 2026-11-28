@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
 import { ScrollReveal } from './ScrollReveal';
+import { createWaxSealGiftCard } from '../lib/growthCloudService';
 
 interface FlashComboSectionProps {
   products: Product[];
@@ -82,29 +83,23 @@ export const FlashComboSection: React.FC<FlashComboSectionProps> = ({ products }
       );
     setCreatingGiftLink(true);
     try {
-      const res = await apiFetch('/api/gifts/unboxing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          recipientName: cleanRecipient,
-          message: cleanMsg,
-          cardTheme,
-          voucherCode: 'ROARCOMBO12',
-          giftSummaryVi: 'Bộ Quà Tặng Tự Mix ROAR COFFEE',
-          giftSummaryEn: 'Custom Mixed ROAR COFFEE Gift Set',
-          productSlugs: [pick1Slug, pick2Slug].filter(Boolean),
-          audioMood: 'cafe',
-        }),
+      const created = await createWaxSealGiftCard({
+        senderName: t('Người bạn từ ROAR COFFEE', 'Your ROAR COFFEE Friend'),
+        recipientName: cleanRecipient,
+        message: cleanMsg,
+        cardTheme,
+        voucherCode: 'ROARCOMBO12',
+        giftSummaryVi: 'Bộ Quà Tặng Tự Mix ROAR COFFEE',
+        giftSummaryEn: 'Custom Mixed ROAR COFFEE Gift Set',
+        productSlugs: [pick1Slug, pick2Slug].filter(Boolean),
+        audioMood: 'cafe',
       });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.sharePath) {
-        showToast(d?.error || t('Không thể tạo link thiệp mở quà.', 'Could not generate gift link.'));
-        return;
-      }
-      setGiftSharePath(d.sharePath);
-      const fullUrl = `${window.location.origin}${d.sharePath}`;
+      setGiftSharePath(created.sharePath);
+      const fullUrl = `${window.location.origin}${localePath(created.sharePath)}`;
       navigator.clipboard?.writeText(fullUrl).catch(() => {});
       showToast(t('Đã tạo & sao chép link thiệp mở quà sáp vàng!', 'Wax-seal gift unboxing link created & copied!'));
+    } catch {
+      showToast(t('Không thể tạo link thiệp mở quà.', 'Could not generate gift link.'));
     } finally {
       setCreatingGiftLink(false);
     }

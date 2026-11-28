@@ -1,9 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Check, Copy, Gift, ShoppingBag, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Check,
+  Copy,
+  Gift,
+  Plus,
+  Share2,
+  ShoppingBag,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { MediaImage } from '../components/MediaImage';
-import { useStore } from '../context/StoreContext';
+import { type Product, useStore } from '../context/StoreContext';
 import { useI18n } from '../i18n/I18nContext';
+import { fetchProductsWithFallback } from '../lib/staticFallback';
+import {
+  createWaxSealGiftCard,
+  loadWaxSealGiftCard,
+  markWaxSealGiftClaimed,
+  type CloudGiftCardRecord,
+} from '../lib/growthCloudService';
 
 interface GiftProductItem {
   id: number;
@@ -19,24 +37,13 @@ interface GiftProductItem {
   variants: Array<{ label: string; priceVnd: number; priceUsd: number }>;
 }
 
-interface GiftUnboxingData {
-  giftToken: string;
-  senderName: string;
-  recipientName: string;
-  message: string;
-  cardTheme: 'gold' | 'emerald' | 'cream';
-  voucherCode: string;
-  giftSummaryVi: string;
-  giftSummaryEn: string;
-  audioMood: string;
-  openedCount: number;
-  claimedAt?: string | null;
+interface GiftUnboxingData extends CloudGiftCardRecord {
   products: GiftProductItem[];
 }
 
 function playWarmUnboxingChime() {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const notes = [392.0, 493.88, 587.33, 783.99, 987.77]; // G4 B4 D5 G5 B5 warm chord
@@ -59,11 +66,33 @@ function playWarmUnboxingChime() {
   }
 }
 
+function toGiftProductItem(p: Product): GiftProductItem {
+  return {
+    id: p.id,
+    slug: p.slug,
+    sku: p.sku,
+    name_vi: p.name_vi,
+    name_en: p.name_en,
+    subtitle_vi: p.subtitle_vi || '',
+    subtitle_en: p.subtitle_en || '',
+    price_vnd: p.price_vnd,
+    price_usd: p.price_usd,
+    image_key: p.image_key,
+    variants: Array.isArray(p.variants) ? p.variants : [],
+  };
+}
+
 export const GiftUnboxingPage: React.FC = () => {
   const { token } = useParams<{ token: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { lang, t, localePath } = useI18n();
-  const { apiFetch, addToCart, formatPrice, setPendingVoucherCode, showToast } = useStore();
+  const { apiFetch, addToCart, formatPrice, setPendingVoucherCode, showToast, user } = useStore();
 
+  const effectiveToken = token || 'roar-reserve-gift-demo';
+  const encodedQuery = searchParams.get('g');
+
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
   const [gift, setGift] = useState<GiftUnboxingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -72,23 +101,109 @@ export const GiftUnboxingPage: React.FC = () => {
   const [claimed, setClaimed] = useState(false);
   const [copiedVoucher, setCopiedVoucher] = useState(false);
 
+  // Inline Wax-Seal Gift Card Creator Modal
+  const [creatorOpen, setCreatorOpen] = useState(false);
+  const [senderInput, setSenderInput] = useState(user?.fullName || '');
+  const [recipientInput, setRecipientInput] = useState('');
+  const [messageInput, setMessageInput] = useState('');
+  const [themeInput, setThemeInput] = useState<'gold' | 'emerald' | 'cream'>('gold');
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(['signature-reserve', 'arabica-selection']);
+  const [creating, setCreating] = useState(false);
+  const [createdShareUrl, setCreatedShareUrl] = useState('');
+  const [createdSharePath, setCreatedSharePath] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+
   useEffect(() => {
-    if (!token) return;
+    if (user?.fullName && !senderInput) {
+      setSenderInput(user.fullName);
+    }
+  }, [user?.fullName, senderInput]);
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     setErrorMsg('');
-    apiFetch(`/api/gifts/unboxing/${encodeURIComponent(token)}`)
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
-        if (!r.ok || !d?.gift) {
-          setErrorMsg(d?.error || t('Thiệp quà tặng không tồn tại hoặc đã hết hạn.', 'Gift card not found.'));
+    setStage('sealed');
+    setClaimed(false);
+
+    Promise.all([
+      loadWaxSealGiftCard(effectiveToken, encodedQuery),
+      fetchProductsWithFallback().catch(() => [] as Product[]),
+    ])
+      .then(async ([cloudCard, allProducts]) => {
+        if (!active) return;
+        const retailList = allProducts.filter(
+          (p) => p.status !== 'draft' && p.category !== 'green_bean' && !p.slug.startsWith('gift-voucher-')
+        );
+        setCatalogProducts(retailList);
+
+        let resolvedCard = cloudCard;
+        let apiProducts: GiftProductItem[] | null = null;
+
+        // Also check backend /api/gifts/unboxing/:token if local/cloud didn't find it
+        if (!resolvedCard) {
+          try {
+            const res = await apiFetch(
+              `/api/gifts/unboxing/${encodeURIComponent(effectiveToken)}${
+                encodedQuery ? `?g=${encodeURIComponent(encodedQuery)}` : ''
+              }`
+            );
+            const data = await res.json().catch(() => null);
+            if (res.ok && data?.gift) {
+              resolvedCard = data.gift as CloudGiftCardRecord;
+              if (Array.isArray(data.gift.products)) {
+                apiProducts = data.gift.products as GiftProductItem[];
+              }
+            }
+          } catch {
+            // fallback handled below
+          }
+        }
+
+        if (!active) return;
+
+        if (!resolvedCard) {
+          setErrorMsg(
+            t(
+              'Thiệp quà tặng không tồn tại hoặc đã hết hạn. Bạn có thể mở thiệp mẫu hoặc tự tạo thiệp mới ngay!',
+              'Gift card not found or expired. You can open the sample card or create your own!'
+            )
+          );
+          setGift(null);
           return;
         }
-        setGift(d.gift);
-        if (d.gift.claimedAt) setClaimed(true);
+
+        let matchedProducts: GiftProductItem[] = apiProducts || [];
+        if (matchedProducts.length === 0 && retailList.length > 0) {
+          const slugs = resolvedCard.productSlugs || [];
+          matchedProducts = slugs
+            .map((s) => retailList.find((p) => p.slug === s))
+            .filter((x): x is Product => Boolean(x))
+            .map(toGiftProductItem);
+          if (matchedProducts.length === 0) {
+            matchedProducts = retailList.slice(0, 2).map(toGiftProductItem);
+          }
+        }
+
+        setGift({
+          ...resolvedCard,
+          products: matchedProducts,
+        });
+        if (resolvedCard.claimedAt) setClaimed(true);
       })
-      .catch(() => setErrorMsg(t('Không thể tải thiệp quà tặng.', 'Unable to load gift card.')))
-      .finally(() => setLoading(false));
-  }, [token, apiFetch]);
+      .catch(() => {
+        if (active) setErrorMsg(t('Không thể tải thiệp quà tặng.', 'Unable to load gift card.'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [effectiveToken, encodedQuery, apiFetch]);
+
+  const selectableProducts = useMemo(() => catalogProducts.slice(0, 8), [catalogProducts]);
 
   const handleBreakSeal = () => {
     if (stage !== 'sealed') return;
@@ -102,11 +217,12 @@ export const GiftUnboxingPage: React.FC = () => {
   const handleClaimGift = async (alsoAddProducts: boolean) => {
     if (!gift) return;
     try {
-      const res = await apiFetch(`/api/gifts/unboxing/${encodeURIComponent(gift.giftToken)}/claim`, {
+      await markWaxSealGiftClaimed(gift.giftToken);
+      apiFetch(`/api/gifts/unboxing/${encodeURIComponent(gift.giftToken)}/claim`, {
         method: 'POST',
-      });
-      const data = await res.json().catch(() => null);
-      const code = data?.voucherCode || gift.voucherCode || 'ROARCOMBO12';
+      }).catch(() => {});
+
+      const code = gift.voucherCode || 'ROARCOMBO12';
       setPendingVoucherCode(code);
       setClaimed(true);
       if (alsoAddProducts && gift.products.length > 0) {
@@ -144,6 +260,55 @@ export const GiftUnboxingPage: React.FC = () => {
     setTimeout(() => setCopiedVoucher(false), 1800);
   };
 
+  const toggleProductSlug = (slug: string) => {
+    setSelectedSlugs((prev) => {
+      if (prev.includes(slug)) return prev.filter((s) => s !== slug);
+      if (prev.length >= 2) return [prev[1], slug];
+      return [...prev, slug];
+    });
+  };
+
+  const handleCreateCustomGift = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      const cleanSender = senderInput.trim() || user?.fullName || t('Người bạn từ ROAR COFFEE', 'Your ROAR COFFEE Friend');
+      const cleanRecipient = recipientInput.trim() || t('Người bạn trân quý', 'Someone Special');
+      const cleanMessage =
+        messageInput.trim() ||
+        t(
+          'Chúc bạn mỗi buổi sáng thật tỉnh táo, bản lĩnh và trọn vị với hương cà phê Cao nguyên Việt Nam!',
+          'Wishing you bold, energized mornings with authentic Vietnamese Highland coffee!'
+        );
+      const slugs = selectedSlugs.length > 0 ? selectedSlugs : selectableProducts.slice(0, 2).map((p) => p.slug);
+
+      const created = await createWaxSealGiftCard({
+        senderName: cleanSender,
+        recipientName: cleanRecipient,
+        message: cleanMessage,
+        cardTheme: themeInput,
+        voucherCode: 'ROARCOMBO12',
+        giftSummaryVi: 'Thiệp Sáp Vàng Cá Nhân Hóa · ROAR COFFEE',
+        giftSummaryEn: 'Personalized Wax-Seal Gift Card · ROAR COFFEE',
+        productSlugs: slugs,
+        audioMood: 'cafe',
+      });
+
+      const fullUrl = `${window.location.origin}${localePath(created.sharePath)}`;
+      setCreatedSharePath(created.sharePath);
+      setCreatedShareUrl(fullUrl);
+      navigator.clipboard?.writeText(fullUrl).catch(() => {});
+      showToast(
+        t(
+          'Đã đóng dấu sáp vàng & sao chép link gửi bạn bè!',
+          'Wax-seal gift card created & link copied!'
+        )
+      );
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const themeClasses =
     gift?.cardTheme === 'emerald'
       ? {
@@ -164,7 +329,7 @@ export const GiftUnboxingPage: React.FC = () => {
         };
 
   return (
-    <div className="min-h-screen bg-[#0B120F] text-[#F8F5EF] py-12 sm:py-16 px-4 flex flex-col items-center justify-center relative overflow-hidden">
+    <div className="min-h-screen bg-[#0B120F] text-[#F8F5EF] py-10 sm:py-16 px-4 flex flex-col items-center justify-center relative overflow-hidden">
       {/* Ambient subtle radial glow */}
       <div
         aria-hidden="true"
@@ -176,18 +341,33 @@ export const GiftUnboxingPage: React.FC = () => {
       />
 
       <div className="relative z-10 w-full max-w-2xl">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-[#C6A667]">
-            ROAR COFFEE · {t('THIỆP MỞ QUÀ ĐẶC QUYỀN', 'BESPOKE GIFT UNBOXING')}
+            ROAR COFFEE · {t('THIỆP MỞ QUÀ SÁP VÀNG', 'BESPOKE WAX-SEAL GIFT')}
           </p>
-          <button
-            type="button"
-            onClick={() => setSoundEnabled((s) => !s)}
-            className="flex items-center gap-1.5 text-xs text-white/75 hover:text-[#C6A667] border border-white/15 px-3 py-1.5 rounded-lg cursor-pointer"
-          >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            {soundEnabled ? t('Âm thanh: Bật', 'Chime: On') : t('Âm thanh: Tắt', 'Chime: Off')}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCreatedShareUrl('');
+                setCreatorOpen(true);
+              }}
+              className="flex items-center gap-1.5 text-xs font-semibold bg-[#C6A667]/15 hover:bg-[#C6A667]/25 text-[#E6CC93] border border-[#C6A667]/40 px-3 py-1.5 rounded-lg cursor-pointer transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('Tạo thiệp gửi bạn bè', 'Create Gift Card')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              className="flex items-center gap-1.5 text-xs text-white/75 hover:text-[#C6A667] border border-white/15 px-3 py-1.5 rounded-lg cursor-pointer"
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">
+                {soundEnabled ? t('Âm thanh: Bật', 'Chime: On') : t('Âm thanh: Tắt', 'Chime: Off')}
+              </span>
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -198,12 +378,21 @@ export const GiftUnboxingPage: React.FC = () => {
           <div className="bg-white/5 border border-white/10 rounded-2xl p-10 text-center space-y-4">
             <Gift className="w-10 h-10 text-[#C6A667] mx-auto" />
             <p className="text-base font-medium text-white">{errorMsg}</p>
-            <Link
-              to={localePath('/')}
-              className="inline-block px-5 py-2.5 rounded-xl bg-[#C6A667] text-[#0E1512] text-sm font-semibold"
-            >
-              {t('Về trang chủ ROAR COFFEE', 'Return to ROAR COFFEE')}
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                to={localePath('/gift/roar-reserve-gift-demo')}
+                className="inline-block px-5 py-2.5 rounded-xl bg-[#C6A667] text-[#0E1512] text-sm font-semibold"
+              >
+                {t('Mở thiệp sáp vàng mẫu', 'Open Sample Wax-Seal Card')}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setCreatorOpen(true)}
+                className="px-5 py-2.5 rounded-xl border border-[#C6A667]/50 text-[#E6CC93] text-sm font-semibold cursor-pointer"
+              >
+                {t('Tự tạo thiệp mới', 'Create Your Own Card')}
+              </button>
+            </div>
           </div>
         ) : stage !== 'opened' ? (
           /* STAGE 1: WAX-SEALED ENVELOPE */
@@ -357,13 +546,185 @@ export const GiftUnboxingPage: React.FC = () => {
               <Link to={localePath('/checkout')} className="text-[#C6A667] hover:underline font-medium">
                 {t('Đi tới thanh toán với mã quà tặng →', 'Proceed to checkout with gift voucher →')}
               </Link>
-              <Link to={localePath('/#combos')} className="hover:text-white transition">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedShareUrl('');
+                  setCreatorOpen(true);
+                }}
+                className="text-white/80 hover:text-[#C6A667] transition cursor-pointer font-medium"
+              >
                 {t('Tự tạo thiệp mở quà sáp vàng gửi bạn bè →', 'Create your own wax-seal gift card →')}
-              </Link>
+              </button>
             </div>
           </div>
         )}
       </div>
+
+      {/* Inline Custom Wax-Seal Gift Card Creator Modal */}
+      {creatorOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="relative w-full max-w-lg rounded-2xl bg-[#111B16] border border-[#C6A667]/45 text-[#F8F5EF] p-6 shadow-2xl space-y-5 my-8">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-[#C6A667]">
+                  ROAR WAX-SEAL STUDIO
+                </p>
+                <h2 className="text-lg font-bold text-white">
+                  {t('Tạo Thiệp Mở Quà Sáp Vàng', 'Create Wax-Seal Gift Card')}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreatorOpen(false)}
+                className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {createdShareUrl ? (
+              <div className="space-y-4">
+                <div className="rounded-xl bg-[#003D25]/60 border border-[#C6A667]/40 p-4 space-y-2">
+                  <p className="text-xs font-semibold text-[#E6CC93]">
+                    {t('Phong thư sáp vàng đã sẵn sàng gửi tặng!', 'Your wax-seal envelope is ready to share!')}
+                  </p>
+                  <p className="text-xs font-mono text-white/80 break-all bg-black/30 p-2.5 rounded-lg">
+                    {createdShareUrl}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(createdShareUrl).catch(() => {});
+                      setCopiedLink(true);
+                      setTimeout(() => setCopiedLink(false), 1800);
+                    }}
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-[#C6A667] hover:bg-[#b59454] text-[#0E1512] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedLink ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                    <span>{copiedLink ? t('Đã sao chép link!', 'Link Copied!') : t('Sao chép link gửi bạn bè', 'Copy Share Link')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreatorOpen(false);
+                      navigate(localePath(createdSharePath));
+                    }}
+                    className="py-2.5 px-4 rounded-xl border border-white/20 hover:border-[#C6A667] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    {t('Mở thử ngay →', 'Preview Now →')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleCreateCustomGift} className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1 block">
+                    <span className="text-white/70 font-medium">{t('Tên người gửi', 'From')}</span>
+                    <input
+                      type="text"
+                      value={senderInput}
+                      onChange={(e) => setSenderInput(e.target.value)}
+                      placeholder={t('VD: Minh Nghĩa', 'e.g. Alex')}
+                      className="w-full bg-black/35 border border-white/15 rounded-lg px-3 py-2 text-white focus:border-[#C6A667] outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 block">
+                    <span className="text-white/70 font-medium">{t('Tên người nhận', 'To')}</span>
+                    <input
+                      type="text"
+                      value={recipientInput}
+                      onChange={(e) => setRecipientInput(e.target.value)}
+                      placeholder={t('VD: Team Marketing / Anh Tuấn', 'e.g. Sarah')}
+                      className="w-full bg-black/35 border border-white/15 rounded-lg px-3 py-2 text-white focus:border-[#C6A667] outline-none"
+                    />
+                  </label>
+                </div>
+
+                <label className="space-y-1 block">
+                  <span className="text-white/70 font-medium">{t('Lời chúc in lên thiệp', 'Greeting Message')}</span>
+                  <textarea
+                    rows={3}
+                    value={messageInput}
+                    onChange={(e) => setMessageInput(e.target.value)}
+                    placeholder={t('Gửi tặng bạn chút hương cà phê Cao nguyên cho ngày mới đầy năng lượng...', 'Write a warm coffee note...')}
+                    className="w-full bg-black/35 border border-white/15 rounded-lg px-3 py-2 text-white focus:border-[#C6A667] outline-none resize-none"
+                  />
+                </label>
+
+                <div className="space-y-1.5">
+                  <span className="text-white/70 font-medium block">{t('Chất liệu thiệp', 'Card Theme')}</span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'gold', vi: 'Vàng Kim Đen', en: 'Obsidian Gold' },
+                        { id: 'emerald', vi: 'Xanh Rừng', en: 'Forest Emerald' },
+                        { id: 'cream', vi: 'Kem Mộc', en: 'Warm Ivory' },
+                      ] as const
+                    ).map((th) => (
+                      <button
+                        key={th.id}
+                        type="button"
+                        onClick={() => setThemeInput(th.id)}
+                        className={`py-2 px-2 rounded-lg border font-semibold cursor-pointer transition ${
+                          themeInput === th.id
+                            ? 'border-[#C6A667] bg-[#C6A667]/20 text-[#E6CC93]'
+                            : 'border-white/15 text-white/65 hover:border-white/30'
+                        }`}
+                      >
+                        {t(th.vi, th.en)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {selectableProducts.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-white/70 font-medium block">
+                      {t('Gợi ý tối đa 2 dòng cà phê kèm thiệp', 'Include up to 2 coffee pairings')}
+                    </span>
+                    <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
+                      {selectableProducts.map((p) => {
+                        const checked = selectedSlugs.includes(p.slug);
+                        return (
+                          <button
+                            key={p.slug}
+                            type="button"
+                            onClick={() => toggleProductSlug(p.slug)}
+                            className={`text-left px-2.5 py-2 rounded-lg border transition cursor-pointer truncate ${
+                              checked
+                                ? 'border-[#C6A667] bg-[#C6A667]/15 text-[#E6CC93]'
+                                : 'border-white/10 text-white/70 hover:border-white/25'
+                            }`}
+                          >
+                            {lang === 'vi' ? p.name_vi : p.name_en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="w-full py-3 rounded-xl bg-[#C6A667] hover:bg-[#b59454] text-[#0E1512] font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <Gift className="w-4 h-4" />
+                  <span>
+                    {creating
+                      ? t('Đang đóng dấu sáp vàng...', 'Sealing Envelope...')
+                      : t('Đóng Dấu Sáp Vàng & Lấy Link Chia Sẻ', 'Seal Envelope & Get Share Link')}
+                  </span>
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

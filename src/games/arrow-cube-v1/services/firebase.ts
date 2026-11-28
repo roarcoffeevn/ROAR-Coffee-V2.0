@@ -521,11 +521,12 @@ export async function createPvPMatch(
   hostName: string,
   levelDifficulty: number,
   seed: number,
-  totalBlocks: number
+  totalBlocks: number,
+  wagerCoins = 0
 ): Promise<PvPMatch> {
   const matchId = generateRoomCode();
   const path = `matches/${matchId}`;
-  const docData = {
+  const docData: PvPMatch = {
     matchId,
     seed: sanitizeInt(seed, 1, 2147483647),
     levelDifficulty: sanitizeInt(levelDifficulty, 1, 100),
@@ -541,6 +542,7 @@ export async function createPvPMatch(
     guestScore: 0,
     winnerId: '',
     startedAt: 0,
+    wagerCoins: sanitizeInt(wagerCoins, 0, 5000),
   };
 
   try {

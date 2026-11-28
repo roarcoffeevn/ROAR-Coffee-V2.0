@@ -14,6 +14,14 @@ import {
   type CheckinScheduleDay,
   type GameKey,
 } from './gamesCatalog';
+import {
+  createWaxSealGiftCard,
+  loadLocalGameProgressHub,
+  loadWaxSealGiftCard,
+  markWaxSealGiftClaimed,
+  saveLocalGameProgressHub,
+  syncCloudGameProgressHub,
+} from './growthCloudService';
 
 const STATIC_STATE_KEY = 'roar_static_runtime_v1';
 
@@ -907,6 +915,20 @@ export async function handleStaticApiFallback(
           ? { dtype: 'fixed', val: 25000, min: 220000, max: 25000, vi: 'Arrow Cube 3D · Giảm 25.000₫', en: 'Arrow Cube 3D · 25,000 VND OFF' }
           : /^ROAR-VIP-[A-Z0-9]{4,8}$/.test(code)
           ? { dtype: 'fixed', val: 60000, min: 450000, max: 60000, vi: 'Arrow Cube 3D · VIP (-60.000₫)', en: 'Arrow Cube 3D · VIP (-60,000 VND)' }
+          : code === 'ROARTAROT15'
+          ? { dtype: 'percent', val: 15, min: 149000, max: 80000, vi: 'Quẻ Cà Phê Hôm Nay · Giảm 15%', en: 'Daily Coffee Tarot · 15% OFF' }
+          : code === 'ROARPASS10'
+          ? { dtype: 'percent', val: 10, min: 149000, max: 60000, vi: 'Hộ Chiếu Cà Phê (3/8) · Giảm 10%', en: 'Coffee Passport (3/8) · 10% OFF' }
+          : code === 'ROARPASS50K'
+          ? { dtype: 'fixed', val: 50000, min: 299000, max: 50000, vi: 'Hộ Chiếu Cà Phê (6/8) · Giảm 50.000₫', en: 'Coffee Passport (6/8) · 50,000 VND OFF' }
+          : code === 'ROARPASSVIP'
+          ? { dtype: 'fixed', val: 150000, min: 350000, max: 150000, vi: 'Hộ Chiếu Cà Phê (8/8) · Đặc Quyền Master (-150.000₫)', en: 'Coffee Passport Master · 150,000 VND OFF' }
+          : code === 'ROARGROUP10'
+          ? { dtype: 'percent', val: 10, min: 400000, max: 200000, vi: 'Đặt Đơn Nhóm Văn Phòng · Giảm 10%', en: 'Office Group Order · 10% OFF' }
+          : code === 'ROARGROUP15'
+          ? { dtype: 'percent', val: 15, min: 800000, max: 350000, vi: 'Đặt Đơn Nhóm Văn Phòng · Giảm 15%', en: 'Office Group Order · 15% OFF' }
+          : /^ROAR-BDAY-[A-Z0-9]{4,10}$/.test(code)
+          ? { dtype: 'percent', val: 20, min: 199000, max: 120000, vi: 'Ưu Đãi Sinh Nhật ROAR Club · Giảm 20%', en: 'ROAR Birthday Club · 20% OFF' }
           : null;
       if (extRule) {
         if (usedExt.includes(code)) return jsonResponse({ error: 'Mã Voucher ROAR Cube 3D này đã được sử dụng.' }, 400);
@@ -3141,6 +3163,116 @@ export async function handleStaticApiFallback(
       rate: 25450,
       source: 'Vietcombank Reference (Snapshot)',
       updatedAt: snap?.exportedAt || new Date().toISOString(),
+    });
+  }
+
+  // Wax-Seal Interactive Gift Cards (Static + Firestore Cloud Parity)
+  if (pathname === '/api/gifts/unboxing' && method === 'POST') {
+    const u = resolveTokenUser(headers, state);
+    const created = await createWaxSealGiftCard({
+      senderName: String(body.senderName || u?.fullName || 'ROAR COFFEE Friend'),
+      recipientName: String(body.recipientName || 'Người bạn trân quý'),
+      message: String(body.message || ''),
+      cardTheme: body.cardTheme === 'emerald' || body.cardTheme === 'cream' ? body.cardTheme : 'gold',
+      voucherCode: String(body.voucherCode || 'ROARCOMBO12'),
+      giftSummaryVi: String(body.giftSummaryVi || 'Bộ Quà Tặng Sáp Vàng ROAR COFFEE'),
+      giftSummaryEn: String(body.giftSummaryEn || 'ROAR COFFEE Wax-Seal Gift Box'),
+      productSlugs: Array.isArray(body.productSlugs) ? body.productSlugs.map(String) : [],
+      audioMood: String(body.audioMood || 'cafe'),
+    });
+    return jsonResponse(
+      {
+        ok: true,
+        giftToken: created.card.giftToken,
+        sharePath: created.sharePath,
+        syncedToCloud: created.syncedToCloud,
+      },
+      201
+    );
+  }
+
+  const giftClaimMatch = pathname.match(/^\/api\/gifts\/unboxing\/([^/]+)\/claim$/);
+  if (giftClaimMatch && method === 'POST') {
+    const token = decodeURIComponent(giftClaimMatch[1]);
+    const card = await loadWaxSealGiftCard(token);
+    await markWaxSealGiftClaimed(token);
+    return jsonResponse({
+      ok: true,
+      voucherCode: card?.voucherCode || 'ROARCOMBO12',
+    });
+  }
+
+  const giftGetMatch = pathname.match(/^\/api\/gifts\/unboxing\/([^/]+)$/);
+  if (giftGetMatch && method === 'GET') {
+    const token = decodeURIComponent(giftGetMatch[1]);
+    const encodedParam = searchParams.get('g');
+    const card = await loadWaxSealGiftCard(token, encodedParam);
+    if (!card) {
+      return jsonResponse({ error: 'Thiệp quà tặng không tồn tại hoặc đã hết hạn.' }, 404);
+    }
+    const allProds = snap?.tables?.products || [];
+    const matchedProducts = (card.productSlugs || [])
+      .map((slug) => allProds.find((p: any) => p.slug === slug))
+      .filter(Boolean)
+      .map((p: any) => ({
+        id: p.id,
+        slug: p.slug,
+        sku: p.sku,
+        name_vi: p.name_vi,
+        name_en: p.name_en,
+        subtitle_vi: p.subtitle_vi || '',
+        subtitle_en: p.subtitle_en || '',
+        price_vnd: Number(p.price_vnd || 0),
+        price_usd: Number(p.price_usd || 0),
+        image_key: p.image_key,
+        variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
+      }));
+    return jsonResponse({
+      gift: {
+        ...card,
+        products: matchedProducts,
+      },
+    });
+  }
+
+  // Unified 22-Game Save & Resume Progress (Static + Firestore Cloud Parity)
+  if (pathname === '/api/games/progress' && method === 'GET') {
+    const hub = loadLocalGameProgressHub();
+    return jsonResponse({
+      progress: hub.progressByGame,
+      progressByGame: hub.progressByGame,
+      lastPlayedGame: hub.lastPlayedGame,
+    });
+  }
+
+  if (pathname === '/api/games/progress' && method === 'PUT') {
+    const gameKey = String(body.gameKey || '').trim();
+    if (!gameKey) return jsonResponse({ error: 'Missing gameKey' }, 400);
+    const hub = loadLocalGameProgressHub();
+    const prev = hub.progressByGame[gameKey];
+    const nextCurrent = Math.max(1, Number(body.currentLevel || prev?.current_level || 1));
+    const nextMax = Math.max(nextCurrent, Number(body.maxLevel || prev?.max_level || 1));
+    const nextBest = Math.max(Number(body.bestScore || 0), Number(prev?.best_score || 0));
+    const updatedEntry = {
+      current_level: nextCurrent,
+      max_level: nextMax,
+      best_score: nextBest,
+      plays_count: Math.max(Number(prev?.plays_count || 0), Number(body.playsCount || 0)) + (body.incrementPlay ? 1 : 0),
+      last_played_at: Date.now(),
+      state_json: body.stateJson ?? prev?.state_json ?? null,
+    };
+    const nextHub = {
+      lastPlayedGame: gameKey,
+      progressByGame: {
+        ...hub.progressByGame,
+        [gameKey]: updatedEntry,
+      },
+    };
+    saveLocalGameProgressHub(nextHub);
+    syncCloudGameProgressHub(nextHub).catch(() => {});
+    return jsonResponse({
+      ok: true,
+      progress: updatedEntry,
     });
   }
 

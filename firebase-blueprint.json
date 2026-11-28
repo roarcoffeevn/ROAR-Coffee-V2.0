@@ -626,6 +626,9 @@
           "type": "string",
           "maxLength": 128
         },
+        "wagerCoins": {
+          "type": "integer"
+        },
         "startedAt": {
           "type": "integer"
         },
@@ -726,6 +729,256 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "GiftCard": {
+      "title": "GiftCard",
+      "description": "Interactive Wax-Seal digital gift card with personalized greeting, coffee set slugs, and voucher code.",
+      "type": "object",
+      "properties": {
+        "giftToken": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "cardTheme": {
+          "type": "string",
+          "enum": ["gold", "emerald", "cream"]
+        },
+        "voucherCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "giftSummaryVi": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "giftSummaryEn": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "productSlugs": {
+          "type": "array"
+        },
+        "audioMood": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "openedCount": {
+          "type": "integer"
+        },
+        "claimedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "giftToken",
+        "creatorId",
+        "senderName",
+        "recipientName",
+        "message",
+        "cardTheme",
+        "voucherCode",
+        "giftSummaryVi",
+        "giftSummaryEn",
+        "productSlugs",
+        "audioMood",
+        "openedCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GroupOrderRoom": {
+      "title": "GroupOrderRoom",
+      "description": "Real-time collaborative office group coffee order room with tiered discounts and automatic per-member bill split.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "locked"]
+        },
+        "entries": {
+          "type": "array"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomCode",
+        "roomName",
+        "hostUid",
+        "hostName",
+        "status",
+        "entries",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoffeePassport": {
+      "title": "CoffeePassport",
+      "description": "Owner-isolated Vietnamese Coffee Tasting Passport stamps, tasting logs, smart restock schedule, and Birthday Club perks.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stampedRegions": {
+          "type": "array"
+        },
+        "tastingNotes": {
+          "type": "object"
+        },
+        "claimedMilestones": {
+          "type": "array"
+        },
+        "birthdayMonth": {
+          "type": "integer"
+        },
+        "birthdayDay": {
+          "type": "integer"
+        },
+        "birthdayVoucherCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "restockBagGrams": {
+          "type": "integer"
+        },
+        "restockCupsPerDay": {
+          "type": "integer"
+        },
+        "restockMethod": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "restockStartDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "restockProductSlug": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "stampedRegions",
+        "claimedMilestones",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameProgressHub": {
+      "title": "GameProgressHub",
+      "description": "Owner-isolated unified progress map across all 22 ROAR Play games (current level, max level, best score, last played game).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastPlayedGame": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "progressByGame": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "progressByGame",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -759,7 +1012,23 @@
     },
     "/matches/{matchId}": {
       "schema": { "$ref": "#/entities/PvPMatch" },
-      "description": "Real-time 1v1 online multiplayer puzzle match rooms."
+      "description": "Real-time 1v1 online multiplayer puzzle match rooms with optional ROAR Beans wager."
+    },
+    "/gift_cards/{giftToken}": {
+      "schema": { "$ref": "#/entities/GiftCard" },
+      "description": "Interactive Wax-Seal digital gift cards shareable by direct token URL."
+    },
+    "/group_orders/{roomCode}": {
+      "schema": { "$ref": "#/entities/GroupOrderRoom" },
+      "description": "Real-time collaborative office group order rooms synced via direct room link."
+    },
+    "/coffee_passports/{userId}": {
+      "schema": { "$ref": "#/entities/CoffeePassport" },
+      "description": "Owner-isolated Vietnamese Coffee Tasting Passport, Smart Restock settings, and Birthday Club status."
+    },
+    "/game_progress/{userId}": {
+      "schema": { "$ref": "#/entities/GameProgressHub" },
+      "description": "Owner-isolated unified progress & resume checkpoint across all 22 ROAR Coffee mini-games."
     }
   }
 }

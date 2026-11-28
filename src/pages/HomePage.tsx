@@ -1351,6 +1351,162 @@ export const HomePage: React.FC = () => {
               </span>
             </Link>
           </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={3} columns={3} className="h-full">
+            <Link
+              to={localePath('/tarot')}
+              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
+                  <Sparkles className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">STORY 9:16 · -15%</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
+                  {t('Rút Quẻ “Hôm Nay Uống Gì?”', 'Daily Coffee Tarot Oracle')}
+                </h3>
+                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
+                  {t(
+                    'Chọn tâm trạng, rút 1 lá bài cà phê định mệnh, tải ảnh Story 9:16 cực đẹp và nhận ngay mã giảm 15% ROARTAROT15.',
+                    'Pick your mood, draw your daily coffee archetype, export a 9:16 Story PNG, and unlock 15% off with ROARTAROT15.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Rút quẻ hôm nay →', 'Draw today’s card →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={4} columns={3} className="h-full">
+            <Link
+              to={localePath('/passport')}
+              className="group h-full bg-[#003D25] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/30 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#C6A667]">
+                  <Compass className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('8 Vùng · Quà -150K', '8 Regions · 150K Off')}</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-white">
+                  {t('Hộ Chiếu Thử Vị Cà Phê Việt Nam', 'Vietnam Coffee Tasting Passport')}
+                </h3>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  {t(
+                    'Đóng mộc 8 vùng nguyên liệu (Cầu Đất, Đắk Lắk, Khe Sanh...), lưu nhật ký hương vị và mở khóa Chứng nhận Master Taster.',
+                    'Collect stamps across 8 iconic Vietnamese terroirs, log tasting notes, and earn milestone vouchers + Master Taster certificate.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Mở Hộ chiếu thử vị →', 'Open Tasting Passport →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={5} columns={3} className="h-full">
+            <Link
+              to={localePath('/restock')}
+              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
+                  <Timer className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Lịch .ICS · Sinh Nhật -20%', '.ICS · Birthday -20%')}</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
+                  {t('Nhắc Hết Hạt & Quà Sinh Nhật', 'Smart Bean Restock & Birthday Club')}
+                </h3>
+                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
+                  {t(
+                    'Tính chính xác ngày hết hạt theo số ly mỗi ngày, tải lịch nhắc .ics và mở khóa mã ưu đãi tháng sinh nhật giảm 20%.',
+                    'Calculate your exact bean run-out date, export a .ics calendar reminder, and unlock your 20% Birthday Club voucher.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Tính ngày hết hạt & nhận quà →', 'Calculate restock & perks →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={6} columns={3} className="h-full">
+            <Link
+              to={localePath('/group-order')}
+              className="group h-full bg-[#121A16] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/35 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#C6A667]">
+                  <Users className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Cloud Live · -15%', 'Cloud Live · -15%')}</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-white">
+                  {t('Đặt Đơn Nhóm Văn Phòng Real-Time', 'Live Office Group Ordering')}
+                </h3>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  {t(
+                    'Tạo phòng 1 chạm gửi nhóm Slack/Zalo, mọi người tự chọn món đồng bộ trực tiếp, tự động chia tiền & giảm tới 15%.',
+                    'Launch a cloud-synced team room, let coworkers add their coffee live, auto-split bills, and unlock up to 15% off.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Tạo phòng gom đơn ngay →', 'Start a team room →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={7} columns={3} className="h-full">
+            <Link
+              to={localePath('/game?pvp=1')}
+              className="group h-full bg-[#003D25] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/35 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#C6A667]">
+                  <Swords className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('PvP 1v1 · Ăn 2× Xu', 'PvP 1v1 · 2× Pot')}</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-white">
+                  {t('Thách Đấu 1v1 Cược ROAR Beans', '1v1 ROAR Beans Wager Duel')}
+                </h3>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  {t(
+                    'Tạo phòng giải đố Arrow Cube 3D cược 50–250 Xu, gửi link trực tiếp thách bạn bè — người phá khối nhanh hơn ăn trọn hũ thưởng.',
+                    'Create a 50–250 Xu Arrow Cube 3D duel room, send a direct invite link, and winner takes the double ROAR Beans pot.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Mở đấu trường 1v1 →', 'Enter 1v1 Duel Arena →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={8} columns={3} className="h-full">
+            <Link
+              to={localePath('/play')}
+              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
+                  <Gamepad2 className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('22 Game · Tự Lưu', '22 Games · Auto-Save')}</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
+                  {t('22 Mini-Game · Lưu Tiến Độ Chơi Tiếp', '22 Mini-Games · Cloud Save & Resume')}
+                </h3>
+                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
+                  {t(
+                    'Toàn bộ 22 trò chơi săn Voucher đều tự động lưu cấp độ, điểm kỷ lục & đồng bộ cloud để bạn quay lại chơi tiếp ngay.',
+                    'All 22 reward mini-games auto-save your level & high score to local + cloud so you can pick up right where you left off.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Tiếp tục chơi ngay →', 'Resume playing →')}
+              </span>
+            </Link>
+          </ScrollReveal>
         </div>
       </section>
 

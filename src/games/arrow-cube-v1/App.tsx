@@ -903,11 +903,12 @@ export default function App({
         soundEngine.playVictory();
       }
 
-      // Opponent finished first
+      // Opponent finished first (or self finished)
       if (latest.status === 'finished' && !overlayRef.current && authUserRef.current) {
         const won = latest.winnerId === authUserRef.current.uid;
         const tier = getArenaTierByLevel(latest.levelDifficulty);
-        const reward = won ? tier.rewardCoins : tier.lossCoins;
+        const wager = Math.max(0, Number(latest.wagerCoins || 0));
+        const reward = won ? tier.rewardCoins + wager * 2 : tier.lossCoins;
         if (won) soundEngine.playVictory();
         else soundEngine.playBlocked();
         setOverlay({ type: 'pvp_result', won, score: stageScoreRef.current, rewardCoins: reward });
@@ -1447,6 +1448,9 @@ export default function App({
 
     if (roomParam && roomParam.trim().length >= 4) {
       setInvitedRoomCode(roomParam.trim().toUpperCase());
+      setActiveModal('pvp');
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (params.get('pvp') === '1' || params.get('duel') === '1') {
       setActiveModal('pvp');
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -2142,7 +2146,7 @@ export default function App({
     const baseUrl = `${window.location.origin}${window.location.pathname}`;
     const myRef = player.referralCode || generateReferralCode(player.uid);
     const inviteUrl = roomCode
-      ? `${baseUrl}?room=${encodeURIComponent(roomCode)}&ref=${encodeURIComponent(myRef)}`
+      ? `${baseUrl}?room=${encodeURIComponent(roomCode)}&duel=1&ref=${encodeURIComponent(myRef)}`
       : `${baseUrl}?challenge=${currentPuzzle.level}-${currentPuzzle.seed}&ref=${encodeURIComponent(myRef)}`;
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
@@ -2247,8 +2251,13 @@ export default function App({
   };
 
   // --- PvP Handlers ---
-  const handleCreatePvPRoom = async (tier: ArenaTierSpec) => {
+  const handleCreatePvPRoom = async (tier: ArenaTierSpec, wagerCoins = 0) => {
     if (!authUser) return;
+    const safeWager = Math.max(0, Math.min(5000, Math.floor(wagerCoins)));
+    if (safeWager > player.coins) {
+      showToast('Không đủ ROAR Beans để đặt mức cược này!');
+      return;
+    }
     setActiveArenaTier(tier);
     const difficulty = tier.level;
     const seed = Math.floor(Math.random() * 900_000_000) + 1000;
@@ -2259,8 +2268,16 @@ export default function App({
         player.displayName,
         difficulty,
         seed,
-        preview.arrows.length
+        preview.arrows.length,
+        safeWager
       );
+      if (safeWager > 0) {
+        setPlayer((prev) => {
+          const next = { ...prev, coins: Math.max(0, prev.coins - safeWager) };
+          scheduleCloudSync(next);
+          return next;
+        });
+      }
       setActivePvPMatch(match);
       soundEngine.playClick();
     } catch (err) {
@@ -2273,6 +2290,14 @@ export default function App({
     try {
       const joined = await joinPvPMatch(code, authUser.uid, player.displayName);
       if (!joined) return false;
+      const wager = Math.max(0, Number(joined.wagerCoins || 0));
+      if (wager > 0) {
+        setPlayer((prev) => {
+          const next = { ...prev, coins: Math.max(0, prev.coins - wager) };
+          scheduleCloudSync(next);
+          return next;
+        });
+      }
       setActivePvPMatch(joined);
       setActiveArenaTier(getArenaTierByLevel(joined.levelDifficulty));
       setActiveModal(null);
@@ -2288,10 +2313,20 @@ export default function App({
 
   const handleCancelWaitingRoom = async () => {
     if (!activePvPMatch) return;
+    const refundWager =
+      activePvPMatch.status === 'waiting' ? Math.max(0, Number(activePvPMatch.wagerCoins || 0)) : 0;
     try {
       await cancelWaitingPvPMatch(activePvPMatch.matchId);
     } catch {
       // Ignore
+    }
+    if (refundWager > 0) {
+      setPlayer((prev) => {
+        const next = { ...prev, coins: prev.coins + refundWager };
+        scheduleCloudSync(next);
+        return next;
+      });
+      showToast(`Đã hoàn trả ${refundWager} ROAR Beans cược phòng chờ.`);
     }
     setActivePvPMatch(null);
   };
@@ -2729,6 +2764,7 @@ export default function App({
             t={t}
             isSignedIn={!!authUser}
             isOnline={isOnline}
+            playerCoins={player.coins}
             waitingMatch={activePvPMatch?.status === 'waiting' ? activePvPMatch : null}
             initialRoomCode={invitedRoomCode}
             onSignIn={handleSignIn}

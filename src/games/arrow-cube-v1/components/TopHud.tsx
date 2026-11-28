@@ -180,18 +180,18 @@ export const TopHud: React.FC<TopHudProps> = ({
   };
 
   return (
-    <header className="pointer-events-none absolute top-0 left-0 right-0 z-20 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 sm:pt-4">
-      {/* Click-outside backdrop when Mobile Quick Menu is open */}
+    <header className="@container pointer-events-none absolute top-0 left-0 right-0 z-20 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] @[640px]:px-4 @[960px]:px-6 @[640px]:pt-3.5">
+      {/* Click-outside backdrop when Compact Quick Menu is open */}
       {mobileMenuOpen && (
         <div
-          className="pointer-events-auto absolute inset-0 z-10 bg-slate-950/35 md:hidden"
+          className="pointer-events-auto absolute inset-0 z-10 bg-slate-950/35 @[1040px]:hidden"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* ==================== MOBILE COMPACT HEADER (< md) ==================== */}
-      <div className="pointer-events-auto relative z-20 mx-auto flex md:hidden max-w-6xl items-center justify-between gap-1.5 overflow-hidden rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#161B22]/95 px-2.5 py-1.5 shadow-sm">
+      {/* ==================== COMPACT HEADER (< 1040px container width) ==================== */}
+      <div className="pointer-events-auto relative z-20 mx-auto flex @[1040px]:hidden max-w-6xl items-center justify-between gap-2 overflow-hidden rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#161B22]/95 px-2.5 @[640px]:px-3.5 py-1.5 shadow-sm">
         {/* Razor-thin glowing completion progress bar along bottom edge */}
         <div
           className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-fuchsia-500 via-violet-500 to-cyan-400 transition-all duration-300"
@@ -203,21 +203,22 @@ export const TopHud: React.FC<TopHudProps> = ({
           type="button"
           onClick={onOpenLevels}
           title={t.levelsTitle}
-          className="flex min-h-[38px] min-w-0 items-center gap-1 rounded-lg px-1.5 py-1 text-left hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer"
+          className="flex min-h-[38px] min-w-0 items-center gap-1.5 overflow-hidden rounded-lg px-1.5 py-1 text-left hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer"
         >
           <div className="flex flex-col leading-tight min-w-0">
             <span className="font-display text-xs font-extrabold text-slate-900 dark:text-slate-100 font-mono-tabular whitespace-nowrap">
               {level === 0 ? t.customCubeLabel : `Lv.${level}`}
             </span>
-            <span className={`text-[10px] font-bold truncate max-w-[74px] ${difficultyColorClass}`}>
+            <span className={`text-[10px] font-bold truncate max-w-[90px] @[560px]:max-w-[160px] ${difficultyColorClass}`}>
               {difficultyLabel}
+              <span className="hidden @[560px]:inline text-slate-400 font-normal"> · {shapeName}</span>
             </span>
           </div>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
         </button>
 
         {/* Center: Clean Uncrowded Core Telemetry */}
-        <div className="flex items-center gap-2 text-xs font-semibold shrink-0">
+        <div className="flex items-center gap-2 @[560px]:gap-3 text-xs font-semibold shrink-0">
           {/* Remaining Arrows Counter */}
           <div
             title={`${t.arrowsCountLabel}: ${blocksRemaining} / ${totalBlocks}`}
@@ -311,9 +312,9 @@ export const TopHud: React.FC<TopHudProps> = ({
         </div>
       </div>
 
-      {/* ==================== MOBILE QUICK MENU SHEET (< md) ==================== */}
+      {/* ==================== COMPACT QUICK MENU SHEET (< 1040px container width) ==================== */}
       {mobileMenuOpen && (
-        <div className="pointer-events-auto relative z-20 mx-auto mt-2 max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161B22] p-3.5 shadow-xl md:hidden">
+        <div className="pointer-events-auto relative z-20 mx-auto mt-2 max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161B22] p-3.5 shadow-xl @[1040px]:hidden">
           {/* Stage Summary Strip */}
           <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 px-3 py-2 text-xs">
             <div className="min-w-0">
@@ -498,38 +499,38 @@ export const TopHud: React.FC<TopHudProps> = ({
         </div>
       )}
 
-      {/* ==================== DESKTOP SINGLE-ROW HEADER (>= md) ==================== */}
-      <div className="pointer-events-auto relative mx-auto hidden md:flex max-w-6xl items-center justify-between gap-4 overflow-hidden rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#161B22]/95 px-4 py-2.5 shadow-sm">
+      {/* ==================== DESKTOP SINGLE-ROW HEADER (>= 1040px container width) ==================== */}
+      <div className="pointer-events-auto relative mx-auto hidden @[1040px]:flex max-w-6xl items-center justify-between gap-3 overflow-hidden rounded-xl border border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#161B22]/95 px-3.5 py-2 shadow-sm">
         {/* Razor-thin glowing completion progress bar along bottom edge */}
         <div
           className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-fuchsia-500 via-violet-500 to-cyan-400 transition-all duration-300"
           style={{ width: `${progressPct}%` }}
         />
 
-        {/* Zone 1: Brand & Clickable Level Selector Trigger */}
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="font-display text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
+        {/* Zone 1: Brand & Clickable Level Selector Trigger (strictly bounded, never overflows Zone 2) */}
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+          <span className="hidden @[1160px]:inline font-display text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
             {t.appName}
           </span>
-          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">/</span>
+          <span className="hidden @[1160px]:inline text-slate-300 dark:text-slate-700 shrink-0" aria-hidden="true">/</span>
           <button
             onClick={onOpenLevels}
             title={t.levelsTitle}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
+            className="flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-lg px-2 py-1 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <span className="font-semibold text-slate-900 dark:text-slate-200 font-mono-tabular">
+            <span className="font-semibold text-slate-900 dark:text-slate-200 font-mono-tabular shrink-0">
               {level === 0 ? t.customCubeLabel : `${t.level} ${level}`}
             </span>
-            <span aria-hidden="true">·</span>
-            <span className={`font-semibold ${difficultyColorClass}`}>{difficultyLabel}</span>
-            <span aria-hidden="true">·</span>
-            <span className="max-w-28 truncate">{shapeName}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            <span className="shrink-0" aria-hidden="true">·</span>
+            <span className={`font-semibold shrink-0 ${difficultyColorClass}`}>{difficultyLabel}</span>
+            <span className="shrink-0" aria-hidden="true">·</span>
+            <span className="min-w-0 truncate">{shapeName}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           </button>
         </div>
 
         {/* Zone 2: Core Gameplay Telemetry */}
-        <div className="flex items-center gap-4 text-sm font-medium">
+        <div className="flex shrink-0 items-center gap-3 @[1180px]:gap-4 text-sm font-medium">
           <div
             title={`${t.arrowsCountLabel}: ${blocksRemaining} / ${totalBlocks}`}
             className="flex items-center gap-1 rounded-lg border border-fuchsia-200/90 dark:border-fuchsia-800/70 bg-fuchsia-50 dark:bg-fuchsia-950/50 px-2 py-0.5 font-mono-tabular text-xs font-bold text-fuchsia-700 dark:text-fuchsia-300 whitespace-nowrap shrink-0"
@@ -560,7 +561,7 @@ export const TopHud: React.FC<TopHudProps> = ({
                 {hearts}/{maxHearts}
               </span>
               {regenCountdownText && (
-                <span className="hidden lg:inline font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="hidden @[1240px]:inline font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">
                   ({regenCountdownText})
                 </span>
               )}
@@ -598,7 +599,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             </div>
           )}
 
-          <div className="hidden xl:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+          <div className="hidden @[1240px]:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
             <span className="font-mono-tabular text-slate-800 dark:text-slate-200 font-semibold">
               {score.toLocaleString()} pts
             </span>
@@ -725,7 +726,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               className="flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
             >
               <LogIn className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden lg:inline">Đăng nhập</span>
+              <span className="hidden @[1200px]:inline">Đăng nhập</span>
             </button>
           )}
 
@@ -737,7 +738,7 @@ export const TopHud: React.FC<TopHudProps> = ({
               className="flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ShieldCheck className="h-4 w-4 shrink-0" />
-              <span className="hidden lg:inline">CMS</span>
+              <span className="hidden @[1200px]:inline">CMS</span>
             </button>
           )}
 
@@ -754,7 +755,7 @@ export const TopHud: React.FC<TopHudProps> = ({
             ) : (
               <Settings className="h-4 w-4" />
             )}
-            <span className="hidden lg:inline whitespace-nowrap">{t.settings}</span>
+            <span className="hidden @[1200px]:inline whitespace-nowrap">{t.settings}</span>
           </button>
         </div>
       </div>

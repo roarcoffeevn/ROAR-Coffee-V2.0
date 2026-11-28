@@ -157,7 +157,12 @@ export const CafeChillPlayer: React.FC = () => {
   }, []);
 
   if (pathname.includes('/admin')) return null;
-  const isGameRoute = pathname.includes('/play') || pathname.includes('/games') || pathname.includes('/roar-play');
+  const isGameRoute =
+    pathname.includes('/play') ||
+    pathname.includes('/games') ||
+    pathname.includes('/roar-play') ||
+    pathname.includes('/roar-cube') ||
+    /\/game(\/|$)/.test(pathname);
 
   const togglePlay = () => {
     if (playing) {
@@ -190,9 +195,9 @@ export const CafeChillPlayer: React.FC = () => {
 
   return (
     <div
-      className={`fixed bottom-20 lg:bottom-6 left-4 sm:left-5 z-35 ${
-        isGameRoute ? 'hidden lg:block' : 'block'
-      }`}
+      className={`fixed bottom-20 lg:bottom-6 left-4 sm:left-5 ${
+        expanded ? 'z-[55]' : 'z-[42]'
+      } ${isGameRoute ? 'hidden lg:block' : 'block'}`}
     >
       {expanded && (
         <div

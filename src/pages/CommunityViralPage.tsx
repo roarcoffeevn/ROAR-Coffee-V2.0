@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Coffee, Gift, Sparkles, Users } from 'lucide-react';
+import { Bell, Coffee, Compass, Gift, Sparkles, Users, Wand2 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { BrewCommunityFeed } from '../components/BrewCommunityFeed';
+import { CoffeePassportStudio } from '../components/CoffeePassportStudio';
+import { CoffeeTarotOracle } from '../components/CoffeeTarotOracle';
 import { GroupOrderHub } from '../components/GroupOrderHub';
 import { ReferralMilestonePanel } from '../components/ReferralMilestonePanel';
+import { SmartRestockBirthdayHub } from '../components/SmartRestockBirthdayHub';
 import { StoryCardGenerator } from '../components/StoryCardGeneratorModal';
 
-type HubTab = 'feed' | 'group' | 'referral' | 'story';
+type HubTab = 'feed' | 'tarot' | 'group' | 'passport' | 'restock' | 'referral' | 'story';
 
 export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultTab = 'feed' }) => {
   const { t } = useI18n();
@@ -17,7 +20,17 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
 
   const resolveTab = (): HubTab => {
     const param = searchParams.get('tab');
-    if (param === 'feed' || param === 'group' || param === 'referral' || param === 'story') return param;
+    if (
+      param === 'feed' ||
+      param === 'tarot' ||
+      param === 'group' ||
+      param === 'passport' ||
+      param === 'restock' ||
+      param === 'referral' ||
+      param === 'story'
+    ) {
+      return param;
+    }
     if (searchParams.get('boost')) return 'referral';
     if (searchParams.get('room') || searchParams.get('gdata')) return 'group';
     if (searchParams.get('gu')) return 'story';
@@ -43,10 +56,13 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
   };
 
   const tabs: Array<{ id: HubTab; vi: string; en: string; icon: React.ReactNode }> = [
-    { id: 'feed', vi: 'Khoe Ly Sáng & Công Thức', en: 'Morning Brew Feed', icon: <Coffee className="w-4 h-4" /> },
-    { id: 'group', vi: 'Mua Chung Văn Phòng', en: 'Office Group Order', icon: <Users className="w-4 h-4" /> },
-    { id: 'referral', vi: 'Mời Bạn & Tiếp Sức', en: 'Referral & Co-op Boost', icon: <Gift className="w-4 h-4" /> },
-    { id: 'story', vi: 'Thẻ Gu Story 9:16', en: '9:16 Story Card', icon: <Sparkles className="w-4 h-4" /> },
+    { id: 'feed', vi: 'Khoe Ly Sáng', en: 'Brew Feed', icon: <Coffee className="w-4 h-4" /> },
+    { id: 'tarot', vi: 'Rút Quẻ Cà Phê', en: 'Coffee Tarot', icon: <Wand2 className="w-4 h-4" /> },
+    { id: 'group', vi: 'Đơn Nhóm Live', en: 'Group Order', icon: <Users className="w-4 h-4" /> },
+    { id: 'passport', vi: 'Hộ Chiếu 8 Vùng', en: 'Coffee Passport', icon: <Compass className="w-4 h-4" /> },
+    { id: 'restock', vi: 'Nhắc Hết Hạt & SN', en: 'Restock & B-Day', icon: <Bell className="w-4 h-4" /> },
+    { id: 'referral', vi: 'Mời Bạn', en: 'Referral', icon: <Gift className="w-4 h-4" /> },
+    { id: 'story', vi: 'Thẻ Story 9:16', en: '9:16 Story', icon: <Sparkles className="w-4 h-4" /> },
   ];
 
   return (
@@ -54,23 +70,23 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
       {/* Editorial Header */}
       <header className="space-y-4 border-b border-[#202020]/10 dark:border-white/10 pb-6">
         <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
-          {t('ROAR COFFEE® · Hệ sinh thái cộng đồng & chia sẻ ưu đãi', 'ROAR COFFEE® · Community & Shared Rewards Hub')}
+          {t('ROAR COFFEE® · Hệ sinh thái cộng đồng & trải nghiệm giữ chân', 'ROAR COFFEE® · Community & Retention Experience Hub')}
         </p>
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
+        <div className="flex flex-col gap-4">
+          <div className="space-y-1.5 max-w-3xl">
             <h1 className="text-2xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
-              {t('Cộng Đồng Yêu Cà Phê & Lan Tỏa Bản Lĩnh ROAR', 'Coffee Community, Group Orders & Story Studio')}
+              {t('Cộng Đồng Yêu Cà Phê & Trải Nghiệm Tương Tác ROAR', 'ROAR Coffee Community & Interactive Ritual Hub')}
             </h1>
             <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
               {t(
-                'Khoe ly cà phê sáng nhận điểm thưởng, rủ đồng nghiệp gom đơn mở khóa giá sỉ, nhờ bạn bấm tiếp sức mở Voucher 100.000₫ hoặc tự thiết kế Thẻ Gu Cà Phê 9:16 đăng Story.',
-                'Share morning brews for points, organize team group orders for wholesale discounts, unlock co-op gift chests, and craft 9:16 Coffee Identity Story cards.'
+                'Rút quẻ “Hôm nay uống gì?”, gom đơn nhóm văn phòng thời gian thực, đóng mộc Hộ chiếu 8 vùng cà phê Việt Nam, tính ngày hết hạt & nhận quà sinh nhật -20%, hoặc chia sẻ Story 9:16.',
+                'Draw your daily Coffee Tarot, organize real-time team group orders, stamp your 8-region Vietnamese Coffee Passport, track bean restock & birthday perks, or craft 9:16 Stories.'
               )}
             </p>
           </div>
 
           {/* Segmented Navigation */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#16221C] p-1.5 rounded-xl border border-[#202020]/10 dark:border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#16221C] p-1.5 rounded-xl border border-[#202020]/10 dark:border-white/10 w-fit">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -92,7 +108,10 @@ export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultT
 
       {/* Active Feature Panel */}
       {activeTab === 'feed' && <BrewCommunityFeed />}
+      {activeTab === 'tarot' && <CoffeeTarotOracle />}
       {activeTab === 'group' && <GroupOrderHub />}
+      {activeTab === 'passport' && <CoffeePassportStudio />}
+      {activeTab === 'restock' && <SmartRestockBirthdayHub />}
       {activeTab === 'referral' && <ReferralMilestonePanel />}
       {activeTab === 'story' && (
         <StoryCardGenerator

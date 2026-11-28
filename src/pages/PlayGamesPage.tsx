@@ -75,6 +75,15 @@ import { HighlandHarvestGame } from '../components/games/HighlandHarvestGame';
 import { MysteryBoxGame } from '../components/games/MysteryBoxGame';
 import { BlockBlastGame } from '../components/games/BlockBlastGame';
 import { DailyCheckinGame } from '../components/DailyCheckinGame';
+import { subscribeFirebaseAuth } from '../lib/firebaseClient';
+import {
+  loadCloudGameProgressHub,
+  loadLocalGameProgressHub,
+  mergeGameProgressMaps,
+  saveLocalGameProgressHub,
+  syncCloudGameProgressHub,
+  type SavedGameProgressEntry,
+} from '../lib/growthCloudService';
 
 const ArrowCubeAwayV1 = React.lazy(() => import('../games/arrow-cube-v1/App'));
 
@@ -173,12 +182,16 @@ export const PlayGamesPage: React.FC = () => {
   const navigate = useNavigate();
   const { gameSlug } = useParams<{ gameSlug?: string }>();
   const [searchParams] = useSearchParams();
+  const initialLocalHub = useMemo(() => loadLocalGameProgressHub(), []);
   const resolvedInitialGame =
     resolveGameKeyFromParam(gameSlug) ||
     resolveGameKeyFromParam(searchParams.get('game')) ||
-    'wheel';
+    (initialLocalHub.lastPlayedGame && VALID_GAME_KEYS.includes(initialLocalHub.lastPlayedGame as GameKey)
+      ? (initialLocalHub.lastPlayedGame as GameKey)
+      : 'wheel');
 
   const [activeGame, setActiveGame] = useState<GameKey>(resolvedInitialGame);
+  const [lastPlayedGame, setLastPlayedGame] = useState<string>(initialLocalHub.lastPlayedGame || '');
   const [copiedGameKey, setCopiedGameKey] = useState<GameKey | null>(null);
   const [activeCategory, setActiveCategory] = useState<GameCategoryKey>('all');
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -211,8 +224,8 @@ export const PlayGamesPage: React.FC = () => {
     mystery: 1,
   });
   const [gameProgressMap, setGameProgressMap] = useState<
-    Record<string, { current_level: number; max_level: number; best_score: number }>
-  >({});
+    Record<string, SavedGameProgressEntry>
+  >(() => initialLocalHub.progressByGame || {});
   const [myClaims, setMyClaims] = useState<GameRewardClaimRecord[]>([]);
   const [recentWinners, setRecentWinners] = useState<RecentWinner[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -247,49 +260,67 @@ export const PlayGamesPage: React.FC = () => {
 
   useEffect(() => {
     loadGamesData();
-    if (user) {
-      apiFetch('/api/games/progress')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d?.progressByGame) setGameProgressMap(d.progressByGame);
-        })
-        .catch(() => {});
-    } else {
-      setGameProgressMap({});
-    }
+
+    // Always hydrate & merge saved progress across localStorage, Firestore Cloud, and API
+    const hydrateProgress = async () => {
+      const localHub = loadLocalGameProgressHub();
+      let mergedMap = { ...localHub.progressByGame };
+      let resolvedLast = localHub.lastPlayedGame;
+
+      const cloudHub = await loadCloudGameProgressHub().catch(() => null);
+      if (cloudHub) {
+        mergedMap = mergeGameProgressMaps(mergedMap, cloudHub.progressByGame);
+        if (!resolvedLast && cloudHub.lastPlayedGame) resolvedLast = cloudHub.lastPlayedGame;
+      }
+
+      if (user) {
+        try {
+          const r = await apiFetch('/api/games/progress');
+          const d = r.ok ? await r.json().catch(() => null) : null;
+          const apiMap = d?.progressByGame || d?.progress;
+          if (apiMap && typeof apiMap === 'object') {
+            mergedMap = mergeGameProgressMaps(mergedMap, apiMap);
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      const nextHub = { lastPlayedGame: resolvedLast, progressByGame: mergedMap };
+      saveLocalGameProgressHub(nextHub);
+      setGameProgressMap(mergedMap);
+      if (resolvedLast) setLastPlayedGame(resolvedLast);
+    };
+
+    void hydrateProgress();
+    const unsubFb = subscribeFirebaseAuth((fbUser) => {
+      if (fbUser) void hydrateProgress();
+    });
+    return () => unsubFb();
   }, [loadGamesData, user?.id, apiFetch]);
 
   const handleSaveGameProgress = useCallback(
     async (
-      gameKey:
-        | 'latteart'
-        | 'roaster'
-        | 'phinstack'
-        | 'pinball'
-        | 'beandash'
-        | 'wordbrew'
-        | 'blockblast'
-        | 'cubeaway'
-        | 'candysaga'
-        | 'fruitninja'
-        | 'mergecup'
-        | 'tripletile'
-        | 'layersort'
-        | 'baristarush'
-        | 'woodbolts'
-        | 'memory'
-        | 'harvest',
-      payload: { currentLevel: number; maxLevel: number; bestScore: number }
+      gameKey: GameKey,
+      payload: { currentLevel: number; maxLevel: number; bestScore: number; incrementPlay?: boolean }
     ) => {
-      setGameProgressMap((prev) => ({
-        ...prev,
-        [gameKey]: {
-          current_level: payload.currentLevel,
-          max_level: Math.max(prev[gameKey]?.max_level || 1, payload.maxLevel),
-          best_score: Math.max(prev[gameKey]?.best_score || 0, payload.bestScore),
-        },
-      }));
-      if (!user) return;
+      const now = Date.now();
+      setLastPlayedGame(gameKey);
+      setGameProgressMap((prev) => {
+        const existing = prev[gameKey];
+        const nextEntry: SavedGameProgressEntry = {
+          current_level: Math.max(1, payload.currentLevel),
+          max_level: Math.max(1, existing?.max_level || 1, payload.maxLevel, payload.currentLevel),
+          best_score: Math.max(0, existing?.best_score || 0, payload.bestScore),
+          plays_count: Math.max(0, existing?.plays_count || 0) + (payload.incrementPlay ? 1 : 0),
+          last_played_at: now,
+        };
+        const nextMap = { ...prev, [gameKey]: nextEntry };
+        const nextHub = { lastPlayedGame: gameKey, progressByGame: nextMap };
+        saveLocalGameProgressHub(nextHub);
+        syncCloudGameProgressHub(nextHub).catch(() => {});
+        return nextMap;
+      });
       try {
         await apiFetch('/api/games/progress', {
           method: 'PUT',
@@ -297,10 +328,10 @@ export const PlayGamesPage: React.FC = () => {
           body: JSON.stringify({ gameKey, ...payload }),
         });
       } catch {
-        // ignore network hiccup; localStorage already updated
+        // ignore network hiccup; localStorage & Firestore already synced
       }
     },
-    [apiFetch, user]
+    [apiFetch]
   );
 
   useEffect(() => {
@@ -460,6 +491,9 @@ export const PlayGamesPage: React.FC = () => {
     (key: GameKey) => {
       pauseUntilRef.current = performance.now() + 3500;
       setActiveGame(key);
+      setLastPlayedGame(key);
+      const localHub = loadLocalGameProgressHub();
+      saveLocalGameProgressHub({ ...localHub, lastPlayedGame: key });
       navigate(localePath(`/play/${GAME_URL_SLUGS[key]}`), { replace: true });
       const btn = firstTrackRefs.current[key];
       if (btn) {
@@ -564,6 +598,16 @@ export const PlayGamesPage: React.FC = () => {
 
     await Promise.all([loadGamesData(), refreshUser()]);
 
+    // Record saved play/score progress for ALL 22 games (including instant lucky games)
+    const prevProg = gameProgressMap[gameKey];
+    const resolvedPlayScore = Number(d.score ?? score ?? 0);
+    void handleSaveGameProgress(gameKey, {
+      currentLevel: Math.max(1, prevProg?.current_level || 1),
+      maxLevel: Math.max(1, prevProg?.max_level || 1),
+      bestScore: Math.max(resolvedPlayScore, prevProg?.best_score || 0),
+      incrementPlay: true,
+    });
+
     if (d.won && d.reward) {
       const code = d.promoCode || d.claim?.claim_code || '';
       const resolvedScore = Number(d.score ?? score ?? 0);
@@ -590,6 +634,13 @@ export const PlayGamesPage: React.FC = () => {
   };
 
   const handleDemoResult = (reward: GameRewardRecord) => {
+    const prevProg = gameProgressMap[activeGame];
+    void handleSaveGameProgress(activeGame, {
+      currentLevel: Math.max(1, prevProg?.current_level || 1),
+      maxLevel: Math.max(1, prevProg?.max_level || 1),
+      bestScore: Math.max(prevProg?.best_score || 0, 100),
+      incrementPlay: true,
+    });
     setShareCopied(false);
     setResultModal({
       isDemo: true,
@@ -765,6 +816,19 @@ export const PlayGamesPage: React.FC = () => {
                               <span className="text-[11px] font-bold leading-tight line-clamp-2 px-0.5">
                                 {lang === 'en' ? g.shortEn : g.shortVi}
                               </span>
+                              {gameProgressMap[g.key] && (
+                                <span
+                                  className={`text-[9px] font-mono font-bold tabular-nums ${
+                                    selected ? 'text-[#004522]' : 'text-[#C6A667]'
+                                  }`}
+                                >
+                                  {gameProgressMap[g.key].max_level > 1
+                                    ? `Lv.${gameProgressMap[g.key].current_level}`
+                                    : gameProgressMap[g.key].best_score > 0
+                                    ? `${gameProgressMap[g.key].best_score.toLocaleString()} pts`
+                                    : `${Math.max(1, gameProgressMap[g.key].plays_count || 1)} lượt`}
+                                </span>
+                              )}
                             </button>
                             {g.isNew && (
                               <span
@@ -949,6 +1013,47 @@ export const PlayGamesPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Unified 22-Game "Tiếp Tục Chơi" (Continue Playing) Saved Progress Bar */}
+      {Object.keys(gameProgressMap).length > 0 && (
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 mt-2.5">
+          <div className="rounded-xl bg-white dark:bg-[#16221C] border border-[#C6A667]/35 px-3.5 py-2.5 flex items-center gap-3 overflow-x-auto no-scrollbar shadow-xs">
+            <div className="flex items-center gap-1.5 shrink-0 text-xs font-bold text-[#00552B] dark:text-[#C6A667]">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="whitespace-nowrap">{t('Tiếp tục chơi (Đã lưu):', 'Continue Playing:')}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {Object.entries(gameProgressMap)
+                .sort((a, b) => (b[1].last_played_at || 0) - (a[1].last_played_at || 0))
+                .slice(0, 5)
+                .map(([gKey, prog]) => {
+                  const meta = gameMetaList.find((m) => m.key === gKey);
+                  if (!meta) return null;
+                  const isCurrent = activeGame === gKey;
+                  const isRecent = lastPlayedGame === gKey;
+                  return (
+                    <button
+                      key={gKey}
+                      type="button"
+                      onClick={() => selectGameFromCarousel(meta.key)}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition ${
+                        isCurrent
+                          ? 'bg-[#00552B] text-white border-[#00552B] dark:bg-[#C6A667] dark:text-[#0E1512] dark:border-[#C6A667] font-bold'
+                          : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020] dark:text-[#F1EFEA] border-[#202020]/12 dark:border-white/12 hover:border-[#C6A667] font-semibold'
+                      }`}
+                    >
+                      <span>{lang === 'en' ? meta.shortEn : meta.shortVi}</span>
+                      <span className="font-mono text-[10px] opacity-80 tabular-nums">
+                        · {prog.max_level > 1 || prog.current_level > 1 ? `Màn ${prog.current_level}` : `${prog.best_score || prog.plays_count || 1}đ`}
+                        {isRecent && !isCurrent ? ' ▸' : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Play Arena + Live Prize Pool & Wallet */}
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 mt-2.5 sm:mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(0,0.95fr)] gap-3 sm:gap-5 items-start">

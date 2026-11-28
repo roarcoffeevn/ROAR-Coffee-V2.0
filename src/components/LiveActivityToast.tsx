@@ -123,6 +123,8 @@ export const LiveActivityToast: React.FC = () => {
     pathname.includes('/play') ||
     pathname.includes('/games') ||
     pathname.includes('/roar-play') ||
+    pathname.includes('/roar-cube') ||
+    /\/game(\/|$)/.test(pathname) ||
     pathname.includes('/checkout');
 
   if (dismissedForever || !visible || cartOpen || isHiddenRoute || events.length === 0) {
@@ -135,7 +137,7 @@ export const LiveActivityToast: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="hidden sm:flex fixed bottom-20 left-5 z-30 max-w-[315px] bg-white/95 dark:bg-[#16221C]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 rounded-xl shadow-lg p-3 items-start gap-2.5 transition-all duration-200"
+      className="hidden sm:flex fixed bottom-[12rem] lg:bottom-[8.75rem] left-4 sm:left-5 z-30 max-w-[315px] bg-white/95 dark:bg-[#16221C]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 rounded-xl shadow-lg p-3 items-start gap-2.5 transition-all duration-200"
     >
       <div className="w-8 h-8 rounded-lg bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] flex items-center justify-center shrink-0 mt-0.5">
         {current.kind === 'game' ? <Gamepad2 className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}

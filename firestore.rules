@@ -303,7 +303,7 @@ service cloud.firestore {
           'matchId', 'seed', 'levelDifficulty', 'totalBlocks', 'status',
           'hostId', 'hostName', 'hostProgress', 'hostScore',
           'guestId', 'guestName', 'guestProgress', 'guestScore',
-          'winnerId', 'startedAt', 'createdAt', 'updatedAt'
+          'winnerId', 'wagerCoins', 'startedAt', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.matchId) &&
         data.matchId == matchId &&
@@ -322,7 +322,113 @@ service cloud.firestore {
         isValidInt(data.guestProgress, 0, 500) &&
         isValidInt(data.guestScore, 0, 10000000) &&
         isValidString(data.winnerId, 0, 128) &&
+        (!('wagerCoins' in data) || isValidInt(data.wagerCoins, 0, 1000)) &&
         isValidInt(data.startedAt, 0, 9999999999999) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGiftCard(data, giftToken) {
+      return data.keys().hasAll([
+          'giftToken', 'creatorId', 'senderName', 'recipientName', 'message',
+          'cardTheme', 'voucherCode', 'giftSummaryVi', 'giftSummaryEn',
+          'productSlugs', 'audioMood', 'openedCount', 'isPublic',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'giftToken', 'creatorId', 'senderName', 'recipientName', 'message',
+          'cardTheme', 'voucherCode', 'giftSummaryVi', 'giftSummaryEn',
+          'productSlugs', 'audioMood', 'openedCount', 'claimedAt', 'isPublic',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.giftToken) &&
+        data.giftToken == giftToken &&
+        data.giftToken.size() >= 6 &&
+        data.giftToken.size() <= 64 &&
+        isValidId(data.creatorId) &&
+        isValidString(data.senderName, 1, 60) &&
+        isValidString(data.recipientName, 1, 60) &&
+        isValidString(data.message, 1, 500) &&
+        data.cardTheme in ['gold', 'emerald', 'cream'] &&
+        isValidString(data.voucherCode, 3, 32) &&
+        isValidString(data.giftSummaryVi, 0, 120) &&
+        isValidString(data.giftSummaryEn, 0, 120) &&
+        data.productSlugs is list &&
+        data.productSlugs.size() <= 6 &&
+        (data.productSlugs.size() == 0 || (data.productSlugs[0] is string && data.productSlugs[0].size() <= 80)) &&
+        isValidString(data.audioMood, 0, 24) &&
+        isValidInt(data.openedCount, 0, 100000) &&
+        (!('claimedAt' in data) || data.claimedAt == null || isValidString(data.claimedAt, 0, 40)) &&
+        data.isPublic == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGroupOrderRoom(data, roomCode) {
+      return data.keys().hasAll([
+          'roomCode', 'roomName', 'hostUid', 'hostName', 'status',
+          'entries', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomCode', 'roomName', 'hostUid', 'hostName', 'status',
+          'entries', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.roomCode) &&
+        data.roomCode == roomCode &&
+        data.roomCode.size() >= 4 &&
+        data.roomCode.size() <= 32 &&
+        isValidString(data.roomName, 1, 80) &&
+        isValidId(data.hostUid) &&
+        isValidString(data.hostName, 1, 60) &&
+        (data.status == 'open' || data.status == 'locked') &&
+        data.entries is list &&
+        data.entries.size() <= 40 &&
+        (data.entries.size() == 0 || data.entries[0] is map) &&
+        data.isPublic == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCoffeePassport(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'stampedRegions', 'claimedMilestones', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'stampedRegions', 'tastingNotes', 'claimedMilestones',
+          'birthdayMonth', 'birthdayDay', 'birthdayVoucherCode',
+          'restockBagGrams', 'restockCupsPerDay', 'restockMethod',
+          'restockStartDate', 'restockProductSlug',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.stampedRegions is list &&
+        data.stampedRegions.size() <= 12 &&
+        (data.stampedRegions.size() == 0 || (data.stampedRegions[0] is string && data.stampedRegions[0].size() <= 40)) &&
+        (!('tastingNotes' in data) || (data.tastingNotes is map && data.tastingNotes.size() <= 12)) &&
+        data.claimedMilestones is list &&
+        data.claimedMilestones.size() <= 6 &&
+        (data.claimedMilestones.size() == 0 || (data.claimedMilestones[0] is string && data.claimedMilestones[0].size() <= 40)) &&
+        (!('birthdayMonth' in data) || data.birthdayMonth == null || isValidInt(data.birthdayMonth, 1, 12)) &&
+        (!('birthdayDay' in data) || data.birthdayDay == null || isValidInt(data.birthdayDay, 1, 31)) &&
+        (!('birthdayVoucherCode' in data) || data.birthdayVoucherCode == null || isValidString(data.birthdayVoucherCode, 0, 32)) &&
+        (!('restockBagGrams' in data) || isValidInt(data.restockBagGrams, 50, 10000)) &&
+        (!('restockCupsPerDay' in data) || isValidInt(data.restockCupsPerDay, 1, 20)) &&
+        (!('restockMethod' in data) || isValidString(data.restockMethod, 0, 24)) &&
+        (!('restockStartDate' in data) || isValidString(data.restockStartDate, 0, 16)) &&
+        (!('restockProductSlug' in data) || isValidString(data.restockProductSlug, 0, 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGameProgressHub(data, userId) {
+      return data.keys().hasAll(['uid', 'progressByGame', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'lastPlayedGame', 'progressByGame', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        (!('lastPlayedGame' in data) || data.lastPlayedGame == null || isValidString(data.lastPlayedGame, 0, 40)) &&
+        data.progressByGame is map &&
+        data.progressByGame.size() <= 30 &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -666,6 +772,135 @@ service cloud.firestore {
         (existing().hostId == request.auth.uid && existing().status == 'waiting') ||
         isAdmin()
       );
+    }
+
+    // --- Collection: /gift_cards/{giftToken} (Interactive Wax-Seal Gift Cards) ---
+    match /gift_cards/{giftToken} {
+      allow get: if isValidId(giftToken) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(giftToken) &&
+        isValidGiftCard(incoming(), giftToken) &&
+        incoming().creatorId == request.auth.uid &&
+        incoming().openedCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(giftToken) &&
+        isValidGiftCard(incoming(), giftToken) &&
+        incoming().giftToken == existing().giftToken &&
+        incoming().creatorId == existing().creatorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            incoming().openedCount >= existing().openedCount &&
+            incoming().openedCount <= existing().openedCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['openedCount', 'claimedAt', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(giftToken) && (existing().creatorId == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: /group_orders/{roomCode} (Real-Time Collaborative Office Group Orders) ---
+    match /group_orders/{roomCode} {
+      allow get: if isValidId(roomCode) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(roomCode) &&
+        isValidGroupOrderRoom(incoming(), roomCode) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(roomCode) &&
+        isValidGroupOrderRoom(incoming(), roomCode) &&
+        incoming().roomCode == existing().roomCode &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().hostUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['roomName', 'status', 'entries', 'updatedAt'])
+          ) ||
+          (
+            existing().status == 'open' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['entries', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(roomCode) && (existing().hostUid == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: /coffee_passports/{userId} (Owner-Isolated Tasting Passport & Birthday Club) ---
+    match /coffee_passports/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidCoffeePassport(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidCoffeePassport(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'stampedRegions', 'tastingNotes', 'claimedMilestones',
+              'birthdayMonth', 'birthdayDay', 'birthdayVoucherCode',
+              'restockBagGrams', 'restockCupsPerDay', 'restockMethod',
+              'restockStartDate', 'restockProductSlug', 'updatedAt'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Collection: /game_progress/{userId} (Owner-Isolated 22-Game Save & Resume Hub) ---
+    match /game_progress/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidGameProgressHub(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidGameProgressHub(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastPlayedGame', 'progressByGame', 'updatedAt'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
     }
   }
 }

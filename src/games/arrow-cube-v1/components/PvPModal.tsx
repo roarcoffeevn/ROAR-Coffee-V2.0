@@ -9,10 +9,11 @@ interface PvPModalProps {
   t: Translations;
   isSignedIn: boolean;
   isOnline: boolean;
+  playerCoins?: number;
   waitingMatch: PvPMatch | null;
   initialRoomCode?: string;
   onSignIn: () => void;
-  onCreateRoom: (tier: ArenaTierSpec) => void;
+  onCreateRoom: (tier: ArenaTierSpec, wagerCoins: number) => void;
   onJoinRoom: (code: string) => Promise<boolean>;
   onCancelWaitingRoom: () => void;
   onStartGhostDuel: (tier: ArenaTierSpec) => void;
@@ -24,6 +25,7 @@ export const PvPModal: React.FC<PvPModalProps> = ({
   t,
   isSignedIn,
   isOnline,
+  playerCoins = 0,
   waitingMatch,
   initialRoomCode,
   onSignIn,
@@ -35,6 +37,7 @@ export const PvPModal: React.FC<PvPModalProps> = ({
   onClose,
 }) => {
   const [selectedTierId, setSelectedTierId] = useState<ArenaTierSpec['id']>('silver');
+  const [selectedWager, setSelectedWager] = useState<number>(50);
   const [joinCode, setJoinCode] = useState(initialRoomCode || '');
   const [openRooms, setOpenRooms] = useState<PvPMatch[]>([]);
   const [loadingRooms, setLoadingRooms] = useState(false);
@@ -43,6 +46,8 @@ export const PvPModal: React.FC<PvPModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
 
   const selectedTier = ARENA_TIERS.find((item) => item.id === selectedTierId) || ARENA_TIERS[1];
+  const WAGER_PRESETS = [0, 50, 100, 250] as const;
+  const effectiveWager = selectedWager <= playerCoins ? selectedWager : 0;
 
   useEffect(() => {
     if (initialRoomCode) {
@@ -170,6 +175,11 @@ export const PvPModal: React.FC<PvPModalProps> = ({
               </div>
               <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
                 {t.pvpWaitingForOpponent}
+                {(waitingMatch.wagerCoins || 0) > 0 && (
+                  <span className="block mt-1 font-mono-tabular font-bold text-amber-600 dark:text-amber-400">
+                    Cược 1v1: {waitingMatch.wagerCoins} ROAR Beans · Thắng nhận +{waitingMatch.wagerCoins! * 2} Xu + thưởng hạng!
+                  </span>
+                )}
               </p>
               <div className="mt-4 flex items-center justify-center gap-2.5">
                 <button
@@ -250,13 +260,53 @@ export const PvPModal: React.FC<PvPModalProps> = ({
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {/* ROAR Beans Wager Selector */}
+                  <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/25 p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+                        <Coins className="h-3.5 w-3.5" />
+                        <span>Cược ROAR Beans 1v1</span>
+                      </span>
+                      <span className="font-mono-tabular text-[11px] text-amber-800/80 dark:text-amber-200/80">
+                        Ví bạn: {playerCoins.toLocaleString()} Xu
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2">
+                      {WAGER_PRESETS.map((amt) => {
+                        const affordable = amt <= playerCoins;
+                        const active = effectiveWager === amt;
+                        return (
+                          <button
+                            key={amt}
+                            type="button"
+                            disabled={!affordable}
+                            onClick={() => setSelectedWager(amt)}
+                            className={`py-1.5 px-2 rounded-lg border text-xs font-mono-tabular font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                              active
+                                ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm'
+                                : 'bg-white dark:bg-slate-900 border-amber-300/60 dark:border-amber-800/60 text-slate-800 dark:text-slate-200 hover:border-amber-500'
+                            }`}
+                          >
+                            {amt === 0 ? 'Vui vẻ' : `${amt} Xu`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[11px] text-amber-900/75 dark:text-amber-200/75 font-mono-tabular">
+                      {effectiveWager > 0
+                        ? `Thắng trận này rinh trọn +${effectiveWager * 2 + selectedTier.rewardCoins} Xu (2× cược + thưởng hạng)!`
+                        : `Đấu giao hữu miễn phí · Thắng nhận +${selectedTier.rewardCoins} Xu thưởng hạng.`}
+                    </p>
+                  </div>
+
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <button
-                      onClick={() => onCreateRoom(selectedTier)}
+                      onClick={() => onCreateRoom(selectedTier, effectiveWager)}
                       disabled={!isOnline}
                       className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
                     >
                       {t.pvpCreateRoom} · {getArenaLabel(selectedTier.id)}
+                      {effectiveWager > 0 ? ` (${effectiveWager} Xu)` : ''}
                     </button>
                   </div>
 
@@ -316,6 +366,7 @@ export const PvPModal: React.FC<PvPModalProps> = ({
                                 </p>
                                 <p className="font-mono-tabular text-xs text-slate-500 dark:text-slate-400">
                                   #{room.matchId} · {getArenaLabel(roomTier.id)} · +{roomTier.rewardCoins} {t.coins}
+                                  {(room.wagerCoins || 0) > 0 ? ` · Cược ${room.wagerCoins} Xu` : ''}
                                 </p>
                               </div>
                               <button

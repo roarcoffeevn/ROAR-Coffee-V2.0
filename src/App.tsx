@@ -209,9 +209,16 @@ function renderPublicRoutes() {
     <Route path="trace" element={<RoastBatchTrackerPage />} />
     <Route path="trace/:code" element={<RoastBatchTrackerPage />} />
     <Route path="truy-xuat-me-rang" element={<RoastBatchTrackerPage />} />
+    <Route path="gift" element={<GiftUnboxingPage />} />
     <Route path="gift/:token" element={<GiftUnboxingPage />} />
     <Route path="community" element={<CommunityViralPage defaultTab="feed" />} />
     <Route path="cong-dong" element={<CommunityViralPage defaultTab="feed" />} />
+    <Route path="tarot" element={<CommunityViralPage defaultTab="tarot" />} />
+    <Route path="rut-que-ca-phe" element={<CommunityViralPage defaultTab="tarot" />} />
+    <Route path="passport" element={<CommunityViralPage defaultTab="passport" />} />
+    <Route path="ho-chieu-ca-phe" element={<CommunityViralPage defaultTab="passport" />} />
+    <Route path="restock" element={<CommunityViralPage defaultTab="restock" />} />
+    <Route path="nhac-het-hat" element={<CommunityViralPage defaultTab="restock" />} />
     <Route path="group-order" element={<CommunityViralPage defaultTab="group" />} />
     <Route path="mua-chung" element={<CommunityViralPage defaultTab="group" />} />
     <Route path="coffee-lab" element={<CoffeeLabPage defaultTab="quiz" />} />

@@ -107,11 +107,11 @@ export const BottomDock: React.FC<BottomDockProps> = ({
       </div>
 
       {/* Main Bottom Control Dock */}
-      <div className="pointer-events-none absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-4 left-1/2 z-20 flex w-[min(960px,96%)] -translate-x-1/2 flex-col items-center">
+      <div className="@container pointer-events-none absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] sm:bottom-4 left-1/2 z-20 flex w-[min(960px,96%)] -translate-x-1/2 flex-col items-center">
         {/* Contextual concise 1-line helper above dock (hidden on mobile unless critical state) */}
         {!collapsed && (
           <p
-            className={`${showMobileTip ? 'block' : 'hidden sm:block'} mb-1.5 max-w-[90vw] truncate text-center text-[11px] sm:text-xs font-medium tracking-tight ${
+            className={`${showMobileTip ? 'block' : 'hidden @[560px]:block'} mb-1.5 max-w-full truncate text-center text-[11px] @[560px]:text-xs font-medium tracking-tight ${
               bombArmed
                 ? 'text-orange-600 dark:text-orange-400 font-semibold'
                 : mode === 'zen'
@@ -150,13 +150,13 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               : 'translate-y-0 opacity-100'
           }`}
         >
-          <div className="flex flex-col gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#161B22]/95 p-2 shadow-sm lg:flex-row lg:items-center lg:justify-between lg:gap-2.5 sm:px-3.5 sm:py-2.5">
-            {/* Row 1 on mobile / Left on desktop: Single-line Horizontal Segmented Mode Switcher */}
-            <div className="flex w-full lg:w-auto items-center gap-1 overflow-x-auto no-scrollbar touch-pan-x rounded-lg bg-slate-100 dark:bg-slate-900 p-1">
+          <div className="flex flex-col gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#161B22]/95 p-2 shadow-sm @[820px]:flex-row @[820px]:items-center @[820px]:justify-between @[820px]:gap-2.5 @[560px]:px-3.5 @[560px]:py-2.5">
+            {/* Row 1 on compact / Left on wide: Single-line Horizontal Segmented Mode Switcher */}
+            <div className="flex w-full @[820px]:w-auto items-center gap-1 overflow-x-auto no-scrollbar touch-pan-x rounded-lg bg-slate-100 dark:bg-slate-900 p-1">
               <button
                 type="button"
                 onClick={() => onSelectMode('endless')}
-                className={`flex flex-1 lg:flex-none items-center justify-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex flex-1 @[820px]:flex-none items-center justify-center gap-1 @[560px]:gap-1.5 rounded-md px-2 @[560px]:px-2.5 py-1.5 text-[11px] @[560px]:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'endless'
                     ? 'bg-white dark:bg-[#1E2530] text-slate-900 dark:text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -168,7 +168,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectMode('zen')}
-                className={`flex flex-1 lg:flex-none items-center justify-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex flex-1 @[820px]:flex-none items-center justify-center gap-1 @[560px]:gap-1.5 rounded-md px-2 @[560px]:px-2.5 py-1.5 text-[11px] @[560px]:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'zen'
                     ? 'bg-white dark:bg-[#1E2530] text-emerald-600 dark:text-emerald-400 shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300'
@@ -180,7 +180,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectMode('timed')}
-                className={`flex flex-1 lg:flex-none items-center justify-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex flex-1 @[820px]:flex-none items-center justify-center gap-1 @[560px]:gap-1.5 rounded-md px-2 @[560px]:px-2.5 py-1.5 text-[11px] @[560px]:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'timed'
                     ? 'bg-white dark:bg-[#1E2530] text-slate-900 dark:text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -192,7 +192,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectMode('daily')}
-                className={`flex flex-1 lg:flex-none items-center justify-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex flex-1 @[820px]:flex-none items-center justify-center gap-1 @[560px]:gap-1.5 rounded-md px-2 @[560px]:px-2.5 py-1.5 text-[11px] @[560px]:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'daily'
                     ? 'bg-white dark:bg-[#1E2530] text-amber-600 dark:text-amber-400 shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -207,7 +207,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectMode('pvp')}
-                className={`flex flex-1 lg:flex-none items-center justify-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex flex-1 @[820px]:flex-none items-center justify-center gap-1 @[560px]:gap-1.5 rounded-md px-2 @[560px]:px-2.5 py-1.5 text-[11px] @[560px]:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'pvp'
                     ? 'bg-white dark:bg-[#1E2530] text-slate-900 dark:text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -218,27 +218,27 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               </button>
             </div>
 
-            {/* Row 2 on mobile / Right on desktop: Evenly Distributed 5-Action Power-Up Bar */}
-            <div className="grid grid-cols-5 lg:flex w-full lg:w-auto items-center gap-1.5">
+            {/* Row 2 on compact / Right on wide: Evenly Distributed 5-Action Power-Up Bar */}
+            <div className="grid grid-cols-5 @[820px]:flex w-full @[820px]:w-auto items-center gap-1.5">
               <button
                 type="button"
                 onClick={onUndo}
                 disabled={!canUndo || mode === 'pvp'}
                 title={`${t.undo} (Z)`}
-                className="flex min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400 hover:text-sky-600 dark:hover:text-sky-300 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                className="flex min-h-[40px] items-center justify-center gap-1 @[560px]:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 @[560px]:px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400 hover:text-sky-600 dark:hover:text-sky-300 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all whitespace-nowrap cursor-pointer"
               >
                 <Undo2 className="h-4 w-4 text-sky-500 shrink-0" />
-                <span className="hidden xl:inline">{t.undo}</span>
+                <span className="hidden @[920px]:inline">{t.undo}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onUseHint}
                 title={t.hint}
-                className="flex min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-300 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                className="flex min-h-[40px] items-center justify-center gap-1 @[560px]:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 @[560px]:px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-amber-400 hover:text-amber-700 dark:hover:text-amber-300 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
               >
                 <Lightbulb className="h-4 w-4 text-amber-500 shrink-0" />
-                <span className="hidden md:inline">{t.hint}</span>
+                <span className="hidden @[560px]:inline">{t.hint}</span>
                 <span className="font-mono-tabular text-slate-500 dark:text-slate-400">{hints}</span>
               </button>
 
@@ -246,10 +246,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 type="button"
                 onClick={onUseWand}
                 title={t.wand}
-                className="flex min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-fuchsia-400 hover:text-fuchsia-600 dark:hover:text-fuchsia-300 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                className="flex min-h-[40px] items-center justify-center gap-1 @[560px]:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 @[560px]:px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-fuchsia-400 hover:text-fuchsia-600 dark:hover:text-fuchsia-300 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 text-fuchsia-500 shrink-0" />
-                <span className="hidden md:inline">{t.wand}</span>
+                <span className="hidden @[560px]:inline">{t.wand}</span>
                 <span className="font-mono-tabular text-slate-500 dark:text-slate-400">{wands}</span>
               </button>
 
@@ -257,14 +257,14 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 type="button"
                 onClick={onToggleBomb}
                 title={t.bomb}
-                className={`flex min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg border px-2 sm:px-2.5 py-1.5 text-xs font-semibold active:scale-95 transition-all whitespace-nowrap cursor-pointer ${
+                className={`flex min-h-[40px] items-center justify-center gap-1 @[560px]:gap-1.5 rounded-lg border px-2 @[560px]:px-2.5 py-1.5 text-xs font-semibold active:scale-95 transition-all whitespace-nowrap cursor-pointer ${
                   bombArmed
                     ? 'border-orange-500 bg-orange-500 text-white'
                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:border-orange-400 hover:text-orange-700 dark:hover:text-orange-300'
                 }`}
               >
                 <Flame className={`h-4 w-4 shrink-0 ${bombArmed ? 'text-white' : 'text-orange-500'}`} />
-                <span className="hidden lg:inline">{t.bomb}</span>
+                <span className="hidden @[880px]:inline">{t.bomb}</span>
                 <span className={`font-mono-tabular ${bombArmed ? 'text-orange-100' : 'text-slate-500 dark:text-slate-400'}`}>
                   {bombs}
                 </span>
@@ -274,10 +274,10 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 type="button"
                 onClick={onUseScan}
                 title={t.scan}
-                className="flex min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                className="flex min-h-[40px] items-center justify-center gap-1 @[560px]:gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 @[560px]:px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
               >
                 <ScanEye className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span className="hidden lg:inline">{t.scan}</span>
+                <span className="hidden @[880px]:inline">{t.scan}</span>
                 <span className="font-mono-tabular text-slate-500 dark:text-slate-400">{scans}</span>
               </button>
             </div>

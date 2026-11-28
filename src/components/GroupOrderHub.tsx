@@ -6,6 +6,12 @@ import { type Product, useStore } from '../context/StoreContext';
 import { formatVndNumber } from '../lib/currencyFormat';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { copyShareText } from '../lib/socialShare';
+import {
+  createCloudGroupOrderRoom,
+  subscribeCloudGroupOrderRoom,
+  syncCloudGroupOrderEntries,
+} from '../lib/growthCloudService';
+import { subscribeFirebaseAuth } from '../lib/firebaseClient';
 
 interface GroupOrderEntry {
   id: string;
@@ -89,6 +95,14 @@ export const GroupOrderHub: React.FC = () => {
   const [qty, setQty] = useState(1);
   const [itemNote, setItemNote] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const [fbSignedIn, setFbSignedIn] = useState(false);
+
+  useEffect(() => {
+    return subscribeFirebaseAuth((fbUser) => {
+      setFbSignedIn(Boolean(fbUser));
+    });
+  }, []);
 
   useEffect(() => {
     fetchProductsWithFallback()
@@ -158,11 +172,48 @@ export const GroupOrderHub: React.FC = () => {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (saved && saved.code && (!urlCode || saved.code === urlCode)) {
         setRoom(saved);
+      } else if (urlCode && urlCode.trim().length >= 4) {
+        // Initialize placeholder room so live Firestore subscription can hydrate it immediately
+        setRoom({
+          code: urlCode.trim().toUpperCase(),
+          roomName: 'Nhóm Mua Chung ROAR',
+          hostName: 'Trưởng nhóm',
+          createdAt: new Date().toISOString(),
+          entries: [],
+        });
       }
     } catch {
       // ignore
     }
   }, [searchParams, products]);
+
+  // Real-time Firestore room subscription when a room code is active
+  useEffect(() => {
+    if (!room?.code || room.code.length < 4) {
+      setCloudSynced(false);
+      return;
+    }
+    const unsub = subscribeCloudGroupOrderRoom(room.code, (cloudRoom) => {
+      if (!cloudRoom) return;
+      setCloudSynced(true);
+      setRoom((prev) => {
+        const next: GroupOrderRoom = {
+          code: cloudRoom.roomCode,
+          roomName: cloudRoom.roomName || prev?.roomName || 'Nhóm Mua Chung ROAR',
+          hostName: cloudRoom.hostName || prev?.hostName || 'Trưởng nhóm',
+          createdAt: prev?.createdAt || new Date().toISOString(),
+          entries: Array.isArray(cloudRoom.entries) ? cloudRoom.entries : [],
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    });
+    return () => unsub();
+  }, [room?.code]);
 
   const persistRoom = (next: GroupOrderRoom | null) => {
     setRoom(next);
@@ -191,7 +242,7 @@ export const GroupOrderHub: React.FC = () => {
     );
   }, [selectedProduct, selectedVariantIdx]);
 
-  const handleCreateRoom = (e: React.FormEvent) => {
+  const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     const host = newHostName.trim() || user?.fullName || t('Trưởng nhóm', 'Host');
     const created: GroupOrderRoom = {
@@ -203,10 +254,23 @@ export const GroupOrderHub: React.FC = () => {
     };
     persistRoom(created);
     if (!memberName) setMemberName(host);
-    showToast(t(`Đã tạo phòng gom đơn ${created.code}!`, `Created group order room ${created.code}!`));
+    const okCloud = await createCloudGroupOrderRoom({
+      roomCode: created.code,
+      roomName: created.roomName,
+      hostName: created.hostName,
+      status: 'open',
+      entries: [],
+    });
+    if (okCloud) setCloudSynced(true);
+    showToast(
+      t(
+        `Đã tạo phòng gom đơn ${created.code}${okCloud ? ' (Đồng bộ thời gian thực ✓)' : ''}!`,
+        `Created group order room ${created.code}${okCloud ? ' (Live Cloud Sync ✓)' : ''}!`
+      )
+    );
   };
 
-  const handleAddEntry = (e: React.FormEvent) => {
+  const handleAddEntry = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!room || !selectedProduct || !selectedVariant) return;
     const who = memberName.trim() || user?.fullName || t('Đồng nghiệp', 'Colleague');
@@ -226,23 +290,34 @@ export const GroupOrderHub: React.FC = () => {
       imageKey: selectedProduct.image_key,
       note: itemNote.trim(),
     };
-    persistRoom({ ...room, entries: [...room.entries, entry] });
+    const updatedEntries = [...room.entries, entry];
+    persistRoom({ ...room, entries: updatedEntries });
+    if (fbSignedIn) {
+      const ok = await syncCloudGroupOrderEntries(room.code, updatedEntries);
+      if (ok) setCloudSynced(true);
+    }
     setItemNote('');
     setQty(1);
     showToast(t(`Đã thêm món của ${who} vào đơn nhóm!`, `Added ${who}'s item to group order!`));
   };
 
-  const handleRemoveEntry = (id: string) => {
+  const handleRemoveEntry = async (id: string) => {
     if (!room) return;
-    persistRoom({ ...room, entries: room.entries.filter((x) => x.id !== id) });
+    const updatedEntries = room.entries.filter((x) => x.id !== id);
+    persistRoom({ ...room, entries: updatedEntries });
+    if (fbSignedIn) {
+      await syncCloudGroupOrderEntries(room.code, updatedEntries);
+    }
   };
 
   const stats = useMemo(() => {
     const entries = room?.entries || [];
     const totalVnd = entries.reduce((s, e) => s + e.unitPriceVnd * e.quantity, 0);
+    const totalItems = entries.reduce((s, e) => s + e.quantity, 0);
     const totalKg = entries.reduce((s, e) => s + e.weightKg * e.quantity, 0);
-    const discountPct = totalKg >= 20 ? 12 : totalKg >= 5 ? 6 : 0;
-    const freeShipUnlocked = totalVnd >= 500000;
+    const discountPct =
+      totalKg >= 10 || totalItems >= 8 ? 15 : totalKg >= 5 || totalItems >= 5 ? 10 : 0;
+    const freeShipUnlocked = totalVnd >= 500000 || totalItems >= 3;
     const savedVnd = Math.round((totalVnd * discountPct) / 100);
     const finalTotalVnd = Math.max(0, totalVnd - savedVnd);
 
@@ -259,6 +334,7 @@ export const GroupOrderHub: React.FC = () => {
 
     return {
       totalVnd,
+      totalItems,
       totalKg: Number(totalKg.toFixed(2)),
       discountPct,
       freeShipUnlocked,
@@ -376,6 +452,7 @@ export const GroupOrderHub: React.FC = () => {
           <div>
             <p className="text-xs font-mono text-[#00552B] dark:text-[#C6A667] font-semibold">
               {t('Phòng mua chung', 'Group Room')} · {room.code} · {t('Trưởng nhóm:', 'Host:')} {room.hostName}
+              {cloudSynced ? ` · ${t('Đồng bộ thời gian thực ✓', 'Live Cloud Sync ✓')}` : ''}
             </p>
             <h3 className="text-xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-0.5">{room.roomName}</h3>
           </div>
@@ -398,35 +475,45 @@ export const GroupOrderHub: React.FC = () => {
           </div>
         </div>
 
-        {/* Dual Progress Meters: Freeship 500.000đ & Wholesale 5kg */}
+        {/* Dual Progress Meters: Freeship & Office Tiered Discounts (-10% / -15%) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold">{t('Mốc 1: Freeship toàn quốc (500.000₫)', 'Goal 1: Free Shipping (500.000₫)')}</span>
+              <span className="font-semibold">{t('Mốc 1: Freeship toàn quốc (≥3 món hoặc 500k)', 'Goal 1: Free Shipping (≥3 items or 500k)')}</span>
               <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
                 {stats.freeShipUnlocked ? t('Đã mở khóa ✓', 'Unlocked ✓') : `${formatVndNumber(stats.totalVnd)}₫ / 500.000₫`}
               </span>
             </div>
             <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-              <div className="h-full bg-[#00552B] dark:bg-[#C6A667] transition-all duration-300" style={{ width: `${pctToFreeShip}%` }} />
+              <div className="h-full bg-[#00552B] dark:bg-[#C6A667] transition-all duration-300" style={{ width: `${stats.freeShipUnlocked ? 100 : pctToFreeShip}%` }} />
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold">
-                {stats.totalKg >= 5
-                  ? t('Mốc 2: Đã mở giá sỉ -6% (20 kg giảm -12%)', 'Goal 2: -6% Wholesale Unlocked (20 kg = -12%)')
-                  : t('Mốc 2: Gom đủ 5 kg giảm thêm 6% toàn nhóm', 'Goal 2: Reach 5 kg for extra 6% off')}
+                {stats.discountPct >= 15
+                  ? t('Mốc VIP: Đã mở khóa giảm tối đa -15% toàn nhóm!', 'VIP Tier: Max -15% Group Discount Unlocked!')
+                  : stats.discountPct >= 10
+                  ? t('Mốc 2: Đã mở -10% (Đạt 8 món hoặc 10 kg giảm -15%)', 'Goal 2: -10% Unlocked (8 items or 10 kg = -15%)')
+                  : t('Mốc 2: Gom đủ 5 món hoặc 5 kg giảm ngay -10%', 'Goal 2: Reach 5 items or 5 kg for -10% off')}
               </span>
               <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
-                {stats.totalKg} kg / {stats.totalKg >= 5 ? '20 kg' : '5 kg'}
+                {stats.totalItems} món · {stats.totalKg} kg
               </span>
             </div>
             <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
               <div
                 className="h-full bg-[#C6A667] transition-all duration-300"
-                style={{ width: `${stats.totalKg >= 5 ? Math.min(100, (stats.totalKg / 20) * 100) : pctTo5Kg}%` }}
+                style={{
+                  width: `${
+                    stats.discountPct >= 15
+                      ? 100
+                      : stats.discountPct >= 10
+                      ? Math.min(100, Math.round((Math.max(stats.totalItems / 8, stats.totalKg / 10)) * 100))
+                      : Math.min(100, Math.max(pctTo5Kg, Math.round((stats.totalItems / 5) * 100)))
+                  }%`,
+                }}
               />
             </div>
           </div>
