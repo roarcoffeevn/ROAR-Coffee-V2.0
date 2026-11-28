@@ -592,6 +592,7 @@ export const HomePage: React.FC = () => {
   const [gcScreen, setGcScreen] = useState('S18');
   const [gcProc, setGcProc] = useState('HON');
   const [activePersonalitySlug, setActivePersonalitySlug] = useState<string>('tiger');
+  const [experienceTab, setExperienceTab] = useState<'featured' | 'shop' | 'community' | 'play' | 'all'>('featured');
 
   useEffect(() => {
     fetchProductsWithFallback()
@@ -1343,347 +1344,283 @@ export const HomePage: React.FC = () => {
         <FlashComboSection products={allCatalogProducts} />
       </div>
 
-      {/* 2D. ROAR SIGNATURE EXPERIENCE STRIP: SUBSCRIPTION · TRACEABILITY · INTERACTIVE GIFT */}
-      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 scroll-mt-32">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <ScrollReveal variant="card" staggerIndex={0} columns={3} className="h-full">
-            <Link
-              to={localePath('/subscriptions')}
-              className="group h-full bg-[#003D25] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/30 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#C6A667]">
-                  <RefreshCw className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">-15% · Freeship</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-white">
-                  {t('Giao Cà Phê Định Kỳ ROAR', 'ROAR Coffee Subscription')}
-                </h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  {t(
-                    'Rang mới 48h trước giao theo chu kỳ 14–45 ngày. Tự chọn độ xay Phin/Espresso, tạm dừng hoặc hủy bất cứ lúc nào.',
-                    'Roasted within 48h on a 14–45 day cadence. Pick your exact grind, pause or cancel anytime.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Cấu hình lịch giao →', 'Configure cadence →')}
-              </span>
-            </Link>
-          </ScrollReveal>
+      {/* 2D. COMPACT ROAR EXPERIENCE & UTILITIES HUB (SINGLE-ROW TABBED STRIP) */}
+      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 scroll-mt-32">
+        {(() => {
+          type ExpTab = 'featured' | 'shop' | 'community' | 'play' | 'all';
+          interface CompactExpItem {
+            id: string;
+            to: string;
+            icon: React.ReactNode;
+            kickerVi: string;
+            kickerEn: string;
+            titleVi: string;
+            titleEn: string;
+            descVi: string;
+            descEn: string;
+            groups: Array<Exclude<ExpTab, 'all'>>;
+          }
 
-          <ScrollReveal variant="card" staggerIndex={1} columns={3} className="h-full">
-            <Link
-              to={localePath('/trace')}
-              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
-                  <QrCode className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">LOT #ROAR-2611</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
-                  {t('Truy Xuất Mẻ Rang & Biểu Đồ Nhiệt', 'Live Roast Batch Traceability')}
-                </h3>
-                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
-                  {t(
-                    'Tra cứu mã lô trên bao bì để xem biểu đồ trống rang thực tế, trạng thái xả khí CO₂ (degassing) và chứng nhận SCA/COA.',
-                    'Trace your bag lot code to inspect the live drum temperature curve, CO₂ degassing peak, and SCA/COA dossier.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Tra cứu mẻ rang mới nhất →', 'Inspect latest roast lots →')}
-              </span>
-            </Link>
-          </ScrollReveal>
+          const items: CompactExpItem[] = [
+            {
+              id: 'subscriptions',
+              to: '/subscriptions',
+              icon: <RefreshCw className="w-4 h-4" />,
+              kickerVi: '-15% · Freeship',
+              kickerEn: '-15% · Free Ship',
+              titleVi: 'Giao Cà Phê Định Kỳ',
+              titleEn: 'Coffee Subscription',
+              descVi: 'Rang mới 48h, tự chọn chu kỳ 14–45 ngày & độ xay.',
+              descEn: 'Roasted within 48h on your 14–45 day schedule.',
+              groups: ['featured', 'shop'],
+            },
+            {
+              id: 'lucky-envelope',
+              to: '/lucky-envelope',
+              icon: <Gift className="w-4 h-4" />,
+              kickerVi: 'Chia lộc · 5 suất',
+              kickerEn: '5-Slot Lucky Drop',
+              titleVi: 'Bao Lì Xì Chia Lộc',
+              titleEn: 'ROAR Lucky Envelope',
+              descVi: 'Bốc mã -50K, -25K hoặc tạo bao 5 suất gửi bạn bè.',
+              descEn: 'Claim up to 50K off or send 5 envelopes to friends.',
+              groups: ['featured', 'community'],
+            },
+            {
+              id: 'play-games',
+              to: '/play',
+              icon: <Gamepad2 className="w-4 h-4" />,
+              kickerVi: '26 game · Tự lưu',
+              kickerEn: '26 Games · Auto-Save',
+              titleVi: '26 Mini-Game Săn Quà',
+              titleEn: '26 Reward Mini-Games',
+              descVi: 'Tự lưu cấp độ & điểm kỷ lục lên cloud để chơi tiếp.',
+              descEn: 'Auto-saved levels & high scores synced to cloud.',
+              groups: ['featured', 'play'],
+            },
+            {
+              id: 'recipes',
+              to: '/recipes',
+              icon: <Flame className="w-4 h-4" />,
+              kickerVi: 'Top tuần · -15%',
+              kickerEn: 'Weekly Top · -15%',
+              titleVi: 'Thi Công Thức Pha Chế',
+              titleEn: 'Weekly Recipe Contest',
+              descVi: 'Chia sẻ công thức Phin/Muối, bình chọn nhận mã -15%.',
+              descEn: 'Share your signature brew & unlock ROARRECIPE15.',
+              groups: ['featured', 'community'],
+            },
+            {
+              id: 'trace',
+              to: '/trace',
+              icon: <QrCode className="w-4 h-4" />,
+              kickerVi: 'Lot #ROAR-2611',
+              kickerEn: 'Lot #ROAR-2611',
+              titleVi: 'Truy Xuất Mẻ Rang',
+              titleEn: 'Roast Batch Trace',
+              descVi: 'Xem biểu đồ nhiệt trống rang & trạng thái degassing.',
+              descEn: 'Inspect live roast curves, CO₂ degassing & COA.',
+              groups: ['shop'],
+            },
+            {
+              id: 'gift-wax',
+              to: '/gift/roar-reserve-gift-demo',
+              icon: <Gift className="w-4 h-4" />,
+              kickerVi: 'Bóc sáp vàng',
+              kickerEn: 'Wax-Seal Card',
+              titleVi: 'Thiệp Mở Quà Sáp Vàng',
+              titleEn: 'Interactive Gift Card',
+              descVi: 'Phong thư bóc tem sáp vàng kèm âm thanh & mã quà.',
+              descEn: 'Digital wax-seal envelope with instant gift claim.',
+              groups: ['shop'],
+            },
+            {
+              id: 'group-order',
+              to: '/group-order',
+              icon: <Users className="w-4 h-4" />,
+              kickerVi: 'Cloud Live · -15%',
+              kickerEn: 'Live Room · -15%',
+              titleVi: 'Đơn Nhóm Văn Phòng',
+              titleEn: 'Team Group Order',
+              descVi: 'Tạo phòng gom đơn đồng bộ trực tiếp, tự chia tiền.',
+              descEn: 'Sync coworker picks live & auto-split team bills.',
+              groups: ['shop'],
+            },
+            {
+              id: 'vietnam-map',
+              to: '/vietnam-map',
+              icon: <Globe2 className="w-4 h-4" />,
+              kickerVi: '11 tỉnh thành · Live',
+              kickerEn: '11 Cities · Live',
+              titleVi: 'Bản Đồ ROAR Việt Nam',
+              titleEn: 'Vietnam Check-In Map',
+              descVi: 'Thắp sáng thành phố bạn đang uống & nhận mã -10%.',
+              descEn: 'Pin your city on the live map & earn ROARMAP10.',
+              groups: ['community'],
+            },
+            {
+              id: 'tarot',
+              to: '/tarot',
+              icon: <Sparkles className="w-4 h-4" />,
+              kickerVi: 'Story 9:16 · -15%',
+              kickerEn: '9:16 Story · -15%',
+              titleVi: 'Rút Quẻ Cà Phê',
+              titleEn: 'Daily Coffee Tarot',
+              descVi: 'Rút lá bài gu hôm nay, tải ảnh Story & nhận -15%.',
+              descEn: 'Draw today’s brew card, export Story & get 15% off.',
+              groups: ['community'],
+            },
+            {
+              id: 'badges',
+              to: '/badges',
+              icon: <Award className="w-4 h-4" />,
+              kickerVi: '7 linh vật · PNG',
+              kickerEn: '7 Mascots · PNG',
+              titleVi: 'Huy Hiệu 7 Linh Vật',
+              titleEn: '7 Mascot Badges',
+              descVi: 'Mở khóa khung avatar Sư Tử, Hổ, Sói… tải ảnh PNG.',
+              descEn: 'Unlock mascot avatar frames & export collector PNG.',
+              groups: ['community'],
+            },
+            {
+              id: 'pvp-duel',
+              to: '/game?pvp=1',
+              icon: <Swords className="w-4 h-4" />,
+              kickerVi: 'PvP 1v1 · 2× Xu',
+              kickerEn: 'PvP 1v1 · 2× Pot',
+              titleVi: 'Thách Đấu 1v1 Cược Xu',
+              titleEn: '1v1 Beans Wager Duel',
+              descVi: 'Đấu giải khối Cube 3D cược 50–250 Xu ăn trọn hũ.',
+              descEn: 'Challenge friends in Arrow Cube 3D for double pot.',
+              groups: ['play'],
+            },
+            {
+              id: 'passport',
+              to: '/passport',
+              icon: <Compass className="w-4 h-4" />,
+              kickerVi: '8 vùng · Quà -150K',
+              kickerEn: '8 Regions · 150K Off',
+              titleVi: 'Hộ Chiếu 8 Vùng Vị',
+              titleEn: 'Coffee Tasting Passport',
+              descVi: 'Đóng mộc 8 vùng nguyên liệu & nhận Master Taster.',
+              descEn: 'Stamp 8 Vietnamese origins & unlock milestone perks.',
+              groups: ['play'],
+            },
+            {
+              id: 'restock',
+              to: '/restock',
+              icon: <Timer className="w-4 h-4" />,
+              kickerVi: 'Lịch .ICS · SN -20%',
+              kickerEn: '.ICS · B-Day -20%',
+              titleVi: 'Nhắc Hết Hạt & Sinh Nhật',
+              titleEn: 'Restock & Birthday',
+              descVi: 'Tính ngày hết hạt, tải lịch .ics & mã sinh nhật -20%.',
+              descEn: 'Predict bean run-out date & unlock 20% birthday gift.',
+              groups: ['play'],
+            },
+          ];
 
-          <ScrollReveal variant="card" staggerIndex={2} columns={3} className="h-full">
-            <Link
-              to={localePath('/gift/roar-reserve-gift-demo')}
-              className="group h-full bg-[#121A16] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/40 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#C6A667]">
-                  <Gift className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Bóc Sáp Vàng', 'Wax-Seal Card')}</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-white">
-                  {t('Thiệp Mở Quà Tương Tác Sáp Vàng', 'Interactive Wax-Seal Gift Unboxing')}
-                </h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  {t(
-                    'Gửi tặng bạn bè & đối tác phong thư sáp vàng có hiệu ứng bóc tem, âm thanh mở quà và mã ưu đãi nhận ngay 1 chạm.',
-                    'Send friends & VIP partners a digital wax-seal envelope with tactile reveal chime & 1-tap gift claim.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Trải nghiệm mở quà ngay →', 'Try interactive unboxing →')}
-              </span>
-            </Link>
-          </ScrollReveal>
+          const tabOptions: Array<{ id: ExpTab; vi: string; en: string }> = [
+            { id: 'featured', vi: 'Nổi bật', en: 'Featured' },
+            { id: 'shop', vi: 'Mua sắm & Quà', en: 'Shop & Gifts' },
+            { id: 'community', vi: 'Cộng đồng', en: 'Community' },
+            { id: 'play', vi: 'Game & Tiện ích', en: 'Play & Tools' },
+            { id: 'all', vi: 'Tất cả (13)', en: 'All (13)' },
+          ];
 
-          <ScrollReveal variant="card" staggerIndex={3} columns={3} className="h-full">
-            <Link
-              to={localePath('/tarot')}
-              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
-                  <Sparkles className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">STORY 9:16 · -15%</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
-                  {t('Rút Quẻ “Hôm Nay Uống Gì?”', 'Daily Coffee Tarot Oracle')}
-                </h3>
-                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
-                  {t(
-                    'Chọn tâm trạng, rút 1 lá bài cà phê định mệnh, tải ảnh Story 9:16 cực đẹp và nhận ngay mã giảm 15% ROARTAROT15.',
-                    'Pick your mood, draw your daily coffee archetype, export a 9:16 Story PNG, and unlock 15% off with ROARTAROT15.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Rút quẻ hôm nay →', 'Draw today’s card →')}
-              </span>
-            </Link>
-          </ScrollReveal>
+          const visibleItems =
+            experienceTab === 'all'
+              ? items
+              : items.filter((item) => item.groups.includes(experienceTab));
 
-          <ScrollReveal variant="card" staggerIndex={4} columns={3} className="h-full">
+          const renderCompactTile = (item: CompactExpItem, dense = false) => (
             <Link
-              to={localePath('/passport')}
-              className="group h-full bg-[#003D25] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/30 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+              key={item.id}
+              to={localePath(item.to)}
+              className={`group rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors flex flex-col justify-between gap-2 ${
+                dense ? 'p-3.5' : 'p-4'
+              }`}
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#C6A667]">
-                  <Compass className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('8 Vùng · Quà -150K', '8 Regions · 150K Off')}</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#00552B] dark:text-[#C6A667] truncate">
+                    <span className="shrink-0">{item.icon}</span>
+                    <span className="truncate">{t(item.kickerVi, item.kickerEn)}</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#202020]/35 dark:text-white/35 group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-white">
-                  {t('Hộ Chiếu Thử Vị Cà Phê Việt Nam', 'Vietnam Coffee Tasting Passport')}
+                <h3 className="text-sm font-semibold text-[#202020] dark:text-[#F1EFEA] leading-snug line-clamp-1">
+                  {t(item.titleVi, item.titleEn)}
                 </h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  {t(
-                    'Đóng mộc 8 vùng nguyên liệu (Cầu Đất, Đắk Lắk, Khe Sanh...), lưu nhật ký hương vị và mở khóa Chứng nhận Master Taster.',
-                    'Collect stamps across 8 iconic Vietnamese terroirs, log tasting notes, and earn milestone vouchers + Master Taster certificate.'
-                  )}
+                <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-relaxed line-clamp-1">
+                  {t(item.descVi, item.descEn)}
                 </p>
               </div>
-              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Mở Hộ chiếu thử vị →', 'Open Tasting Passport →')}
-              </span>
             </Link>
-          </ScrollReveal>
+          );
 
-          <ScrollReveal variant="card" staggerIndex={5} columns={3} className="h-full">
-            <Link
-              to={localePath('/restock')}
-              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
-                  <Timer className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Lịch .ICS · Sinh Nhật -20%', '.ICS · Birthday -20%')}</span>
+          return (
+            <div className="space-y-3.5">
+              {/* Compact Header & Segmented Tabs */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-baseline gap-2.5">
+                  <h2 className="text-base sm:text-lg font-bold text-[#202020] dark:text-[#F1EFEA]">
+                    {t('Hệ Sinh Thái Tiện Ích ROAR', 'ROAR Experience Hub')}
+                  </h2>
+                  <span className="text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55 tabular-nums">
+                    {t('13 trải nghiệm', '13 experiences')}
+                  </span>
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
-                  {t('Nhắc Hết Hạt & Quà Sinh Nhật', 'Smart Bean Restock & Birthday Club')}
-                </h3>
-                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
-                  {t(
-                    'Tính chính xác ngày hết hạt theo số ly mỗi ngày, tải lịch nhắc .ics và mở khóa mã ưu đãi tháng sinh nhật giảm 20%.',
-                    'Calculate your exact bean run-out date, export a .ics calendar reminder, and unlock your 20% Birthday Club voucher.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Tính ngày hết hạt & nhận quà →', 'Calculate restock & perks →')}
-              </span>
-            </Link>
-          </ScrollReveal>
 
-          <ScrollReveal variant="card" staggerIndex={6} columns={3} className="h-full">
-            <Link
-              to={localePath('/group-order')}
-              className="group h-full bg-[#121A16] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/35 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#C6A667]">
-                  <Users className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Cloud Live · -15%', 'Cloud Live · -15%')}</span>
+                <div
+                  role="tablist"
+                  aria-label={t('Nhóm trải nghiệm ROAR', 'ROAR experience categories')}
+                  className="flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 overflow-x-auto no-scrollbar max-w-full"
+                >
+                  {tabOptions.map((tab) => {
+                    const active = experienceTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setExperienceTab(tab.id)}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#00552B] text-white'
+                            : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#202020] dark:hover:text-white'
+                        }`}
+                      >
+                        {t(tab.vi, tab.en)}
+                      </button>
+                    );
+                  })}
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-white">
-                  {t('Đặt Đơn Nhóm Văn Phòng Real-Time', 'Live Office Group Ordering')}
-                </h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  {t(
-                    'Tạo phòng 1 chạm gửi nhóm Slack/Zalo, mọi người tự chọn món đồng bộ trực tiếp, tự động chia tiền & giảm tới 15%.',
-                    'Launch a cloud-synced team room, let coworkers add their coffee live, auto-split bills, and unlock up to 15% off.'
-                  )}
-                </p>
               </div>
-              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Tạo phòng gom đơn ngay →', 'Start a team room →')}
-              </span>
-            </Link>
-          </ScrollReveal>
 
-          <ScrollReveal variant="card" staggerIndex={7} columns={3} className="h-full">
-            <Link
-              to={localePath('/game?pvp=1')}
-              className="group h-full bg-[#003D25] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/35 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#C6A667]">
-                  <Swords className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('PvP 1v1 · Ăn 2× Xu', 'PvP 1v1 · 2× Pot')}</span>
+              {/* Balanced Grid — Zero Orphan Cards */}
+              {experienceTab === 'all' ? (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {items.slice(0, 3).map((item) => renderCompactTile(item, true))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                    {items.slice(3).map((item) => renderCompactTile(item, true))}
+                  </div>
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-white">
-                  {t('Thách Đấu 1v1 Cược ROAR Beans', '1v1 ROAR Beans Wager Duel')}
-                </h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  {t(
-                    'Tạo phòng giải đố Arrow Cube 3D cược 50–250 Xu, gửi link trực tiếp thách bạn bè — người phá khối nhanh hơn ăn trọn hũ thưởng.',
-                    'Create a 50–250 Xu Arrow Cube 3D duel room, send a direct invite link, and winner takes the double ROAR Beans pot.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Mở đấu trường 1v1 →', 'Enter 1v1 Duel Arena →')}
-              </span>
-            </Link>
-          </ScrollReveal>
-
-          <ScrollReveal variant="card" staggerIndex={8} columns={3} className="h-full">
-            <Link
-              to={localePath('/play')}
-              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
-                  <Gamepad2 className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('26 Game · Tự Lưu', '26 Games · Auto-Save')}</span>
+              ) : (
+                <div
+                  className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${
+                    visibleItems.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+                  }`}
+                >
+                  {visibleItems.map((item) => renderCompactTile(item, false))}
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
-                  {t('26 Mini-Game · Lưu Tiến Độ Chơi Tiếp', '26 Mini-Games · Cloud Save & Resume')}
-                </h3>
-                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
-                  {t(
-                    'Toàn bộ 26 trò chơi săn Voucher đều tự động lưu cấp độ, điểm kỷ lục & đồng bộ cloud để bạn quay lại chơi tiếp ngay.',
-                    'All 26 reward mini-games auto-save your level & high score to local + cloud so you can pick up right where you left off.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Tiếp tục chơi ngay →', 'Resume playing →')}
-              </span>
-            </Link>
-          </ScrollReveal>
-
-          <ScrollReveal variant="card" staggerIndex={9} columns={3} className="h-full">
-            <Link
-              to={localePath('/lucky-envelope')}
-              className="group h-full bg-gradient-to-br from-[#5A1818] via-[#3A1412] to-[#12261C] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/40 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#F3D79B]">
-                  <Gift className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Chia Lộc · 5 Suất', '5-Slot Lucky Drop')}</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-white">
-                  {t('Bao Lì Xì ROAR · Chia Lộc Bạn Bè', 'ROAR Lucky Envelope Sharing')}
-                </h3>
-                <p className="text-xs text-white/80 leading-relaxed">
-                  {t(
-                    'Bốc lì xì nhận mã -50K, -25K, -10% hay Freeship, hoặc tạo bao 5 suất sau đơn hàng gửi nhóm Zalo/Messenger cùng nhận lộc.',
-                    'Open a lucky envelope for 50K, 25K, 10% OFF or Freeship codes, or mint a 5-slot pack to share with friends.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#F3D79B] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Mở bao lì xì ngay →', 'Open Lucky Envelope →')}
-              </span>
-            </Link>
-          </ScrollReveal>
-
-          <ScrollReveal variant="card" staggerIndex={10} columns={3} className="h-full">
-            <Link
-              to={localePath('/recipes')}
-              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
-                  <Flame className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Đua Top Tuần · -15%', 'Weekly Top · -15%')}</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
-                  {t('Cuộc Thi Công Thức Pha Chế Tuần', 'Weekly Brew Recipe Contest')}
-                </h3>
-                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
-                  {t(
-                    'Chia sẻ công thức Phin, Cà phê muối hay Cold Brew ruột của bạn, thả tim bình chọn Top 3 tuần & nhận ngay mã ROARRECIPE15.',
-                    'Share your signature Phin, Salt Cream or Cold Brew recipe, vote for weekly Top 3 winners, and unlock ROARRECIPE15.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Gửi công thức & Bình chọn →', 'Submit & Vote Now →')}
-              </span>
-            </Link>
-          </ScrollReveal>
-
-          <ScrollReveal variant="card" staggerIndex={11} columns={3} className="h-full">
-            <Link
-              to={localePath('/vietnam-map')}
-              className="group h-full bg-[#0C261B] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/30 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#C6A667]">
-                  <Globe2 className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('11 Thành Phố · Live', '11 Cities · Live')}</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-white">
-                  {t('Bản Đồ Người Uống ROAR Khắp Việt Nam', 'Vietnam Live Coffee Check-In Map')}
-                </h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  {t(
-                    'Thắp sáng chấm vàng tại tỉnh thành bạn đang thưởng thức cà phê, xem cộng đồng uống gì hôm nay & nhận mã ROARMAP10.',
-                    'Light up your city on the live Vietnam coffee map, see what ROAR fans are sipping nationwide, and earn ROARMAP10.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Ghim vị trí ly cà phê →', 'Pin Your Cup →')}
-              </span>
-            </Link>
-          </ScrollReveal>
-
-          <ScrollReveal variant="card" staggerIndex={12} columns={3} className="h-full">
-            <Link
-              to={localePath('/badges')}
-              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
-                  <Award className="w-5 h-5" />
-                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('7 Linh Vật · Khung PNG', '7 Mascots · Avatar PNG')}</span>
-                </div>
-                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
-                  {t('Huy Hiệu & Khung Avatar 7 Linh Vật', '7 Mascot Badges & Avatar Frames')}
-                </h3>
-                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
-                  {t(
-                    'Chinh phục nhiệm vụ chơi game, check-in bản đồ, đọc Journal & bình chọn để mở khóa 7 khung avatar Sư Tử, Hổ, Sói… tải ảnh PNG.',
-                    'Complete play, map check-in, journal & voting missions to unlock all 7 ROAR Mascot badges and export PNG avatar frames.'
-                  )}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                {t('Mở tủ huy hiệu ngay →', 'Open Badge Vault →')}
-              </span>
-            </Link>
-          </ScrollReveal>
-        </div>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
       {/* 3. FEATURED COFFEE COLLECTIONS */}
