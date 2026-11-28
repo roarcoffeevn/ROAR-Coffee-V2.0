@@ -14,6 +14,7 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface RoarBeatTapGameProps {
   lang: string;
@@ -127,6 +128,34 @@ const TRACKS: TrackDef[] = [
   },
 ];
 
+function buildStageTrack(base: TrackDef, stage: number): TrackDef & { targetScore: number; hitWindowMs: number } {
+  const s = Math.max(1, stage);
+  const bpmBoost = (s - 1) * 6;
+  const scaledBpm = Math.min(182, base.bpm + bpmBoost);
+  const approachMs = Math.max(680, base.approachMs - (s - 1) * 52);
+  const durationSec = Math.min(44, base.durationSec + Math.floor((s - 1) * 1.5));
+  const hitWindowMs = Math.max(122, 175 - (s - 1) * 4);
+  const targetScore = 360 + (s - 1) * 240;
+  // On stage 4+, enrich empty steps with syncopated beats for escalating rhythm density
+  const pattern =
+    s >= 4
+      ? base.pattern.map((step, idx) =>
+          step.length === 0 && idx % Math.max(2, 6 - Math.floor(s / 3)) === 0
+            ? [(idx + s) % 4]
+            : step
+        )
+      : base.pattern;
+  return {
+    ...base,
+    bpm: scaledBpm,
+    approachMs,
+    durationSec,
+    pattern,
+    targetScore,
+    hitWindowMs,
+  };
+}
+
 const W = 480;
 const H = 430;
 const TOP_Y = 74;
@@ -195,8 +224,12 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
   const minScoreToWin = config?.min_score_to_win ?? 400;
   const extraCost = config?.extra_play_cost_points ?? 20;
 
-  const [selectedTrackId, setSelectedTrackId] = useState<TrackId>('groove');
-  const track = TRACKS.find((t) => t.id === selectedTrackId) || TRACKS[0];
+  const initStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState<number>(initStage);
+  const [maxStage, setMaxStage] = useState<number>(Math.max(initStage, Number(savedProgress?.max_level || 1)));
+  const [selectedTrackId, setSelectedTrackId] = useState<TrackId>(() => TRACKS[(initStage - 1) % TRACKS.length].id);
+  const baseTrack = TRACKS.find((t) => t.id === selectedTrackId) || TRACKS[0];
+  const track = buildStageTrack(baseTrack, stage);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const notesRef = useRef<ChartNote[]>([]);
@@ -210,7 +243,7 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
   const shakeRef = useRef<number>(0);
   const statsRef = useRef({ perfect: 0, great: 0, miss: 0 });
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'finished'>('ready');
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'stageclear' | 'finished'>('ready');
   const [timeLeft, setTimeLeft] = useState<number>(track.durationSec);
   const [score, setScore] = useState<number>(0);
   const [bestScore, setBestScore] = useState<number>(Number(savedProgress?.best_score || 0));
@@ -222,12 +255,17 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
   const [claimedRound, setClaimedRound] = useState<boolean>(false);
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
 
-  const phaseRef = useRef<'ready' | 'playing' | 'finished'>('ready');
-  const trackRef = useRef<TrackDef>(track);
+  const stageRef = useRef<number>(initStage);
+  const phaseRef = useRef<'ready' | 'playing' | 'stageclear' | 'finished'>('ready');
+  const trackRef = useRef(track);
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
   const maxComboRef = useRef(0);
   const soundRef = useRef(true);
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
 
   useEffect(() => {
     soundRef.current = soundOn;
@@ -249,17 +287,34 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
 
   useEffect(() => {
     const resolvedBest = Math.max(bestScore, score);
-    if (resolvedBest <= 0) return;
-    const key = `${resolvedBest}:${maxCombo}`;
+    const resolvedMax = Math.max(maxStage, stage);
+    if (resolvedBest <= 0 && resolvedMax <= 1) return;
+    const key = `${stage}:${resolvedMax}:${resolvedBest}:${maxCombo}`;
     if (lastSavedKeyRef.current === key) return;
     lastSavedKeyRef.current = key;
     onSaveProgressRef.current?.({
-      currentLevel: 1,
-      maxLevel: 1,
+      currentLevel: stage,
+      maxLevel: resolvedMax,
       bestScore: resolvedBest,
-      stateJson: { bestScore: resolvedBest, maxCombo },
+      stateJson: { bestScore: resolvedBest, maxCombo, stage, maxStage: resolvedMax },
     });
-  }, [score, bestScore, maxCombo]);
+  }, [score, bestScore, maxCombo, stage, maxStage]);
+
+  const selectStage = useCallback((nextStage: number) => {
+    const s = Math.max(1, nextStage);
+    const nextTrack = TRACKS[(s - 1) % TRACKS.length];
+    stageRef.current = s;
+    setStage(s);
+    setSelectedTrackId(nextTrack.id);
+    const built = buildStageTrack(nextTrack, s);
+    trackRef.current = built;
+    setTimeLeft(built.durationSec);
+    setScore(0);
+    setCombo(0);
+    setShowFireworks(false);
+    phaseRef.current = 'ready';
+    setPhase('ready');
+  }, []);
 
   const startGame = useCallback(() => {
     const activeTrack = trackRef.current;
@@ -307,9 +362,9 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
 
     const receptor = projectHighway((lane + 0.5) / 4, 1);
 
-    if (bestNote && bestAbsDiff <= 175) {
-      const isPerfectPlus = bestAbsDiff <= 68;
-      const isPerfect = bestAbsDiff <= 115;
+    if (bestNote && bestAbsDiff <= trackRef.current.hitWindowMs) {
+      const isPerfectPlus = bestAbsDiff <= Math.round(trackRef.current.hitWindowMs * 0.39);
+      const isPerfect = bestAbsDiff <= Math.round(trackRef.current.hitWindowMs * 0.66);
       if (bestNote.durationMs > 0) {
         bestNote.holding = true;
       } else {
@@ -499,18 +554,27 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
         }
 
         if (remainSec <= 0) {
-          phaseRef.current = 'finished';
-          setPhase('finished');
           const { perfect, great, miss } = statsRef.current;
           const total = Math.max(1, perfect + great + miss);
           const accuracy = Math.round(((perfect + great * 0.75) / total) * 100);
           const rank = accuracy >= 95 ? 'S+' : accuracy >= 88 ? 'S' : accuracy >= 76 ? 'A' : accuracy >= 60 ? 'B' : 'C';
           setSummaryStats({ perfect, great, miss, accuracy, rank });
-          if (scoreRef.current >= minScoreToWin) {
+          const clearedStage = scoreRef.current >= activeTrack.targetScore;
+          if (clearedStage) {
+            setMaxStage((m) => Math.max(m, stageRef.current + 1));
+            phaseRef.current = 'stageclear';
+            setPhase('stageclear');
             setShowFireworks(true);
             if (soundRef.current) gameSound.victoryFanfare();
-          } else if (soundRef.current) {
-            gameSound.gameOver();
+          } else {
+            phaseRef.current = 'finished';
+            setPhase('finished');
+            if (scoreRef.current >= minScoreToWin) {
+              setShowFireworks(true);
+              if (soundRef.current) gameSound.victoryFanfare();
+            } else if (soundRef.current) {
+              gameSound.gameOver();
+            }
           }
         }
       }
@@ -854,6 +918,18 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
         </div>
       </div>
 
+      <StageProgressBar
+        stage={stage}
+        maxStage={maxStage}
+        progressCurrent={score}
+        progressTarget={track.targetScore}
+        unitLabel={isVi ? 'đ' : 'pts'}
+        challengeNote={`${track.bpm} BPM · ${track.durationSec}s`}
+        isVi={isVi}
+        disabledSwitch={phase === 'playing'}
+        onSelectStage={(nextS) => selectStage(nextS)}
+      />
+
       {/* Song / Difficulty Selector (visible when not mid-song) */}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         {TRACKS.map((t) => (
@@ -920,6 +996,21 @@ export const RoarBeatTapGame: React.FC<RoarBeatTapGameProps> = ({
                 <span>{isVi ? 'BẮT ĐẦU BẢN NHẠC' : 'START TRACK'}</span>
               </button>
             </div>
+          )}
+          {phase === 'stageclear' && (
+            <StageClearModal
+              stage={stage}
+              score={score}
+              stars={summaryStats.accuracy >= 90 ? 3 : summaryStats.accuracy >= 75 ? 2 : 1}
+              bonusText={`Rank ${summaryStats.rank} · ${summaryStats.accuracy}%`}
+              nextPreview={`${buildStageTrack(TRACKS[stage % TRACKS.length], stage + 1).bpm} BPM · ${isVi ? 'Mục tiêu' : 'Goal'} ${buildStageTrack(TRACKS[stage % TRACKS.length], stage + 1).targetScore}`}
+              isVi={isVi}
+              onNextStage={() => {
+                selectStage(stage + 1);
+                window.setTimeout(() => startGame(), 40);
+              }}
+              onReplayStage={() => startGame()}
+            />
           )}
         </div>
 

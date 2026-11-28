@@ -19,10 +19,11 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { gameSound } from './RoarGamesSound';
 import { AdaptiveLogo } from '../AdaptiveLogo';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 type NinjaMode = 'classic' | 'zen' | 'arcade';
 type BladeId = 'emerald' | 'inferno' | 'thunder' | 'frost';
-type GamePhase = 'ready' | 'intro' | 'playing' | 'bomb_freeze' | 'ended';
+type GamePhase = 'ready' | 'intro' | 'playing' | 'bomb_freeze' | 'stageclear' | 'ended';
 type FruitKind =
   | 'watermelon'
   | 'pineapple'
@@ -241,6 +242,19 @@ function getNinjaRank(score: number): { vi: string; en: string; level: number } 
   return { vi: 'Tân Binh', en: 'Dojo Novice', level: 1 };
 }
 
+function getNinjaStageSpec(stage: number) {
+  const s = Math.max(1, stage);
+  return {
+    targetScore: 140 + (s - 1) * 105,
+    spawnSpeedMult: Math.min(2.15, 1 + (s - 1) * 0.12),
+    bombRateBoost: Math.min(0.16, (s - 1) * 0.022),
+    extraFruits: Math.min(4, Math.floor((s - 1) / 2)),
+    arcadeTime: Math.max(42, 60 - Math.min(18, (s - 1) * 2)),
+    zenTime: Math.max(58, 90 - Math.min(32, (s - 1) * 3)),
+    bonusPts: 35 + s * 15,
+  };
+}
+
 export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
   lang,
   config,
@@ -285,11 +299,41 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
     frenzy: 0,
     double: 0,
   });
+  const [stage, setStage] = useState<number>(() => {
+    let localLvl = 1;
+    try {
+      const raw = localStorage.getItem(GUEST_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        localLvl = Math.max(1, Number(parsed?.currentLevel || parsed?.level || 1));
+      }
+    } catch {
+      // ignore
+    }
+    return Math.max(localLvl, Number(savedProgress?.current_level || 1));
+  });
+  const [maxStage, setMaxStage] = useState<number>(() => {
+    let localMax = 1;
+    try {
+      const raw = localStorage.getItem(GUEST_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        localMax = Math.max(1, Number(parsed?.maxLevel || parsed?.level || 1));
+      }
+    } catch {
+      // ignore
+    }
+    return Math.max(localMax, Number(savedProgress?.max_level || 1));
+  });
+  const [stageScore, setStageScore] = useState(0);
+  const [lastStageBonus, setLastStageBonus] = useState(0);
   const [soundMuted, setSoundMuted] = useState(gameSound.muted);
   const [dojoBgmOn, setDojoBgmOn] = useState(gameSound.dojoBgmActive);
   const [submittingReward, setSubmittingReward] = useState(false);
   const [claimedThisRun, setClaimedThisRun] = useState(false);
   const [senseiQuoteIdx, setSenseiQuoteIdx] = useState(0);
+
+  const stageSpec = getNinjaStageSpec(stage);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -301,6 +345,9 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
     width: 720,
     height: 460,
     score: 0,
+    stage: 1,
+    stageStartScore: 0,
+    stageTargetScore: getNinjaStageSpec(1).targetScore,
     lives: 3,
     timeLeft: 60,
     maxCombo: 0,
@@ -348,7 +395,10 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
     if (savedProgress?.best_score && savedProgress.best_score > bestScore) {
       setBestScore(savedProgress.best_score);
     }
-  }, [savedProgress?.best_score, bestScore]);
+    if (savedProgress?.max_level && savedProgress.max_level > maxStage) {
+      setMaxStage(savedProgress.max_level);
+    }
+  }, [savedProgress?.best_score, savedProgress?.max_level, bestScore, maxStage]);
 
   useEffect(() => {
     engineRef.current.bladeId = bladeId;
@@ -399,23 +449,48 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
   }, []);
 
   const persistProgress = useCallback(
-    (finalScore: number) => {
+    (finalScore: number, nextStage?: number) => {
       const nextBest = Math.max(bestScore, finalScore);
       if (nextBest !== bestScore) setBestScore(nextBest);
-      const rank = getNinjaRank(nextBest);
+      const activeStage = Math.max(1, nextStage ?? engineRef.current.stage ?? stage);
+      const nextMax = Math.max(maxStage, activeStage);
+      if (nextMax !== maxStage) setMaxStage(nextMax);
       try {
-        localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ bestScore: nextBest, level: rank.level }));
+        localStorage.setItem(
+          GUEST_STORAGE_KEY,
+          JSON.stringify({ bestScore: nextBest, currentLevel: activeStage, maxLevel: nextMax })
+        );
       } catch {
         // ignore
       }
       onSaveProgress?.({
-        currentLevel: rank.level,
-        maxLevel: rank.level,
+        currentLevel: activeStage,
+        maxLevel: nextMax,
         bestScore: nextBest,
       });
     },
-    [bestScore, onSaveProgress]
+    [bestScore, maxStage, onSaveProgress, stage]
   );
+
+  const completeStage = useCallback(() => {
+    const eng = engineRef.current;
+    if (eng.phase !== 'playing') return;
+    const spec = getNinjaStageSpec(eng.stage);
+    eng.score += spec.bonusPts;
+    eng.phase = 'stageclear';
+    eng.fruits = [];
+    eng.strokeComboCount = 0;
+    eng.strokeComboTimer = 0;
+
+    setLastStageBonus(spec.bonusPts);
+    setScore(eng.score);
+    setStageScore(spec.targetScore);
+    setMaxCombo(eng.maxCombo);
+    setTotalSliced(eng.totalSliced);
+    setPhase('stageclear');
+    persistProgress(eng.score, eng.stage + 1);
+    gameSound.victoryFanfare();
+  }, [persistProgress]);
 
   const finishGame = useCallback(
     (reason: 'time' | 'bomb' | 'lives') => {
@@ -446,11 +521,20 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
   );
 
   const triggerIntroAndStart = useCallback(
-    (chosenMode?: NinjaMode, slicedTarget?: MenuRingTarget, cutAngle = -0.45) => {
+    (
+      chosenMode?: NinjaMode,
+      slicedTarget?: MenuRingTarget,
+      cutAngle = -0.45,
+      targetStageOverride?: number,
+      keepCumulativeScore = false
+    ) => {
       const targetMode = chosenMode || mode;
       if (chosenMode) setMode(chosenMode);
+      const runStage = Math.max(1, targetStageOverride ?? stage);
+      setStage(runStage);
+      const spec = getNinjaStageSpec(runStage);
       const eng = engineRef.current;
-      const initialTime = targetMode === 'zen' ? 90 : targetMode === 'arcade' ? 60 : 0;
+      const initialTime = targetMode === 'zen' ? spec.zenTime : targetMode === 'arcade' ? spec.arcadeTime : 0;
 
       // Auto-start upbeat Dojo music if unmuted and not explicitly paused
       if (!gameSound.muted && !gameSound.dojoBgmActive) {
@@ -511,17 +595,23 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
         gameSound.ninjaSlice(3, true);
       }
 
+      const startScoreVal = keepCumulativeScore ? eng.score : 0;
       eng.phase = 'intro';
       eng.mode = targetMode;
-      eng.score = 0;
+      eng.stage = runStage;
+      eng.stageStartScore = startScoreVal;
+      eng.stageTargetScore = spec.targetScore;
+      eng.score = startScoreVal;
       eng.lives = 3;
       eng.timeLeft = initialTime;
-      eng.maxCombo = 0;
-      eng.totalSliced = 0;
+      if (!keepCumulativeScore) {
+        eng.maxCombo = 0;
+        eng.totalSliced = 0;
+      }
       eng.wave = 1;
       eng.spawnCooldown = 0.35;
       eng.frenzySpawnCooldown = 0;
-      eng.pomCooldown = targetMode === 'arcade' ? 17 : 22;
+      eng.pomCooldown = targetMode === 'arcade' ? 16 : 21;
       eng.freezeRemaining = 0;
       eng.frenzyRemaining = 0;
       eng.doubleRemaining = 0;
@@ -529,23 +619,26 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
       eng.shakePower = 6;
       eng.bombFlashAlpha = 0;
       eng.bombFreezeTimer = 0;
-      eng.introTimer = 1.1;
+      eng.introTimer = 1.05;
       eng.introSwitchedToGo = false;
       eng.strokeComboCount = 0;
       eng.strokeComboTimer = 0;
 
       setPhase('intro');
       setIntroWord('READY');
-      setScore(0);
+      setScore(startScoreVal);
+      setStageScore(0);
       setLives(3);
       setTimeLeft(initialTime);
-      setMaxCombo(0);
-      setTotalSliced(0);
-      setClaimedThisRun(false);
+      if (!keepCumulativeScore) {
+        setMaxCombo(0);
+        setTotalSliced(0);
+        setClaimedThisRun(false);
+      }
       setActiveEffects({ freeze: 0, frenzy: 0, double: 0 });
       gameSound.dojoGong();
     },
-    [mode]
+    [mode, stage]
   );
 
   const addCallout = (x: number, y: number, text: string, color: string, scale = 1, subText?: string) => {
@@ -572,16 +665,21 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
     const baseR = isSmall ? 24 : 30;
     const gravity = isSmall ? 590 : 660;
 
+    const activeSpec = getNinjaStageSpec(eng.stage);
     for (let i = 0; i < count; i++) {
       let kind: FruitKind = 'watermelon';
       const roll = Math.random();
 
-      if (allowSpecials && eng.mode !== 'zen' && roll < 0.14 + Math.min(0.11, eng.wave * 0.014)) {
+      if (
+        allowSpecials &&
+        eng.mode !== 'zen' &&
+        roll < 0.13 + activeSpec.bombRateBoost + Math.min(0.09, eng.wave * 0.012)
+      ) {
         kind = 'bomb';
-      } else if (allowSpecials && eng.mode === 'arcade' && roll < 0.25) {
+      } else if (allowSpecials && eng.mode === 'arcade' && roll < 0.25 + activeSpec.bombRateBoost * 0.4) {
         const bRoll = Math.random();
         kind = bRoll < 0.34 ? 'banana_freeze' : bRoll < 0.68 ? 'banana_frenzy' : 'banana_double';
-      } else if (allowSpecials && roll < 0.28) {
+      } else if (allowSpecials && roll < 0.29 + activeSpec.bombRateBoost * 0.4) {
         kind = 'roar_bean';
       } else {
         const pool: FruitKind[] = [
@@ -1290,13 +1388,15 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
 
           eng.spawnCooldown -= dt;
           if (eng.spawnCooldown <= 0) {
+            const activeSpec = getNinjaStageSpec(eng.stage);
             const batchSize =
               eng.mode === 'zen'
-                ? 2 + Math.floor(Math.random() * 4)
-                : Math.min(6, 1 + Math.floor(eng.wave * 0.35) + Math.floor(Math.random() * 3));
+                ? Math.min(8, 2 + activeSpec.extraFruits + Math.floor(Math.random() * 4))
+                : Math.min(8, 1 + activeSpec.extraFruits + Math.floor(eng.wave * 0.35) + Math.floor(Math.random() * 3));
             spawnFruitBurst(batchSize);
             eng.wave += 1;
-            eng.spawnCooldown = Math.max(0.85, 2.05 - Math.min(0.95, eng.wave * 0.04));
+            const baseCooldown = Math.max(0.85, 2.05 - Math.min(0.95, eng.wave * 0.04));
+            eng.spawnCooldown = Math.max(0.58, baseCooldown / activeSpec.spawnSpeedMult);
           }
 
           if (eng.frenzyRemaining > 0) {
@@ -1410,10 +1510,16 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
           }
           eng.fruits = remainingFruits;
 
+          const earnedThisStage = Math.max(0, eng.score - eng.stageStartScore);
+          if (earnedThisStage >= eng.stageTargetScore) {
+            completeStage();
+          }
+
           eng.hudSyncAccum += rawDt;
           if (eng.hudSyncAccum >= 0.1) {
             eng.hudSyncAccum = 0;
             setScore(eng.score);
+            setStageScore(Math.max(0, eng.score - eng.stageStartScore));
             setLives(eng.lives);
             setTimeLeft(Math.max(0, Math.ceil(eng.timeLeft)));
             setActiveEffects({
@@ -1627,7 +1733,7 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [finishGame, lang, sliceFruit, spawnFruitBurst, tr]);
+  }, [completeStage, finishGame, lang, sliceFruit, spawnFruitBurst, tr]);
 
   const handlePointerSlice = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -1893,6 +1999,29 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
         </div>
       </div>
 
+      {/* Multi-Stage Dojo Campaign Progress Bar */}
+      <div className="px-3 sm:px-5 pt-2.5 bg-[#1A0E08]">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={stageScore}
+          progressTarget={stageSpec.targetScore}
+          unitLabel={tr('đ', 'pts')}
+          challengeNote={tr(
+            `Tốc độ ${stageSpec.spawnSpeedMult.toFixed(1)}x · +${stageSpec.extraFruits} quả/đợt`,
+            `${stageSpec.spawnSpeedMult.toFixed(1)}x wave speed · +${stageSpec.extraFruits} fruits`
+          )}
+          isVi={lang !== 'en'}
+          disabledSwitch={phase === 'playing' || phase === 'intro' || phase === 'bomb_freeze'}
+          onSelectStage={(nextStage) => {
+            setStage(nextStage);
+            engineRef.current.stage = nextStage;
+            engineRef.current.stageTargetScore = getNinjaStageSpec(nextStage).targetScore;
+            setStageScore(0);
+          }}
+        />
+      </div>
+
       {/* Main 60fps Interactive Dojo Canvas */}
       <div
         ref={containerRef}
@@ -1932,7 +2061,7 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-black/35 flex items-center justify-center">
             <div key={introWord} className="animate-fn-slam text-center">
               <p className="text-xs font-extrabold tracking-[0.28em] uppercase text-[#C6A667]">
-                {mode.toUpperCase()} DOJO
+                {tr(`MÀN ${stage} · ${mode.toUpperCase()} DOJO`, `STAGE ${stage} · ${mode.toUpperCase()} DOJO`)}
               </p>
               <p
                 className={`text-5xl sm:text-6xl font-black tracking-tight drop-shadow-[0_6px_18px_rgba(0,0,0,0.9)] ${
@@ -1943,6 +2072,23 @@ export const FruitNinjaGame: React.FC<FruitNinjaGameProps> = ({
               </p>
             </div>
           </div>
+        )}
+
+        {/* Stage Clear Celebration Modal */}
+        {phase === 'stageclear' && (
+          <StageClearModal
+            stage={stage}
+            score={score}
+            stars={maxCombo >= 5 ? 3 : maxCombo >= 3 ? 2 : 1}
+            bonusText={tr(`+${lastStageBonus} điểm thưởng vượt màn`, `+${lastStageBonus} stage clear bonus`)}
+            nextPreview={tr(
+              `Màn ${stage + 1}: Mục tiêu ${getNinjaStageSpec(stage + 1).targetScore}đ · Tốc độ ${getNinjaStageSpec(stage + 1).spawnSpeedMult.toFixed(1)}x`,
+              `Stage ${stage + 1}: Target ${getNinjaStageSpec(stage + 1).targetScore} pts · ${getNinjaStageSpec(stage + 1).spawnSpeedMult.toFixed(1)}x speed`
+            )}
+            isVi={lang !== 'en'}
+            onNextStage={() => triggerIntroAndStart(mode, undefined, -0.45, stage + 1, true)}
+            onReplayStage={() => triggerIntroAndStart(mode, undefined, -0.45, stage, false)}
+          />
         )}
 
         {/* Classic Bamboo Scroll Results Screen */}

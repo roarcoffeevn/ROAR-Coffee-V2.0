@@ -14,6 +14,7 @@ import {
   Coffee,
   Coins,
   Copy,
+  Crosshair,
   CupSoda,
   Disc3,
   Droplets,
@@ -31,9 +32,11 @@ import {
   Navigation,
   PackageOpen,
   Palette,
+  Pickaxe,
   Scissors,
   ScrollText,
   Share2,
+  Shield,
   Smartphone,
   Sparkles,
   Sprout,
@@ -50,11 +53,10 @@ import {
 } from 'lucide-react';
 import {
   buildCanonicalShareUrl,
-  buildFacebookShareHref,
-  buildInstagramCaption,
   canUseNativeShare,
   copyShareText,
 } from '../lib/socialShare';
+import { SocialShareBar } from '../components/SocialShareBar';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
@@ -207,6 +209,26 @@ const RoarCutBeanGame = React.lazy(() =>
   import('../components/games/RoarCutBeanGame').then((m) => ({ default: m.RoarCutBeanGame }))
 );
 
+const RoarZumaGame = React.lazy(() =>
+  import('../components/games/RoarZumaGame').then((m) => ({ default: m.RoarZumaGame }))
+);
+
+const RoarSurvivorGame = React.lazy(() =>
+  import('../components/games/RoarSurvivorGame').then((m) => ({ default: m.RoarSurvivorGame }))
+);
+
+const RoarHelixGame = React.lazy(() =>
+  import('../components/games/RoarHelixGame').then((m) => ({ default: m.RoarHelixGame }))
+);
+
+const RoarGoldMinerGame = React.lazy(() =>
+  import('../components/games/RoarGoldMinerGame').then((m) => ({ default: m.RoarGoldMinerGame }))
+);
+
+const RoarArcherGame = React.lazy(() =>
+  import('../components/games/RoarArcherGame').then((m) => ({ default: m.RoarArcherGame }))
+);
+
 interface RecentWinner {
   id: number;
   game_key: GameKey;
@@ -220,6 +242,11 @@ interface RecentWinner {
 }
 
 const VALID_GAME_KEYS: GameKey[] = [
+  'roarzuma',
+  'roarsurvivor',
+  'roarhelix',
+  'roarminer',
+  'roararcher',
   'bubblepop',
   'brickbreaker',
   'flappyeagle',
@@ -320,6 +347,11 @@ export const PlayGamesPage: React.FC = () => {
     slitherbean: 2,
     knifehit: 2,
     cutbean: 2,
+    roarzuma: 2,
+    roarsurvivor: 2,
+    roarhelix: 2,
+    roarminer: 2,
+    roararcher: 2,
   });
   const [gameProgressMap, setGameProgressMap] = useState<
     Record<string, SavedGameProgressEntry>
@@ -510,7 +542,12 @@ export const PlayGamesPage: React.FC = () => {
     tagEn: string;
     isNew?: boolean;
   }> = [
-    { key: 'bubblepop', category: GAME_CATEGORY_MAP.bubblepop, icon: <CircleDot className="w-4 h-4" />, shortVi: 'Bubble Pop', shortEn: 'Bubble Pop', tagVi: 'Bắn bóng hương vị nổ chuỗi', tagEn: 'Bank-shot bubble pop', isNew: true },
+    { key: 'roarzuma', category: GAME_CATEGORY_MAP.roarzuma, icon: <Sparkles className="w-4 h-4" />, shortVi: 'Zuma Cổ Tự', shortEn: 'ROAR Zuma', tagVi: 'Bắn bi cổ tự nổ Chain x5', tagEn: 'Temple marble chain', isNew: true },
+    { key: 'roarsurvivor', category: GAME_CATEGORY_MAP.roarsurvivor, icon: <Shield className="w-4 h-4" />, shortVi: 'Survivor.io', shortEn: 'ROAR Survivor', tagVi: 'Sinh tồn 360° nâng chiêu diệt BOSS', tagEn: '360° roguelite survival', isNew: true },
+    { key: 'roarhelix', category: GAME_CATEGORY_MAP.roarhelix, icon: <Layers className="w-4 h-4" />, shortVi: 'Helix Drop 3D', shortEn: 'Helix Drop', tagVi: 'Tháp xoắn 3D Cầu Lửa phá tầng', tagEn: '3D tower fireball smash', isNew: true },
+    { key: 'roarminer', category: GAME_CATEGORY_MAP.roarminer, icon: <Pickaxe className="w-4 h-4" />, shortVi: 'Đào Vàng', shortEn: 'Gold Miner', tagVi: 'Gắp vàng kim cương & Shop nâng cấp', tagEn: 'Classic gold miner + shop', isNew: true },
+    { key: 'roararcher', category: GAME_CATEGORY_MAP.roararcher, icon: <Crosshair className="w-4 h-4" />, shortVi: 'Cung Thủ', shortEn: 'Archer Duel', tagVi: 'Bắn cung gió cao nguyên & Tên Sấm', tagEn: 'Physics bow & wind duel', isNew: true },
+    { key: 'bubblepop', category: GAME_CATEGORY_MAP.bubblepop, icon: <CircleDot className="w-4 h-4" />, shortVi: 'Bubble Pop', shortEn: 'Bubble Pop', tagVi: 'Bắn bóng hương vị nổ chuỗi', tagEn: 'Bank-shot bubble pop' },
     { key: 'brickbreaker', category: GAME_CATEGORY_MAP.brickbreaker, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'Brick Breaker', shortEn: 'Brick Breaker', tagVi: 'Phá gạch x3 Bi & Laser', tagEn: 'x3 Multi-ball smash', isNew: true },
     { key: 'flappyeagle', category: GAME_CATEGORY_MAP.flappyeagle, icon: <Bird className="w-4 h-4" />, shortVi: 'Flappy Eagle', shortEn: 'Flappy Eagle', tagVi: 'Đại bàng vượt Phin Cầu Đất', tagEn: 'Highland eagle flight', isNew: true },
     { key: 'slitherbean', category: GAME_CATEGORY_MAP.slitherbean, icon: <Waves className="w-4 h-4" />, shortVi: 'Slither Bean', shortEn: 'Slither Bean', tagVi: 'Rắn săn hạt đấu trường 360°', tagEn: '360° snake arena', isNew: true },
@@ -1304,7 +1341,8 @@ export const PlayGamesPage: React.FC = () => {
                     )
                   }
                   title={getGameShareUrl(activeGame)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[11px] font-semibold text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer whitespace-nowrap"
+                  aria-label={t('Sao chép liên kết game', 'Copy game link')}
+                  className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[11px] font-semibold text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {copiedGameKey === activeGame ? (
                     <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#7CE0A8]" />
@@ -1325,10 +1363,10 @@ export const PlayGamesPage: React.FC = () => {
                       lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{t('Chia sẻ', 'Share')}</span>
+                  <Share2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('Chia sẻ', 'Share')}</span>
                 </button>
 
                 {currentConfig.active === 0 ? (
@@ -2128,6 +2166,116 @@ export const PlayGamesPage: React.FC = () => {
                   onDemoResult={handleDemoResult}
                 />
               </React.Suspense>
+            ) : activeGame === 'roarzuma' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Zuma Temple...', 'Opening ROAR Zuma Temple...')}
+                  </div>
+                }
+              >
+                <RoarZumaGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarzuma ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarzuma}
+                  onSaveProgress={saveProgressHandlers.roarzuma}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarzuma', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarsurvivor' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Survivor Arena...', 'Opening ROAR Survivor Arena...')}
+                  </div>
+                }
+              >
+                <RoarSurvivorGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarsurvivor ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarsurvivor}
+                  onSaveProgress={saveProgressHandlers.roarsurvivor}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarsurvivor', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarhelix' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Helix Drop 3D...', 'Opening ROAR Helix Drop 3D...')}
+                  </div>
+                }
+              >
+                <RoarHelixGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarhelix ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarhelix}
+                  onSaveProgress={saveProgressHandlers.roarhelix}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarhelix', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarminer' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Đào Vàng...', 'Opening ROAR Gold Miner...')}
+                  </div>
+                }
+              >
+                <RoarGoldMinerGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarminer ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarminer}
+                  onSaveProgress={saveProgressHandlers.roarminer}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarminer', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roararcher' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Cung Thủ...', 'Opening ROAR Archer Duel...')}
+                  </div>
+                }
+              >
+                <RoarArcherGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roararcher ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roararcher}
+                  onSaveProgress={saveProgressHandlers.roararcher}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roararcher', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
             ) : (
               <MysteryBoxGame
                 lang={lang}
@@ -2141,6 +2289,24 @@ export const PlayGamesPage: React.FC = () => {
                 onDemoResult={handleDemoResult}
               />
             )}
+
+            {/* Always-Visible Mobile & Desktop Social Share Bar for Active Game */}
+            <div className="mt-3 pt-3 border-t border-[#202020]/10 dark:border-white/10">
+              <SocialShareBar
+                lang={lang}
+                label={t('Chia sẻ game & rủ bạn săn quà:', 'Share game with friends:')}
+                onNotify={showToast}
+                payload={{
+                  url: getGameShareUrl(activeGame),
+                  title: `ROAR COFFEE® — ${lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}`,
+                  text:
+                    lang === 'en'
+                      ? `Play ${currentConfig.title_en} at ROAR COFFEE® and win real specialty coffee rewards!`
+                      : `Chơi ngay ${currentConfig.title_vi} tại ROAR COFFEE® săn quà cà phê đặc sản miễn phí!`,
+                  hashtags: ['ROARCOFFEE', 'RoarPlayAndWin', 'CaPheVietNam'],
+                }}
+              />
+            </div>
           </div>
 
           {/* Integrated 7-Day Daily Check-in Widget */}
@@ -2478,82 +2644,28 @@ export const PlayGamesPage: React.FC = () => {
                 text: shareText,
                 hashtags: ['ROARCOFFEE', 'RoarPlayAndWin', 'CaPheVietNam'],
               };
-              const fbHref = buildFacebookShareHref(sharePayload);
-              const igCaption = buildInstagramCaption(sharePayload);
 
               return (
                 <div className="pt-3 border-t border-[#202020]/10 dark:border-white/10 space-y-2.5">
                   <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-center text-[#202020]/60 dark:text-[#F1EFEA]/60">
                     {t('Khoe chiến tích & nhận lộc cùng bạn bè', 'Share your score & winnings')}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <a
-                      href={fbHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#1877F2]/30 bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] dark:text-[#60A5FA] text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <svg className="w-3.5 h-3.5 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 4v2.2H8v3h2.5V21h3z" />
-                      </svg>
-                      <span>Facebook</span>
-                    </a>
-
-                    <a
-                      href="https://www.instagram.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={async () => {
-                        await copyShareText(igCaption);
-                        setShareCopied(true);
-                        showToast(
-                          t(
-                            'Đã sao chép kết quả & hashtag! Dán lên Instagram Story hoặc bài viết nhé.',
-                            'Result caption & hashtags copied! Paste into your Instagram post or Story.'
-                          )
-                        );
-                        window.setTimeout(() => setShareCopied(false), 2500);
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#E1306C]/30 bg-[#E1306C]/10 hover:bg-[#E1306C]/20 text-[#C13584] dark:text-[#F472B6] text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <svg className="w-3.5 h-3.5 shrink-0 fill-none stroke-current" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="3" y="3" width="18" height="18" rx="5" />
-                        <circle cx="12" cy="12" r="4" />
-                        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                      </svg>
-                      <span>Instagram</span>
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (canUseNativeShare()) {
-                          try {
-                            await navigator.share({
-                              title: sharePayload.title,
-                              text: sharePayload.text,
-                              url: sharePayload.url,
-                            });
-                            return;
-                          } catch {
-                            // User cancelled or unsupported fallback to clipboard
-                          }
-                        }
-                        await copyShareText(`${shareText}\n${shareUrl}`);
-                        setShareCopied(true);
-                        showToast(t('Đã sao chép kết quả & liên kết!', 'Copied result & link!'));
-                        window.setTimeout(() => setShareCopied(false), 2500);
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[#202020] dark:text-[#F1EFEA] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                    >
-                      {shareCopied ? (
-                        <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
-                      ) : (
-                        <Share2 className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span>{shareCopied ? t('Đã chép', 'Copied') : t('Chia sẻ', 'Share')}</span>
-                    </button>
-                  </div>
+                  <SocialShareBar
+                    lang={lang}
+                    label=""
+                    variant="grid"
+                    payload={sharePayload}
+                    onNotify={(msg) => {
+                      setShareCopied(true);
+                      showToast(msg);
+                      window.setTimeout(() => setShareCopied(false), 2500);
+                    }}
+                  />
+                  {shareCopied && (
+                    <p className="text-[11px] text-center font-semibold text-[#00552B] dark:text-[#C6A667]">
+                      {t('Đã sẵn sàng dán lên mạng xã hội!', 'Ready to paste on social media!')}
+                    </p>
+                  )}
                 </div>
               );
             })()}

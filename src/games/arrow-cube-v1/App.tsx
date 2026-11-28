@@ -38,6 +38,7 @@ import {
   CubeSkinId,
   CustomLevelConfig,
   GameMode,
+  HapticIntensity,
   Language,
   MechanicTutorialId,
   MusicStyle,
@@ -190,6 +191,7 @@ export default function App({
   const [bombArmed, setBombArmed] = useState(false);
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [legendaryChestOpen, setLegendaryChestOpen] = useState(false);
   const [overlay, setOverlay] = useState<OverlayState>(() => {
     const snap = player.activePuzzle;
     const isResumingPartial =
@@ -388,9 +390,16 @@ export default function App({
   useEffect(() => {
     soundEngine.soundEnabled = player.soundEnabled;
     soundEngine.hapticsEnabled = player.hapticsEnabled;
+    soundEngine.hapticIntensity = player.hapticIntensity || 'medium';
     const style: MusicStyle = player.musicStyle || (player.musicEnabled ? 'upbeat' : 'off');
     soundEngine.setMusicStyle(style);
-  }, [player.soundEnabled, player.musicEnabled, player.musicStyle, player.hapticsEnabled]);
+  }, [
+    player.soundEnabled,
+    player.musicEnabled,
+    player.musicStyle,
+    player.hapticsEnabled,
+    player.hapticIntensity,
+  ]);
 
   // Boost BGM tempo & brightness during Timed, PvP, or 5x+ Combo streaks!
   useEffect(() => {
@@ -705,6 +714,7 @@ export default function App({
               seenMechanics: local.seenMechanics,
               soundEnabled: local.soundEnabled,
               hapticsEnabled: local.hapticsEnabled,
+              hapticIntensity: local.hapticIntensity || 'medium',
               cubeOpacityMode: local.cubeOpacityMode || 'frosted',
               remindersEnabled: Boolean(local.remindersEnabled || cloud.remindersEnabled),
               reminderHour:
@@ -1900,7 +1910,16 @@ export default function App({
       const nextDay = prev.loginStreakDay >= 7 ? 1 : prev.loginStreakDay + 1;
       const reward = LOGIN_STREAK_REWARDS[nextDay - 1];
       if (!reward) return prev;
-      soundEngine.playRewardClaim();
+      const isDay7 = nextDay === 7;
+      const unlockedSkins = isDay7
+        ? Array.from(new Set<CubeSkinId>([...prev.unlockedSkins, 'legendary']))
+        : prev.unlockedSkins;
+      if (isDay7) {
+        soundEngine.playLegendaryChestShake();
+        setLegendaryChestOpen(true);
+      } else {
+        soundEngine.playRewardClaim();
+      }
       const next: PlayerState = {
         ...prev,
         coins: prev.coins + reward.coins,
@@ -1908,16 +1927,46 @@ export default function App({
         wands: prev.wands + (reward.wands ?? 0),
         bombs: prev.bombs + (reward.bombs ?? 0),
         scans: prev.scans + (reward.scans ?? 0),
+        unlockedSkins,
         loginStreakDay: nextDay,
         lastLoginClaimDate: today,
         totalCheckInDays: (prev.totalCheckInDays || 0) + 1,
         totalCheckInCoins: (prev.totalCheckInCoins || 0) + reward.coins,
       };
-      showToast(`Điểm danh Ngày ${nextDay} thành công! +${reward.coins} Xu`);
+      showToast(
+        isDay7
+          ? `Rương Huyền Thoại Ngày 7! +${reward.coins} Xu & Skin 3D Thái Dương độc quyền!`
+          : `Điểm danh Ngày ${nextDay} thành công! +${reward.coins} Xu`
+      );
       scheduleCloudSync(next);
       return next;
     });
   };
+
+  const handleOpenLegendaryChest = useCallback(() => {
+    soundEngine.playLegendaryChestOpen();
+  }, []);
+
+  const handleEquipLegendarySkin = useCallback(() => {
+    soundEngine.playUnlock();
+    setPlayer((prev) => {
+      const unlockedSkins = Array.from(new Set<CubeSkinId>([...prev.unlockedSkins, 'legendary']));
+      const next: PlayerState = {
+        ...prev,
+        unlockedSkins,
+        activeSkin: 'legendary',
+      };
+      scheduleCloudSync(next);
+      return next;
+    });
+    setLegendaryChestOpen(false);
+    showToast('Đã trang bị Skin 3D Thái Dương Huyền Thoại!');
+  }, [scheduleCloudSync]);
+
+  const handlePreviewLegendaryChest = useCallback(() => {
+    soundEngine.playLegendaryChestShake();
+    setLegendaryChestOpen(true);
+  }, []);
 
   const handleClaimIncomeMilestone = (levelsRequired: number) => {
     const today = getTodayDateKey();
@@ -2807,7 +2856,17 @@ export default function App({
             onChangeReminderHour={handleChangeReminderHour}
             onToggleHeartFullNotify={handleToggleHeartFullNotify}
             onSendTestNotification={handleSendTestNotification}
-            onClose={() => setActiveModal(null)}
+            showLegendaryChest={legendaryChestOpen}
+            hasLegendarySkin={player.unlockedSkins.includes('legendary')}
+            activeSkin={player.activeSkin}
+            onOpenLegendaryChest={handleOpenLegendaryChest}
+            onCloseLegendaryChest={() => setLegendaryChestOpen(false)}
+            onEquipLegendarySkin={handleEquipLegendarySkin}
+            onPreviewLegendaryChest={handlePreviewLegendaryChest}
+            onClose={() => {
+              setLegendaryChestOpen(false);
+              setActiveModal(null);
+            }}
           />
         )}
 
@@ -2891,6 +2950,10 @@ export default function App({
             onToggleSound={() => setPlayer((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
             onCycleMusicStyle={handleCycleMusicStyle}
             onToggleHaptics={() => setPlayer((p) => ({ ...p, hapticsEnabled: !p.hapticsEnabled }))}
+            onChangeHapticIntensity={(intensity: HapticIntensity) => {
+              soundEngine.playHapticPreview(intensity);
+              setPlayer((p) => ({ ...p, hapticsEnabled: true, hapticIntensity: intensity }));
+            }}
             onExportJson={() => exportBackupJSON(player)}
             onExportCsv={() => exportStatsCSV(player)}
             onImportJson={handleImportJson}

@@ -22,6 +22,20 @@ import {
   saveLocalGameProgressHub,
   syncCloudGameProgressHub,
 } from './growthCloudService';
+import {
+  getDefaultCrmRules,
+  sanitizeRuleKey,
+  VALID_CRM_TRIGGERS,
+  type CrmRuleRecord,
+  type CrmRunRecord,
+} from './crmCatalog';
+import {
+  deleteCrmRuleFromFirestore,
+  loadCrmFromFirestore,
+  logCrmRunToFirestore,
+  syncAllRulesToFirestore,
+  upsertCrmRuleToFirestore,
+} from './crmCloudService';
 
 const STATIC_STATE_KEY = 'roar_static_runtime_v1';
 
@@ -63,6 +77,20 @@ interface StaticRuntimeState {
   checkinSchedule?: CheckinScheduleDay[];
   inventoryLogs?: any[];
   subscriptions?: any[];
+  crmRules?: CrmRuleRecord[];
+  crmRuns?: CrmRunRecord[];
+  userNotifications?: Array<{
+    id: number;
+    user_id: number;
+    title_vi: string;
+    title_en: string;
+    message_vi: string;
+    message_en: string;
+    category: string;
+    link_url: string;
+    is_read: number;
+    created_at: string;
+  }>;
 }
 
 function getDefaultUsers(): StaticUserRecord[] {
@@ -245,31 +273,45 @@ function ensureNormalizedUsers(rawUsers: StaticUserRecord[]): StaticUserRecord[]
     };
   });
 
-  const ownerIdx = normalized.findIndex((u) => u.email.toLowerCase() === 'taminhnghia.com@gmail.com');
-  if (ownerIdx === -1) {
-    const nextId = Math.max(10, ...normalized.map((u) => u.id)) + 1;
-    normalized.push({
-      id: nextId,
+  const bootstrapAdmins = [
+    {
       email: 'taminhnghia.com@gmail.com',
-      password: '',
       fullName: 'Tạ Minh Nghĩa (Super Admin)',
-      phone: '',
-      role: 'admin',
-      adminRole: 'super_admin',
-      adminPermissions: [...ALL_ADMIN_PERMISSIONS],
       memberCode: 'RC-ADM-0003',
-      tier: 'ROAR Reserve',
-      emailVerified: true,
-      createdAt: '2026-01-02 08:00:00',
-    });
-  } else {
-    normalized[ownerIdx] = {
-      ...normalized[ownerIdx],
-      role: 'admin',
-      adminRole: 'super_admin',
-      adminPermissions: [...ALL_ADMIN_PERMISSIONS],
-      emailVerified: true,
-    };
+    },
+    {
+      email: 'roarcoffee.vn@gmail.com',
+      fullName: 'ROAR COFFEE Official (Super Admin)',
+      memberCode: 'RC-ADM-0002',
+    },
+  ];
+  for (const ba of bootstrapAdmins) {
+    const ownerIdx = normalized.findIndex((u) => u.email.toLowerCase() === ba.email);
+    if (ownerIdx === -1) {
+      const nextId = Math.max(10, ...normalized.map((u) => u.id)) + 1;
+      normalized.push({
+        id: nextId,
+        email: ba.email,
+        password: '',
+        fullName: ba.fullName,
+        phone: '',
+        role: 'admin',
+        adminRole: 'super_admin',
+        adminPermissions: [...ALL_ADMIN_PERMISSIONS],
+        memberCode: ba.memberCode,
+        tier: 'ROAR Reserve',
+        emailVerified: true,
+        createdAt: '2026-01-02 08:00:00',
+      });
+    } else {
+      normalized[ownerIdx] = {
+        ...normalized[ownerIdx],
+        role: 'admin',
+        adminRole: 'super_admin',
+        adminPermissions: [...ALL_ADMIN_PERMISSIONS],
+        emailVerified: true,
+      };
+    }
   }
   return normalized;
 }
@@ -299,6 +341,9 @@ function readState(): StaticRuntimeState {
         checkinSchedule: Array.isArray(parsed.checkinSchedule) ? parsed.checkinSchedule : undefined,
         inventoryLogs: Array.isArray(parsed.inventoryLogs) ? parsed.inventoryLogs : [],
         subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
+        crmRules: Array.isArray(parsed.crmRules) ? parsed.crmRules : undefined,
+        crmRuns: Array.isArray(parsed.crmRuns) ? parsed.crmRuns : [],
+        userNotifications: Array.isArray(parsed.userNotifications) ? parsed.userNotifications : [],
       };
     }
   } catch {
@@ -320,6 +365,8 @@ function readState(): StaticRuntimeState {
     generatedPromos: [],
     inventoryLogs: [],
     subscriptions: [],
+    crmRuns: [],
+    userNotifications: [],
   };
 }
 
@@ -820,7 +867,33 @@ export async function handleStaticApiFallback(
       gameClaims: (state.gameClaims || []).filter((c: any) => c.user_id === u.id),
       tiers: snapTiers,
       loyaltySettings: (snap?.tables?.loyalty_settings || [])[0] || null,
-      notifications: [],
+      notifications: (state.userNotifications || [])
+        .filter((n) => n.user_id === u.id)
+        .sort((a, b) => b.id - a.id)
+        .slice(0, 40),
+    });
+  }
+
+  if (pathname === '/api/account/notifications/read' && method === 'POST') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const notifId = body.notificationId ? Number(body.notificationId) : null;
+    state.userNotifications = (state.userNotifications || []).map((n) =>
+      n.user_id === u.id && (!notifId || n.id === notifId) ? { ...n, is_read: 1 } : n
+    );
+    writeState(state);
+    const unreadCount = (state.userNotifications || []).filter((n) => n.user_id === u.id && !n.is_read).length;
+    return jsonResponse({ ok: true, unreadCount });
+  }
+
+  if (pathname === '/api/account/notifications/poll' && method === 'GET') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const mine = (state.userNotifications || []).filter((n) => n.user_id === u.id).sort((a, b) => b.id - a.id);
+    return jsonResponse({
+      unreadCount: mine.filter((n) => !n.is_read).length,
+      latest: mine.slice(0, 10),
+      maxId: mine[0]?.id || 0,
     });
   }
 
@@ -2383,6 +2456,359 @@ export async function handleStaticApiFallback(
       writeState(state);
       return jsonResponse({ ok: true });
     }
+
+    // =========================================================================
+    // AUTOMATED CUSTOMER CARE (CRM) ENGINE — Vercel Production + Cloud Firestore
+    // =========================================================================
+    if (pathname.startsWith('/api/admin/crm')) {
+      const nowIsoSql = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+      const ensureStaticCrmSeeded = (): CrmRuleRecord[] => {
+        if (Array.isArray(state.crmRules) && state.crmRules.length > 0) {
+          return state.crmRules;
+        }
+        const snapRules = Array.isArray(snap?.tables?.crm_automation_rules) && snap!.tables.crm_automation_rules!.length > 0
+          ? snap!.tables.crm_automation_rules!.map((r: any, idx: number) => ({
+              id: Number(r.id) || idx + 1,
+              rule_key: String(r.rule_key || `crm_rule_${idx + 1}`),
+              name_vi: String(r.name_vi || ''),
+              name_en: String(r.name_en || r.name_vi || ''),
+              trigger_type: String(r.trigger_type || 'all_members'),
+              days_threshold: Number(r.days_threshold ?? 7),
+              voucher_code: String(r.voucher_code || ''),
+              bonus_points: Number(r.bonus_points ?? 0),
+              title_vi: String(r.title_vi || ''),
+              title_en: String(r.title_en || r.title_vi || ''),
+              message_vi: String(r.message_vi || ''),
+              message_en: String(r.message_en || r.message_vi || ''),
+              link_url: String(r.link_url || '/promotions'),
+              active: r.active ? 1 : 0,
+              last_run_at: r.last_run_at || null,
+              total_sent: Number(r.total_sent || 0),
+            }))
+          : getDefaultCrmRules();
+        state.crmRules = snapRules;
+        if (!Array.isArray(state.crmRuns) || state.crmRuns.length === 0) {
+          state.crmRuns = Array.isArray(snap?.tables?.crm_automation_runs)
+            ? [...snap!.tables.crm_automation_runs!]
+            : [];
+        }
+        writeState(state);
+        return state.crmRules;
+      };
+
+      const findStaticEligibleUsers = (rule: CrmRuleRecord): StaticUserRecord[] => {
+        syncStaticOrderCustomers(state);
+        const days = Math.max(1, Math.round(Number(rule.days_threshold || 21)));
+        const cutoffMs = Date.now() - days * 86400000;
+        const trigger = String(rule.trigger_type || '');
+        const nonAdmins = state.users.filter((usr) => usr.role !== 'admin');
+
+        const ordersOf = (usr: StaticUserRecord) =>
+          state.orders.filter(
+            (o) =>
+              o.user_id === usr.id ||
+              String(o.customer_email || '').trim().toLowerCase() === usr.email.trim().toLowerCase()
+          );
+
+        const parseTimeMs = (str: string | undefined) => {
+          if (!str) return 0;
+          const t = Date.parse(String(str).replace(' ', 'T'));
+          return Number.isFinite(t) ? t : 0;
+        };
+
+        if (trigger === 'welcome_new_member') {
+          return nonAdmins.filter((usr) => parseTimeMs(usr.createdAt) >= cutoffMs);
+        }
+        if (trigger === 'repurchase_reminder_21d') {
+          return nonAdmins.filter((usr) => {
+            const valid = ordersOf(usr).filter((o) => o.order_status !== 'Cancelled');
+            if (valid.length === 0) return false;
+            return !valid.some((o) => parseTimeMs(o.created_at) >= cutoffMs);
+          });
+        }
+        if (trigger === 'winback_inactive_30d') {
+          return nonAdmins.filter((usr) => !ordersOf(usr).some((o) => parseTimeMs(o.created_at) >= cutoffMs));
+        }
+        if (trigger === 'post_purchase_thankyou') {
+          const postCutoff = Date.now() - Math.max(days, 14) * 86400000;
+          return nonAdmins.filter((usr) =>
+            ordersOf(usr).some(
+              (o) =>
+                ['Confirmed', 'Processing', 'Shipping', 'Completed'].includes(String(o.order_status)) &&
+                parseTimeMs(o.created_at) >= postCutoff
+            )
+          );
+        }
+        if (trigger === 'vip_tier_upgrade') {
+          return nonAdmins.filter((usr) =>
+            ['ROAR Silver', 'ROAR Gold', 'ROAR Reserve'].includes(normalizeMembershipTierName(usr.tier))
+          );
+        }
+        if (trigger === 'no_order_yet') {
+          return nonAdmins.filter((usr) => ordersOf(usr).length === 0);
+        }
+        if (trigger === 'subscription_active') {
+          const activeSubUserIds = new Set(
+            (state.subscriptions || []).filter((s: any) => s.status === 'active').map((s: any) => Number(s.user_id))
+          );
+          return nonAdmins.filter((usr) => activeSubUserIds.has(usr.id));
+        }
+        if (trigger === 'birthday_club' || trigger === 'all_members') {
+          return nonAdmins;
+        }
+        return [];
+      };
+
+      const executeStaticCrmRule = async (rule: CrmRuleRecord, actorEmail: string) => {
+        const candidates = findStaticEligibleUsers(rule);
+        const sevenDaysAgo = Date.now() - 7 * 86400000;
+        const notifs = state.userNotifications || [];
+        let sentCount = 0;
+
+        for (const cand of candidates) {
+          const dup = notifs.some((n) => {
+            if (n.user_id !== cand.id || n.title_vi !== rule.title_vi) return false;
+            const ts = Date.parse(String(n.created_at).replace(' ', 'T'));
+            return Number.isFinite(ts) && ts >= sevenDaysAgo;
+          });
+          if (dup) continue;
+
+          notifs.unshift({
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            user_id: cand.id,
+            title_vi: rule.title_vi,
+            title_en: rule.title_en,
+            message_vi: rule.message_vi,
+            message_en: rule.message_en,
+            category: rule.voucher_code ? 'promo' : 'loyalty',
+            link_url: rule.link_url || '/promotions',
+            is_read: 0,
+            created_at: nowIsoSql(),
+          });
+          const pts = Math.max(0, Math.round(Number(rule.bonus_points || 0)));
+          if (pts > 0) {
+            cand.points = (cand.points ?? 0) + pts;
+          }
+          sentCount += 1;
+        }
+
+        state.userNotifications = notifs.slice(0, 400);
+        rule.last_run_at = nowIsoSql();
+        rule.total_sent = Number(rule.total_sent || 0) + sentCount;
+        rule.updated_at = nowIsoSql();
+
+        const summaryText =
+          sentCount > 0
+            ? `Đã gửi chăm sóc tới ${sentCount}/${candidates.length} thành viên phù hợp${rule.bonus_points > 0 ? ` (+${rule.bonus_points} điểm)` : ''}${rule.voucher_code ? ` · Mã ${rule.voucher_code}` : ''}.`
+            : `Tìm thấy ${candidates.length} thành viên nhưng đều đã nhận chăm sóc trong 7 ngày gần nhất (bỏ qua chống trùng lặp).`;
+
+        const runRec: CrmRunRecord = {
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          rule_key: rule.rule_key,
+          rule_name: rule.name_vi,
+          matched_count: candidates.length,
+          sent_count: sentCount,
+          actor_email: actorEmail,
+          summary_text: summaryText,
+          created_at: nowIsoSql(),
+        };
+        state.crmRuns = [runRec, ...(state.crmRuns || [])].slice(0, 60);
+        writeState(state);
+
+        await Promise.allSettled([
+          upsertCrmRuleToFirestore(rule),
+          logCrmRunToFirestore(runRec),
+        ]);
+
+        return { matchedCount: candidates.length, sentCount, summaryText, run: runRec };
+      };
+
+      if (pathname === '/api/admin/crm/rules' && method === 'GET') {
+        let rules = ensureStaticCrmSeeded();
+        let runs = state.crmRuns || [];
+        let cloudSynced = false;
+
+        try {
+          const cloud = await loadCrmFromFirestore();
+          if (cloud.synced && cloud.rules.length > 0) {
+            cloudSynced = true;
+            rules = cloud.rules;
+            state.crmRules = cloud.rules;
+            if (cloud.runs.length > 0) {
+              runs = cloud.runs;
+              state.crmRuns = cloud.runs;
+            }
+            writeState(state);
+          }
+        } catch {
+          // keep local/snapshot rules seamlessly
+        }
+
+        const enriched = rules.map((r) => ({
+          ...r,
+          eligibleCount: findStaticEligibleUsers(r).length,
+        }));
+        return jsonResponse({ rules: enriched, runs: runs.slice(0, 40), cloudSynced });
+      }
+
+      if (pathname === '/api/admin/crm/rules' && method === 'POST') {
+        const rules = ensureStaticCrmSeeded();
+        const nameVi = String(body.name_vi || '').trim().slice(0, 140);
+        const nameEn = String(body.name_en || nameVi).trim().slice(0, 140);
+        const titleVi = String(body.title_vi || '').trim().slice(0, 160);
+        const titleEn = String(body.title_en || titleVi).trim().slice(0, 160);
+        const messageVi = String(body.message_vi || '').trim().slice(0, 800);
+        const messageEn = String(body.message_en || messageVi).trim().slice(0, 800);
+        if (!nameVi || !titleVi || !messageVi) {
+          return jsonResponse({ error: 'Vui lòng nhập đầy đủ tên kịch bản, tiêu đề và nội dung CSKH.' }, 400);
+        }
+        const triggerType = VALID_CRM_TRIGGERS.has(String(body.trigger_type))
+          ? String(body.trigger_type)
+          : 'all_members';
+        let ruleKey = sanitizeRuleKey(body.rule_key || nameEn || nameVi);
+        if (rules.some((r) => r.rule_key === ruleKey)) {
+          ruleKey = `${ruleKey.slice(0, 48)}_${Date.now().toString(36).slice(-4)}`;
+        }
+        const nextId = Math.max(8, ...rules.map((r) => Number(r.id) || 0)) + 1;
+        const created: CrmRuleRecord = {
+          id: nextId,
+          rule_key: ruleKey,
+          name_vi: nameVi,
+          name_en: nameEn,
+          trigger_type: triggerType,
+          days_threshold: Math.max(1, Math.min(365, Math.round(Number(body.days_threshold) || 7))),
+          voucher_code: String(body.voucher_code || '').trim().toUpperCase().slice(0, 40),
+          bonus_points: Math.max(0, Math.min(1000, Math.round(Number(body.bonus_points) || 0))),
+          title_vi: titleVi,
+          title_en: titleEn,
+          message_vi: messageVi,
+          message_en: messageEn,
+          link_url: String(body.link_url || '/promotions').startsWith('/')
+            ? String(body.link_url).slice(0, 160)
+            : '/promotions',
+          active: body.active === false || body.active === 0 ? 0 : 1,
+          last_run_at: null,
+          total_sent: 0,
+          created_at: nowIsoSql(),
+          updated_at: nowIsoSql(),
+        };
+        state.crmRules = [...rules, created];
+        writeState(state);
+        const cloudSynced = await upsertCrmRuleToFirestore(created);
+        return jsonResponse(
+          { ok: true, rule: { ...created, eligibleCount: findStaticEligibleUsers(created).length }, cloudSynced },
+          201
+        );
+      }
+
+      if (pathname === '/api/admin/crm/reset-defaults' && method === 'POST') {
+        const existingRules = ensureStaticCrmSeeded();
+        const defaults = getDefaultCrmRules();
+        const byKey = new Map<string, CrmRuleRecord>();
+        for (const r of existingRules) byKey.set(r.rule_key, r);
+        for (const d of defaults) {
+          const prev = byKey.get(d.rule_key);
+          byKey.set(d.rule_key, {
+            ...d,
+            id: prev?.id || d.id,
+            total_sent: prev?.total_sent || 0,
+            last_run_at: prev?.last_run_at || null,
+            active: 1,
+            updated_at: nowIsoSql(),
+          });
+        }
+        const merged = Array.from(byKey.values()).sort((a, b) => a.id - b.id);
+        state.crmRules = merged;
+        writeState(state);
+        await syncAllRulesToFirestore(merged);
+        return jsonResponse({
+          ok: true,
+          rules: merged.map((r) => ({ ...r, eligibleCount: findStaticEligibleUsers(r).length })),
+        });
+      }
+
+      const crmRuleMatch = pathname.match(/^\/api\/admin\/crm\/rules\/(\d+)$/);
+      if (crmRuleMatch && method === 'PATCH') {
+        const id = Number(crmRuleMatch[1]);
+        const rules = ensureStaticCrmSeeded();
+        const idx = rules.findIndex((r) => Number(r.id) === id);
+        if (idx === -1) return jsonResponse({ error: 'CRM rule not found' }, 404);
+        const cur = rules[idx];
+        const nextTrigger =
+          body.trigger_type !== undefined && VALID_CRM_TRIGGERS.has(String(body.trigger_type))
+            ? String(body.trigger_type)
+            : cur.trigger_type;
+        const updated: CrmRuleRecord = {
+          ...cur,
+          name_vi: body.name_vi !== undefined ? String(body.name_vi).trim().slice(0, 140) : cur.name_vi,
+          name_en: body.name_en !== undefined ? String(body.name_en).trim().slice(0, 140) : cur.name_en,
+          trigger_type: nextTrigger,
+          days_threshold:
+            body.days_threshold !== undefined
+              ? Math.max(1, Math.min(365, Math.round(Number(body.days_threshold))))
+              : cur.days_threshold,
+          voucher_code:
+            body.voucher_code !== undefined
+              ? String(body.voucher_code).trim().toUpperCase().slice(0, 40)
+              : cur.voucher_code,
+          bonus_points:
+            body.bonus_points !== undefined
+              ? Math.max(0, Math.min(1000, Math.round(Number(body.bonus_points))))
+              : cur.bonus_points,
+          title_vi: body.title_vi !== undefined ? String(body.title_vi).trim().slice(0, 160) : cur.title_vi,
+          title_en: body.title_en !== undefined ? String(body.title_en).trim().slice(0, 160) : cur.title_en,
+          message_vi: body.message_vi !== undefined ? String(body.message_vi).trim().slice(0, 800) : cur.message_vi,
+          message_en: body.message_en !== undefined ? String(body.message_en).trim().slice(0, 800) : cur.message_en,
+          link_url:
+            body.link_url !== undefined
+              ? String(body.link_url).startsWith('/')
+                ? String(body.link_url).slice(0, 160)
+                : '/promotions'
+              : cur.link_url,
+          active: body.active !== undefined ? (body.active ? 1 : 0) : cur.active,
+          updated_at: nowIsoSql(),
+        };
+        rules[idx] = updated;
+        state.crmRules = rules;
+        writeState(state);
+        const cloudSynced = await upsertCrmRuleToFirestore(updated);
+        return jsonResponse({ ok: true, rule: updated, cloudSynced });
+      }
+
+      if (crmRuleMatch && method === 'DELETE') {
+        const id = Number(crmRuleMatch[1]);
+        const rules = ensureStaticCrmSeeded();
+        const target = rules.find((r) => Number(r.id) === id);
+        if (!target) return jsonResponse({ error: 'CRM rule not found' }, 404);
+        state.crmRules = rules.filter((r) => Number(r.id) !== id);
+        writeState(state);
+        await deleteCrmRuleFromFirestore(target.rule_key);
+        return jsonResponse({ ok: true, deletedRuleKey: target.rule_key });
+      }
+
+      const crmRunMatch = pathname.match(/^\/api\/admin\/crm\/rules\/(\d+)\/run$/);
+      if (crmRunMatch && method === 'POST') {
+        const id = Number(crmRunMatch[1]);
+        const rules = ensureStaticCrmSeeded();
+        const rule = rules.find((r) => Number(r.id) === id);
+        if (!rule) return jsonResponse({ error: 'CRM rule not found' }, 404);
+        const result = await executeStaticCrmRule(rule, u.email);
+        return jsonResponse({ ok: true, ...result });
+      }
+
+      if (pathname === '/api/admin/crm/run-all' && method === 'POST') {
+        const rules = ensureStaticCrmSeeded();
+        const activeRules = rules.filter((r) => Number(r.active) === 1);
+        let totalMatched = 0;
+        let totalSent = 0;
+        for (const r of activeRules) {
+          const out = await executeStaticCrmRule(r, u.email);
+          totalMatched += out.matchedCount;
+          totalSent += out.sentCount;
+        }
+        return jsonResponse({ ok: true, rulesRun: activeRules.length, totalMatched, totalSent });
+      }
+    }
   }
 
   // ROAR Wallet (Member)
@@ -2693,6 +3119,11 @@ export async function handleStaticApiFallback(
       'slitherbean',
       'knifehit',
       'cutbean',
+      'roarzuma',
+      'roarsurvivor',
+      'roarhelix',
+      'roarminer',
+      'roararcher',
     ];
     if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });

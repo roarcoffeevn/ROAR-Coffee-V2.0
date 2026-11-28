@@ -68,6 +68,11 @@ const GAME_LABELS: Record<GameKey, string> = {
   slitherbean: 'ROAR Slither Bean · Rắn Săn Hạt Đấu Trường',
   knifehit: 'ROAR Knife Hit · Phóng Dao Thùng Rang',
   cutbean: 'ROAR Cut the Bean · Cắt Dây Hứng Hạt',
+  roarzuma: 'ROAR Zuma Temple · Bắn Bi Cổ Tự',
+  roarsurvivor: 'ROAR Survivor · Đấu Trường Sinh Tồn',
+  roarhelix: 'ROAR Helix Drop · Tháp Xoắn 3D',
+  roarminer: 'ROAR Đào Vàng · Mỏ Bazan Tây Nguyên',
+  roararcher: 'ROAR Cung Thủ · Bắn Cung Cao Nguyên',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

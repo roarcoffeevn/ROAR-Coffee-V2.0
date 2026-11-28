@@ -14,6 +14,7 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface RoarClawMachineGameProps {
   lang: string;
@@ -80,7 +81,35 @@ const PRIZE_TEMPLATES = [
   { nameVi: 'Hạt Culi Vàng', nameEn: 'Golden Culi Bean', emoji: '☕', points: 160, topColor: '#78350F', botColor: '#F59E0B', ring: '#FEF08A', weight: 0.95 },
 ];
 
-function createCapsulePile(): PrizeCapsule[] {
+interface ClawStageSpec {
+  stage: number;
+  targetScore: number;
+  tokens: number;
+  weightMult: number;
+  swingMult: number;
+  driftSpeed: number;
+  noteVi: string;
+  noteEn: string;
+}
+
+function getClawStageSpec(stage: number): ClawStageSpec {
+  const s = Math.max(1, stage);
+  const tokens = Math.max(4, 6 - Math.floor((s - 1) / 3));
+  const driftSpeed = s >= 2 ? Math.min(0.62, 0.18 + (s - 2) * 0.08) : 0;
+  return {
+    stage: s,
+    targetScore: 200 + (s - 1) * 95,
+    tokens,
+    weightMult: 1 + Math.min(0.45, (s - 1) * 0.06),
+    swingMult: 1 + Math.min(0.55, (s - 1) * 0.07),
+    driftSpeed,
+    noteVi: driftSpeed > 0 ? `${tokens} xu · Băng chuyền rung lắc` : `${tokens} xu · Bóng chuẩn`,
+    noteEn: driftSpeed > 0 ? `${tokens} credits · Moving tray` : `${tokens} credits · Standard`,
+  };
+}
+
+function createCapsulePile(stage = 1): PrizeCapsule[] {
+  const spec = getClawStageSpec(stage);
   const shuffled = [...PRIZE_TEMPLATES].sort(() => Math.random() - 0.5);
   return shuffled.map((tpl, idx) => {
     const col = idx % 5;
@@ -90,6 +119,8 @@ function createCapsulePile(): PrizeCapsule[] {
     return {
       id: idx + 1,
       ...tpl,
+      weight: tpl.weight * spec.weightMult,
+      points: Math.round(tpl.points * (1 + (stage - 1) * 0.1)),
       x: Math.max(CHUTE_RIGHT + 30, Math.min(W - 36, x)),
       y,
       vx: 0,
@@ -122,8 +153,13 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
   const minScoreToWin = config?.min_score_to_win ?? 220;
   const extraCost = config?.extra_play_cost_points ?? 20;
 
+  const initStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState<number>(initStage);
+  const [maxStage, setMaxStage] = useState<number>(Math.max(initStage, Number(savedProgress?.max_level || 1)));
+  const [stageCleared, setStageCleared] = useState<boolean>(false);
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const capsulesRef = useRef<PrizeCapsule[]>(createCapsulePile());
+  const capsulesRef = useRef<PrizeCapsule[]>(createCapsulePile(initStage));
   const sparksRef = useRef<Spark[]>([]);
 
   // Real physical gantry + pendulum claw state
@@ -139,9 +175,11 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
   const timerRef = useRef<number>(0);
   const chuteFlapRef = useRef<number>(0);
 
+  const initTokens = getClawStageSpec(initStage).tokens;
   const [joystickTilt, setJoystickTilt] = useState<number>(0);
-  const [tokensLeft, setTokensLeft] = useState<number>(TOKENS_PER_ROUND);
+  const [tokensLeft, setTokensLeft] = useState<number>(initTokens);
   const [score, setScore] = useState<number>(0);
+  const [stageScore, setStageScore] = useState<number>(0);
   const [bestScore, setBestScore] = useState<number>(Number(savedProgress?.best_score || 0));
   const [caughtNames, setCaughtNames] = useState<string[]>([]);
   const [statusMsg, setStatusMsg] = useState<string>('');
@@ -151,10 +189,16 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
   const [soundOn, setSoundOn] = useState<boolean>(true);
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
 
-  const tokensRef = useRef(TOKENS_PER_ROUND);
+  const stageRef = useRef(initStage);
+  const tokensRef = useRef(initTokens);
   const scoreRef = useRef(0);
+  const stageScoreRef = useRef(0);
   const soundRef = useRef(true);
   const isViRef = useRef(isVi);
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
 
   useEffect(() => {
     soundRef.current = soundOn;
@@ -172,17 +216,18 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
 
   useEffect(() => {
     const resolvedBest = Math.max(bestScore, score);
-    if (resolvedBest <= 0) return;
-    const key = `${resolvedBest}`;
+    const resolvedMax = Math.max(maxStage, stage);
+    if (resolvedBest <= 0 && resolvedMax <= 1) return;
+    const key = `${stage}:${resolvedMax}:${resolvedBest}`;
     if (lastSavedKeyRef.current === key) return;
     lastSavedKeyRef.current = key;
     onSaveProgressRef.current?.({
-      currentLevel: 1,
-      maxLevel: 1,
+      currentLevel: stage,
+      maxLevel: resolvedMax,
       bestScore: resolvedBest,
-      stateJson: { bestScore: resolvedBest },
+      stateJson: { bestScore: resolvedBest, stage, maxStage: resolvedMax },
     });
-  }, [score, bestScore]);
+  }, [score, bestScore, stage, maxStage]);
 
   const setMoveDir = useCallback((dir: number) => {
     moveDirRef.current = dir;
@@ -201,8 +246,12 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
     if (soundRef.current) gameSound.pinballLaunch();
   }, [setMoveDir]);
 
-  const resetRound = useCallback(() => {
-    capsulesRef.current = createCapsulePile();
+  const startStageRound = useCallback((targetStage: number, keepTotal = false) => {
+    const s = Math.max(1, targetStage);
+    const spec = getClawStageSpec(s);
+    stageRef.current = s;
+    setStage(s);
+    capsulesRef.current = createCapsulePile(s);
     sparksRef.current = [];
     trolleyXRef.current = 280;
     trolleyVxRef.current = 0;
@@ -212,16 +261,25 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
     clawOpenRef.current = 1;
     phaseRef.current = 'idle';
     grabbedRef.current = null;
-    tokensRef.current = TOKENS_PER_ROUND;
-    scoreRef.current = 0;
-    setTokensLeft(TOKENS_PER_ROUND);
-    setScore(0);
+    tokensRef.current = spec.tokens;
+    stageScoreRef.current = 0;
+    setTokensLeft(spec.tokens);
+    setStageScore(0);
+    if (!keepTotal) {
+      scoreRef.current = 0;
+      setScore(0);
+      setClaimedRound(false);
+    }
     setCaughtNames([]);
     setStatusMsg('');
+    setStageCleared(false);
     setRoundDone(false);
-    setClaimedRound(false);
     setShowFireworks(false);
   }, []);
+
+  const resetRound = useCallback(() => {
+    startStageRound(stageRef.current, false);
+  }, [startStageRound]);
 
   // Keyboard controls
   useEffect(() => {
@@ -256,12 +314,21 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
       c.caught = true;
       chuteFlapRef.current = 1;
       scoreRef.current += c.points;
+      stageScoreRef.current += c.points;
       setScore(scoreRef.current);
+      setStageScore(stageScoreRef.current);
       setBestScore((prev) => Math.max(prev, scoreRef.current));
       const label = isViRef.current ? c.nameVi : c.nameEn;
       setCaughtNames((prev) => [...prev, `${c.emoji} ${label} (+${c.points})`]);
       setStatusMsg(isViRef.current ? `Gắp trúng ${label} (+${c.points} điểm)!` : `Won ${label} (+${c.points} pts)!`);
       if (soundRef.current) gameSound.clawChuteDrop();
+      const spec = getClawStageSpec(stageRef.current);
+      if (stageScoreRef.current >= spec.targetScore) {
+        setMaxStage((m) => Math.max(m, stageRef.current + 1));
+        setStageCleared(true);
+        setShowFireworks(true);
+        if (soundRef.current) gameSound.victoryFanfare();
+      }
 
       for (let i = 0; i < 20; i++) {
         sparksRef.current.push({
@@ -411,13 +478,14 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
         }
       }
 
-      // 2. Real Pendulum Swing Physics driven by trolley acceleration
+      // 2. Real Pendulum Swing Physics driven by trolley acceleration (stronger inertia at higher stages!)
+      const stageSpec = getClawStageSpec(stageRef.current);
       const accelX = trolleyVxRef.current - prevTrolleyVx;
       const effLen = Math.max(46, cableLenRef.current);
       const gravityRestore = -(0.38 / (effLen * 0.08)) * Math.sin(swingAngleRef.current);
-      swingVelRef.current += gravityRestore - accelX * 0.016;
+      swingVelRef.current += gravityRestore - accelX * 0.016 * stageSpec.swingMult;
       swingVelRef.current *= 0.945;
-      swingAngleRef.current = Math.max(-0.42, Math.min(0.42, swingAngleRef.current + swingVelRef.current));
+      swingAngleRef.current = Math.max(-0.48, Math.min(0.48, swingAngleRef.current + swingVelRef.current));
 
       const clawHeadX = trolleyXRef.current + Math.sin(swingAngleRef.current) * cableLenRef.current;
       const clawHeadY = RAIL_Y + Math.cos(swingAngleRef.current) * cableLenRef.current;
@@ -433,12 +501,16 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
         cap.angle = swingAngleRef.current * 0.8;
       }
 
-      // 3. Live Physics Simulation for Capsule Pile (gravity + pile stacking + chute drops!)
+      // 3. Live Physics Simulation for Capsule Pile (gravity + pile stacking + stage 2+ tray drift!)
       const capsules = capsulesRef.current;
+      const trayNudge = stageSpec.driftSpeed > 0 ? Math.sin(frameCount * 0.028) * stageSpec.driftSpeed : 0;
       for (const c of capsules) {
         if (c.caught || grabbedRef.current?.capsule.id === c.id) continue;
         c.vy += 0.34;
         c.vx *= 0.985;
+        if (!c.inChute && c.y >= FLOOR_Y - c.radius - 4) {
+          c.vx += trayNudge * 0.06;
+        }
         c.x += c.vx;
         c.y += c.vy;
         c.angle += c.vAngle;
@@ -875,7 +947,7 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-bold text-[#C6A667] tabular-nums">
-            {isVi ? `XU: ${tokensLeft}/${TOKENS_PER_ROUND}` : `CREDITS: ${tokensLeft}/${TOKENS_PER_ROUND}`}
+            {isVi ? `XU: ${tokensLeft}/${getClawStageSpec(stage).tokens}` : `CREDITS: ${tokensLeft}/${getClawStageSpec(stage).tokens}`}
           </span>
           <button
             type="button"
@@ -887,11 +959,39 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-3">
+      <StageProgressBar
+        stage={stage}
+        maxStage={maxStage}
+        progressCurrent={stageScore}
+        progressTarget={getClawStageSpec(stage).targetScore}
+        unitLabel={isVi ? 'đ' : 'pts'}
+        challengeNote={isVi ? getClawStageSpec(stage).noteVi : getClawStageSpec(stage).noteEn}
+        isVi={isVi}
+        onSelectStage={(nextS) => startStageRound(nextS, false)}
+      />
+
+      <div className="relative flex flex-col items-center gap-3">
         <canvas
           ref={canvasRef}
           className="w-full max-w-[480px] aspect-[480/430] rounded-t-2xl rounded-b-md border-2 border-[#C6A667]/50 bg-[#04140D] shadow-2xl touch-none"
         />
+
+        {stageCleared && (
+          <StageClearModal
+            stage={stage}
+            score={score}
+            stars={tokensLeft >= 2 ? 3 : 2}
+            bonusText={`${caughtNames.length} ${isVi ? 'bóng' : 'prizes'}`}
+            nextPreview={
+              isVi
+                ? getClawStageSpec(stage + 1).noteVi
+                : getClawStageSpec(stage + 1).noteEn
+            }
+            isVi={isVi}
+            onNextStage={() => startStageRound(stage + 1, true)}
+            onReplayStage={() => startStageRound(stage, false)}
+          />
+        )}
 
         {/* Physical Arcade Control Deck (Tilting Joystick + Big Illuminated Drop Button) */}
         <div className="w-full max-w-[480px] -mt-2 rounded-b-2xl rounded-t-md bg-gradient-to-b from-[#133525] to-[#0A1F15] border-x-2 border-b-2 border-[#C6A667]/45 px-3 py-3 flex items-center justify-between gap-3">

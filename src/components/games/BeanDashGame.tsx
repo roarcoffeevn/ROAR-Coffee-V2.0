@@ -19,6 +19,7 @@ import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog'
 import { AdaptiveLogo } from '../AdaptiveLogo';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface BeanDashGameProps {
   lang: string;
@@ -48,8 +49,30 @@ const W = 360;
 const H = 480;
 const LANE_CENTERS = [90, 180, 270];
 const PLAYER_Y = 392;
-const MISSION_METERS = 500;
 const GUEST_STORAGE_KEY = 'roar_beandash_best_v1';
+
+interface DashStageSpec {
+  targetMeters: number;
+  baseSpeed: number;
+  spawnInterval: number;
+  obstacleRate: number;
+  doubleObstacleChance: number;
+  noteVi: string;
+  noteEn: string;
+}
+
+function getDashStageSpec(stage: number): DashStageSpec {
+  const s = Math.max(1, stage);
+  return {
+    targetMeters: 260 + (s - 1) * 120,
+    baseSpeed: Math.min(440, 228 + (s - 1) * 24),
+    spawnInterval: Math.max(0.32, 0.86 - (s - 1) * 0.055),
+    obstacleRate: Math.min(0.62, 0.42 + (s - 1) * 0.03),
+    doubleObstacleChance: s >= 3 ? Math.min(0.45, (s - 2) * 0.09) : 0,
+    noteVi: s >= 3 ? 'Chướng ngại 2 làn · Cao tốc' : s >= 2 ? 'Tăng tốc độ đường phố' : 'Đường thoáng khởi động',
+    noteEn: s >= 3 ? 'Double-lane hazards · Fast' : s >= 2 ? 'Faster traffic' : 'Open highway warm-up',
+  };
+}
 
 export const BeanDashGame: React.FC<BeanDashGameProps> = ({
   lang,
@@ -68,13 +91,19 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
   const minScore = Number(config?.min_score_to_win || 200);
   const extraCost = Number(config?.extra_play_cost_points || 20);
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'ended'>('ready');
+  const initialStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState(initialStage);
+  const [maxStage, setMaxStage] = useState(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const [stageMeters, setStageMeters] = useState(0);
+  const [stageClearBonus, setStageClearBonus] = useState(0);
+  const [stageClearStars, setStageClearStars] = useState<1 | 2 | 3>(3);
+
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'stageclear' | 'ended'>('ready');
   const [score, setScore] = useState(0);
   const [meters, setMeters] = useState(0);
   const [lives, setLives] = useState(3);
   const [magnetSec, setMagnetSec] = useState(0);
   const [turboSec, setTurboSec] = useState(0);
-  const [missionCleared, setMissionCleared] = useState(false);
   const [bestScore, setBestScore] = useState<number>(() => {
     const remote = Number(savedProgress?.best_score || 0);
     try {
@@ -91,7 +120,7 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
-  const phaseRef = useRef<'ready' | 'playing' | 'ended'>('ready');
+  const phaseRef = useRef<'ready' | 'playing' | 'stageclear' | 'ended'>('ready');
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const laneRef = useRef<0 | 1 | 2>(1);
@@ -103,8 +132,10 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
   const turboRef = useRef(0);
   const scoreRef = useRef(0);
   const metersRef = useRef(0);
+  const stageMetersRef = useRef(0);
+  const stageRef = useRef(initialStage);
+  const maxStageRef = useRef(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
   const livesRef = useRef(3);
-  const missionDoneRef = useRef(false);
   const roadOffsetRef = useRef(0);
   const spawnTimerRef = useRef(0);
   const entitiesRef = useRef<RoadEntity[]>([]);
@@ -146,8 +177,8 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
       // ignore
     }
     onSaveProgress?.({
-      currentLevel: Math.floor(metersRef.current / 100) + 1,
-      maxLevel: Math.max(savedProgress?.max_level || 1, Math.floor(metersRef.current / 100) + 1),
+      currentLevel: stageRef.current,
+      maxLevel: maxStageRef.current,
       bestScore: nextBest,
     });
     if (finalScore >= minScore) {
@@ -156,7 +187,36 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
     } else {
       gameSound.gameOver();
     }
-  }, [bestScore, minScore, onSaveProgress, savedProgress?.max_level]);
+  }, [bestScore, minScore, onSaveProgress]);
+
+  const completeStage = useCallback(() => {
+    const curStage = stageRef.current;
+    const bonus = curStage * 90 + livesRef.current * 25;
+    scoreRef.current += bonus;
+    const finalScore = Math.round(scoreRef.current);
+    const nextMax = Math.max(maxStageRef.current, curStage + 1);
+    maxStageRef.current = nextMax;
+    setMaxStage(nextMax);
+    setScore(finalScore);
+    setStageClearBonus(bonus);
+    setStageClearStars(livesRef.current >= 3 ? 3 : livesRef.current === 2 ? 2 : 1);
+    const nextBest = Math.max(bestScore, finalScore);
+    setBestScore(nextBest);
+    try {
+      localStorage.setItem(GUEST_STORAGE_KEY, String(nextBest));
+    } catch {
+      // ignore
+    }
+    onSaveProgress?.({
+      currentLevel: curStage + 1,
+      maxLevel: nextMax,
+      bestScore: nextBest,
+    });
+    phaseRef.current = 'stageclear';
+    setPhase('stageclear');
+    setShowFireworks(true);
+    gameSound.victoryFanfare();
+  }, [bestScore, onSaveProgress]);
 
   const drawScene = useCallback(() => {
     const canvas = canvasRef.current;
@@ -355,19 +415,24 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
       prev = now;
 
       if (phaseRef.current === 'playing') {
-        const baseSpeed = Math.min(460, 235 + metersRef.current * 0.28);
+        const spec = getDashStageSpec(stageRef.current);
+        const baseSpeed = Math.min(510, spec.baseSpeed + stageMetersRef.current * 0.22);
         const speed = turboRef.current > 0 ? baseSpeed * 1.45 : baseSpeed;
 
         roadOffsetRef.current = (roadOffsetRef.current + speed * dt) % 40;
-        metersRef.current += (speed * dt) / 18;
+        const deltaMeters = (speed * dt) / 18;
+        metersRef.current += deltaMeters;
+        stageMetersRef.current += deltaMeters;
         scoreRef.current += (speed * dt) / 36;
 
-        // 500m Daily Mission bonus!
-        if (!missionDoneRef.current && metersRef.current >= MISSION_METERS) {
-          missionDoneRef.current = true;
-          scoreRef.current += 80;
-          setMissionCleared(true);
-          gameSound.victoryFanfare();
+        // Check stage clear target!
+        if (stageMetersRef.current >= spec.targetMeters) {
+          setStageMeters(spec.targetMeters);
+          setMeters(Math.floor(metersRef.current));
+          completeStage();
+          drawScene();
+          rafRef.current = requestAnimationFrame(tick);
+          return;
         }
 
         // Smooth lane interpolation
@@ -398,22 +463,37 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
           setTurboSec(0);
         }
 
-        // Spawn obstacles & collectibles
+        // Spawn obstacles & collectibles scaled to stage difficulty
         spawnTimerRef.current -= dt;
         if (spawnTimerRef.current <= 0) {
-          spawnTimerRef.current = Math.max(0.42, 0.88 - metersRef.current * 0.0006);
+          spawnTimerRef.current = Math.max(0.28, spec.spawnInterval - stageMetersRef.current * 0.0004);
           const lane = Math.floor(Math.random() * 3) as 0 | 1 | 2;
           const roll = Math.random();
+          const goodCut = 1 - spec.obstacleRate;
           let kind: EntityKind = 'bean';
-          if (roll < 0.34) kind = 'bean';
-          else if (roll < 0.44) kind = 'golden';
-          else if (roll < 0.49) kind = 'magnet';
-          else if (roll < 0.53) kind = 'turbo';
-          else if (roll < 0.72) kind = 'cone';
-          else if (roll < 0.87) kind = 'pothole';
-          else kind = 'scooter';
+          if (roll < goodCut * 0.62) kind = 'bean';
+          else if (roll < goodCut * 0.80) kind = 'golden';
+          else if (roll < goodCut * 0.90) kind = 'magnet';
+          else if (roll < goodCut) kind = 'turbo';
+          else {
+            const obsRoll = (roll - goodCut) / Math.max(0.01, spec.obstacleRate);
+            if (obsRoll < 0.4) kind = 'cone';
+            else if (obsRoll < 0.7) kind = 'pothole';
+            else kind = 'scooter';
+          }
 
           entitiesRef.current.push({ id: nextIdRef.current++, lane, y: -32, kind });
+
+          // Stage 3+: occasional double-lane obstacle (always leaves 1 safe lane)
+          if (
+            (kind === 'cone' || kind === 'pothole' || kind === 'scooter') &&
+            Math.random() < spec.doubleObstacleChance
+          ) {
+            const otherLanes = ([0, 1, 2] as const).filter((l) => l !== lane);
+            const secondLane = otherLanes[Math.floor(Math.random() * otherLanes.length)];
+            const secondKind: EntityKind = Math.random() < 0.55 ? 'cone' : 'pothole';
+            entitiesRef.current.push({ id: nextIdRef.current++, lane: secondLane, y: -32, kind: secondKind });
+          }
         }
 
         // Move & collide entities
@@ -492,6 +572,7 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
 
         setScore(Math.round(scoreRef.current));
         setMeters(Math.floor(metersRef.current));
+        setStageMeters(Math.floor(stageMetersRef.current));
       }
 
       drawScene();
@@ -499,9 +580,12 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
     };
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [drawScene, endGame, magnetSec, stopLoop, turboSec]);
+  }, [completeStage, drawScene, endGame, magnetSec, stopLoop, turboSec]);
 
-  const startGame = useCallback(() => {
+  const startStage = useCallback((targetStage: number, keepProgress: boolean) => {
+    const safeStage = Math.max(1, targetStage);
+    stageRef.current = safeStage;
+    setStage(safeStage);
     laneRef.current = 1;
     visualXRef.current = LANE_CENTERS[1];
     jumpZRef.current = 0;
@@ -509,25 +593,31 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
     invulnRef.current = 0;
     magnetRef.current = 0;
     turboRef.current = 0;
-    scoreRef.current = 0;
-    metersRef.current = 0;
+    stageMetersRef.current = 0;
     livesRef.current = 3;
-    missionDoneRef.current = false;
     entitiesRef.current = [];
     spawnTimerRef.current = 0.5;
-    setScore(0);
-    setMeters(0);
+    if (!keepProgress) {
+      scoreRef.current = 0;
+      metersRef.current = 0;
+      setScore(0);
+      setMeters(0);
+      setClaimedThisRun(false);
+    }
+    setStageMeters(0);
     setLives(3);
     setMagnetSec(0);
     setTurboSec(0);
-    setMissionCleared(false);
-    setClaimedThisRun(false);
     setShowFireworks(false);
     setPhase('playing');
     phaseRef.current = 'playing';
     gameSound.tick();
     startLoop();
   }, [startLoop]);
+
+  const startGame = useCallback(() => {
+    startStage(stageRef.current, false);
+  }, [startStage]);
 
   useEffect(() => {
     drawScene();
@@ -572,7 +662,7 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
   };
 
   const reachedTarget = score >= minScore;
-  const missionPct = Math.min(100, Math.round((meters / MISSION_METERS) * 100));
+  const stageSpec = getDashStageSpec(stage);
 
   return (
     <div className="relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#071A11] to-[#040D09] text-white border border-[#C6A667]/25 shadow-xl">
@@ -623,22 +713,26 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
         </div>
       </div>
 
-      {/* Mission Bar & Active Powerups */}
+      {/* Stage Progress & Active Powerups */}
       <div className="px-4 pt-3 max-w-[392px] mx-auto space-y-1.5">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="text-white/75 font-semibold">
-            {missionCleared
-              ? isEn ? '✅ 500m Courier Bonus (+80 pts)!' : '✅ Hoàn thành nhiệm vụ 500m (+80đ)!'
-              : isEn ? `Daily Mission: Deliver ${MISSION_METERS}m` : `Nhiệm vụ ngày: Giao đủ ${MISSION_METERS}m`}
-          </span>
-          <span className="font-mono text-[#C6A667] font-bold">{missionPct}%</span>
-        </div>
-        <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-[#C6A667] to-emerald-400 transition-all"
-            style={{ width: `${missionPct}%` }}
-          />
-        </div>
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={stageMeters}
+          progressTarget={stageSpec.targetMeters}
+          unitLabel="m"
+          challengeNote={isEn ? stageSpec.noteEn : stageSpec.noteVi}
+          isVi={!isEn}
+          disabledSwitch={phase === 'playing'}
+          onSelectStage={(next) => {
+            setStage(next);
+            stageRef.current = next;
+            setStageMeters(0);
+            stageMetersRef.current = 0;
+            setPhase('ready');
+            phaseRef.current = 'ready';
+          }}
+        />
         {(magnetSec > 0 || turboSec > 0) && (
           <div className="flex items-center gap-2 pt-0.5 text-[11px] font-bold">
             {magnetSec > 0 && (
@@ -687,12 +781,12 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
             <div className="absolute inset-0 bg-black/72 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center space-y-3.5">
               <Zap className="w-10 h-10 text-[#C6A667]" />
               <h3 className="text-xl font-black text-white">
-                {isEn ? '3-Lane Coffee Courier' : 'Shipper Cà Phê Vượt Phố'}
+                {isEn ? `Stage ${stage} · ${stageSpec.targetMeters}m Sprint` : `Màn ${stage} · Chặng Giao ${stageSpec.targetMeters}m`}
               </h3>
               <p className="text-xs text-white/80 max-w-[260px] leading-relaxed">
                 {isEn
-                  ? 'Swipe or use ←/→ to switch lanes, ↑/Space to jump over cones & potholes. Collect Golden Robusta Beans, Magnets & Turbo Shields!'
-                  : 'Vuốt hoặc bấm ←/→ chuyển làn, ↑/Space nhảy qua ổ gà & cọc tiêu. Ăn hạt Robusta vàng, Nam châm & Espresso Turbo!'}
+                  ? 'Swipe or use ←/→ to switch lanes, ↑/Space to jump over cones & potholes. Clear the distance to unlock harder highways!'
+                  : 'Vuốt hoặc bấm ←/→ chuyển làn, ↑/Space nhảy qua ổ gà & cọc tiêu. Về đích đủ quãng đường để mở màn cao tốc khó hơn!'}
               </p>
               <button
                 type="button"
@@ -700,7 +794,7 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
                 className="px-6 py-2.5 rounded-xl bg-[#C6A667] hover:bg-[#d8ba7c] text-[#111111] font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer shadow-lg"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>{isEn ? 'Start Delivery Run' : 'Xuất Phát Giao Cà Phê'}</span>
+                <span>{isEn ? `Start Stage ${stage}` : `Xuất Phát Màn ${stage}`}</span>
               </button>
             </div>
           )}
@@ -734,6 +828,24 @@ export const BeanDashGame: React.FC<BeanDashGameProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Stage Clear Celebration */}
+      {phase === 'stageclear' && (
+        <StageClearModal
+          stage={stage}
+          score={score}
+          stars={stageClearStars}
+          bonusText={`+${stageClearBonus} pts`}
+          nextPreview={
+            isEn
+              ? `${getDashStageSpec(stage + 1).targetMeters}m · ${getDashStageSpec(stage + 1).noteEn}`
+              : `${getDashStageSpec(stage + 1).targetMeters}m · ${getDashStageSpec(stage + 1).noteVi}`
+          }
+          isVi={!isEn}
+          onNextStage={() => startStage(stage + 1, true)}
+          onReplayStage={() => startStage(stage, false)}
+        />
+      )}
 
       {/* Ended Overlay */}
       {phase === 'ended' && (

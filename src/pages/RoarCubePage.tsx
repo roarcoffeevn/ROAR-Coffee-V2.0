@@ -8,11 +8,15 @@ import {
   LogOut,
   Maximize2,
   Minimize2,
+  Share2,
   ShieldCheck,
   Sparkles,
   Ticket,
+  X,
 } from 'lucide-react';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
+import { SocialShareBar } from '../components/SocialShareBar';
+import { buildCanonicalShareUrl } from '../lib/socialShare';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { captureReferralFromUrl, getStoredReferralCode } from '../lib/roarCubeEngine';
@@ -58,7 +62,7 @@ function readInitialArrowSummary() {
 }
 
 export const RoarCubePage: React.FC = () => {
-  const { t, localePath } = useI18n();
+  const { lang, t, localePath } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { theme, cart, setPendingVoucherCode, showToast, user: storeUser } = useStore();
@@ -69,6 +73,7 @@ export const RoarCubePage: React.FC = () => {
   const [walletSeq, setWalletSeq] = useState(0);
   const [adminSeq, setAdminSeq] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -360,6 +365,17 @@ export const RoarCubePage: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => setShareOpen((v) => !v)}
+            aria-label={t('Chia sẻ game lên mạng xã hội', 'Share game on social media')}
+            title={t('Chia sẻ mạng xã hội', 'Share on Social')}
+            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-xs font-bold text-[#F8F5EF] cursor-pointer whitespace-nowrap"
+          >
+            <Share2 className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+            <span className="hidden sm:inline">{t('Chia sẻ', 'Share')}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={t('Toàn màn hình', 'Toggle Fullscreen')}
             className="p-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[#F8F5EF] cursor-pointer"
@@ -368,6 +384,57 @@ export const RoarCubePage: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {/* Mobile & Desktop Social Share Popover Sheet */}
+      {shareOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4"
+          onClick={() => setShareOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[#0D1A14] border border-[#C6A667]/40 p-4 sm:p-5 shadow-2xl space-y-3 text-[#F8F5EF]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-[#C6A667]" />
+                <h3 className="text-sm font-bold">
+                  {t('Chia sẻ ARROW Cube 3D lên mạng xã hội', 'Share ARROW Cube 3D')}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#F8F5EF]/75">
+              {t(
+                `Rủ bạn bè cùng chinh phục Màn ${walletSummary.level} & đổi Voucher ROAR COFFEE®!`,
+                `Invite friends to beat Level ${walletSummary.level} & unlock ROAR COFFEE® vouchers!`
+              )}
+            </p>
+            <SocialShareBar
+              lang={lang}
+              label=""
+              darkSurface
+              onNotify={showToast}
+              payload={{
+                url: buildCanonicalShareUrl(localePath('/game')),
+                title: 'ARROW Cube Away 3D — ROAR COFFEE®',
+                text:
+                  lang === 'en'
+                    ? `I reached Level ${walletSummary.level} in ROAR Cube 3D! Play & earn real ROAR COFFEE® vouchers:`
+                    : `Mình đã chinh phục Màn ${walletSummary.level} trong ROAR Cube 3D! Chơi ngay để săn Voucher ROAR COFFEE®:`,
+                hashtags: ['ROARCOFFEE', 'RoarCube3D', 'ArrowCubeAway'],
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* GAME STAGE: EXACT calc(100dvh - 52px) WITH touch-action: none */}
       <main

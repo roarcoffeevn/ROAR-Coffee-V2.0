@@ -1,4 +1,4 @@
-import { MusicStyle } from '../types/game';
+import { HapticIntensity, MusicStyle } from '../types/game';
 
 /**
  * Procedural Web Audio API Sound Effects + Dual BGM (Upbeat 126 BPM Synth-Pop & Chill 84 BPM Lo-Fi) + Haptics.
@@ -71,6 +71,7 @@ class SoundEngine {
   public musicEnabled = true;
   public musicStyle: MusicStyle = 'upbeat';
   public hapticsEnabled = true;
+  public hapticIntensity: HapticIntensity = 'medium';
 
   // BGM Sequencer state
   private bgmRunning = false;
@@ -107,7 +108,7 @@ class SoundEngine {
       this.sfxBus.connect(this.masterComp);
 
       this.bgmBus = this.ctx.createGain();
-      this.bgmBus.gain.value = this.musicEnabled ? 0.34 : 0.0001;
+      this.bgmBus.gain.value = this.musicEnabled ? 0.38 : 0.0001;
       this.bgmBus.connect(this.masterComp);
 
       // Shared 0.6s white-noise buffer for snares, hi-hats, whooshes, explosions
@@ -132,15 +133,50 @@ class SoundEngine {
     return { ctx, bus: this.sfxBus };
   }
 
+  private getHapticScale(): number {
+    if (this.hapticIntensity === 'weak') return 0.45;
+    if (this.hapticIntensity === 'strong') return 1.7;
+    return 1.0;
+  }
+
   public vibrate(pattern: number | number[]): void {
     if (!this.hapticsEnabled) return;
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        navigator.vibrate(pattern);
+        const scale = this.getHapticScale();
+        const scaled = Array.isArray(pattern)
+          ? pattern.map((ms, idx) =>
+              idx % 2 === 0 ? Math.max(4, Math.min(200, Math.round(ms * scale))) : ms
+            )
+          : Math.max(4, Math.min(200, Math.round(pattern * scale)));
+        navigator.vibrate(scaled);
       }
     } catch {
       // Ignore on unsupported browsers
     }
+  }
+
+  /** Instant tactile + subtle audio preview when user adjusts Haptic Intensity slider */
+  public playHapticPreview(intensity: HapticIntensity): void {
+    this.hapticIntensity = intensity;
+    this.vibrate(intensity === 'strong' ? [26, 18, 42] : intensity === 'medium' ? [18, 16, 24] : 16);
+    const sfx = this.ensureSfx();
+    if (!sfx) return;
+    const { ctx, bus } = sfx;
+    const now = ctx.currentTime;
+    const freq = intensity === 'strong' ? 520 : intensity === 'medium' ? 680 : 860;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.055);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(intensity === 'strong' ? 0.14 : intensity === 'medium' ? 0.1 : 0.07, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(g);
+    g.connect(bus);
+    osc.start(now);
+    osc.stop(now + 0.09);
   }
 
   // ==================== UPBEAT BGM SEQUENCER (126 BPM) ====================
@@ -163,7 +199,7 @@ class SoundEngine {
     this.bgmBus.gain.cancelScheduledValues(now);
     this.bgmBus.gain.setValueAtTime(this.bgmBus.gain.value, now);
     if (enabled) {
-      const targetVol = this.musicStyle === 'chill' ? 0.36 : 0.34;
+      const targetVol = this.musicStyle === 'chill' ? 0.36 : 0.38;
       this.bgmBus.gain.linearRampToValueAtTime(targetVol, now + 0.25);
       if (!this.bgmRunning) this.startMusic();
     } else {
@@ -202,7 +238,7 @@ class SoundEngine {
     const now = ctx.currentTime;
     this.bgmBus.gain.cancelScheduledValues(now);
     this.bgmBus.gain.setValueAtTime(Math.max(0.001, this.bgmBus.gain.value), now);
-    this.bgmBus.gain.linearRampToValueAtTime(0.34, now + 0.3);
+    this.bgmBus.gain.linearRampToValueAtTime(0.38, now + 0.3);
 
     this.bgmRunning = true;
     this.nextStepTime = ctx.currentTime + 0.06;
@@ -212,7 +248,7 @@ class SoundEngine {
       if (!this.ctx || !this.bgmRunning) return;
       if (this.ctx.state !== 'running') return;
       const isChill = this.musicStyle === 'chill';
-      const bpm = isChill ? 84 : this.highEnergy ? 132 : 126;
+      const bpm = isChill ? 84 : this.highEnergy ? 134 : 128;
       const stepDur = 60 / bpm / 4; // 16th note
       while (this.nextStepTime < this.ctx.currentTime + scheduleAhead) {
         if (isChill) {
@@ -514,6 +550,55 @@ class SoundEngine {
       osc.stop(time + stepDur * 2.5);
       osc2.stop(time + stepDur * 2.5);
     }
+
+    // 7. Sparkling 16th-note Commercial Arcade Arpeggiator (shimmers above the chords)
+    if (beatStep % 2 === 1 || this.highEnergy) {
+      const chord = CHORD_VOICINGS[bar];
+      const arpNote = chord[beatStep % chord.length] + 12;
+      const arp = ctx.createOscillator();
+      const arpG = ctx.createGain();
+      arp.type = 'sine';
+      arp.frequency.setValueAtTime(midiToFreq(arpNote), time);
+      const peak = this.highEnergy ? 0.052 : 0.032;
+      arpG.gain.setValueAtTime(0.001, time);
+      arpG.gain.linearRampToValueAtTime(peak, time + 0.006);
+      arpG.gain.exponentialRampToValueAtTime(0.001, time + stepDur * 0.95);
+      arp.connect(arpG);
+      arpG.connect(out);
+      arp.start(time);
+      arp.stop(time + stepDur);
+    }
+
+    // 8. Energetic Bar-8 Drum Roll Fill & Bar-1 Crash Shimmer for non-stop excitement
+    if (bar === 7 && beatStep >= 12 && this.noiseBuffer) {
+      const fill = ctx.createBufferSource();
+      fill.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1600 + (beatStep - 12) * 420, time);
+      const fG = ctx.createGain();
+      fG.gain.setValueAtTime(0.11 + (beatStep - 12) * 0.025, time);
+      fG.gain.exponentialRampToValueAtTime(0.001, time + 0.075);
+      fill.connect(bp);
+      bp.connect(fG);
+      fG.connect(out);
+      fill.start(time);
+      fill.stop(time + 0.085);
+    } else if (bar === 0 && beatStep === 0 && this.noiseBuffer) {
+      const crash = ctx.createBufferSource();
+      crash.buffer = this.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(5200, time);
+      const cG = ctx.createGain();
+      cG.gain.setValueAtTime(0.13, time);
+      cG.gain.exponentialRampToValueAtTime(0.001, time + 0.42);
+      crash.connect(hp);
+      hp.connect(cG);
+      cG.connect(out);
+      crash.start(time);
+      crash.stop(time + 0.45);
+    }
   }
 
   // ==================== EXPRESSIVE SFX & HAPTICS ====================
@@ -811,33 +896,60 @@ class SoundEngine {
     });
   }
 
-  /** Joyful upbeat synth fanfare + celebratory vibration on Stage Clear */
+  /** Grand commercial-grade victory fanfare: sub-timpani impact + supersaw brass + sparkling bells + cymbal shimmer */
   public playVictory(): void {
-    this.vibrate([30, 35, 30, 35, 85]);
+    this.vibrate([32, 26, 36, 26, 95]);
     const sfx = this.ensureSfx();
     if (!sfx) return;
     const { ctx, bus } = sfx;
     const now = ctx.currentTime;
 
-    const melody = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
-    melody.forEach((freq, idx) => {
-      const t = now + idx * 0.075;
+    // 1. Celebratory timpani / sub-bass impact on launch & finale
+    [0, 0.44].forEach((offset, idx) => {
+      const t = now + offset;
+      const sub = ctx.createOscillator();
+      const sG = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(idx === 0 ? 155 : 190, t);
+      sub.frequency.exponentialRampToValueAtTime(42, t + 0.32);
+      sG.gain.setValueAtTime(idx === 0 ? 0.34 : 0.42, t);
+      sG.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      sub.connect(sG);
+      sG.connect(bus);
+      sub.start(t);
+      sub.stop(t + 0.38);
+    });
+
+    // 2. Heroic rising brass-synth fanfare melody
+    const melody = [
+      { f: 523.25, t: 0.0, d: 0.2 },
+      { f: 659.25, t: 0.085, d: 0.2 },
+      { f: 783.99, t: 0.17, d: 0.22 },
+      { f: 1046.5, t: 0.26, d: 0.24 },
+      { f: 880.0, t: 0.36, d: 0.16 },
+      { f: 1046.5, t: 0.44, d: 0.85 },
+      { f: 1318.51, t: 0.44, d: 0.85 },
+      { f: 1567.98, t: 0.48, d: 0.9 },
+    ];
+    melody.forEach(({ f, t: off, d }, idx) => {
+      const t = now + off;
       const osc = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
       const g = ctx.createGain();
 
-      osc.type = idx >= 4 ? 'triangle' : 'sawtooth';
-      osc.frequency.setValueAtTime(freq, t);
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(freq * 2, t);
+      osc.type = idx >= 5 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(f * 1.004, t);
 
-      const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(3200, t);
+      lp.frequency.setValueAtTime(idx >= 5 ? 4200 : 3200, t);
+      lp.frequency.exponentialRampToValueAtTime(1400, t + d);
 
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(0.18, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, t + (idx === melody.length - 1 ? 0.65 : 0.32));
+      g.gain.linearRampToValueAtTime(idx >= 5 ? 0.16 : 0.19, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + d);
 
       osc.connect(lp);
       osc2.connect(lp);
@@ -846,9 +958,130 @@ class SoundEngine {
 
       osc.start(t);
       osc2.start(t);
-      osc.stop(t + 0.7);
-      osc2.stop(t + 0.7);
+      osc.stop(t + d + 0.04);
+      osc2.stop(t + d + 0.04);
     });
+
+    // 3. Shimmering golden sparkle bell cascade + cymbal swell
+    if (this.noiseBuffer) {
+      const shimmer = ctx.createBufferSource();
+      shimmer.buffer = this.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(5600, now + 0.42);
+      const cG = ctx.createGain();
+      cG.gain.setValueAtTime(0.001, now + 0.42);
+      cG.gain.linearRampToValueAtTime(0.14, now + 0.48);
+      cG.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      shimmer.connect(hp);
+      hp.connect(cG);
+      cG.connect(bus);
+      shimmer.start(now + 0.42);
+      shimmer.stop(now + 1.08);
+    }
+
+    [1567.98, 2093.0, 2637.02, 3135.96].forEach((freq, i) => {
+      const t = now + 0.56 + i * 0.065;
+      const bell = ctx.createOscillator();
+      const bG = ctx.createGain();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(freq, t);
+      bG.gain.setValueAtTime(0.001, t);
+      bG.gain.linearRampToValueAtTime(0.1, t + 0.012);
+      bG.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      bell.connect(bG);
+      bG.connect(bus);
+      bell.start(t);
+      bell.stop(t + 0.38);
+    });
+  }
+
+  /** Dramatic suspense rumble while the 7-Day Legendary Chest shakes */
+  public playLegendaryChestShake(): void {
+    this.vibrate([18, 28, 24, 24, 34]);
+    const sfx = this.ensureSfx();
+    if (!sfx) return;
+    const { ctx, bus } = sfx;
+    const now = ctx.currentTime;
+
+    const riser = ctx.createOscillator();
+    const rG = ctx.createGain();
+    riser.type = 'triangle';
+    riser.frequency.setValueAtTime(220, now);
+    riser.frequency.exponentialRampToValueAtTime(660, now + 0.62);
+    rG.gain.setValueAtTime(0.001, now);
+    rG.gain.linearRampToValueAtTime(0.16, now + 0.52);
+    rG.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+    riser.connect(rG);
+    rG.connect(bus);
+    riser.start(now);
+    riser.stop(now + 0.7);
+  }
+
+  /** Epic golden treasure explosion & royal fanfare when 7-Day Legendary Chest opens! */
+  public playLegendaryChestOpen(): void {
+    this.vibrate([38, 22, 48, 22, 110]);
+    const sfx = this.ensureSfx();
+    if (!sfx) return;
+    const { ctx, bus } = sfx;
+    const now = ctx.currentTime;
+
+    // 1. Deep golden vault burst impact
+    const boom = ctx.createOscillator();
+    const boomG = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(195, now);
+    boom.frequency.exponentialRampToValueAtTime(34, now + 0.45);
+    boomG.gain.setValueAtTime(0.45, now);
+    boomG.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    boom.connect(boomG);
+    boomG.connect(bus);
+    boom.start(now);
+    boom.stop(now + 0.52);
+
+    // 2. Royal radiant major-9th arpeggio + choir-like chord sustain
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98, 2093.0];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.055;
+      const osc = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(f * 2, t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(3800, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+      osc.connect(lp);
+      osc2.connect(lp);
+      lp.connect(g);
+      g.connect(bus);
+      osc.start(t);
+      osc2.start(t);
+      osc.stop(t + 0.76);
+      osc2.stop(t + 0.76);
+    });
+
+    // 3. Sparkling diamond glitter sweep
+    if (this.noiseBuffer) {
+      const glit = ctx.createBufferSource();
+      glit.buffer = this.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(4800, now);
+      const gG = ctx.createGain();
+      gG.gain.setValueAtTime(0.18, now);
+      gG.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      glit.connect(hp);
+      hp.connect(gG);
+      gG.connect(bus);
+      glit.start(now);
+      glit.stop(now + 0.58);
+    }
   }
 
   /** Energetic level-start synth swell */

@@ -1229,6 +1229,191 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "CrmAutomationRule": {
+      "title": "CrmAutomationRule",
+      "description": "Admin-managed Automated Customer Care (CRM) workflow rule persisted in Cloud Firestore across Vercel Production deployments.",
+      "type": "object",
+      "properties": {
+        "ruleKey": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ruleIdNum": {
+          "type": "integer"
+        },
+        "nameVi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "triggerType": {
+          "type": "string",
+          "enum": [
+            "welcome_new_member",
+            "repurchase_reminder_21d",
+            "winback_inactive_30d",
+            "post_purchase_thankyou",
+            "vip_tier_upgrade",
+            "no_order_yet",
+            "birthday_club",
+            "subscription_active",
+            "all_members"
+          ]
+        },
+        "daysThreshold": {
+          "type": "integer"
+        },
+        "voucherCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "bonusPoints": {
+          "type": "integer"
+        },
+        "titleVi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "messageVi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "messageEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "linkUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "lastRunAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "totalSent": {
+          "type": "integer"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ruleKey",
+        "ruleIdNum",
+        "nameVi",
+        "nameEn",
+        "triggerType",
+        "daysThreshold",
+        "voucherCode",
+        "bonusPoints",
+        "titleVi",
+        "titleEn",
+        "messageVi",
+        "messageEn",
+        "linkUrl",
+        "active",
+        "lastRunAt",
+        "totalSent",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CrmAutomationRun": {
+      "title": "CrmAutomationRun",
+      "description": "Immutable admin audit log of Automated Customer Care (CRM) workflow executions.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "runNumId": {
+          "type": "integer"
+        },
+        "ruleKey": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ruleName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "matchedCount": {
+          "type": "integer"
+        },
+        "sentCount": {
+          "type": "integer"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "summaryText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "runId",
+        "runNumId",
+        "ruleKey",
+        "ruleName",
+        "matchedCount",
+        "sentCount",
+        "actorUid",
+        "actorEmail",
+        "summaryText",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -1295,6 +1480,14 @@
     "/user_badges/{userId}": {
       "schema": { "$ref": "#/entities/UserBadgeVault" },
       "description": "Owner-isolated 7-Mascot Badges & equippable avatar frames."
+    },
+    "/crm_automation_rules/{ruleKey}": {
+      "schema": { "$ref": "#/entities/CrmAutomationRule" },
+      "description": "Admin-managed Automated Customer Care (CRM) workflow rules persisted across Vercel Production deployments."
+    },
+    "/crm_automation_runs/{runId}": {
+      "schema": { "$ref": "#/entities/CrmAutomationRun" },
+      "description": "Immutable admin execution history logs for CRM automation runs."
     }
   }
 }

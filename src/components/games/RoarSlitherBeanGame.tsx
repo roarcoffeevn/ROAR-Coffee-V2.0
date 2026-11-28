@@ -12,6 +12,7 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 import {
   applyJuiceShake,
   createJuiceState,
@@ -81,7 +82,36 @@ const BOT_PRESETS = [
   { name: 'Culi', color: '#F59E0B', stripe: '#FDE68A' },
   { name: 'ColdBrew', color: '#0EA5E9', stripe: '#BAE6FD' },
   { name: 'Panther', color: '#9333EA', stripe: '#E9D5FF' },
+  { name: 'Espresso', color: '#F97316', stripe: '#FFEDD5' },
+  { name: 'Highland', color: '#EC4899', stripe: '#FBCFE8' },
 ];
+
+interface SlitherStageSpec {
+  stage: number;
+  targetScore: number;
+  botCount: number;
+  botSpeed: number;
+  botBoostChance: number;
+  botStartLen: number;
+  noteVi: string;
+  noteEn: string;
+}
+
+function getSlitherStageSpec(stage: number): SlitherStageSpec {
+  const s = Math.max(1, stage);
+  const botCount = Math.min(10, 4 + Math.floor(s * 0.85));
+  const botSpeed = Math.min(4.2, 2.45 + (s - 1) * 0.16);
+  return {
+    stage: s,
+    targetScore: 140 + (s - 1) * 110,
+    botCount,
+    botSpeed,
+    botBoostChance: Math.min(0.45, 0.1 + (s - 1) * 0.04),
+    botStartLen: 14 + Math.min(30, (s - 1) * 3),
+    noteVi: `${botCount} rắn địch · Tốc độ ${(botSpeed / 2.45).toFixed(1)}x`,
+    noteEn: `${botCount} rivals · ${(botSpeed / 2.45).toFixed(1)}x speed`,
+  };
+}
 
 const PELLET_COLORS = ['#FEF08A', '#34D399', '#FB923C', '#38BDF8', '#F472B6', '#C6A667'];
 
@@ -163,8 +193,12 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
     right: false,
   });
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'gameover'>('ready');
+  const initStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState<number>(initStage);
+  const [maxStage, setMaxStage] = useState<number>(Math.max(initStage, Number(savedProgress?.max_level || 1)));
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'stageclear' | 'gameover'>('ready');
   const [score, setScore] = useState<number>(0);
+  const [stageScore, setStageScore] = useState<number>(0);
   const [bestScore, setBestScore] = useState<number>(Number(savedProgress?.best_score || 0));
   const [kills, setKills] = useState<number>(0);
   const [leaderboard, setLeaderboard] = useState<Array<{ name: string; pts: number; isPlayer: boolean }>>([]);
@@ -174,10 +208,16 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
   const [claimed, setClaimed] = useState<boolean>(false);
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
 
-  const phaseRef = useRef<'ready' | 'playing' | 'gameover'>('ready');
+  const stageRef = useRef<number>(initStage);
+  const phaseRef = useRef<'ready' | 'playing' | 'stageclear' | 'gameover'>('ready');
   const scoreRef = useRef<number>(0);
+  const stageScoreRef = useRef<number>(0);
   const killsRef = useRef<number>(0);
   const soundRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
 
   useEffect(() => {
     soundRef.current = soundOn;
@@ -191,17 +231,18 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
 
   useEffect(() => {
     const resolvedBest = Math.max(bestScore, score);
-    if (resolvedBest <= 0) return;
-    const key = `${resolvedBest}`;
+    const resolvedMax = Math.max(maxStage, stage);
+    if (resolvedBest <= 0 && resolvedMax <= 1) return;
+    const key = `${stage}:${resolvedMax}:${resolvedBest}`;
     if (lastSavedKeyRef.current === key) return;
     lastSavedKeyRef.current = key;
     onSaveProgressRef.current?.({
-      currentLevel: 1,
-      maxLevel: 1,
+      currentLevel: stage,
+      maxLevel: resolvedMax,
       bestScore: resolvedBest,
-      stateJson: { bestScore: resolvedBest },
+      stateJson: { bestScore: resolvedBest, stage, maxStage: resolvedMax },
     });
-  }, [bestScore, score]);
+  }, [bestScore, score, stage, maxStage]);
 
   const seedPellets = useCallback((count: number) => {
     for (let i = 0; i < count; i++) {
@@ -218,25 +259,50 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
     }
   }, []);
 
+  const startStageMatch = useCallback(
+    (targetStage: number, keepTotalScore = false) => {
+      const s = Math.max(1, targetStage);
+      stageRef.current = s;
+      setStage(s);
+      const spec = getSlitherStageSpec(s);
+      pelletsRef.current = [];
+      seedPellets(115);
+      const player = createSnake('player', isVi ? 'Bạn (ROAR)' : 'You (ROAR)', true, 0, 0, '#C6A667', '#FEF08A', 20);
+      const bots = Array.from({ length: spec.botCount }, (_, idx) => {
+        const b = BOT_PRESETS[idx % BOT_PRESETS.length];
+        const ang = (Math.PI * 2 * idx) / spec.botCount + 0.4;
+        const dist = 250 + Math.random() * 200;
+        return createSnake(
+          `bot-${idx}`,
+          idx >= BOT_PRESETS.length ? `${b.name} ${idx + 1}` : b.name,
+          false,
+          Math.cos(ang) * dist,
+          Math.sin(ang) * dist,
+          b.color,
+          b.stripe,
+          spec.botStartLen + (idx % 4) * 3
+        );
+      });
+      snakesRef.current = [player, ...bots];
+      if (!keepTotalScore) {
+        scoreRef.current = 0;
+        killsRef.current = 0;
+        setScore(0);
+        setKills(0);
+        setClaimed(false);
+      }
+      stageScoreRef.current = 0;
+      setStageScore(0);
+      setShowFireworks(false);
+      phaseRef.current = 'playing';
+      setPhase('playing');
+    },
+    [isVi, seedPellets]
+  );
+
   const startMatch = useCallback(() => {
-    pelletsRef.current = [];
-    seedPellets(110);
-    const player = createSnake('player', isVi ? 'Bạn (ROAR)' : 'You (ROAR)', true, 0, 0, '#C6A667', '#FEF08A', 20);
-    const bots = BOT_PRESETS.map((b, idx) => {
-      const ang = (Math.PI * 2 * idx) / BOT_PRESETS.length + 0.4;
-      const dist = 260 + Math.random() * 180;
-      return createSnake(`bot-${idx}`, b.name, false, Math.cos(ang) * dist, Math.sin(ang) * dist, b.color, b.stripe, 16 + idx * 4);
-    });
-    snakesRef.current = [player, ...bots];
-    scoreRef.current = 0;
-    killsRef.current = 0;
-    setScore(0);
-    setKills(0);
-    setClaimed(false);
-    setShowFireworks(false);
-    phaseRef.current = 'playing';
-    setPhase('playing');
-  }, [isVi, seedPellets]);
+    startStageMatch(stageRef.current, false);
+  }, [startStageMatch]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -301,7 +367,9 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
           killsRef.current += 1;
           setKills(killsRef.current);
           scoreRef.current += 60;
+          stageScoreRef.current += 60;
           setScore(scoreRef.current);
+          setStageScore(stageScoreRef.current);
           setBestScore((b) => Math.max(b, scoreRef.current));
           triggerBombExplosion(juiceRef.current, sx, sy, 'mega', '#FEF08A');
           triggerLightning(juiceRef.current, sx, 12, sx, sy, '#FEF08A', true);
@@ -318,12 +386,25 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
             gameSound.lightningStrike();
             gameSound.praiseChime(killsRef.current);
           }
+          const stSpec = getSlitherStageSpec(stageRef.current);
+          if (stageScoreRef.current >= stSpec.targetScore && phaseRef.current === 'playing') {
+            const bonus = stageRef.current * 80;
+            scoreRef.current += bonus;
+            setScore(scoreRef.current);
+            setBestScore((b) => Math.max(b, scoreRef.current));
+            setMaxStage((m) => Math.max(m, stageRef.current + 1));
+            phaseRef.current = 'stageclear';
+            setPhase('stageclear');
+            setShowFireworks(true);
+            if (soundRef.current) gameSound.victoryFanfare();
+          }
         }
         // Respawn rival bot on the rim so arena stays lively
         const pos = randomInArena(140);
         const preset = BOT_PRESETS[Math.floor(Math.random() * BOT_PRESETS.length)];
+        const stSpec = getSlitherStageSpec(stageRef.current);
         snakesRef.current.push(
-          createSnake(`bot-${Date.now()}-${Math.random()}`, preset.name, false, pos.x, pos.y, preset.color, preset.stripe, 16)
+          createSnake(`bot-${Date.now()}-${Math.random()}`, preset.name, false, pos.x, pos.y, preset.color, preset.stripe, stSpec.botStartLen)
         );
       }
     };
@@ -375,14 +456,15 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
                   } else {
                     s.targetAngle = s.angle + (Math.random() - 0.5) * 1.4;
                   }
-                  s.boosting = Math.random() < 0.14 && s.length > 22;
+                  s.boosting = Math.random() < getSlitherStageSpec(stageRef.current).botBoostChance && s.length > 20;
                 }
               }
 
               // Smooth steering
               const diff = angleDiff(s.angle, s.targetAngle);
               s.angle += Math.max(-0.11, Math.min(0.11, diff * 0.22));
-              s.speed = s.boosting ? 4.8 : 2.75;
+              const specSpd = getSlitherStageSpec(stageRef.current).botSpeed;
+              s.speed = s.isPlayer ? (s.boosting ? 4.85 : 2.85) : (s.boosting ? specSpd + 1.85 : specSpd);
               s.x += Math.cos(s.angle) * s.speed;
               s.y += Math.sin(s.angle) * s.speed;
 
@@ -430,13 +512,26 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
                   if (s.isPlayer) {
                     const prev = scoreRef.current;
                     scoreRef.current += pel.val;
+                    stageScoreRef.current += pel.val;
                     setScore(scoreRef.current);
+                    setStageScore(stageScoreRef.current);
                     setBestScore((b) => Math.max(b, scoreRef.current));
                     if (soundRef.current) gameSound.slitherEat(pel.val >= 12);
                     if (pel.val >= 12) {
                       juiceRef.current.shakeTrauma = Math.min(12, juiceRef.current.shakeTrauma + 2.2);
                     }
-                    if (Math.floor(scoreRef.current / 100) > Math.floor(prev / 100)) {
+                    const stSpec = getSlitherStageSpec(stageRef.current);
+                    if (stageScoreRef.current >= stSpec.targetScore && phaseRef.current === 'playing') {
+                      const bonus = stageRef.current * 80;
+                      scoreRef.current += bonus;
+                      setScore(scoreRef.current);
+                      setBestScore((b) => Math.max(b, scoreRef.current));
+                      setMaxStage((m) => Math.max(m, stageRef.current + 1));
+                      phaseRef.current = 'stageclear';
+                      setPhase('stageclear');
+                      setShowFireworks(true);
+                      if (soundRef.current) gameSound.victoryFanfare();
+                    } else if (Math.floor(scoreRef.current / 100) > Math.floor(prev / 100)) {
                       const tier = Math.min(5, Math.floor(scoreRef.current / 100));
                       const pr = getPraiseByTier(tier, isVi);
                       triggerLightning(juiceRef.current, VIEW_W / 2, 12, VIEW_W / 2, VIEW_H / 2, '#7DD3FC', true);
@@ -703,7 +798,21 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
         </div>
       </div>
 
-      <div className="relative flex justify-center bg-[#04140D] p-2 sm:p-3">
+      <div className="px-3 pt-3 bg-[#04140D]">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={stageScore}
+          progressTarget={getSlitherStageSpec(stage).targetScore}
+          unitLabel={isVi ? 'đ' : 'pts'}
+          challengeNote={isVi ? getSlitherStageSpec(stage).noteVi : getSlitherStageSpec(stage).noteEn}
+          isVi={isVi}
+          disabledSwitch={phase === 'playing'}
+          onSelectStage={(nextS) => startStageMatch(nextS, false)}
+        />
+      </div>
+
+      <div className="relative flex justify-center bg-[#04140D] px-2 pb-3 sm:px-3">
         <canvas
           ref={canvasRef}
           width={VIEW_W}
@@ -741,6 +850,23 @@ export const RoarSlitherBeanGame: React.FC<RoarSlitherBeanGameProps> = ({
               </div>
             ))}
           </div>
+        )}
+
+        {phase === 'stageclear' && (
+          <StageClearModal
+            stage={stage}
+            score={score}
+            stars={kills >= 2 ? 3 : 2}
+            bonusText={`+${stage * 80} pts`}
+            nextPreview={
+              isVi
+                ? getSlitherStageSpec(stage + 1).noteVi
+                : getSlitherStageSpec(stage + 1).noteEn
+            }
+            isVi={isVi}
+            onNextStage={() => startStageMatch(stage + 1, true)}
+            onReplayStage={() => startStageMatch(stage, false)}
+          />
         )}
 
         {(phase === 'ready' || phase === 'gameover') && (

@@ -631,6 +631,43 @@ export const Header: React.FC = () => {
 
               <PWAInstallButton variant="drawer" />
 
+              {/* Mobile Social Media Channels */}
+              {(() => {
+                const safeUrl = (raw: string | undefined, fallback: string) => {
+                  const v = String(raw || '').trim();
+                  return /^https?:\/\//i.test(v) ? v : fallback;
+                };
+                const zaloDigits = String(settings.zalo_phone || settings.hotline || '0901234567').replace(/\D/g, '') || '0901234567';
+                const mobileSocials = [
+                  { key: 'facebook', label: 'FB', enabled: settings.social_facebook_enabled !== '0', href: safeUrl(settings.facebook_url, 'https://www.facebook.com/roarcoffeevn') },
+                  { key: 'instagram', label: 'IG', enabled: settings.social_instagram_enabled !== '0', href: safeUrl(settings.instagram_url, 'https://www.instagram.com/roarcoffee.vn') },
+                  { key: 'tiktok', label: 'TikTok', enabled: settings.social_tiktok_enabled !== '0', href: safeUrl(settings.tiktok_url, 'https://www.tiktok.com/@roarcoffee.vn') },
+                  { key: 'youtube', label: 'YT', enabled: settings.social_youtube_enabled !== '0', href: safeUrl(settings.youtube_url, 'https://www.youtube.com/@roarcoffeevn') },
+                  { key: 'zalo', label: 'Zalo', enabled: settings.social_zalo_enabled !== '0', href: safeUrl(settings.zalo_url, `https://zalo.me/${zaloDigits}`) },
+                ].filter((s) => s.enabled);
+                if (mobileSocials.length === 0) return null;
+                return (
+                  <div className="pt-2 border-t border-[#202020]/10 dark:border-white/10 space-y-1.5">
+                    <span className="block text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      {t('Kết nối mạng xã hội ROAR', 'Follow ROAR Social')}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {mobileSocials.map((s) => (
+                        <a
+                          key={s.key}
+                          href={s.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1.5 rounded-lg border border-[#202020]/12 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors"
+                        >
+                          {s.label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="flex items-center justify-between text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 pt-1">
                 <a
                   href={`mailto:${settings.contact_email || 'hello@roarcoffee.vn'}`}

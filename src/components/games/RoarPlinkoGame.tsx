@@ -13,6 +13,7 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface RoarPlinkoGameProps {
   lang: string;
@@ -85,6 +86,44 @@ const CANVAS_W = 480;
 const CANVAS_H = 500;
 const BALLS_PER_ROUND = 10;
 const BASE_BET_POINTS = 25;
+
+interface PlinkoStageSpec {
+  stage: number;
+  targetScore: number;
+  balls: number;
+  movingBumper: boolean;
+  bumperSpeed: number;
+  windStrength: number;
+  noteVi: string;
+  noteEn: string;
+}
+
+function getPlinkoStageSpec(stage: number): PlinkoStageSpec {
+  const s = Math.max(1, stage);
+  const balls = Math.max(7, 11 - Math.floor((s - 1) / 3));
+  const movingBumper = s >= 2;
+  const windStrength = s >= 4 ? Math.min(0.028, 0.008 + (s - 4) * 0.004) : 0;
+  return {
+    stage: s,
+    targetScore: 220 + (s - 1) * 95,
+    balls,
+    movingBumper,
+    bumperSpeed: 0.026 + Math.min(0.04, (s - 1) * 0.006),
+    windStrength,
+    noteVi:
+      windStrength > 0
+        ? `${balls} bi · Gió cao nguyên + Thanh chắn động`
+        : movingBumper
+        ? `${balls} bi · Thanh chắn động`
+        : `${balls} bi · Bảng chuẩn`,
+    noteEn:
+      windStrength > 0
+        ? `${balls} balls · Wind + Moving bumper`
+        : movingBumper
+        ? `${balls} balls · Moving bumper`
+        : `${balls} balls · Classic board`,
+  };
+}
 
 function getSlotPalette(mult: number): { bg: string; topBg: string; glow: string } {
   if (mult >= 15) return { bg: '#991B1B', topBg: '#EF4444', glow: '#FEF08A' };
@@ -164,13 +203,18 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
   const minScoreToWin = config?.min_score_to_win ?? 300;
   const extraCost = config?.extra_play_cost_points ?? 20;
 
-  const [risk, setRisk] = useState<RiskLevel>('medium');
-  const [rows, setRows] = useState<RowCount>(8);
+  const initStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState<number>(initStage);
+  const [maxStage, setMaxStage] = useState<number>(Math.max(initStage, Number(savedProgress?.max_level || 1)));
+  const [stageCleared, setStageCleared] = useState<boolean>(false);
+
+  const [risk, setRisk] = useState<RiskLevel>(initStage >= 3 ? 'high' : 'medium');
+  const [rows, setRows] = useState<RowCount>(initStage >= 3 ? 11 : 8);
   const [autoDrop, setAutoDrop] = useState<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const layoutRef = useRef(buildPegs(8));
-  const slotsRef = useRef<PlinkoSlot[]>(buildSlots('medium', 8));
+  const layoutRef = useRef(buildPegs(initStage >= 3 ? 11 : 8));
+  const slotsRef = useRef<PlinkoSlot[]>(buildSlots(initStage >= 3 ? 'high' : 'medium', initStage >= 3 ? 11 : 8));
   const ballsRef = useRef<PlinkoBall[]>([]);
   const sparksRef = useRef<Spark[]>([]);
   const popupsRef = useRef<FloatingPopup[]>([]);
@@ -179,9 +223,11 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
   const dropXRef = useRef(CANVAS_W / 2);
   const boardShakeRef = useRef(0);
 
+  const initBalls = getPlinkoStageSpec(initStage).balls;
   const [dropX, setDropX] = useState<number>(CANVAS_W / 2);
-  const [ballsLeft, setBallsLeft] = useState<number>(BALLS_PER_ROUND);
+  const [ballsLeft, setBallsLeft] = useState<number>(initBalls);
   const [score, setScore] = useState<number>(0);
+  const [stageScore, setStageScore] = useState<number>(0);
   const [bestScore, setBestScore] = useState<number>(Number(savedProgress?.best_score || 0));
   const [history, setHistory] = useState<Array<{ id: number; mult: number; bg: string }>>([]);
   const [roundDone, setRoundDone] = useState<boolean>(false);
@@ -190,10 +236,16 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
   const [soundOn, setSoundOn] = useState<boolean>(true);
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
 
+  const stageRef = useRef(initStage);
   const scoreRef = useRef(0);
-  const ballsLeftRef = useRef(BALLS_PER_ROUND);
+  const stageScoreRef = useRef(0);
+  const ballsLeftRef = useRef(initBalls);
   const soundRef = useRef(true);
-  const rowsRef = useRef<RowCount>(8);
+  const rowsRef = useRef<RowCount>(initStage >= 3 ? 11 : 8);
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
 
   useEffect(() => {
     soundRef.current = soundOn;
@@ -222,17 +274,18 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
 
   useEffect(() => {
     const resolvedBest = Math.max(bestScore, score);
-    if (resolvedBest <= 0) return;
-    const key = `${resolvedBest}:${risk}:${rows}`;
+    const resolvedMax = Math.max(maxStage, stage);
+    if (resolvedBest <= 0 && resolvedMax <= 1) return;
+    const key = `${stage}:${resolvedMax}:${resolvedBest}:${risk}:${rows}`;
     if (lastSavedKeyRef.current === key) return;
     lastSavedKeyRef.current = key;
     onSaveProgressRef.current?.({
-      currentLevel: 1,
-      maxLevel: 1,
+      currentLevel: stage,
+      maxLevel: resolvedMax,
       bestScore: resolvedBest,
-      stateJson: { bestScore: resolvedBest, risk, rows },
+      stateJson: { bestScore: resolvedBest, risk, rows, stage, maxStage: resolvedMax },
     });
-  }, [score, bestScore, risk, rows]);
+  }, [score, bestScore, risk, rows, stage, maxStage]);
 
   const dropBall = useCallback((customX?: number) => {
     if (ballsLeftRef.current <= 0) return;
@@ -277,21 +330,41 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
     return () => window.clearInterval(id);
   }, [autoDrop, roundDone, ballsLeft, dropBall]);
 
-  const resetRound = useCallback(() => {
+  const startStageRound = useCallback((targetStage: number, keepTotal = false) => {
+    const s = Math.max(1, targetStage);
+    const spec = getPlinkoStageSpec(s);
+    const nextRows: RowCount = s >= 3 ? 11 : 8;
+    const nextRisk: RiskLevel = s >= 4 ? 'high' : s >= 2 ? 'medium' : 'low';
+    stageRef.current = s;
+    setStage(s);
     setAutoDrop(false);
     ballsRef.current = [];
     sparksRef.current = [];
     popupsRef.current = [];
+    setRisk(nextRisk);
+    setRows(nextRows);
+    rowsRef.current = nextRows;
+    layoutRef.current = buildPegs(nextRows);
+    slotsRef.current = buildSlots(nextRisk, nextRows);
     slotBounceRef.current = slotsRef.current.map(() => 0);
-    scoreRef.current = 0;
-    ballsLeftRef.current = BALLS_PER_ROUND;
-    setScore(0);
-    setBallsLeft(BALLS_PER_ROUND);
+    stageScoreRef.current = 0;
+    setStageScore(0);
+    if (!keepTotal) {
+      scoreRef.current = 0;
+      setScore(0);
+      setClaimedRound(false);
+    }
+    ballsLeftRef.current = spec.balls;
+    setBallsLeft(spec.balls);
     setHistory([]);
+    setStageCleared(false);
     setRoundDone(false);
-    setClaimedRound(false);
     setShowFireworks(false);
   }, []);
+
+  const resetRound = useCallback(() => {
+    startStageRound(stageRef.current, false);
+  }, [startStageRound]);
 
   // Main 60fps HiDPI sub-stepped physics & casino-grade Plinko render loop
   useEffect(() => {
@@ -338,6 +411,12 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
       }
 
       // 2 physics substeps per frame for ultra-accurate peg bounces
+      const stageSpec = getPlinkoStageSpec(stageRef.current);
+      const bumperX = CANVAS_W / 2 + Math.sin(frameCount * stageSpec.bumperSpeed) * 96;
+      const bumperY = 238;
+      const bumperHalfW = 28;
+      const windX = stageSpec.windStrength > 0 ? Math.sin(frameCount * 0.025) * stageSpec.windStrength : 0;
+
       const SUBSTEPS = 2;
       const dt = 1 / SUBSTEPS;
       for (let step = 0; step < SUBSTEPS; step++) {
@@ -345,10 +424,21 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
           if (b.settled) continue;
 
           b.vy += 0.29 * dt;
-          b.vx *= Math.pow(0.996, dt);
+          b.vx = (b.vx + windX * dt) * Math.pow(0.996, dt);
           b.x += b.vx * dt;
           b.y += b.vy * dt;
           b.angle += b.spin * dt;
+
+          // Stage 2+ Moving Golden Bumper Deflector
+          if (
+            stageSpec.movingBumper &&
+            Math.abs(b.y - bumperY) < b.radius + 5 &&
+            Math.abs(b.x - bumperX) < bumperHalfW + b.radius
+          ) {
+            b.vy = -Math.abs(b.vy) * 0.72 - 1.2;
+            b.vx += Math.sign(b.x - bumperX || 1) * 1.4;
+            b.y = b.y < bumperY ? bumperY - b.radius - 5 : bumperY + b.radius + 5;
+          }
 
           // Tapered pyramid side guardrails (keeps balls authentically inside the pyramid!)
           const progressY = Math.max(0, Math.min(1, (b.y - 72) / (bottomY - 72)));
@@ -443,7 +533,9 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
             slotBounceRef.current[slotIdx] = 1;
 
             scoreRef.current += slot.points;
+            stageScoreRef.current += slot.points;
             setScore(scoreRef.current);
+            setStageScore(stageScoreRef.current);
             setBestScore((prev) => Math.max(prev, scoreRef.current));
             setHistory((prev) => [{ id: b.id, mult: slot.mult, bg: slot.topBg }, ...prev].slice(0, 7));
 
@@ -481,7 +573,12 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
             const anyActive = balls.some((item) => !item.settled);
             if (!anyActive && ballsLeftRef.current === 0) {
               setRoundDone(true);
-              if (scoreRef.current >= minScoreToWin) {
+              if (stageScoreRef.current >= stageSpec.targetScore) {
+                setMaxStage((m) => Math.max(m, stageRef.current + 1));
+                setStageCleared(true);
+                setShowFireworks(true);
+                if (soundRef.current) gameSound.victoryFanfare();
+              } else if (scoreRef.current >= minScoreToWin) {
                 setShowFireworks(true);
                 if (soundRef.current) gameSound.victoryFanfare();
               }
@@ -722,6 +819,21 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
         ctx.restore();
       }
 
+      // Stage 2+ Moving Golden Bumper Bar
+      if (stageSpec.movingBumper) {
+        ctx.save();
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#FDE047';
+        ctx.beginPath();
+        ctx.roundRect(bumperX - bumperHalfW, bumperY - 5, bumperHalfW * 2, 10, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#92400E';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Sparks
       for (const s of sparksRef.current) {
         ctx.globalAlpha = Math.max(0, s.life);
@@ -828,7 +940,9 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-bold text-[#C6A667] tabular-nums">
-            {isVi ? `${ballsLeft}/${BALLS_PER_ROUND} hạt` : `${ballsLeft}/${BALLS_PER_ROUND} beans`}
+            {isVi
+              ? `${ballsLeft}/${getPlinkoStageSpec(stage).balls} hạt`
+              : `${ballsLeft}/${getPlinkoStageSpec(stage).balls} beans`}
           </span>
           <button
             type="button"
@@ -840,6 +954,18 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
           </button>
         </div>
       </div>
+
+      <StageProgressBar
+        stage={stage}
+        maxStage={maxStage}
+        progressCurrent={stageScore}
+        progressTarget={getPlinkoStageSpec(stage).targetScore}
+        unitLabel={isVi ? 'đ' : 'pts'}
+        challengeNote={isVi ? getPlinkoStageSpec(stage).noteVi : getPlinkoStageSpec(stage).noteEn}
+        isVi={isVi}
+        disabledSwitch={ballsLeft < getPlinkoStageSpec(stage).balls && !roundDone}
+        onSelectStage={(nextS) => startStageRound(nextS, false)}
+      />
 
       {/* Authentic Stake-Style Plinko Mode Controls (Risk + Rows) */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -911,12 +1037,30 @@ export const RoarPlinkoGame: React.FC<RoarPlinkoGameProps> = ({
           </div>
         )}
 
-        <canvas
-          ref={canvasRef}
-          onPointerMove={handleCanvasPointer}
-          onPointerDown={handleCanvasPointer}
-          className="w-full max-w-[480px] aspect-[480/500] rounded-xl border border-[#C6A667]/40 shadow-2xl cursor-crosshair touch-none bg-[#03110B]"
-        />
+        <div className="relative w-full max-w-[480px]">
+          <canvas
+            ref={canvasRef}
+            onPointerMove={handleCanvasPointer}
+            onPointerDown={handleCanvasPointer}
+            className="w-full aspect-[480/500] rounded-xl border border-[#C6A667]/40 shadow-2xl cursor-crosshair touch-none bg-[#03110B]"
+          />
+          {stageCleared && (
+            <StageClearModal
+              stage={stage}
+              score={score}
+              stars={stageScore >= getPlinkoStageSpec(stage).targetScore * 1.4 ? 3 : 2}
+              bonusText={`${stageScore} pts`}
+              nextPreview={
+                isVi
+                  ? getPlinkoStageSpec(stage + 1).noteVi
+                  : getPlinkoStageSpec(stage + 1).noteEn
+              }
+              isVi={isVi}
+              onNextStage={() => startStageRound(stage + 1, true)}
+              onReplayStage={() => startStageRound(stage, false)}
+            />
+          )}
+        </div>
 
         {/* Arcade Action Deck */}
         <div className="w-full max-w-[480px] flex flex-wrap items-center gap-2">

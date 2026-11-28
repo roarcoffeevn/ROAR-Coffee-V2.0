@@ -15,6 +15,7 @@ import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog'
 import { AdaptiveLogo } from '../AdaptiveLogo';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface PhinStackGameProps {
   lang: string;
@@ -64,8 +65,30 @@ const W = 360;
 const H = 480;
 const BLOCK_H = 26;
 const BASE_W = 164;
-const PERFECT_TOL = 6.5;
 const GUEST_STORAGE_KEY = 'roar_phinstack_best_v1';
+
+interface StackStageSpec {
+  targetTiers: number;
+  baseWidth: number;
+  baseSpeed: number;
+  speedStep: number;
+  perfectTol: number;
+  noteVi: string;
+  noteEn: string;
+}
+
+function getStackStageSpec(stage: number): StackStageSpec {
+  const s = Math.max(1, stage);
+  return {
+    targetTiers: 8 + (s - 1) * 3,
+    baseWidth: Math.max(96, BASE_W - (s - 1) * 7),
+    baseSpeed: Math.min(295, 148 + (s - 1) * 20),
+    speedStep: 7 + s * 1.1,
+    perfectTol: Math.max(3.8, 6.8 - (s - 1) * 0.3),
+    noteVi: s >= 4 ? 'Bệ hẹp · Trượt siêu nhanh' : s >= 2 ? 'Tầng cao hơn · Nhanh hơn' : 'Khởi động xếp phin',
+    noteEn: s >= 4 ? 'Narrow base · High speed' : s >= 2 ? 'Taller tower · Faster' : 'Tower warm-up',
+  };
+}
 
 const TIER_PALETTE: Array<[string, string]> = [
   ['#00552B', '#C6A667'],
@@ -93,7 +116,13 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
   const minScore = Number(config?.min_score_to_win || 160);
   const extraCost = Number(config?.extra_play_cost_points || 20);
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'ended'>('ready');
+  const initialStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState(initialStage);
+  const [maxStage, setMaxStage] = useState(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const [stageClearBonus, setStageClearBonus] = useState(0);
+  const [stageClearStars, setStageClearStars] = useState<1 | 2 | 3>(3);
+
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'stageclear' | 'ended'>('ready');
   const [score, setScore] = useState(0);
   const [heightTiers, setHeightTiers] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -114,7 +143,10 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
-  const phaseRef = useRef<'ready' | 'playing' | 'ended'>('ready');
+  const phaseRef = useRef<'ready' | 'playing' | 'stageclear' | 'ended'>('ready');
+  const stageRef = useRef(initialStage);
+  const maxStageRef = useRef(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const perfectCountRef = useRef(0);
 
   const stackRef = useRef<TierBlock[]>([]);
   const movingRef = useRef<{ x: number; w: number; dir: number; speed: number; tier: number }>({
@@ -313,33 +345,44 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
     rafRef.current = requestAnimationFrame(tick);
   }, [drawScene, stopLoop]);
 
-  const startGame = useCallback(() => {
+  const startStage = useCallback((targetStage: number, keepScore: boolean) => {
+    const safeStage = Math.max(1, targetStage);
+    const spec = getStackStageSpec(safeStage);
+    stageRef.current = safeStage;
+    setStage(safeStage);
     const base: TierBlock = {
-      x: (W - BASE_W) / 2,
-      w: BASE_W,
+      x: (W - spec.baseWidth) / 2,
+      w: spec.baseWidth,
       tier: 0,
       color: '#00552B',
       rimColor: '#C6A667',
     };
     stackRef.current = [base];
-    movingRef.current = { x: 20, w: BASE_W, dir: 1, speed: 155, tier: 1 };
+    movingRef.current = { x: 20, w: spec.baseWidth, dir: 1, speed: spec.baseSpeed, tier: 1 };
     slicesRef.current = [];
     sparksRef.current = [];
     cameraYRef.current = 0;
     targetCameraYRef.current = 0;
-    scoreRef.current = 0;
+    perfectCountRef.current = 0;
     streakRef.current = 0;
-    setScore(0);
+    if (!keepScore) {
+      scoreRef.current = 0;
+      setScore(0);
+      setClaimedThisRun(false);
+    }
     setHeightTiers(0);
     setStreak(0);
     setBannerMsg('');
-    setClaimedThisRun(false);
     setShowFireworks(false);
     setPhase('playing');
     phaseRef.current = 'playing';
     gameSound.tick();
     startLoop();
   }, [startLoop]);
+
+  const startGame = useCallback(() => {
+    startStage(stageRef.current, false);
+  }, [startStage]);
 
   const endGame = useCallback(() => {
     setPhase('ended');
@@ -353,8 +396,8 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
       // ignore
     }
     onSaveProgress?.({
-      currentLevel: stackRef.current.length,
-      maxLevel: Math.max(savedProgress?.max_level || 1, stackRef.current.length),
+      currentLevel: stageRef.current,
+      maxLevel: maxStageRef.current,
       bestScore: nextBest,
     });
     if (finalScore >= minScore) {
@@ -363,7 +406,7 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
     } else {
       gameSound.gameOver();
     }
-  }, [bestScore, minScore, onSaveProgress, savedProgress?.max_level]);
+  }, [bestScore, minScore, onSaveProgress]);
 
   const dropBlock = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
@@ -390,21 +433,24 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
       return;
     }
 
+    const spec = getStackStageSpec(stageRef.current);
+
     let placedX = mv.x;
     let placedW = mv.w;
     let isPerfect = false;
 
-    if (Math.abs(delta) <= PERFECT_TOL) {
+    if (Math.abs(delta) <= spec.perfectTol) {
       // Snap cleanly!
       placedX = prev.x;
       placedW = prev.w;
       isPerfect = true;
       streakRef.current += 1;
+      perfectCountRef.current += 1;
       setStreak(streakRef.current);
 
       // Golden Crema Expansion on 5x streak!
-      if (streakRef.current >= 5 && placedW < BASE_W) {
-        const bonusW = Math.min(BASE_W - placedW, 18);
+      if (streakRef.current >= 5 && placedW < spec.baseWidth) {
+        const bonusW = Math.min(spec.baseWidth - placedW, 18);
         placedW += bonusW;
         placedX = Math.max(18, Math.min(W - 18 - placedW, placedX - bonusW / 2));
         setBannerMsg(isEn ? 'GOLDEN CREMA EXPAND! ✨' : 'GOLDEN CREMA MỞ RỘNG THÁP! ✨');
@@ -471,8 +517,40 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
       targetCameraYRef.current = (newHeight - 8) * BLOCK_H;
     }
 
+    // Check stage completion!
+    if (newHeight >= spec.targetTiers) {
+      const curStage = stageRef.current;
+      const bonus = curStage * 80 + perfectCountRef.current * 10;
+      scoreRef.current += bonus;
+      const finalScore = scoreRef.current;
+      setScore(finalScore);
+      setStageClearBonus(bonus);
+      const ratio = perfectCountRef.current / Math.max(1, spec.targetTiers);
+      setStageClearStars(ratio >= 0.45 ? 3 : ratio >= 0.2 ? 2 : 1);
+      const nextMax = Math.max(maxStageRef.current, curStage + 1);
+      maxStageRef.current = nextMax;
+      setMaxStage(nextMax);
+      const nextBest = Math.max(bestScore, finalScore);
+      setBestScore(nextBest);
+      try {
+        localStorage.setItem(GUEST_STORAGE_KEY, String(nextBest));
+      } catch {
+        // ignore
+      }
+      onSaveProgress?.({
+        currentLevel: curStage + 1,
+        maxLevel: nextMax,
+        bestScore: nextBest,
+      });
+      phaseRef.current = 'stageclear';
+      setPhase('stageclear');
+      setShowFireworks(true);
+      gameSound.victoryFanfare();
+      return;
+    }
+
     const nextTier = mv.tier + 1;
-    const nextSpeed = Math.min(340, 155 + nextTier * 8.5);
+    const nextSpeed = Math.min(390, spec.baseSpeed + nextTier * spec.speedStep);
     const startLeft = nextTier % 2 === 0;
     movingRef.current = {
       x: startLeft ? 16 : W - 16 - placedW,
@@ -481,7 +559,7 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
       speed: nextSpeed,
       tier: nextTier,
     };
-  }, [endGame, isEn]);
+  }, [bestScore, endGame, isEn, onSaveProgress]);
 
   useEffect(() => {
     drawScene();
@@ -521,6 +599,7 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
   };
 
   const reachedTarget = score >= minScore;
+  const stageSpec = getStackStageSpec(stage);
 
   return (
     <div className="relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#071A11] to-[#040D09] text-white border border-[#C6A667]/25 shadow-xl">
@@ -571,8 +650,29 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
         </div>
       </div>
 
+      {/* Stage Progress Bar */}
+      <div className="px-4 pt-3 max-w-[392px] mx-auto">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={heightTiers}
+          progressTarget={stageSpec.targetTiers}
+          unitLabel={isEn ? 'tiers' : 'tầng'}
+          challengeNote={isEn ? stageSpec.noteEn : stageSpec.noteVi}
+          isVi={!isEn}
+          disabledSwitch={phase === 'playing'}
+          onSelectStage={(next) => {
+            setStage(next);
+            stageRef.current = next;
+            setHeightTiers(0);
+            setPhase('ready');
+            phaseRef.current = 'ready';
+          }}
+        />
+      </div>
+
       {/* Interactive Canvas */}
-      <div className="p-4 flex flex-col items-center">
+      <div className="px-4 pb-4 flex flex-col items-center">
         <div className="relative rounded-2xl overflow-hidden border border-[#C6A667]/25 shadow-2xl">
           <canvas
             ref={canvasRef}
@@ -596,12 +696,12 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
             <div className="absolute inset-0 bg-black/70 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center space-y-3.5">
               <Layers className="w-10 h-10 text-[#C6A667]" />
               <h3 className="text-xl font-black text-white">
-                {isEn ? 'Stack The Golden Phin' : 'Xếp Tháp Phin Chạm Mây'}
+                {isEn ? `Stage ${stage} · Stack ${stageSpec.targetTiers} Tiers` : `Màn ${stage} · Xếp Đủ ${stageSpec.targetTiers} Tầng Phin`}
               </h3>
               <p className="text-xs text-white/80 max-w-[260px] leading-relaxed">
                 {isEn
-                  ? 'Tap anywhere (or press Space) right as the sliding Phin tier aligns. Chain 5 Perfect drops to expand your tower!'
-                  : 'Chạm màn hình (hoặc phím Space) đúng khoảnh khắc tầng phin trùng khớp. Chuỗi 5 lần Perfect liên tiếp sẽ mở rộng mặt tháp!'}
+                  ? 'Tap (or Space) right as the sliding Phin aligns. Higher stages shrink the base & speed up the slider!'
+                  : 'Chạm (hoặc phím Space) đúng lúc tầng phin khớp nhau. Màn càng cao bệ phin càng hẹp và trượt càng nhanh!'}
               </p>
               <button
                 type="button"
@@ -609,7 +709,7 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
                 className="px-6 py-2.5 rounded-xl bg-[#C6A667] hover:bg-[#d8ba7c] text-[#111111] font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer shadow-lg"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>{isEn ? 'Start Stacking' : 'Bắt Đầu Xếp Tháp'}</span>
+                <span>{isEn ? `Start Stage ${stage}` : `Bắt Đầu Màn ${stage}`}</span>
               </button>
             </div>
           )}
@@ -625,6 +725,24 @@ export const PhinStackGame: React.FC<PhinStackGameProps> = ({
           </span>
         </div>
       </div>
+
+      {/* Stage Clear Celebration */}
+      {phase === 'stageclear' && (
+        <StageClearModal
+          stage={stage}
+          score={score}
+          stars={stageClearStars}
+          bonusText={`+${stageClearBonus} pts`}
+          nextPreview={
+            isEn
+              ? `${getStackStageSpec(stage + 1).targetTiers} tiers · ${getStackStageSpec(stage + 1).noteEn}`
+              : `${getStackStageSpec(stage + 1).targetTiers} tầng · ${getStackStageSpec(stage + 1).noteVi}`
+          }
+          isVi={!isEn}
+          onNextStage={() => startStage(stage + 1, true)}
+          onReplayStage={() => startStage(stage, false)}
+        />
+      )}
 
       {/* Ended Overlay */}
       {phase === 'ended' && (

@@ -22,6 +22,8 @@ interface SnapshotFile {
     combos?: any[];
     roast_batches?: any[];
     inventory_logs?: any[];
+    crm_automation_rules?: any[];
+    crm_automation_runs?: any[];
   };
 }
 
@@ -39,7 +41,7 @@ async function fetchJsonSafe(url: string): Promise<any | null> {
   }
 }
 
-const SNAPSHOT_CACHE_BUSTER = '20261128-50';
+const SNAPSHOT_CACHE_BUSTER = '20261128-51';
 
 export async function loadStaticSnapshot(): Promise<SnapshotFile | null> {
   if (!cachedSnapshotPromise) {

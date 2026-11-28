@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   Target,
@@ -20,9 +20,11 @@ import {
   Heart,
   Share2,
   UserPlus,
+  Crown,
+  Box,
 } from 'lucide-react';
 import { Translations } from '../i18n/translations';
-import { DailyMission } from '../types/game';
+import { CubeSkinId, DailyMission } from '../types/game';
 import {
   DAILY_INCOME_MILESTONES,
   LOGIN_STREAK_REWARDS,
@@ -64,6 +66,13 @@ interface MissionsModalProps {
   onChangeReminderHour: (hour: number) => void;
   onToggleHeartFullNotify: () => void;
   onSendTestNotification: () => Promise<boolean>;
+  showLegendaryChest?: boolean;
+  hasLegendarySkin?: boolean;
+  activeSkin?: CubeSkinId;
+  onOpenLegendaryChest?: () => void;
+  onCloseLegendaryChest?: () => void;
+  onEquipLegendarySkin?: () => void;
+  onPreviewLegendaryChest?: () => void;
   onClose: () => void;
 }
 
@@ -99,6 +108,13 @@ export const MissionsModal: React.FC<MissionsModalProps> = ({
   onChangeReminderHour,
   onToggleHeartFullNotify,
   onSendTestNotification,
+  showLegendaryChest = false,
+  hasLegendarySkin = false,
+  activeSkin = 'neon',
+  onOpenLegendaryChest,
+  onCloseLegendaryChest,
+  onEquipLegendarySkin,
+  onPreviewLegendaryChest,
   onClose,
 }) => {
   const unclaimedMissions = useMemo(
@@ -134,6 +150,28 @@ export const MissionsModal: React.FC<MissionsModalProps> = ({
   const [spinning, setSpinning] = useState(false);
   const [wheelDeg, setWheelDeg] = useState(0);
   const [lastWonSlice, setLastWonSlice] = useState<LuckySpinSlice | null>(null);
+
+  // 7-Day Streak Legendary Chest pop-up animation phase ('shaking' -> 'revealed')
+  const [chestPhase, setChestPhase] = useState<'shaking' | 'revealed'>('shaking');
+
+  useEffect(() => {
+    if (!showLegendaryChest) {
+      setChestPhase('shaking');
+      return;
+    }
+    setChestPhase('shaking');
+    const timer = window.setTimeout(() => {
+      setChestPhase('revealed');
+      onOpenLegendaryChest?.();
+    }, 1050);
+    return () => window.clearTimeout(timer);
+  }, [showLegendaryChest, onOpenLegendaryChest]);
+
+  const handleTapChestOpen = () => {
+    if (chestPhase !== 'shaking') return;
+    setChestPhase('revealed');
+    onOpenLegendaryChest?.();
+  };
 
   const getMissionLabel = (m: DailyMission): string => {
     switch (m.type) {
@@ -374,6 +412,26 @@ export const MissionsModal: React.FC<MissionsModalProps> = ({
                             </span>
                           ) : null}
                         </div>
+
+                        {reward.isGrand && (
+                          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-amber-400/60 dark:border-amber-500/45 bg-gradient-to-r from-amber-100/90 via-fuchsia-100/60 to-violet-100/80 dark:from-amber-950/50 dark:via-fuchsia-950/40 dark:to-violet-950/50 px-2.5 py-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Crown className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                              <span className="text-[11px] font-extrabold text-amber-900 dark:text-amber-200 truncate">
+                                + {t.legendaryChestRewardLabel}: {t.skinLegendaryName}
+                              </span>
+                            </div>
+                            {hasLegendarySkin && onPreviewLegendaryChest && (
+                              <button
+                                type="button"
+                                onClick={onPreviewLegendaryChest}
+                                className="shrink-0 rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 hover:bg-amber-400 cursor-pointer"
+                              >
+                                Xem Rương
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -880,6 +938,226 @@ export const MissionsModal: React.FC<MissionsModalProps> = ({
           )}
         </div>
       </div>
+
+      {/* 7-Day Streak Legendary Chest Animated Pop-Up Overlay */}
+      {showLegendaryChest && (
+        <div
+          className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/82 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.legendaryChestTitle}
+        >
+          <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border-2 border-amber-400/80 bg-gradient-to-b from-[#1e113a] via-[#130d26] to-[#0b0a18] text-white shadow-[0_24px_80px_rgba(245,158,11,0.35)]">
+            {/* Rotating Radiant Golden Sunburst Rays */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-[34%] left-1/2 h-[420px] w-[420px] animate-ac-sunburst opacity-40"
+              style={{
+                background:
+                  'repeating-conic-gradient(from 0deg, rgba(251,191,36,0.55) 0deg 10deg, transparent 10deg 26deg)',
+              }}
+            />
+
+            {/* Falling Celebration Confetti Ribbons (when revealed) */}
+            {chestPhase === 'revealed' && (
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                {[
+                  { left: '10%', color: '#fde047', cx: '20px', cr: '380deg', cd: '2.0s', cdelay: '0s' },
+                  { left: '24%', color: '#22f5ff', cx: '-24px', cr: '-410deg', cd: '2.3s', cdelay: '0.15s' },
+                  { left: '39%', color: '#ff5ec4', cx: '22px', cr: '460deg', cd: '1.9s', cdelay: '0.3s' },
+                  { left: '55%', color: '#fbbf24', cx: '-18px', cr: '340deg', cd: '2.2s', cdelay: '0.1s' },
+                  { left: '72%', color: '#a855f7', cx: '24px', cr: '-390deg', cd: '2.4s', cdelay: '0.25s' },
+                  { left: '88%', color: '#34d399', cx: '-20px', cr: '430deg', cd: '2.1s', cdelay: '0.4s' },
+                ].map((c, idx) => (
+                  <span
+                    key={idx}
+                    className="absolute top-0 h-3 w-1.5 rounded-xs animate-ac-confetti"
+                    style={
+                      {
+                        left: c.left,
+                        backgroundColor: c.color,
+                        '--cx': c.cx,
+                        '--cr': c.cr,
+                        '--cd': c.cd,
+                        '--cdelay': c.cdelay,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Close button */}
+            <button
+              type="button"
+              onClick={onCloseLegendaryChest}
+              aria-label={t.close}
+              className="absolute top-3 right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="relative z-10 flex flex-col items-center px-6 pt-7 pb-6 text-center">
+              <div className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/60 bg-amber-500/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                <Crown className="h-3.5 w-3.5 text-amber-300" />
+                <span>7-DAY STREAK LEGENDARY CHEST</span>
+              </div>
+
+              <h3 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-white">
+                {t.legendaryChestTitle}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-violet-200/85">
+                {t.legendaryChestSub}
+              </p>
+
+              {chestPhase === 'shaking' ? (
+                <button
+                  type="button"
+                  onClick={handleTapChestOpen}
+                  className="group relative my-7 flex flex-col items-center cursor-pointer focus:outline-none"
+                >
+                  <div className="pointer-events-none absolute -inset-6 rounded-full bg-amber-400/35 blur-2xl" />
+                  {/* Animated Shaking Golden Legendary Treasure Chest SVG */}
+                  <div className="relative animate-ac-chest-shake">
+                    <svg viewBox="0 0 160 140" className="h-36 w-40 drop-shadow-[0_14px_28px_rgba(245,158,11,0.55)]">
+                      <defs>
+                        <linearGradient id="chestGold" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#fef08a" />
+                          <stop offset="50%" stopColor="#f59e0b" />
+                          <stop offset="100%" stopColor="#b45309" />
+                        </linearGradient>
+                        <linearGradient id="chestRoyal" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#7c3aed" />
+                          <stop offset="100%" stopColor="#2e1065" />
+                        </linearGradient>
+                      </defs>
+                      {/* Chest Lid */}
+                      <path
+                        d="M22 62 C22 30, 138 30, 138 62 Z"
+                        fill="url(#chestRoyal)"
+                        stroke="url(#chestGold)"
+                        strokeWidth="6"
+                      />
+                      {/* Chest Base */}
+                      <rect
+                        x="22"
+                        y="62"
+                        width="116"
+                        height="62"
+                        rx="12"
+                        fill="url(#chestRoyal)"
+                        stroke="url(#chestGold)"
+                        strokeWidth="6"
+                      />
+                      {/* Vertical Gold Straps */}
+                      <rect x="44" y="34" width="12" height="90" rx="3" fill="url(#chestGold)" />
+                      <rect x="104" y="34" width="12" height="90" rx="3" fill="url(#chestGold)" />
+                      {/* Center Seam Glow */}
+                      <rect x="24" y="59" width="112" height="7" fill="#fef08a" />
+                      {/* Diamond Crown Lock */}
+                      <rect x="66" y="50" width="28" height="32" rx="7" fill="url(#chestGold)" stroke="#fffbeb" strokeWidth="2.5" />
+                      <polygon points="80,57 87,66 80,75 73,66" fill="#22f5ff" />
+                    </svg>
+                  </div>
+                  <span className="mt-3 rounded-lg bg-amber-400/20 border border-amber-300/50 px-3 py-1 text-xs font-bold text-amber-200">
+                    {t.legendaryChestTapOpen}
+                  </span>
+                </button>
+              ) : (
+                <div className="w-full animate-ac-chest-burst">
+                  {/* Live Rotating 3D CSS Solaris Legendary Cube Skin Preview */}
+                  <div className="my-5 flex flex-col items-center">
+                    <div
+                      className="relative flex h-28 w-28 items-center justify-center"
+                      style={{ perspective: '420px' }}
+                    >
+                      <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-amber-400/40 via-fuchsia-500/35 to-cyan-400/40 blur-2xl" />
+                      <div className="relative h-20 w-20 animate-ac-cube-3d">
+                        {[
+                          { transform: 'rotateY(0deg) translateZ(40px)', arrow: '#fde047' },
+                          { transform: 'rotateY(90deg) translateZ(40px)', arrow: '#22f5ff' },
+                          { transform: 'rotateY(180deg) translateZ(40px)', arrow: '#ff5ec4' },
+                          { transform: 'rotateY(-90deg) translateZ(40px)', arrow: '#fde047' },
+                          { transform: 'rotateX(90deg) translateZ(40px)', arrow: '#22f5ff' },
+                          { transform: 'rotateX(-90deg) translateZ(40px)', arrow: '#ff5ec4' },
+                        ].map((face, fIdx) => (
+                          <div
+                            key={fIdx}
+                            className="absolute inset-0 flex items-center justify-center rounded-xl border-2 border-amber-300/90 shadow-[inset_0_0_16px_rgba(253,224,71,0.35)]"
+                            style={{
+                              transform: face.transform,
+                              background:
+                                'linear-gradient(135deg, rgba(38,23,74,0.95) 0%, rgba(109,40,217,0.88) 55%, rgba(26,16,51,0.96) 100%)',
+                              backfaceVisibility: 'visible',
+                            }}
+                          >
+                            <svg viewBox="0 0 24 24" className="h-9 w-9 drop-shadow-[0_0_6px_rgba(253,224,71,0.85)]">
+                              <path
+                                d="M5 17V9h9V5l6 6-6 6v-4H9v4H5z"
+                                fill={face.arrow}
+                              />
+                            </svg>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/45 px-2.5 py-0.5 text-[11px] font-bold text-fuchsia-200">
+                      <Box className="h-3.5 w-3.5 text-amber-300" />
+                      <span>{t.legendaryChestRewardLabel}</span>
+                    </div>
+                    <h4 className="mt-1.5 font-display text-lg font-extrabold bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300 bg-clip-text text-transparent">
+                      {t.skinLegendaryName}
+                    </h4>
+                    <p className="mt-0.5 text-[11px] text-violet-200/80 max-w-[270px]">
+                      {t.skinLegendaryDesc}
+                    </p>
+                  </div>
+
+                  {/* Day 7 Loot Summary Pills */}
+                  <div className="mb-4 flex flex-wrap items-center justify-center gap-2 font-mono-tabular text-xs font-extrabold">
+                    <span className="flex items-center gap-1 rounded-lg bg-amber-400/20 border border-amber-400/40 px-2.5 py-1 text-amber-300">
+                      <Coins className="h-3.5 w-3.5" />+1,000
+                    </span>
+                    <span className="flex items-center gap-1 rounded-lg bg-fuchsia-400/20 border border-fuchsia-400/40 px-2.5 py-1 text-fuchsia-300">
+                      <Sparkles className="h-3.5 w-3.5" />+3
+                    </span>
+                    <span className="flex items-center gap-1 rounded-lg bg-sky-400/20 border border-sky-400/40 px-2.5 py-1 text-sky-300">
+                      <Lightbulb className="h-3.5 w-3.5" />+3
+                    </span>
+                  </div>
+
+                  {/* Primary Equip CTA */}
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={onEquipLegendarySkin}
+                      disabled={activeSkin === 'legendary'}
+                      className="relative overflow-hidden flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-[0_8px_24px_rgba(251,191,36,0.45)] hover:brightness-105 active:scale-[0.98] disabled:opacity-70 transition-all cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 w-16 bg-white/40 blur-xs animate-ac-shimmer"
+                      />
+                      <Sparkles className="relative z-10 h-4 w-4" />
+                      <span className="relative z-10">
+                        {activeSkin === 'legendary' ? t.skinEquipped : t.legendaryChestEquipNow}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onCloseLegendaryChest}
+                      className="w-full rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-semibold text-violet-200 hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      {t.close}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

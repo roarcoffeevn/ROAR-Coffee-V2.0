@@ -18,6 +18,7 @@ import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog'
 import { AdaptiveLogo } from '../AdaptiveLogo';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface BaristaRushGameProps {
   lang: string;
@@ -82,7 +83,32 @@ const RECIPES: RecipeSpec[] = [
   { id: 'matcha_espresso', nameVi: 'Matcha Espresso', nameEn: 'Matcha Espresso', steps: ['ice', 'milk', 'matcha', 'espresso'], basePts: 72 },
   { id: 'coldbrew_citrus', nameVi: 'Cold Brew Cam Sả', nameEn: 'Citrus Cold Brew', steps: ['ice', 'citrus', 'coldbrew'], basePts: 62 },
   { id: 'phin_sua', nameVi: 'Nâu Đá Truyền Thống', nameEn: 'Iced Cond. Milk', steps: ['condensed', 'espresso', 'ice'], basePts: 56 },
+  { id: 'roar_signature', nameVi: 'ROAR Kem Muối Caramel', nameEn: 'ROAR Salted Caramel', steps: ['condensed', 'ice', 'espresso', 'caramel', 'saltedcream'], basePts: 92 },
+  { id: 'highland_reserve', nameVi: 'Highland Matcha Citrus', nameEn: 'Highland Matcha Citrus', steps: ['ice', 'citrus', 'milk', 'matcha', 'coldbrew'], basePts: 96 },
 ];
+
+interface BaristaStageSpec {
+  targetCups: number;
+  shiftSeconds: number;
+  patienceScale: number;
+  maxRecipeIdx: number;
+  complexBias: number;
+  noteVi: string;
+  noteEn: string;
+}
+
+function getBaristaStageSpec(stage: number): BaristaStageSpec {
+  const s = Math.max(1, stage);
+  return {
+    targetCups: 5 + (s - 1) * 2,
+    shiftSeconds: Math.max(36, 54 - Math.floor((s - 1) * 1.5)),
+    patienceScale: Math.max(0.55, 1.08 - (s - 1) * 0.065),
+    maxRecipeIdx: s === 1 ? 6 : s === 2 ? 8 : RECIPES.length,
+    complexBias: Math.min(0.65, (s - 1) * 0.14),
+    noteVi: s >= 3 ? 'Món VIP 5 tầng · Khách gấp' : s >= 2 ? 'Thêm thực đơn · Nhanh hơn' : 'Khởi động quầy bar',
+    noteEn: s >= 3 ? '5-layer VIP · Rush hour' : s >= 2 ? 'More recipes · Faster' : 'Bar counter warm-up',
+  };
+}
 
 const CUSTOMER_PERSONAS = [
   { avatar: '🦊', nameVi: 'Khách Sành Espresso', nameEn: 'Espresso Connoisseur' },
@@ -120,8 +146,17 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
   const minScore = Number(config?.min_score_to_win || 200);
   const extraCost = Number(config?.extra_play_cost_points || 20);
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'ended'>('ready');
-  const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
+  const initialStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState(initialStage);
+  const [maxStage, setMaxStage] = useState(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const [stageCups, setStageCups] = useState(0);
+  const [stageClearStars, setStageClearStars] = useState<1 | 2 | 3>(3);
+  const [stageClearBonus, setStageClearBonus] = useState(0);
+
+  const stageSpec = useMemo(() => getBaristaStageSpec(stage), [stage]);
+
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'stageclear' | 'ended'>('ready');
+  const [timeLeft, setTimeLeft] = useState(() => getBaristaStageSpec(initialStage).shiftSeconds);
   const [score, setScore] = useState(0);
   const [bestScore, setBestScore] = useState<number>(() => {
     try {
@@ -146,13 +181,22 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
   const nextTicketIdRef = useRef(1);
   const scoreRef = useRef(0);
   scoreRef.current = score;
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
+  const maxStageRef = useRef(maxStage);
+  maxStageRef.current = maxStage;
 
   const ingMap = useMemo(() => new Map(INGREDIENTS.map((i) => [i.id, i])), []);
 
-  const createRandomTicket = useCallback((): CustomerTicket => {
-    const recipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+  const createRandomTicket = useCallback((forStage?: number): CustomerTicket => {
+    const spec = getBaristaStageSpec(forStage ?? stageRef.current);
+    const pool = RECIPES.slice(0, spec.maxRecipeIdx);
+    const complexPool = pool.filter((r) => r.steps.length >= 4);
+    const useComplex = complexPool.length > 0 && Math.random() < spec.complexBias;
+    const chosenPool = useComplex ? complexPool : pool;
+    const recipe = chosenPool[Math.floor(Math.random() * chosenPool.length)];
     const persona = CUSTOMER_PERSONAS[Math.floor(Math.random() * CUSTOMER_PERSONAS.length)];
-    const patience = 15 + recipe.steps.length * 2.2;
+    const patience = Math.max(9, Math.round((14 + recipe.steps.length * 2.1) * spec.patienceScale));
     return {
       uid: nextTicketIdRef.current++,
       persona,
@@ -162,20 +206,32 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
     };
   }, []);
 
-  const startRound = useCallback(() => {
+  const startStage = useCallback((targetStage: number, keepScore: boolean) => {
+    const safeStage = Math.max(1, targetStage);
+    const spec = getBaristaStageSpec(safeStage);
+    stageRef.current = safeStage;
+    setStage(safeStage);
+    setStageCups(0);
     setPhase('playing');
-    setTimeLeft(ROUND_SECONDS);
-    setScore(0);
-    setServedCount(0);
+    setTimeLeft(spec.shiftSeconds);
+    if (!keepScore) {
+      setScore(0);
+      scoreRef.current = 0;
+      setServedCount(0);
+      setClaimedThisRun(false);
+    }
     setCombo(0);
     setCupLayers([]);
     setFeedbackBanner(null);
-    setClaimedThisRun(false);
     setShowFireworks(false);
     setActiveTicketIdx(0);
-    setTickets([createRandomTicket(), createRandomTicket(), createRandomTicket()]);
+    setTickets([createRandomTicket(safeStage), createRandomTicket(safeStage), createRandomTicket(safeStage)]);
     gameSound.flip();
   }, [createRandomTicket]);
+
+  const startRound = useCallback(() => {
+    startStage(stageRef.current, false);
+  }, [startStage]);
 
   // Countdown + Patience Loop
   useEffect(() => {
@@ -201,9 +257,9 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
             return nb;
           });
           onSaveProgress?.({
-            currentLevel: Math.max(1, Math.floor(finalScore / 150) + 1),
-            maxLevel: Math.max(1, Math.floor(finalScore / 150) + 1),
-            bestScore: finalScore,
+            currentLevel: stageRef.current,
+            maxLevel: maxStageRef.current,
+            bestScore: Math.max(bestScore, finalScore),
           });
           return 0;
         }
@@ -252,14 +308,48 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
       const tipBonus = Math.round((activeTicket.patienceLeft / activeTicket.patienceMax) * 20);
       const comboBonus = Math.min(nextCombo - 1, 5) * 14;
       const earned = activeTicket.recipe.basePts + tipBonus + comboBonus;
-      setScore((s) => s + earned);
+      const nextScore = scoreRef.current + earned;
+      const nextStageCups = stageCups + 1;
+      scoreRef.current = nextScore;
+      setScore(nextScore);
       setServedCount((c) => c + 1);
+      setStageCups(nextStageCups);
       setCombo(nextCombo);
       gameSound.baristaServe(nextCombo);
       flashFeedback(
         isEn ? `PERFECT! +${earned} pts${nextCombo >= 2 ? ` (${nextCombo}x)` : ''}` : `CHUẨN GU! +${earned}đ${nextCombo >= 2 ? ` (Combo x${nextCombo})` : ''}`,
         'good'
       );
+
+      if (nextStageCups >= stageSpec.targetCups) {
+        const bonus = stage * 75 + timeLeft * 4;
+        const clearedScore = nextScore + bonus;
+        scoreRef.current = clearedScore;
+        setScore(clearedScore);
+        setStageClearBonus(bonus);
+        const stars: 1 | 2 | 3 = timeLeft >= Math.round(stageSpec.shiftSeconds * 0.35) ? 3 : timeLeft >= 8 ? 2 : 1;
+        setStageClearStars(stars);
+        const nextMax = Math.max(maxStageRef.current, stage + 1);
+        maxStageRef.current = nextMax;
+        setMaxStage(nextMax);
+        const nextBest = Math.max(bestScore, clearedScore);
+        setBestScore(nextBest);
+        try {
+          window.localStorage.setItem(GUEST_STORAGE_KEY, String(nextBest));
+        } catch {
+          // ignore
+        }
+        onSaveProgress?.({
+          currentLevel: stage + 1,
+          maxLevel: nextMax,
+          bestScore: nextBest,
+        });
+        setPhase('stageclear');
+        setShowFireworks(true);
+        gameSound.victoryFanfare();
+        setCupLayers([]);
+        return;
+      }
 
       // Replace served ticket
       setTickets((prev) => {
@@ -277,7 +367,7 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
       );
       setCupLayers([]);
     }
-  }, [activeTicket, activeTicketIdx, combo, createRandomTicket, cupLayers, isEn, phase]);
+  }, [activeTicket, activeTicketIdx, bestScore, combo, createRandomTicket, cupLayers, isEn, onSaveProgress, phase, stage, stageCups, stageSpec.shiftSeconds, stageSpec.targetCups, timeLeft]);
 
   const handleTrashCup = () => {
     if (cupLayers.length === 0) return;
@@ -368,6 +458,26 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
         </div>
       </div>
 
+      <div className="mt-3">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={stageCups}
+          progressTarget={stageSpec.targetCups}
+          unitLabel={isEn ? 'cups' : 'ly'}
+          challengeNote={isEn ? stageSpec.noteEn : stageSpec.noteVi}
+          isVi={!isEn}
+          disabledSwitch={phase === 'playing'}
+          onSelectStage={(next) => {
+            setStage(next);
+            stageRef.current = next;
+            setStageCups(0);
+            setTimeLeft(getBaristaStageSpec(next).shiftSeconds);
+            setPhase('ready');
+          }}
+        />
+      </div>
+
       {phase === 'ready' ? (
         <div className="py-10 px-4 text-center space-y-5">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-[#C6A667]/20 border border-[#C6A667]/45 flex items-center justify-center text-3xl shadow-lg">
@@ -375,12 +485,12 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
           </div>
           <div className="max-w-md mx-auto space-y-2">
             <h3 className="font-serif text-xl font-bold text-white">
-              {isEn ? '50-Second Barista Shift!' : 'Ca Pha Chế Thần Tốc 50 Giây!'}
+              {isEn ? `Stage ${stage} · ${stageSpec.shiftSeconds}s Barista Shift` : `Màn ${stage} · Ca Pha Chế ${stageSpec.shiftSeconds} Giây`}
             </h3>
             <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
               {isEn
-                ? `Tap ingredients from bottom-to-top matching each customer's order ticket, then hit Serve! Reach ${minScore}+ pts to unlock ROAR gifts.`
-                : `Chọn đúng thứ tự nguyên liệu từ đáy ly lên miệng ly theo phiếu gọi món của khách, sau đó bấm Giao Ly! Đạt ${minScore}+ điểm để mở quà ROAR.`}
+                ? `Serve ${stageSpec.targetCups} perfect drinks before time runs out to advance! Higher stages unlock VIP 5-layer recipes & faster rush hour.`
+                : `Phục vụ đủ ${stageSpec.targetCups} ly chuẩn công thức trước khi hết giờ để qua màn! Màn càng cao khách càng gấp & mở món VIP 5 tầng.`}
             </p>
           </div>
           <button
@@ -389,7 +499,7 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
             className="px-6 py-3 rounded-xl bg-[#C6A667] hover:bg-[#b59454] text-[#111111] font-extrabold text-sm inline-flex items-center gap-2 shadow-lg cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
-            <span>{isEn ? 'Open Bar Counter' : 'Mở Quầy Pha Chế Ngay'}</span>
+            <span>{isEn ? `Start Stage ${stage}` : `Bắt Đầu Màn ${stage}`}</span>
           </button>
         </div>
       ) : (
@@ -553,6 +663,24 @@ export const BaristaRushGame: React.FC<BaristaRushGameProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Stage Clear Celebration */}
+      {phase === 'stageclear' && (
+        <StageClearModal
+          stage={stage}
+          score={score}
+          stars={stageClearStars}
+          bonusText={`+${stageClearBonus} pts`}
+          nextPreview={
+            isEn
+              ? `${getBaristaStageSpec(stage + 1).targetCups} cups · ${getBaristaStageSpec(stage + 1).noteEn}`
+              : `${getBaristaStageSpec(stage + 1).targetCups} ly · ${getBaristaStageSpec(stage + 1).noteVi}`
+          }
+          isVi={!isEn}
+          onNextStage={() => startStage(stage + 1, true)}
+          onReplayStage={() => startStage(stage, false)}
+        />
       )}
 
       {/* Ended Overlay */}

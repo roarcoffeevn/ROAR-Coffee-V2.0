@@ -2,6 +2,7 @@ import {
   CubeOpacityMode,
   CubeSkinId,
   DailyMission,
+  HapticIntensity,
   MechanicTutorialId,
   PlayerState,
   RedeemedVoucher,
@@ -126,6 +127,7 @@ export function createDefaultPlayerState(): PlayerState {
     musicEnabled: true,
     musicStyle: 'upbeat',
     hapticsEnabled: true,
+    hapticIntensity: 'medium',
     remindersEnabled: false,
     reminderHour: 19,
     heartFullNotify: true,
@@ -300,7 +302,7 @@ export function parseBackupJSON(jsonText: string, currentUid: string): PlayerSta
       return null;
     }
     const base = createDefaultPlayerState();
-    const validSkins: CubeSkinId[] = ['neon', 'ink', 'arctic', 'luxury'];
+    const validSkins: CubeSkinId[] = ['neon', 'ink', 'arctic', 'luxury', 'legendary'];
     const validMechanics: MechanicTutorialId[] = [
       'dual',
       'triple',
@@ -408,6 +410,9 @@ export function parseBackupJSON(jsonText: string, currentUid: string): PlayerSta
         cubeOpacityMode: (['frosted', 'solid', 'crystal'].includes(data.cubeOpacityMode)
           ? data.cubeOpacityMode
           : 'frosted') as CubeOpacityMode,
+        hapticIntensity: (['weak', 'medium', 'strong'].includes(data.hapticIntensity)
+          ? data.hapticIntensity
+          : 'medium') as HapticIntensity,
         reminderHour: Math.max(0, Math.min(23, Math.floor(data.reminderHour ?? 19))),
         heartFullNotify: typeof data.heartFullNotify === 'boolean' ? data.heartFullNotify : true,
         redeemedVouchers: Array.isArray(data.redeemedVouchers)

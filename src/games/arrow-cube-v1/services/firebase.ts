@@ -224,7 +224,7 @@ export async function syncCloudProfile(uid: string, state: PlayerState): Promise
       }
     : null;
 
-  const validSkins: CubeSkinId[] = ['neon', 'ink', 'arctic', 'luxury'];
+  const validSkins: CubeSkinId[] = ['neon', 'ink', 'arctic', 'luxury', 'legendary'];
   const safeUnlockedSkins: CubeSkinId[] = Array.from(
     new Set<CubeSkinId>([
       'neon',

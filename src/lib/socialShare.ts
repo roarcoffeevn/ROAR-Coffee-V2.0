@@ -31,6 +31,28 @@ export function buildInstagramCaption(payload: SharePayload): string {
   return `${payload.text}\n\n${payload.url}\n${tags}`;
 }
 
+export function buildXShareHref(payload: SharePayload): string {
+  const params = new URLSearchParams({
+    url: payload.url,
+    text: payload.text,
+  });
+  if (payload.hashtags?.length) {
+    params.set(
+      'hashtags',
+      payload.hashtags.map((h) => h.replace(/^#/, '')).join(',')
+    );
+  }
+  return `https://twitter.com/intent/tweet?${params.toString()}`;
+}
+
+export function buildTelegramShareHref(payload: SharePayload): string {
+  const params = new URLSearchParams({
+    url: payload.url,
+    text: payload.text,
+  });
+  return `https://t.me/share/url?${params.toString()}`;
+}
+
 export async function copyShareText(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {

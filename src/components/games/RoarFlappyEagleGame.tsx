@@ -11,6 +11,7 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 import {
   applyJuiceShake,
   createJuiceState,
@@ -47,11 +48,62 @@ const FLAP_VY = -7.6;
 
 interface Pillar {
   x: number;
+  baseGapY: number;
   gapY: number;
   gapH: number;
   w: number;
   passed: boolean;
   smashed?: boolean;
+  oscAmp: number;
+  oscSpeed: number;
+  oscPhase: number;
+}
+
+interface FlappyStageSpec {
+  stage: number;
+  targetGates: number;
+  baseSpeed: number;
+  gapH: number;
+  pillarSpacing: number;
+  movingGates: boolean;
+  oscAmp: number;
+  skyTop: string;
+  skyMid: string;
+  skyBot: string;
+  noteVi: string;
+  noteEn: string;
+}
+
+const SKY_BIOMES = [
+  { top: '#041811', mid: '#0B3323', bot: '#1A4B33' },
+  { top: '#0C2438', mid: '#14445B', bot: '#2A6A6E' },
+  { top: '#27121E', mid: '#56212C', bot: '#9A4326' },
+  { top: '#11112E', mid: '#231D54', bot: '#3E2E7A' },
+  { top: '#1A0B1E', mid: '#3A1137', bot: '#73213D' },
+];
+
+function getFlappyStageSpec(stage: number): FlappyStageSpec {
+  const s = Math.max(1, stage);
+  const biome = SKY_BIOMES[(s - 1) % SKY_BIOMES.length];
+  const movingGates = s >= 3;
+  return {
+    stage: s,
+    targetGates: 6 + (s - 1) * 2,
+    baseSpeed: Math.min(5.2, 2.55 + (s - 1) * 0.24),
+    gapH: Math.max(102, 152 - (s - 1) * 5.5),
+    pillarSpacing: Math.max(158, 206 - (s - 1) * 5),
+    movingGates,
+    oscAmp: movingGates ? Math.min(48, 16 + (s - 2) * 5) : 0,
+    skyTop: biome.top,
+    skyMid: biome.mid,
+    skyBot: biome.bot,
+    noteVi: movingGates
+      ? `Cột di chuyển · Khe ${Math.round(Math.max(102, 152 - (s - 1) * 5.5))}px`
+      : `Tốc độ ${(2.55 + (s - 1) * 0.24).toFixed(1)}x`,
+    noteEn: movingGates
+      ? `Moving gates · ${Math.round(Math.max(102, 152 - (s - 1) * 5.5))}px gap`
+      : `Speed ${(2.55 + (s - 1) * 0.24).toFixed(1)}x`,
+  };
 }
 
 interface CherryCoin {
@@ -102,7 +154,10 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
   const cherryStreakRef = useRef<number>(0);
   const gatesPassedRef = useRef<number>(0);
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'gameover'>('ready');
+  const initStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState<number>(initStage);
+  const [maxStage, setMaxStage] = useState<number>(Math.max(initStage, Number(savedProgress?.max_level || 1)));
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'stageclear' | 'gameover'>('ready');
   const [score, setScore] = useState<number>(0);
   const [bestScore, setBestScore] = useState<number>(Number(savedProgress?.best_score || 0));
   const [gatesPassed, setGatesPassed] = useState<number>(0);
@@ -113,9 +168,14 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
   const [claimed, setClaimed] = useState<boolean>(false);
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
 
-  const phaseRef = useRef<'ready' | 'playing' | 'gameover'>('ready');
+  const stageRef = useRef<number>(initStage);
+  const phaseRef = useRef<'ready' | 'playing' | 'stageclear' | 'gameover'>('ready');
   const scoreRef = useRef<number>(0);
   const soundRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
 
   useEffect(() => {
     soundRef.current = soundOn;
@@ -129,37 +189,47 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
 
   useEffect(() => {
     const resolvedBest = Math.max(bestScore, score);
-    if (resolvedBest <= 0) return;
-    const key = `${resolvedBest}`;
+    const resolvedMax = Math.max(maxStage, stage);
+    if (resolvedBest <= 0 && resolvedMax <= 1) return;
+    const key = `${stage}:${resolvedMax}:${resolvedBest}`;
     if (lastSavedKeyRef.current === key) return;
     lastSavedKeyRef.current = key;
     onSaveProgressRef.current?.({
-      currentLevel: 1,
-      maxLevel: 1,
+      currentLevel: stage,
+      maxLevel: resolvedMax,
       bestScore: resolvedBest,
-      stateJson: { bestScore: resolvedBest },
+      stateJson: { bestScore: resolvedBest, stage, maxStage: resolvedMax },
     });
-  }, [bestScore, score]);
+  }, [bestScore, score, stage, maxStage]);
 
-  const resetGame = useCallback(() => {
+  const startStage = useCallback((targetStage: number, keepScore = false) => {
+    const s = Math.max(1, targetStage);
+    stageRef.current = s;
+    setStage(s);
     eagleYRef.current = H * 0.42;
     eagleVyRef.current = 0;
     pillarsRef.current = [];
     cherriesRef.current = [];
     particlesRef.current = [];
-    shieldRef.current = false;
-    cherryStreakRef.current = 0;
+    if (!keepScore) {
+      shieldRef.current = false;
+      cherryStreakRef.current = 0;
+      scoreRef.current = 0;
+      setScore(0);
+      setHasShield(false);
+      setCherryCharge(0);
+      setClaimed(false);
+    }
     gatesPassedRef.current = 0;
-    scoreRef.current = 0;
-    setScore(0);
     setGatesPassed(0);
-    setHasShield(false);
-    setCherryCharge(0);
-    setClaimed(false);
     setShowFireworks(false);
     phaseRef.current = 'ready';
     setPhase('ready');
   }, []);
+
+  const resetGame = useCallback(() => {
+    startStage(stageRef.current, false);
+  }, [startStage]);
 
   const spawnFeathers = useCallback((x: number, y: number, color: string, count = 8) => {
     for (let i = 0; i < count; i++) {
@@ -178,7 +248,7 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
   }, []);
 
   const flap = useCallback(() => {
-    if (phaseRef.current === 'gameover') return;
+    if (phaseRef.current === 'gameover' || phaseRef.current === 'stageclear') return;
     if (phaseRef.current === 'ready') {
       phaseRef.current = 'playing';
       setPhase('playing');
@@ -193,13 +263,18 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.code === 'ArrowUp') {
         e.preventDefault();
-        if (phaseRef.current === 'gameover') resetGame();
-        else flap();
+        if (phaseRef.current === 'stageclear') {
+          startStage(stageRef.current + 1, true);
+        } else if (phaseRef.current === 'gameover') {
+          resetGame();
+        } else {
+          flap();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [flap, resetGame]);
+  }, [flap, resetGame, startStage]);
 
   useEffect(() => {
     let rafId = 0;
@@ -211,7 +286,8 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          const speed = Math.min(4.4, 2.75 + gatesPassedRef.current * 0.05);
+          const spec = getFlappyStageSpec(stageRef.current);
+          const speed = Math.min(5.8, spec.baseSpeed + gatesPassedRef.current * 0.045);
 
           if (phaseRef.current === 'ready') {
             scrollXRef.current += 1.4;
@@ -221,21 +297,27 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
             eagleVyRef.current = Math.min(9.5, eagleVyRef.current + GRAVITY);
             eagleYRef.current += eagleVyRef.current;
 
-            // Spawn pillars
+            // Spawn pillars scaled by stage difficulty
             const lastPillar = pillarsRef.current[pillarsRef.current.length - 1];
-            if (!lastPillar || lastPillar.x < W - 196) {
-              const gapH = Math.max(114, 148 - gatesPassedRef.current * 1.4);
-              const minCenter = 90 + gapH / 2;
-              const maxCenter = H - GROUND_H - 72 - gapH / 2;
+            if (!lastPillar || lastPillar.x < W - spec.pillarSpacing) {
+              const gapH = Math.max(96, spec.gapH - gatesPassedRef.current * 0.8);
+              const padOsc = spec.oscAmp;
+              const minCenter = 86 + gapH / 2 + padOsc;
+              const maxCenter = Math.max(minCenter + 12, H - GROUND_H - 68 - gapH / 2 - padOsc);
               const gapY = minCenter + Math.random() * (maxCenter - minCenter);
+              const shouldMove = spec.movingGates && (stageRef.current >= 5 || Math.random() < 0.65);
               pillarsRef.current.push({
                 x: W + 44,
+                baseGapY: gapY,
                 gapY,
                 gapH,
                 w: 58,
                 passed: false,
+                oscAmp: shouldMove ? spec.oscAmp : 0,
+                oscSpeed: 0.025 + Math.min(0.035, stageRef.current * 0.004),
+                oscPhase: Math.random() * Math.PI * 2,
               });
-              // Place a golden Robusta cherry coin in 70% of gaps
+              // Place a golden Robusta cherry coin in 72% of gaps
               if (Math.random() < 0.72) {
                 cherriesRef.current.push({
                   x: W + 44 + 29,
@@ -249,16 +331,35 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
             // Update pillars & check collision
             for (const p of pillarsRef.current) {
               p.x -= speed;
+              if (p.oscAmp > 0) {
+                p.oscPhase += p.oscSpeed;
+                p.gapY = p.baseGapY + Math.sin(p.oscPhase) * p.oscAmp;
+              }
               if (!p.passed && p.x + p.w < EAGLE_X) {
                 p.passed = true;
                 gatesPassedRef.current += 1;
                 setGatesPassed(gatesPassedRef.current);
-                scoreRef.current += 20;
+                scoreRef.current += 20 + stageRef.current * 4;
                 setScore(scoreRef.current);
                 setBestScore((b) => Math.max(b, scoreRef.current));
                 if (soundRef.current) gameSound.eagleScore();
-                if (gatesPassedRef.current % 5 === 0) {
-                  const tier = Math.min(5, Math.floor(gatesPassedRef.current / 5));
+
+                // Check stage completion!
+                if (gatesPassedRef.current >= spec.targetGates) {
+                  const stageBonus = stageRef.current * 60;
+                  scoreRef.current += stageBonus;
+                  setScore(scoreRef.current);
+                  setBestScore((b) => Math.max(b, scoreRef.current));
+                  setMaxStage((m) => Math.max(m, stageRef.current + 1));
+                  phaseRef.current = 'stageclear';
+                  setPhase('stageclear');
+                  setShowFireworks(true);
+                  if (soundRef.current) gameSound.victoryFanfare();
+                  break;
+                }
+
+                if (gatesPassedRef.current % 4 === 0) {
+                  const tier = Math.min(5, Math.floor(gatesPassedRef.current / 4));
                   const pr = getPraiseByTier(tier, isVi);
                   triggerLightning(juiceRef.current, EAGLE_X + 40, 12, EAGLE_X + 10, eagleYRef.current, '#FEF08A', true);
                   triggerPraise(
@@ -267,14 +368,14 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
                     W / 2,
                     148,
                     pr.tone,
-                    `${gatesPassedRef.current} ${isVi ? 'CỔNG LIÊN TIẾP!' : 'GATES STREAK!'}`
+                    `${gatesPassedRef.current}/${spec.targetGates} ${isVi ? 'CỔNG!' : 'GATES!'}`
                   );
                   if (soundRef.current) {
                     gameSound.praiseChime(tier);
                     gameSound.lightningStrike();
                   }
                 }
-                if (scoreRef.current >= minScoreToWin && scoreRef.current - 20 < minScoreToWin) {
+                if (scoreRef.current >= minScoreToWin && scoreRef.current - 24 < minScoreToWin) {
                   setShowFireworks(true);
                   window.setTimeout(() => setShowFireworks(false), 2600);
                 }
@@ -380,11 +481,11 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
           ctx.save();
           applyJuiceShake(ctx, juiceRef.current, W, H);
 
-          // Highland golden twilight sky
+          // Stage-themed highland sky biome
           const sky = ctx.createLinearGradient(0, 0, 0, H - GROUND_H);
-          sky.addColorStop(0, '#041811');
-          sky.addColorStop(0.55, '#0B3323');
-          sky.addColorStop(1, '#1A4B33');
+          sky.addColorStop(0, spec.skyTop);
+          sky.addColorStop(0.55, spec.skyMid);
+          sky.addColorStop(1, spec.skyBot);
           ctx.fillStyle = sky;
           ctx.fillRect(0, 0, W, H);
           drawChillAtmosphere(ctx, juiceRef.current, W, H);
@@ -686,7 +787,21 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
         </div>
       </div>
 
-      <div className="relative flex justify-center bg-[#04140D] p-2 sm:p-3">
+      <div className="px-3 pt-3 bg-[#04140D]">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={gatesPassed}
+          progressTarget={getFlappyStageSpec(stage).targetGates}
+          unitLabel={isVi ? 'cổng' : 'gates'}
+          challengeNote={isVi ? getFlappyStageSpec(stage).noteVi : getFlappyStageSpec(stage).noteEn}
+          isVi={isVi}
+          disabledSwitch={phase === 'playing'}
+          onSelectStage={(nextS) => startStage(nextS, false)}
+        />
+      </div>
+
+      <div className="relative flex justify-center bg-[#04140D] px-2 pb-3 sm:px-3">
         <canvas
           ref={canvasRef}
           width={W}
@@ -694,6 +809,23 @@ export const RoarFlappyEagleGame: React.FC<RoarFlappyEagleGameProps> = ({
           onPointerDown={() => flap()}
           className="w-full max-w-[440px] aspect-[440/520] rounded-xl border border-[#C6A667]/25 cursor-pointer touch-none select-none"
         />
+
+        {phase === 'stageclear' && (
+          <StageClearModal
+            stage={stage}
+            score={score}
+            stars={hasShield ? 3 : 2}
+            bonusText={`+${stage * 60} pts`}
+            nextPreview={
+              isVi
+                ? getFlappyStageSpec(stage + 1).noteVi
+                : getFlappyStageSpec(stage + 1).noteEn
+            }
+            isVi={isVi}
+            onNextStage={() => startStage(stage + 1, true)}
+            onReplayStage={() => startStage(stage, false)}
+          />
+        )}
 
         {phase === 'gameover' && (
           <div className="absolute inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">

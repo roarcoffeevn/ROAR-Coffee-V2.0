@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Coins,
@@ -27,6 +27,7 @@ import {
   Repeat,
   ChevronsLeftRight,
   Orbit,
+  Trophy,
 } from 'lucide-react';
 import { Translations } from '../i18n/translations';
 import { DifficultyTier, PuzzleLevel } from '../types/game';
@@ -112,6 +113,17 @@ function getDifficultyMeta(tier: DifficultyTier, t: Translations) {
   }
 }
 
+const VICTORY_CONFETTI = [
+  { left: '8%', color: '#fbbf24', cx: '18px', cr: '380deg', cd: '2.1s', cdelay: '0s' },
+  { left: '19%', color: '#22d3ee', cx: '-22px', cr: '-420deg', cd: '2.4s', cdelay: '0.2s' },
+  { left: '31%', color: '#f472b6', cx: '26px', cr: '460deg', cd: '1.9s', cdelay: '0.45s' },
+  { left: '46%', color: '#34d399', cx: '-16px', cr: '340deg', cd: '2.3s', cdelay: '0.1s' },
+  { left: '60%', color: '#facc15', cx: '20px', cr: '-390deg', cd: '2.0s', cdelay: '0.35s' },
+  { left: '74%', color: '#a78bfa', cx: '-24px', cr: '480deg', cd: '2.5s', cdelay: '0.15s' },
+  { left: '86%', color: '#fb7185', cx: '14px', cr: '-410deg', cd: '2.2s', cdelay: '0.5s' },
+  { left: '93%', color: '#38bdf8', cx: '-18px', cr: '360deg', cd: '2.1s', cdelay: '0.3s' },
+];
+
 export const LevelOverlay: React.FC<LevelOverlayProps> = ({
   t,
   overlay,
@@ -125,6 +137,31 @@ export const LevelOverlay: React.FC<LevelOverlayProps> = ({
   onShareResult,
   onChallengeFriend,
 }) => {
+  const [animScore, setAnimScore] = useState(0);
+  const [animCoins, setAnimCoins] = useState(0);
+
+  const isLevelComplete = overlay?.type === 'level_complete';
+  const targetScore = isLevelComplete ? overlay.score : 0;
+  const targetCoins = isLevelComplete ? overlay.rewardCoins : 0;
+
+  useEffect(() => {
+    if (!isLevelComplete) return;
+    let rafId = 0;
+    const duration = 760;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setAnimScore(Math.round(targetScore * eased));
+      setAnimCoins(Math.round(targetCoins * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isLevelComplete, targetScore, targetCoins]);
+
   if (!overlay) return null;
 
   return (
@@ -376,59 +413,107 @@ export const LevelOverlay: React.FC<LevelOverlayProps> = ({
           const stars = overlay.stars ?? 3;
           const streak = overlay.winStreak ?? 0;
           return (
-            <>
-              <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-fuchsia-500 to-cyan-400" />
-              <div className="p-4 sm:p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
-                    {overlay.isDaily ? (
-                      <CalendarDays className="h-5 w-5 text-amber-500" />
-                    ) : (
-                      <Award className="h-5 w-5" />
-                    )}
-                  </div>
-                  {/* 3-Star Mastery Rating */}
-                  <div className="flex items-center gap-1.5" aria-label={`${stars}/3`}>
-                    {[1, 2, 3].map((idx) => (
-                      <Star
-                        key={idx}
-                        className={`h-7 w-7 transition-transform duration-300 ${
-                          idx <= stars
-                            ? 'fill-amber-400 text-amber-500 scale-105'
-                            : 'text-slate-200 dark:text-slate-700'
-                        }`}
-                      />
-                    ))}
-                  </div>
+            <div className="relative overflow-hidden">
+              {/* Commercial Celebratory Hero Stage Banner */}
+              <div className="relative overflow-hidden bg-gradient-to-b from-amber-500/20 via-fuchsia-500/12 to-transparent dark:from-amber-500/25 dark:via-fuchsia-600/15 dark:to-transparent px-5 pt-6 pb-4 text-center border-b border-amber-400/25 dark:border-amber-500/20">
+                {/* Rotating Golden Sunburst Rays */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-1/2 h-80 w-80 animate-ac-sunburst opacity-35 dark:opacity-30"
+                  style={{
+                    background:
+                      'repeating-conic-gradient(from 0deg, rgba(251,191,36,0.5) 0deg 12deg, transparent 12deg 28deg)',
+                  }}
+                />
+
+                {/* Lightweight Falling Celebration Confetti Ribbons */}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                  {VICTORY_CONFETTI.map((c, idx) => (
+                    <span
+                      key={idx}
+                      className="absolute top-0 h-2.5 w-1.5 rounded-xs animate-ac-confetti"
+                      style={
+                        {
+                          left: c.left,
+                          backgroundColor: c.color,
+                          '--cx': c.cx,
+                          '--cr': c.cr,
+                          '--cd': c.cd,
+                          '--cdelay': c.cdelay,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ))}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <h2 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
-                    {overlay.isDaily ? t.dailyCubeTitle : t.levelComplete}
-                  </h2>
-                  {stars === 3 && (
-                    <span className="rounded-md border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300 whitespace-nowrap">
-                      {t.perfectClearBadge}
-                    </span>
+                {/* Gleaming Trophy Medallion */}
+                <div className="relative z-10 mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 text-slate-950 shadow-[0_8px_24px_rgba(245,158,11,0.45)] ring-4 ring-amber-300/35 animate-ac-chest-burst">
+                  {overlay.isDaily ? (
+                    <CalendarDays className="h-7 w-7 stroke-[2.2]" />
+                  ) : (
+                    <Trophy className="h-7 w-7 stroke-[2.2]" />
                   )}
                 </div>
 
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 font-mono-tabular">
-                  {overlay.isDaily && overlay.elapsedSec !== undefined
-                    ? `${Math.floor(overlay.elapsedSec / 60)}:${String(overlay.elapsedSec % 60).padStart(2, '0')} · ${overlay.score.toLocaleString()} pts`
-                    : overlay.level === 0
-                    ? `${t.customCubeLabel} · ${overlay.score.toLocaleString()} pts`
-                    : `${t.level} ${overlay.level} · ${overlay.score.toLocaleString()} pts`}
-                </p>
+                {/* Staggered Commercial 3-Star Pop-In */}
+                <div
+                  className="relative z-10 mt-3.5 flex items-end justify-center gap-2.5"
+                  aria-label={`${stars}/3`}
+                >
+                  {[1, 2, 3].map((idx) => {
+                    const earned = idx <= stars;
+                    const isCenter = idx === 2;
+                    return (
+                      <div
+                        key={idx}
+                        className={`relative ${isCenter ? '-translate-y-1.5' : ''}`}
+                      >
+                        {earned && (
+                          <div className="pointer-events-none absolute inset-0 rounded-full bg-amber-400/45 blur-md" />
+                        )}
+                        <Star
+                          style={{ animationDelay: `${idx * 150}ms` }}
+                          className={`relative ${isCenter ? 'h-10 w-10' : 'h-8 w-8'} ${
+                            earned
+                              ? 'fill-amber-400 text-amber-500 drop-shadow-[0_3px_10px_rgba(245,158,11,0.65)] animate-ac-star-bounce'
+                              : 'text-slate-300/80 dark:text-slate-700'
+                          }`}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
 
-                <div className="mt-4 space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 px-4 py-3">
+                <h2 className="relative z-10 mt-3 font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  {overlay.isDaily ? t.dailyCubeTitle : t.levelComplete}
+                </h2>
+
+                {stars === 3 && (
+                  <div className="relative z-10 mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-400/70 bg-amber-100/90 dark:bg-amber-950/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-amber-800 dark:text-amber-300 shadow-xs">
+                    <Sparkles className="h-3 w-3 text-amber-500" />
+                    <span>{t.perfectClearBadge}</span>
+                  </div>
+                )}
+
+                <p className="relative z-10 mt-1.5 text-sm font-bold text-slate-600 dark:text-slate-300 font-mono-tabular">
+                  {overlay.isDaily && overlay.elapsedSec !== undefined
+                    ? `${Math.floor(overlay.elapsedSec / 60)}:${String(overlay.elapsedSec % 60).padStart(2, '0')} · ${animScore.toLocaleString()} pts`
+                    : overlay.level === 0
+                    ? `${t.customCubeLabel} · ${animScore.toLocaleString()} pts`
+                    : `${t.level} ${overlay.level} · ${animScore.toLocaleString()} pts`}
+                </p>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <div className="space-y-2 rounded-xl border border-amber-300/50 dark:border-amber-700/40 bg-gradient-to-br from-amber-50/70 via-white to-slate-50 dark:from-amber-950/25 dark:via-slate-900/80 dark:to-slate-900/60 px-4 py-3.5 shadow-inner">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                      {t.rewardEarned}
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <Award className="h-4 w-4 text-amber-500" />
+                      <span>{t.rewardEarned}</span>
                     </span>
-                    <div className="flex items-center gap-3 font-mono-tabular text-sm font-bold">
+                    <div className="flex items-center gap-3 font-mono-tabular text-base font-extrabold">
                       <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                        <Coins className="h-4 w-4" />+{overlay.rewardCoins}
+                        <Coins className="h-4 w-4" />+{animCoins.toLocaleString()}
                       </span>
                       {overlay.rewardWands ? (
                         <span className="flex items-center gap-1 text-fuchsia-600 dark:text-fuchsia-400">
@@ -439,7 +524,7 @@ export const LevelOverlay: React.FC<LevelOverlayProps> = ({
                   </div>
 
                   {(streak >= 2 || (overlay.perfectBonus ?? 0) > 0) && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 dark:border-slate-800 pt-2 text-[11px] font-semibold">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200/70 dark:border-slate-800 pt-2 text-[11px] font-semibold">
                       {streak >= 2 && (
                         <span className="flex items-center gap-1 text-orange-600 dark:text-orange-400 font-mono-tabular">
                           <Flame className="h-3.5 w-3.5 fill-orange-500 text-orange-500" />
@@ -458,12 +543,12 @@ export const LevelOverlay: React.FC<LevelOverlayProps> = ({
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center gap-2">
+                <div className="mt-4 flex items-center gap-2">
                   <button
                     onClick={onReplay}
                     aria-label={t.replayLevel}
                     title={t.replayLevel}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-4 w-4" />
                   </button>
@@ -471,21 +556,25 @@ export const LevelOverlay: React.FC<LevelOverlayProps> = ({
                     onClick={() => onShareResult(overlay.level, stars, overlay.score, streak)}
                     aria-label={t.shareResult}
                     title={t.shareResult}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                     <span>{t.shareResult}</span>
                   </button>
                   <button
                     onClick={onNextLevel}
-                    className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 transition-colors cursor-pointer whitespace-nowrap"
+                    className="relative overflow-hidden flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 px-4 text-sm font-extrabold text-white shadow-[0_6px_18px_rgba(79,70,229,0.42)] hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
                   >
-                    <span>{overlay.isDaily ? t.modeEndless : t.nextLevel}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 w-14 bg-white/25 blur-xs animate-ac-shimmer"
+                    />
+                    <span className="relative z-10">{overlay.isDaily ? t.modeEndless : t.nextLevel}</span>
+                    <ArrowRight className="relative z-10 h-4 w-4" />
                   </button>
                 </div>
               </div>
-            </>
+            </div>
           );
         })()}
 

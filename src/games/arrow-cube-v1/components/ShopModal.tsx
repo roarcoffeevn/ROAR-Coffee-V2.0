@@ -54,6 +54,7 @@ interface SkinCatalogEntry {
   swatchCube: string;
   swatchArrow: string;
   swatchAccent: string;
+  streakExclusive?: boolean;
 }
 
 const SKIN_CATALOG: SkinCatalogEntry[] = [
@@ -84,6 +85,14 @@ const SKIN_CATALOG: SkinCatalogEntry[] = [
     swatchCube: '#18181f',
     swatchArrow: '#f5b82e',
     swatchAccent: '#fde68a',
+  },
+  {
+    id: 'legendary',
+    cost: 0,
+    swatchCube: 'linear-gradient(135deg, #1e1038 0%, #6d28d9 48%, #f59e0b 100%)',
+    swatchArrow: '#fde047',
+    swatchAccent: '#22f5ff',
+    streakExclusive: true,
   },
 ];
 
@@ -132,6 +141,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
         return { name: t.skinArcticName, desc: t.skinArcticDesc };
       case 'luxury':
         return { name: t.skinLuxuryName, desc: t.skinLuxuryDesc };
+      case 'legendary':
+        return { name: t.skinLegendaryName, desc: t.skinLegendaryDesc };
       case 'neon':
       default:
         return { name: t.skinNeonName, desc: t.skinNeonDesc };
@@ -460,9 +471,11 @@ export const ShopModal: React.FC<ShopModalProps> = ({
             <>
               {SKIN_CATALOG.map((skin) => {
                 const meta = getSkinMeta(skin.id);
-                const unlocked = skin.cost === 0 || player.unlockedSkins.includes(skin.id);
+                const unlocked = skin.streakExclusive
+                  ? player.unlockedSkins.includes(skin.id)
+                  : skin.cost === 0 || player.unlockedSkins.includes(skin.id);
                 const equipped = player.activeSkin === skin.id;
-                const canBuy = unlocked || player.coins >= skin.cost;
+                const canBuy = unlocked || (!skin.streakExclusive && player.coins >= skin.cost);
 
                 return (
                   <div
@@ -470,6 +483,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     className={`flex items-center justify-between gap-4 rounded-xl border p-4 transition-colors ${
                       equipped
                         ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/25'
+                        : skin.streakExclusive
+                        ? 'border-amber-400/75 dark:border-amber-500/60 bg-gradient-to-r from-amber-50/60 via-fuchsia-50/35 to-violet-50/50 dark:from-amber-950/25 dark:via-fuchsia-950/20 dark:to-violet-950/30'
                         : 'border-slate-200 dark:border-slate-800'
                     }`}
                   >
@@ -491,9 +506,16 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                         />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                          {meta.name}
-                        </h3>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            {meta.name}
+                          </h3>
+                          {skin.streakExclusive && (
+                            <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-slate-950">
+                              7-DAY CHEST
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                           {meta.desc}
                         </p>
@@ -514,6 +536,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                           ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                           : unlocked
                           ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90'
+                          : skin.streakExclusive
+                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/40'
                           : 'bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-45'
                       }`}
                     >
@@ -524,6 +548,11 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                         </>
                       ) : unlocked ? (
                         <span>{t.skinEquip}</span>
+                      ) : skin.streakExclusive ? (
+                        <>
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>{t.skinLegendaryExclusive}</span>
+                        </>
                       ) : (
                         <>
                           <Coins className="h-3.5 w-3.5" />

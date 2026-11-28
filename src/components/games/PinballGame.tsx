@@ -15,6 +15,7 @@ import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog'
 import { AdaptiveLogo } from '../AdaptiveLogo';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface PinballGameProps {
   lang: string;
@@ -61,8 +62,30 @@ interface FloatingText {
 const W = 360;
 const H = 520;
 const LANE_X = 326;
-const GRAVITY = 560;
 const GUEST_STORAGE_KEY = 'roar_pinball_best_v1';
+
+interface PinballStageSpec {
+  targetScore: number;
+  gravity: number;
+  bumperOscAmp: number;
+  bumperOscSpeed: number;
+  bumperKickMult: number;
+  noteVi: string;
+  noteEn: string;
+}
+
+function getPinballStageSpec(stage: number): PinballStageSpec {
+  const s = Math.max(1, stage);
+  return {
+    targetScore: 240 + (s - 1) * 175,
+    gravity: Math.min(780, 540 + (s - 1) * 28),
+    bumperOscAmp: s >= 3 ? Math.min(24, (s - 2) * 5) : 0,
+    bumperOscSpeed: 1.5 + (s - 1) * 0.25,
+    bumperKickMult: Math.min(1.38, 1 + (s - 1) * 0.05),
+    noteVi: s >= 3 ? 'Bumper di động · Trọng lực tăng' : s >= 2 ? 'Bi lăn nhanh hơn' : 'Bàn tiêu chuẩn khởi động',
+    noteEn: s >= 3 ? 'Moving bumpers · Fast table' : s >= 2 ? 'Faster gravity' : 'Standard warm-up table',
+  };
+}
 
 // Helper: closest point on line segment AB to point P
 function closestPointOnSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
@@ -91,7 +114,14 @@ export const PinballGame: React.FC<PinballGameProps> = ({
   const minScore = Number(config?.min_score_to_win || 220);
   const extraCost = Number(config?.extra_play_cost_points || 20);
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'ended'>('ready');
+  const initialStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState(initialStage);
+  const [maxStage, setMaxStage] = useState(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const [stageScore, setStageScore] = useState(0);
+  const [stageClearBonus, setStageClearBonus] = useState(0);
+  const [stageClearStars, setStageClearStars] = useState<1 | 2 | 3>(3);
+
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'stageclear' | 'ended'>('ready');
   const [score, setScore] = useState(0);
   const [ballsLeft, setBallsLeft] = useState(3);
   const [multiplier, setMultiplier] = useState(1);
@@ -112,11 +142,15 @@ export const PinballGame: React.FC<PinballGameProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
-  const phaseRef = useRef<'ready' | 'playing' | 'ended'>('ready');
+  const phaseRef = useRef<'ready' | 'playing' | 'stageclear' | 'ended'>('ready');
 
   const ballsRef = useRef<Ball[]>([]);
   const ballsLeftRef = useRef(3);
   const scoreRef = useRef(0);
+  const stageScoreRef = useRef(0);
+  const stageRef = useRef(initialStage);
+  const maxStageRef = useRef(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const elapsedRef = useRef(0);
   const multRef = useRef(1);
   const litLettersRef = useRef<boolean[]>([false, false, false, false]); // R-O-A-R
   const bumpersRef = useRef<Bumper[]>([
@@ -196,8 +230,8 @@ export const PinballGame: React.FC<PinballGameProps> = ({
       // ignore
     }
     onSaveProgress?.({
-      currentLevel: multRef.current,
-      maxLevel: Math.max(savedProgress?.max_level || 1, multRef.current),
+      currentLevel: stageRef.current,
+      maxLevel: maxStageRef.current,
       bestScore: nextBest,
     });
     if (finalScore >= minScore) {
@@ -206,7 +240,36 @@ export const PinballGame: React.FC<PinballGameProps> = ({
     } else {
       gameSound.gameOver();
     }
-  }, [bestScore, minScore, onSaveProgress, savedProgress?.max_level]);
+  }, [bestScore, minScore, onSaveProgress]);
+
+  const completeStage = useCallback(() => {
+    const curStage = stageRef.current;
+    const bonus = curStage * 85 + ballsLeftRef.current * 25;
+    scoreRef.current += bonus;
+    const finalScore = scoreRef.current;
+    const nextMax = Math.max(maxStageRef.current, curStage + 1);
+    maxStageRef.current = nextMax;
+    setMaxStage(nextMax);
+    setScore(finalScore);
+    setStageClearBonus(bonus);
+    setStageClearStars(ballsLeftRef.current >= 3 ? 3 : ballsLeftRef.current === 2 ? 2 : 1);
+    const nextBest = Math.max(bestScore, finalScore);
+    setBestScore(nextBest);
+    try {
+      localStorage.setItem(GUEST_STORAGE_KEY, String(nextBest));
+    } catch {
+      // ignore
+    }
+    onSaveProgress?.({
+      currentLevel: curStage + 1,
+      maxLevel: nextMax,
+      bestScore: nextBest,
+    });
+    phaseRef.current = 'stageclear';
+    setPhase('stageclear');
+    setShowFireworks(true);
+    gameSound.victoryFanfare();
+  }, [bestScore, onSaveProgress]);
 
   const drawTable = useCallback(() => {
     const canvas = canvasRef.current;
@@ -448,6 +511,27 @@ export const PinballGame: React.FC<PinballGameProps> = ({
       const dt = rawDt / subSteps;
 
       if (phaseRef.current === 'playing') {
+        const spec = getPinballStageSpec(stageRef.current);
+        elapsedRef.current += rawDt;
+
+        // Stage 3+: smoothly oscillate bumpers horizontally
+        const baseXs = [112, 222, 167];
+        bumpersRef.current.forEach((bp, idx) => {
+          if (spec.bumperOscAmp > 0) {
+            const phaseOffset = idx === 2 ? Math.PI : idx * 0.9;
+            bp.x = baseXs[idx] + Math.sin(elapsedRef.current * spec.bumperOscSpeed + phaseOffset) * spec.bumperOscAmp;
+          } else {
+            bp.x = baseXs[idx];
+          }
+        });
+
+        const addPoints = (pts: number) => {
+          scoreRef.current += pts;
+          stageScoreRef.current += pts;
+          setScore(scoreRef.current);
+          setStageScore(stageScoreRef.current);
+        };
+
         for (let step = 0; step < subSteps; step++) {
           // Update flippers smoothly
           leftPrevAngleRef.current = leftAngleRef.current;
@@ -468,7 +552,7 @@ export const PinballGame: React.FC<PinballGameProps> = ({
               b.vy = 0;
               b.vx = 0;
             } else {
-              b.vy += GRAVITY * dt;
+              b.vy += spec.gravity * dt;
               b.x += b.vx * dt;
               b.y += b.vy * dt;
 
@@ -520,15 +604,13 @@ export const PinballGame: React.FC<PinballGameProps> = ({
             // Slingshots with kick
             if (collideWallSeg(b, 46, 315, 94, 386, 0.9, 175)) {
               const pts = 15 * multRef.current;
-              scoreRef.current += pts;
-              setScore(scoreRef.current);
+              addPoints(pts);
               gameSound.pinballBumper(1);
               floatTextsRef.current.push({ x: b.x, y: b.y - 8, text: `+${pts}`, life: 1, color: '#FDE68A' });
             }
             if (collideWallSeg(b, 286, 315, 238, 386, 0.9, 175)) {
               const pts = 15 * multRef.current;
-              scoreRef.current += pts;
-              setScore(scoreRef.current);
+              addPoints(pts);
               gameSound.pinballBumper(1);
               floatTextsRef.current.push({ x: b.x, y: b.y - 8, text: `+${pts}`, life: 1, color: '#FDE68A' });
             }
@@ -575,13 +657,12 @@ export const PinballGame: React.FC<PinballGameProps> = ({
                 const ny = dy / d;
                 b.x = bp.x + nx * (bp.r + b.r + 2);
                 b.y = bp.y + ny * (bp.r + b.r + 2);
-                const bounceSpd = Math.max(380, Math.hypot(b.vx, b.vy) * 1.06);
+                const bounceSpd = Math.max(380, Math.hypot(b.vx, b.vy) * 1.06) * spec.bumperKickMult;
                 b.vx = nx * bounceSpd;
                 b.vy = ny * bounceSpd;
                 bp.flash = 1;
                 const pts = bp.pts * multRef.current;
-                scoreRef.current += pts;
-                setScore(scoreRef.current);
+                addPoints(pts);
                 gameSound.pinballBumper(multRef.current);
                 floatTextsRef.current.push({
                   x: bp.x,
@@ -597,8 +678,7 @@ export const PinballGame: React.FC<PinballGameProps> = ({
             [74, 134, 194, 254].forEach((lx, idx) => {
               if (!litLettersRef.current[idx] && Math.hypot(b.x - lx, b.y - 72) < 19) {
                 litLettersRef.current[idx] = true;
-                scoreRef.current += 30 * multRef.current;
-                setScore(scoreRef.current);
+                addPoints(30 * multRef.current);
                 gameSound.catchGood();
                 if (litLettersRef.current.every(Boolean)) {
                   litLettersRef.current = [false, false, false, false];
@@ -636,8 +716,10 @@ export const PinballGame: React.FC<PinballGameProps> = ({
           .map((ft) => ({ ...ft, y: ft.y - rawDt * 38, life: ft.life - rawDt * 1.4 }))
           .filter((ft) => ft.life > 0);
 
-        // If all balls drained
-        if (ballsRef.current.length === 0) {
+        // Check stage target cleared!
+        if (stageScoreRef.current >= spec.targetScore) {
+          completeStage();
+        } else if (ballsRef.current.length === 0) {
           ballsLeftRef.current -= 1;
           setBallsLeft(ballsLeftRef.current);
           if (ballsLeftRef.current <= 0) {
@@ -654,28 +736,39 @@ export const PinballGame: React.FC<PinballGameProps> = ({
     };
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [drawTable, endGame, spawnBallInLane, stopLoop, triggerMultiBall]);
+  }, [completeStage, drawTable, endGame, spawnBallInLane, stopLoop, triggerMultiBall]);
 
-  const startGame = useCallback(() => {
-    scoreRef.current = 0;
+  const startStage = useCallback((targetStage: number, keepScore: boolean) => {
+    const safeStage = Math.max(1, targetStage);
+    stageRef.current = safeStage;
+    setStage(safeStage);
+    stageScoreRef.current = 0;
+    setStageScore(0);
+    elapsedRef.current = 0;
     ballsLeftRef.current = 3;
     multRef.current = 1;
     litLettersRef.current = [false, false, false, false];
     ballsRef.current = [];
     floatTextsRef.current = [];
-    setScore(0);
+    if (!keepScore) {
+      scoreRef.current = 0;
+      setScore(0);
+      setClaimedThisRun(false);
+    }
     setBallsLeft(3);
     setMultiplier(1);
     setMultiBallBanner(false);
-    setClaimedThisRun(false);
     setShowFireworks(false);
     setPhase('playing');
     phaseRef.current = 'playing';
     spawnBallInLane();
     startLoop();
-    // Auto-launch initial ball gently after 300ms so player enters action right away
     setTimeout(() => launchPlunger(), 320);
   }, [launchPlunger, spawnBallInLane, startLoop]);
+
+  const startGame = useCallback(() => {
+    startStage(stageRef.current, false);
+  }, [startStage]);
 
   useEffect(() => {
     drawTable();
@@ -735,6 +828,7 @@ export const PinballGame: React.FC<PinballGameProps> = ({
 
   const hasBallWaiting = ballsRef.current.some((b) => b.inLane);
   const reachedTarget = score >= minScore;
+  const stageSpec = getPinballStageSpec(stage);
 
   return (
     <div className="relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#071A11] to-[#040D09] text-white border border-[#C6A667]/30 shadow-xl">
@@ -780,8 +874,30 @@ export const PinballGame: React.FC<PinballGameProps> = ({
         </div>
       </div>
 
+      {/* Stage Progress Bar */}
+      <div className="px-4 pt-3 max-w-[392px] mx-auto">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={stageScore}
+          progressTarget={stageSpec.targetScore}
+          unitLabel="pts"
+          challengeNote={isEn ? stageSpec.noteEn : stageSpec.noteVi}
+          isVi={!isEn}
+          disabledSwitch={phase === 'playing'}
+          onSelectStage={(next) => {
+            setStage(next);
+            stageRef.current = next;
+            setStageScore(0);
+            stageScoreRef.current = 0;
+            setPhase('ready');
+            phaseRef.current = 'ready';
+          }}
+        />
+      </div>
+
       {/* Pinball Stage */}
-      <div className="p-4 flex flex-col items-center">
+      <div className="px-4 pb-4 flex flex-col items-center">
         <div className="relative rounded-2xl overflow-hidden border-2 border-[#C6A667]/35 shadow-2xl">
           <canvas
             ref={canvasRef}
@@ -801,12 +917,12 @@ export const PinballGame: React.FC<PinballGameProps> = ({
             <div className="absolute inset-0 bg-black/72 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center space-y-3.5">
               <Zap className="w-10 h-10 text-[#C6A667]" />
               <h3 className="text-xl font-black text-white">
-                {isEn ? 'Highland Pinball Arcade' : 'Bắn Bi Cao Nguyên Đắk Lắk'}
+                {isEn ? `Stage ${stage} · Target ${stageSpec.targetScore} pts` : `Màn ${stage} · Mục Tiêu ${stageSpec.targetScore} Điểm`}
               </h3>
               <p className="text-xs text-white/80 max-w-[265px] leading-relaxed">
                 {isEn
-                  ? 'Hit PHIN, ROAST & ROAR bumpers, light up R-O-A-R at the top to unlock 3-Ball Multi-Ball & x5 multiplier!'
-                  : 'Đánh bật hạt cà phê vàng vào Bumper Phin, Máy Rang & thắp sáng chữ R-O-A-R để mở khóa 3 bi Multi-Ball x5!'}
+                  ? 'Hit PHIN, ROAST & ROAR bumpers, light up R-O-A-R for 3-Ball Multi-Ball! Higher stages add faster gravity & moving bumpers.'
+                  : 'Đánh vào Bumper Phin, Máy Rang & thắp sáng R-O-A-R mở 3 bi Multi-Ball! Màn càng cao bi lăn nhanh & Bumper biết di chuyển.'}
               </p>
               <button
                 type="button"
@@ -814,7 +930,7 @@ export const PinballGame: React.FC<PinballGameProps> = ({
                 className="px-6 py-2.5 rounded-xl bg-[#C6A667] hover:bg-[#d8ba7c] text-[#111111] font-extrabold text-xs inline-flex items-center gap-2 cursor-pointer shadow-lg"
               >
                 <Play className="w-4 h-4 fill-current" />
-                <span>{isEn ? 'Launch Pinball' : 'Phóng Bi Ngay'}</span>
+                <span>{isEn ? `Launch Stage ${stage}` : `Phóng Bi Màn ${stage}`}</span>
               </button>
             </div>
           )}
@@ -881,6 +997,24 @@ export const PinballGame: React.FC<PinballGameProps> = ({
           </span>
         </div>
       </div>
+
+      {/* Stage Clear Celebration */}
+      {phase === 'stageclear' && (
+        <StageClearModal
+          stage={stage}
+          score={score}
+          stars={stageClearStars}
+          bonusText={`+${stageClearBonus} pts`}
+          nextPreview={
+            isEn
+              ? `${getPinballStageSpec(stage + 1).targetScore} pts · ${getPinballStageSpec(stage + 1).noteEn}`
+              : `${getPinballStageSpec(stage + 1).targetScore} điểm · ${getPinballStageSpec(stage + 1).noteVi}`
+          }
+          isVi={!isEn}
+          onNextStage={() => startStage(stage + 1, true)}
+          onReplayStage={() => startStage(stage, false)}
+        />
+      )}
 
       {/* Ended Overlay */}
       {phase === 'ended' && (

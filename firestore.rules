@@ -526,6 +526,71 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCrmAutomationRule(data, ruleKey) {
+      return data.keys().hasAll([
+          'ruleKey', 'ruleIdNum', 'nameVi', 'nameEn', 'triggerType', 'daysThreshold',
+          'voucherCode', 'bonusPoints', 'titleVi', 'titleEn', 'messageVi', 'messageEn',
+          'linkUrl', 'active', 'lastRunAt', 'totalSent', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ruleKey', 'ruleIdNum', 'nameVi', 'nameEn', 'triggerType', 'daysThreshold',
+          'voucherCode', 'bonusPoints', 'titleVi', 'titleEn', 'messageVi', 'messageEn',
+          'linkUrl', 'active', 'lastRunAt', 'totalSent', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ruleKey) &&
+        data.ruleKey == ruleKey &&
+        data.ruleKey.size() >= 4 &&
+        data.ruleKey.size() <= 64 &&
+        isValidInt(data.ruleIdNum, 1, 999999999) &&
+        isValidString(data.nameVi, 1, 140) &&
+        isValidString(data.nameEn, 1, 140) &&
+        data.triggerType in [
+          'welcome_new_member', 'repurchase_reminder_21d', 'winback_inactive_30d',
+          'post_purchase_thankyou', 'vip_tier_upgrade', 'no_order_yet',
+          'birthday_club', 'subscription_active', 'all_members'
+        ] &&
+        isValidInt(data.daysThreshold, 1, 365) &&
+        isValidString(data.voucherCode, 0, 40) &&
+        isValidInt(data.bonusPoints, 0, 1000) &&
+        isValidString(data.titleVi, 1, 160) &&
+        isValidString(data.titleEn, 1, 160) &&
+        isValidString(data.messageVi, 1, 800) &&
+        isValidString(data.messageEn, 1, 800) &&
+        isValidString(data.linkUrl, 1, 160) &&
+        data.active is bool &&
+        isValidString(data.lastRunAt, 0, 40) &&
+        isValidInt(data.totalSent, 0, 10000000) &&
+        isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCrmAutomationRun(data, runId) {
+      return data.keys().hasAll([
+          'runId', 'runNumId', 'ruleKey', 'ruleName', 'matchedCount', 'sentCount',
+          'actorUid', 'actorEmail', 'summaryText', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'runId', 'runNumId', 'ruleKey', 'ruleName', 'matchedCount', 'sentCount',
+          'actorUid', 'actorEmail', 'summaryText', 'createdAt'
+        ]) &&
+        isValidId(data.runId) &&
+        data.runId == runId &&
+        data.runId.size() >= 4 &&
+        data.runId.size() <= 64 &&
+        isValidInt(data.runNumId, 1, 9999999999999) &&
+        isValidId(data.ruleKey) &&
+        data.ruleKey.size() >= 4 &&
+        data.ruleKey.size() <= 64 &&
+        isValidString(data.ruleName, 1, 140) &&
+        isValidInt(data.matchedCount, 0, 1000000) &&
+        isValidInt(data.sentCount, 0, 1000000) &&
+        isValidId(data.actorUid) &&
+        isValidString(data.actorEmail, 3, 120) &&
+        isValidString(data.summaryText, 1, 500) &&
+        data.createdAt is timestamp;
+    }
+
     // --- Collection: /users/{userId} (Owner-Isolated & Admin-Managed) ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -1101,6 +1166,52 @@ service cloud.firestore {
         );
 
       allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Collection: /crm_automation_rules/{ruleKey} (Admin-Managed Automated CRM Workflows) ---
+    match /crm_automation_rules/{ruleKey} {
+      allow get: if isValidId(ruleKey) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isVerified() &&
+        isValidId(ruleKey) &&
+        isValidCrmAutomationRule(incoming(), ruleKey) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerified() &&
+        isValidId(ruleKey) &&
+        isValidCrmAutomationRule(incoming(), ruleKey) &&
+        incoming().ruleKey == existing().ruleKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'ruleIdNum', 'nameVi', 'nameEn', 'triggerType', 'daysThreshold',
+          'voucherCode', 'bonusPoints', 'titleVi', 'titleEn', 'messageVi', 'messageEn',
+          'linkUrl', 'active', 'lastRunAt', 'totalSent', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(ruleKey) && isAdmin();
+    }
+
+    // --- Collection: /crm_automation_runs/{runId} (Immutable Admin CRM Execution Logs) ---
+    match /crm_automation_runs/{runId} {
+      allow get: if isValidId(runId) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isVerified() &&
+        isValidId(runId) &&
+        isValidCrmAutomationRun(incoming(), runId) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(runId) && isAdmin();
     }
   }
 }

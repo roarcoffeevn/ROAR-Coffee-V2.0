@@ -17,6 +17,7 @@ import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog'
 import { AdaptiveLogo } from '../AdaptiveLogo';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface MasterRoasterGameProps {
   lang: string;
@@ -86,6 +87,35 @@ const ROAST_ORDERS: RoastOrder[] = [
 
 const GUEST_STORAGE_KEY = 'roar_roaster_best_v1';
 
+function getRoasterStageSpec(stage: number) {
+  const bandShrink = Math.min(2.6, (stage - 1) * 0.45);
+  const rorMult = Math.min(1.65, 1 + (stage - 1) * 0.09);
+  const maxTime = Math.max(17, Number((26 - (stage - 1) * 1.0).toFixed(1)));
+  const stagePassScore = Math.min(265, 150 + (stage - 1) * 14);
+  return {
+    bandShrink,
+    rorMult,
+    maxTime,
+    stagePassScore,
+    noteVi: `Biên ±${Math.max(1.4, 4 - bandShrink).toFixed(1)}°C · Tốc độ x${rorMult.toFixed(1)} · Mốc ${stagePassScore}đ`,
+    noteEn: `±${Math.max(1.4, 4 - bandShrink).toFixed(1)}°C band · ${rorMult.toFixed(1)}x heat · Goal ${stagePassScore}`,
+  };
+}
+
+function getStageOrder(batchIdx: number, stage: number): RoastOrder {
+  const base = ROAST_ORDERS[(batchIdx + (stage - 1)) % ROAST_ORDERS.length];
+  const shrink = getRoasterStageSpec(stage).bandShrink;
+  const shift = ((stage - 1) % 3) - 1; // -1, 0, +1 °C variety
+  const ideal = base.idealTemp + shift;
+  const half = Math.max(1.4, 4 - shrink);
+  return {
+    ...base,
+    idealTemp: ideal,
+    minTemp: Math.round((ideal - half) * 10) / 10,
+    maxTemp: Math.round((ideal + half) * 10) / 10,
+  };
+}
+
 function tempToBeanHex(temp: number): string {
   if (temp < 130) return '#7E9C5E'; // Green raw bean
   if (temp < 165) return '#C9A85C'; // Yellow drying
@@ -121,9 +151,13 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
   const minScore = Number(config?.min_score_to_win || 180);
   const extraCost = Number(config?.extra_play_cost_points || 20);
 
-  const [phase, setPhase] = useState<'ready' | 'roasting' | 'batch_result' | 'ended'>('ready');
+  const initialStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState(initialStage);
+  const [maxStage, setMaxStage] = useState(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const [phase, setPhase] = useState<'ready' | 'roasting' | 'batch_result' | 'stageclear' | 'ended'>('ready');
   const [batchIdx, setBatchIdx] = useState(0);
   const [score, setScore] = useState(0);
+  const [stageScore, setStageScore] = useState(0);
   const [bestScore, setBestScore] = useState<number>(() => {
     const remote = Number(savedProgress?.best_score || 0);
     try {
@@ -159,7 +193,8 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
   const lastCrackRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
-  const currentOrder = ROAST_ORDERS[batchIdx % ROAST_ORDERS.length];
+  const stageSpec = getRoasterStageSpec(stage);
+  const currentOrder = getStageOrder(batchIdx, stage);
 
   useEffect(() => {
     flameRef.current = flameOn;
@@ -186,7 +221,7 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
       gameSound.roastDrop();
 
       const finalT = Math.round(tempRef.current);
-      const order = ROAST_ORDERS[batchIdx % ROAST_ORDERS.length];
+      const order = getStageOrder(batchIdx, stage);
       let pts = 0;
       let verdictVi = '';
       let verdictEn = '';
@@ -199,8 +234,8 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
         gameSound.catchBad();
       } else if (finalT >= order.minTemp && finalT <= order.maxTemp) {
         const diff = Math.abs(finalT - order.idealTemp);
-        pts = Math.max(78, 100 - diff * 5);
-        perfect = diff <= 2;
+        pts = Math.max(78, Math.round(100 - diff * 5));
+        perfect = diff <= 1.5;
         verdictVi = perfect
           ? 'Chuẩn Đỉnh Master Roaster! Hương vị bùng nổ!'
           : 'Mẻ rang đạt chuẩn hương vị xưởng ROAR!';
@@ -222,41 +257,57 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
         gameSound.stackLand();
       }
 
+      const nextStageScore = stageScore + pts;
       const nextScore = score + pts;
+      setStageScore(nextStageScore);
       setScore(nextScore);
       setLastBatchInfo({ pts, finalTemp: finalT, verdictVi, verdictEn, perfect });
 
       if (batchIdx + 1 >= ROAST_ORDERS.length) {
-        const nextBest = Math.max(bestScore, nextScore);
+        const passed = nextStageScore >= stageSpec.stagePassScore;
+        const stageBonus = passed ? 40 + stage * 20 : 0;
+        const finalTotal = nextScore + stageBonus;
+        setScore(finalTotal);
+        const nextBest = Math.max(bestScore, finalTotal);
         setBestScore(nextBest);
         try {
           localStorage.setItem(GUEST_STORAGE_KEY, String(nextBest));
         } catch {
           // ignore
         }
+        const nextMax = passed ? Math.max(maxStage, stage + 1) : maxStage;
+        if (passed) setMaxStage(nextMax);
         onSaveProgress?.({
-          currentLevel: ROAST_ORDERS.length,
-          maxLevel: ROAST_ORDERS.length,
+          currentLevel: passed ? stage + 1 : stage,
+          maxLevel: nextMax,
           bestScore: nextBest,
         });
-        if (nextScore >= minScore) {
+        if (passed) {
           setShowFireworks(true);
           gameSound.victoryFanfare();
+          setPhase('stageclear');
+        } else {
+          if (finalTotal >= minScore) {
+            setShowFireworks(true);
+            gameSound.victoryFanfare();
+          }
+          setPhase('ended');
         }
-        setPhase('ended');
       } else {
         setPhase('batch_result');
       }
     },
-    [stopLoop, batchIdx, score, bestScore, onSaveProgress, minScore]
+    [stopLoop, batchIdx, stage, stageScore, score, stageSpec.stagePassScore, bestScore, maxStage, onSaveProgress, minScore]
   );
 
   const startBatch = useCallback(
-    (nextIdx: number) => {
+    (nextIdx: number, stageOverride?: number) => {
+      const activeStage = stageOverride ?? stage;
+      const spec = getRoasterStageSpec(activeStage);
       stopLoop();
       setBatchIdx(nextIdx);
       tempRef.current = 95;
-      rorRef.current = 4.5;
+      rorRef.current = 4.5 * spec.rorMult;
       elapsedRef.current = 0;
       lastCrackRef.current = 0;
       setTemp(95);
@@ -273,16 +324,17 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
         const dt = Math.min(0.05, (now - prevTime) / 1000);
         prevTime = now;
 
-        // Thermal inertia physics (Rate of Rise)
-        const targetRor =
+        // Thermal inertia physics scaled by stage intensity
+        const baseRor =
           (flameRef.current ? 15.5 : 3.2) - (airflowRef.current ? 6.8 : 0) + (tempRef.current > 195 ? 2.1 : 0);
+        const targetRor = baseRor * spec.rorMult;
         rorRef.current += (targetRor - rorRef.current) * Math.min(1, dt * 3.5);
         tempRef.current = Math.max(85, tempRef.current + rorRef.current * dt);
         elapsedRef.current += dt;
 
         setTemp(tempRef.current);
         setElapsed(elapsedRef.current);
-        setDrumAngle((a) => (a + dt * 155) % 360);
+        setDrumAngle((a) => (a + dt * 155 * spec.rorMult) % 360);
 
         if (elapsedRef.current - lastHistAt >= 0.25) {
           lastHistAt = elapsedRef.current;
@@ -298,7 +350,7 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
           }
         }
 
-        if (tempRef.current >= 238 || elapsedRef.current >= 26) {
+        if (tempRef.current >= 238 || elapsedRef.current >= spec.maxTime) {
           handleDropBeans(tempRef.current >= 238);
           return;
         }
@@ -307,7 +359,7 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
 
       rafRef.current = requestAnimationFrame(step);
     },
-    [stopLoop, handleDropBeans]
+    [stage, stopLoop, handleDropBeans]
   );
 
   useEffect(() => {
@@ -340,12 +392,21 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
     };
   }, [phase, handleDropBeans]);
 
-  const startNewShift = () => {
-    setScore(0);
-    setClaimedThisRun(false);
+  const startStageShift = (targetStage: number, keepScore = false) => {
+    setStage(targetStage);
+    setMaxStage((m) => Math.max(m, targetStage));
+    setStageScore(0);
+    if (!keepScore) {
+      setScore(0);
+      setClaimedThisRun(false);
+    }
     setShowFireworks(false);
     setLastBatchInfo(null);
-    startBatch(0);
+    startBatch(0, targetStage);
+  };
+
+  const startNewShift = () => {
+    startStageShift(stage, false);
   };
 
   const handleClaimReward = async (useExtra: boolean) => {
@@ -373,7 +434,7 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
 
   // Map temperature (80..240) to SVG y (128..12)
   const mapY = (tVal: number) => 128 - ((Math.min(240, Math.max(80, tVal)) - 80) / 160) * 116;
-  const mapX = (sec: number) => 14 + (Math.min(26, sec) / 26) * 292;
+  const mapX = (sec: number) => 14 + (Math.min(stageSpec.maxTime, sec) / stageSpec.maxTime) * 292;
   const curvePath = history.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${mapX(pt.t).toFixed(1)} ${mapY(pt.temp).toFixed(1)}`).join(' ');
 
   return (
@@ -390,12 +451,23 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
             </div>
             <div className="text-[11px] text-white/70">
               {isEn
-                ? `Batch ${Math.min(batchIdx + 1, ROAST_ORDERS.length)}/${ROAST_ORDERS.length} · Target ${minScore} pts`
-                : `Mẻ rang ${Math.min(batchIdx + 1, ROAST_ORDERS.length)}/${ROAST_ORDERS.length} · Mốc quà ${minScore} điểm`}
+                ? `Stage ${stage} · Batch ${Math.min(batchIdx + 1, ROAST_ORDERS.length)}/${ROAST_ORDERS.length} · Goal ${minScore} pts`
+                : `Màn ${stage} · Mẻ ${Math.min(batchIdx + 1, ROAST_ORDERS.length)}/${ROAST_ORDERS.length} · Mốc quà ${minScore}đ`}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {reachedTarget && !claimedThisRun && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => (isSignedIn ? handleClaimReward(remainingFreeToday <= 0) : handleDemoPlay())}
+              className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#071A11] text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Claim' : 'Nhận Quà'}</span>
+            </button>
+          )}
           <div className="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono font-bold tabular-nums">
             <span className="text-[#C6A667] mr-1">{isEn ? 'PTS' : 'ĐIỂM'}</span>
             {score}
@@ -422,8 +494,23 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
         </div>
       </div>
 
+      {/* Multi-Stage Campaign Progress */}
+      <div className="px-4 pt-3">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={stageScore}
+          progressTarget={stageSpec.stagePassScore}
+          unitLabel={isEn ? 'pts' : 'đ'}
+          challengeNote={isEn ? stageSpec.noteEn : stageSpec.noteVi}
+          isVi={!isEn}
+          disabledSwitch={phase === 'roasting'}
+          onSelectStage={(nextStage) => startStageShift(nextStage, false)}
+        />
+      </div>
+
       {/* Main Roaster Console */}
-      <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+      <div className="p-4 sm:p-5 pt-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         {/* Left: Live Rotating Drum Visualizer */}
         <div className="lg:col-span-5 flex flex-col items-center space-y-3">
           <div className="relative w-52 h-52 rounded-full border-4 border-[#C6A667]/60 bg-[#0D0907] shadow-[0_0_40px_rgba(198,166,103,0.18)] flex items-center justify-center overflow-hidden">
@@ -496,7 +583,7 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
                 <Thermometer className="w-3.5 h-3.5 text-[#C6A667]" />
                 {isEn ? 'Live Roast Curve' : 'Đường Cong Nhiệt Thời Gian Thực'}
               </span>
-              <span className="font-mono text-[#C6A667]">{elapsed.toFixed(1)}s / 26s</span>
+              <span className="font-mono text-[#C6A667]">{elapsed.toFixed(1)}s / {stageSpec.maxTime}s</span>
             </div>
             <svg viewBox="0 0 320 140" className="w-full h-36 block">
               {/* Target sweet spot band */}
@@ -708,6 +795,19 @@ export const MasterRoasterGame: React.FC<MasterRoasterGameProps> = ({
             </button>
           </div>
         </div>
+      )}
+      {/* Stage Clear Celebration */}
+      {phase === 'stageclear' && (
+        <StageClearModal
+          stage={stage}
+          score={score}
+          stars={stageScore >= stageSpec.stagePassScore + 55 ? 3 : stageScore >= stageSpec.stagePassScore + 20 ? 2 : 1}
+          bonusText={`+${40 + stage * 20}đ`}
+          nextPreview={isEn ? getRoasterStageSpec(stage + 1).noteEn : getRoasterStageSpec(stage + 1).noteVi}
+          isVi={!isEn}
+          onNextStage={() => startStageShift(stage + 1, true)}
+          onReplayStage={() => startStageShift(stage, false)}
+        />
       )}
     </div>
   );

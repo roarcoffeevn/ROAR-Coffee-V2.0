@@ -144,10 +144,15 @@ class RoarGameSoundEngine {
   }
 
   win() {
-    const notes = [523.25, 659.25, 783.99, 1046.5];
+    this.playPitchSweep(155, 42, 0.34, 'sine', 0.13, 0);
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
     notes.forEach((n, idx) => {
-      this.playTone(n, 0.22, 'triangle', 0.08, idx * 0.09);
+      this.playTone(n, idx === notes.length - 1 ? 0.55 : 0.22, 'triangle', 0.085, idx * 0.075);
+      if (idx >= 3) {
+        this.playTone(n * 1.5, 0.35, 'sine', 0.04, idx * 0.075 + 0.02);
+      }
     });
+    this.playNoiseBurst(0.32, 5200, 'highpass', 0.055, 0.36, 2200);
   }
 
   playClick() {
@@ -480,20 +485,25 @@ class RoarGameSoundEngine {
   }
 
   victoryFanfare() {
-    // Triumphant brass + sparkling chime fanfare
+    // Triumphant commercial brass + sub timpani + sparkling chime fanfare + firework shimmer
+    this.playPitchSweep(165, 38, 0.38, 'sine', 0.15, 0);
+    this.playPitchSweep(190, 42, 0.42, 'sine', 0.16, 0.62);
     const seq: Array<[number, number, number, OscillatorType, number]> = [
-      [523.25, 0.16, 0.0, 'triangle', 0.075],
-      [659.25, 0.16, 0.1, 'triangle', 0.075],
-      [783.99, 0.18, 0.2, 'triangle', 0.08],
-      [1046.5, 0.38, 0.31, 'triangle', 0.09],
-      [783.99, 0.15, 0.52, 'sine', 0.06],
-      [1046.5, 0.62, 0.64, 'triangle', 0.09],
-      [1318.51, 0.62, 0.64, 'sine', 0.07],
-      [1567.98, 0.68, 0.68, 'sine', 0.045],
+      [523.25, 0.18, 0.0, 'triangle', 0.085],
+      [659.25, 0.18, 0.09, 'triangle', 0.085],
+      [783.99, 0.2, 0.18, 'triangle', 0.09],
+      [1046.5, 0.38, 0.28, 'sawtooth', 0.055],
+      [1046.5, 0.38, 0.28, 'triangle', 0.09],
+      [880.0, 0.15, 0.48, 'sine', 0.07],
+      [1046.5, 0.72, 0.62, 'triangle', 0.1],
+      [1318.51, 0.72, 0.62, 'sine', 0.08],
+      [1567.98, 0.76, 0.66, 'triangle', 0.065],
+      [2093.0, 0.52, 0.74, 'sine', 0.05],
     ];
     for (const [f, d, delay, type, g] of seq) {
       this.playTone(f, d, type, g, delay);
     }
+    this.playNoiseBurst(0.45, 5600, 'highpass', 0.06, 0.62, 2400);
   }
 
   candySwap() {
@@ -1033,11 +1043,289 @@ class RoarGameSoundEngine {
     this.playTone(1980, 0.18, 'triangle', 0.04, 0.06);
   }
 
+  // --- 5-Game Hot Trending Studio SFX & Custom Multi-Track BGM Sequencer ---
+  private activeBgmTrack: string | null = null;
+  private bgmTimer: number | null = null;
+  private bgmStep = 0;
+
+  getActiveBgmTrack(): string | null {
+    return this.activeBgmTrack;
+  }
+
+  stopGameBgm() {
+    this.activeBgmTrack = null;
+    if (this.bgmTimer !== null) {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  private tickGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer') {
+    if (this.muted || this.activeBgmTrack !== track) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const step = this.bgmStep % 16;
+    const bar = Math.floor(this.bgmStep / 16) % 4;
+    this.bgmStep += 1;
+
+    if (track === 'zuma') {
+      // Tribal Temple Marimba + Conga + Deep Bass Groove (116 BPM)
+      const scale = [293.66, 349.23, 392.0, 440.0, 523.25, 587.33, 659.25];
+      const pattern = [0, -1, 2, 3, 5, -1, 3, 2, 4, -1, 3, 2, 0, 2, 3, -1];
+      const bassRoots = [146.83, 146.83, 174.61, 130.81];
+      if (step % 4 === 0) {
+        this.playPitchSweep(120, 46, 0.14, 'sine', 0.065, 0);
+        this.playTone(bassRoots[bar], 0.22, 'triangle', 0.048, 0);
+      } else if (step % 4 === 2) {
+        this.playPitchSweep(240, 165, 0.06, 'triangle', 0.032, 0);
+      } else if (step % 2 === 1) {
+        this.playNoiseBurst(0.025, 4200, 'highpass', 0.014, 0, 2600);
+      }
+      const pIdx = pattern[step];
+      if (pIdx >= 0) {
+        const f = scale[(pIdx + (bar === 2 ? 1 : 0)) % scale.length];
+        this.playTone(f, 0.14, 'triangle', 0.034, 0);
+        this.playTone(f * 2, 0.06, 'sine', 0.012, 0.006);
+      }
+      return;
+    }
+
+    if (track === 'survivor') {
+      // High-Energy Synthwave Action Hero Pulse (134 BPM)
+      const bassBars = [110.0, 87.31, 98.0, 82.41];
+      const leadSeq = [
+        [440, 0, 523.25, 0, 659.25, 587.33, 523.25, 440, 659.25, 0, 783.99, 659.25, 587.33, 0, 523.25, 0],
+        [349.23, 0, 440, 0, 523.25, 493.88, 440, 392, 523.25, 0, 659.25, 587.33, 523.25, 0, 440, 0],
+      ];
+      const bassF = bassBars[bar] * (step % 2 === 1 ? 2 : 1);
+      this.playTone(bassF, 0.11, 'sawtooth', 0.024, 0);
+      if (step % 4 === 0) {
+        this.playPitchSweep(140, 40, 0.13, 'sine', 0.075, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.08, 2400, 'highpass', 0.032, 0, 900);
+      } else {
+        this.playNoiseBurst(0.022, 6800, 'highpass', 0.014, 0, 4200);
+      }
+      const leadF = leadSeq[bar % 2][step];
+      if (leadF > 0) {
+        this.playTone(leadF, 0.13, 'triangle', 0.03, 0);
+        this.playTone(leadF * 1.5, 0.08, 'sine', 0.01, 0.01);
+      }
+      return;
+    }
+
+    if (track === 'helix') {
+      // Upbeat Tropical House Marimba Bounce (122 BPM)
+      const chords = [
+        [261.63, 329.63, 392.0],
+        [220.0, 261.63, 329.63],
+        [174.61, 220.0, 261.63],
+        [196.0, 246.94, 293.66],
+      ];
+      const mel = [523.25, 0, 659.25, 783.99, 0, 659.25, 587.33, 0, 523.25, 0, 783.99, 880.0, 783.99, 0, 659.25, 0];
+      if (step % 4 === 0) {
+        this.playPitchSweep(130, 44, 0.12, 'sine', 0.068, 0);
+      }
+      if (step === 0 || step === 6 || step === 10) {
+        chords[bar].forEach((f) => this.playTone(f, 0.24, 'sine', 0.016, 0));
+      }
+      if (step % 4 === 2) {
+        this.playNoiseBurst(0.03, 5600, 'highpass', 0.016, 0, 3200);
+      }
+      const m = mel[step];
+      if (m > 0) {
+        this.playTone(m, 0.12, 'triangle', 0.03, 0);
+      }
+      return;
+    }
+
+    if (track === 'miner') {
+      // Cheerful Highland Acoustic Folk / Banjo-Marimba Adventure (114 BPM)
+      const bassLine = [196.0, 146.83, 196.0, 146.83, 130.81, 196.0, 146.83, 196.0];
+      const banjo = [392, 493.88, 587.33, 493.88, 659.25, 587.33, 493.88, 392, 523.25, 440, 587.33, 659.25, 587.33, 493.88, 440, 392];
+      if (step % 2 === 0) {
+        this.playTone(bassLine[(Math.floor(step / 2) + bar * 2) % bassLine.length], 0.16, 'triangle', 0.044, 0);
+      } else {
+        this.playNoiseBurst(0.025, 3200, 'bandpass', 0.016, 0, 1400);
+      }
+      if (step % 4 === 0) {
+        this.playPitchSweep(110, 48, 0.11, 'sine', 0.045, 0);
+      }
+      const bNote = banjo[step];
+      if (bNote && (step % 2 === 0 || step % 3 === 1)) {
+        this.playTone(bNote, 0.11, 'triangle', 0.03, 0);
+        this.playTone(bNote * 2, 0.05, 'sine', 0.01, 0.005);
+      }
+      return;
+    }
+
+    if (track === 'archer') {
+      // Cinematic Highland Celtic Flute & Adventure Strings (118 BPM)
+      const roots = [220.0, 196.0, 174.61, 196.0];
+      const flute = [440, 0, 523.25, 587.33, 659.25, 0, 587.33, 523.25, 440, 392, 440, 0, 523.25, 493.88, 440, 0];
+      if (step === 0 || step === 8) {
+        const r = roots[bar];
+        this.playTone(r, 0.55, 'triangle', 0.03, 0);
+        this.playTone(r * 1.5, 0.5, 'sine', 0.02, 0.02);
+      }
+      if (step % 4 === 0) {
+        this.playPitchSweep(105, 42, 0.14, 'sine', 0.055, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.03, 2100, 'bandpass', 0.02, 0, 900);
+      }
+      const fl = flute[step];
+      if (fl > 0) {
+        this.playTone(fl, 0.18, 'sine', 0.032, 0);
+        this.playTone(fl * 2, 0.08, 'sine', 0.008, 0.015);
+      }
+    }
+  }
+
+  startGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer'): boolean {
+    if (this.activeBgmTrack === track) return true;
+    this.stopLofi();
+    this.stopDojoBgm();
+    this.stopGameBgm();
+    if (this.muted) this.muted = false;
+    const ctx = this.ensureContext();
+    if (!ctx) return false;
+    this.activeBgmTrack = track;
+    this.bgmStep = 0;
+    const stepMsMap: Record<typeof track, number> = {
+      zuma: 155,
+      survivor: 118,
+      helix: 135,
+      miner: 155,
+      archer: 150,
+    };
+    this.tickGameBgm(track);
+    this.bgmTimer = window.setInterval(() => {
+      this.tickGameBgm(track);
+    }, stepMsMap[track]);
+    return true;
+  }
+
+  toggleGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer'): boolean {
+    if (this.activeBgmTrack === track) {
+      this.stopGameBgm();
+      return false;
+    }
+    return this.startGameBgm(track);
+  }
+
+  // Zuma Temple SFX
+  zumaShoot() {
+    this.playPitchSweep(340, 720, 0.075, 'triangle', 0.065, 0);
+    this.playNoiseBurst(0.04, 1800, 'bandpass', 0.03, 0, 650);
+  }
+
+  zumaSwap() {
+    this.playTone(580, 0.045, 'sine', 0.04, 0);
+    this.playTone(760, 0.055, 'triangle', 0.04, 0.025);
+  }
+
+  zumaInsert() {
+    this.playTone(420, 0.045, 'triangle', 0.055, 0);
+    this.playNoiseBurst(0.028, 1500, 'bandpass', 0.025, 0, 700);
+  }
+
+  zumaChain(combo = 1) {
+    const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+    const base = notes[Math.min(Math.max(combo - 1, 0), notes.length - 1)];
+    this.playPitchSweep(base * 0.85, base * 1.3, 0.09, 'sine', 0.075, 0);
+    this.playTone(base, 0.14, 'triangle', 0.07, 0.02);
+    this.playTone(base * 1.5, 0.18, 'sine', 0.06, 0.055);
+  }
+
+  // Survivor Arena SFX
+  survivorShot() {
+    this.playPitchSweep(980, 360, 0.055, 'triangle', 0.035, 0);
+  }
+
+  survivorHit() {
+    this.playNoiseBurst(0.035, 1800, 'bandpass', 0.038, 0, 520);
+    this.playTone(260, 0.04, 'square', 0.025, 0);
+  }
+
+  survivorGem(combo = 1) {
+    const f = 680 + Math.min(combo, 12) * 48;
+    this.playTone(f, 0.065, 'sine', 0.045, 0);
+    this.playTone(f * 1.5, 0.075, 'triangle', 0.03, 0.02);
+  }
+
+  survivorLevelUp() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
+      this.playTone(f, 0.2, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.055);
+    });
+  }
+
+  // Helix Drop SFX
+  helixBounce() {
+    this.playPitchSweep(230, 510, 0.09, 'sine', 0.07, 0);
+    this.playTone(340, 0.05, 'triangle', 0.04, 0.01);
+  }
+
+  helixDropFloor(streak = 1) {
+    const f = 440 + Math.min(streak, 10) * 65;
+    this.playPitchSweep(f * 0.8, f * 1.25, 0.08, 'triangle', 0.065, 0);
+  }
+
+  helixSmash() {
+    this.playPitchSweep(170, 38, 0.28, 'sine', 0.13, 0);
+    this.playNoiseBurst(0.22, 2600, 'bandpass', 0.09, 0, 520);
+    this.playTone(783.99, 0.14, 'triangle', 0.06, 0.03);
+  }
+
+  // Gold Miner SFX
+  minerLaunch() {
+    this.playPitchSweep(420, 210, 0.09, 'triangle', 0.06, 0);
+    this.playNoiseBurst(0.05, 1900, 'bandpass', 0.035, 0, 800);
+  }
+
+  minerGrab(kind: 'gold' | 'diamond' | 'rock' | 'tnt' | 'bag') {
+    if (kind === 'diamond') {
+      [1046.5, 1318.51, 1567.98].forEach((f, i) => this.playTone(f, 0.14, 'sine', 0.07, i * 0.04));
+    } else if (kind === 'gold' || kind === 'bag') {
+      this.playTone(659.25, 0.11, 'triangle', 0.07, 0);
+      this.playTone(987.77, 0.15, 'sine', 0.065, 0.045);
+    } else if (kind === 'tnt') {
+      this.megaBombBlast();
+    } else {
+      this.playPitchSweep(165, 78, 0.12, 'triangle', 0.08, 0);
+    }
+  }
+
+  minerCashIn() {
+    this.playTone(783.99, 0.09, 'triangle', 0.07, 0);
+    this.playTone(1046.5, 0.12, 'sine', 0.075, 0.05);
+    this.playTone(1318.51, 0.18, 'triangle', 0.075, 0.1);
+  }
+
+  // Archer Duel SFX
+  archerDraw() {
+    this.playPitchSweep(190, 290, 0.08, 'triangle', 0.032, 0);
+  }
+
+  archerRelease() {
+    this.playNoiseBurst(0.07, 2900, 'highpass', 0.055, 0, 950);
+    this.playPitchSweep(640, 210, 0.09, 'triangle', 0.065, 0);
+  }
+
+  archerHit(bullseye = false) {
+    this.playPitchSweep(240, 95, 0.08, 'triangle', 0.085, 0);
+    if (bullseye) {
+      [880, 1174.66, 1567.98].forEach((f, i) => this.playTone(f, 0.16, 'triangle', 0.075, i * 0.045));
+    } else {
+      this.playTone(540, 0.09, 'sine', 0.05, 0.01);
+    }
+  }
+
   toggleLofi(): boolean {
     if (this.lofiActive) {
       this.stopLofi();
       return false;
     }
+    this.stopGameBgm();
     return this.startLofi();
   }
 }

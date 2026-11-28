@@ -156,6 +156,23 @@ const SKIN_PALETTES: Record<CubeSkinId, SkinPalette> = {
     bgDark: 0x09090d,
     bgLight: 0x181820,
   },
+  legendary: {
+    single: new THREE.Color(0xfde047), // Radiant 24K Solar Gold
+    dual: new THREE.Color(0x22f5ff), // Celestial Aurora Cyan
+    triple: new THREE.Color(0xff5ec4), // Mythic Prism Rose-Gold
+    hover: new THREE.Color(1.85, 1.55, 0.45),
+    fly: new THREE.Color(2.0, 1.75, 0.55),
+    bodyEmissive: 0.72,
+    headEmissive: 0.88,
+    crystalDark: 0x1a1033,
+    crystalLight: 0x26174a,
+    crystalEmissive: 0x2a144d,
+    crystalOpacity: 0.94,
+    edgeColor: 0xfde047,
+    gridColor: 0xa855f7,
+    bgDark: 0x0b0718,
+    bgLight: 0x1e1338,
+  },
 };
 
 interface TierAtmosphere {
@@ -1168,7 +1185,7 @@ export class ArrowSceneEngine {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.22;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2.2));
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = false;
@@ -1180,22 +1197,22 @@ export class ArrowSceneEngine {
     this.scene.environment = this.envTexture;
     pmremGenerator.dispose();
 
-    // Dynamic atmospheric lighting rig
-    this.ambientLight = new THREE.AmbientLight(0x7c8cf8, 0.48);
+    // Dynamic commercial-grade studio lighting rig
+    this.ambientLight = new THREE.AmbientLight(0x8896ff, 0.52);
     this.scene.add(this.ambientLight);
 
-    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1b1546, 0.85);
+    this.hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e144b, 0.92);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff8ee, 1.5);
+    this.keyLight = new THREE.DirectionalLight(0xfff7e6, 1.68);
     this.keyLight.position.set(12, 18, 14);
     this.scene.add(this.keyLight);
 
-    this.fillLight = new THREE.DirectionalLight(0x818cf8, 0.78);
+    this.fillLight = new THREE.DirectionalLight(0x60a5fa, 0.86);
     this.fillLight.position.set(-14, 5, 10);
     this.scene.add(this.fillLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xc084fc, 0.96);
+    this.rimLight = new THREE.DirectionalLight(0xd946ef, 1.12);
     this.rimLight.position.set(-8, -10, -14);
     this.scene.add(this.rimLight);
 
@@ -1647,21 +1664,51 @@ export class ArrowSceneEngine {
   }
 
   public triggerVictoryBurst(): void {
-    this.victoryPulse = 1.0;
-    this.victoryOrbitTimer = 2.4;
-    this.shakeIntensity = Math.max(this.shakeIntensity, 0.18);
-    this.fovOffset = -2.2;
+    this.victoryPulse = 1.2;
+    this.victoryOrbitTimer = 3.2;
+    this.shakeIntensity = Math.max(this.shakeIntensity, 0.24);
+    this.fovOffset = -3.0;
     const palette = [COLOR_YELLOW, COLOR_SINGLE, COLOR_GREEN, COLOR_CYAN_PARTICLE, COLOR_TRIPLE];
-    for (let i = 0; i < 6; i++) {
+
+    // Wave 1: Immediate grand starburst + triple golden/aurora shockwaves
+    for (let i = 0; i < 7; i++) {
       const origin = new THREE.Vector3(
-        (Math.random() - 0.5) * 3.2,
-        (Math.random() - 0.5) * 3.2,
-        (Math.random() - 0.5) * 3.2
+        (Math.random() - 0.5) * 3.4,
+        (Math.random() - 0.5) * 3.4,
+        (Math.random() - 0.5) * 3.4
       );
-      this.spawnParticles(origin, palette[i % palette.length], 24, 7.6);
+      this.spawnParticles(origin, palette[i % palette.length], 24, 8.2);
     }
-    this.spawnShockwave(new THREE.Vector3(0, 0, 0), 0xffe938, 5.2);
-    this.spawnShockwave(new THREE.Vector3(0, 0, 0), 0xf452eb, 3.8);
+    this.spawnShockwave(new THREE.Vector3(0, 0, 0), 0xffe938, 6.2);
+    this.spawnShockwave(new THREE.Vector3(0, 0, 0), 0xf452eb, 4.6);
+    this.spawnShockwave(new THREE.Vector3(0, 0, 0), 0x22e8ff, 3.2);
+
+    // Wave 2 & 3: Staggered commercial-grade aerial fireworks bursts
+    window.setTimeout(() => {
+      if (this.disposed) return;
+      for (let i = 0; i < 4; i++) {
+        const origin = new THREE.Vector3(
+          (Math.random() - 0.5) * 4.4,
+          0.6 + Math.random() * 2.2,
+          (Math.random() - 0.5) * 4.4
+        );
+        this.spawnParticles(origin, palette[(i + 2) % palette.length], 22, 8.8);
+      }
+      this.spawnShockwave(new THREE.Vector3(0, 0.5, 0), 0xfacc15, 5.4);
+    }, 240);
+
+    window.setTimeout(() => {
+      if (this.disposed) return;
+      for (let i = 0; i < 4; i++) {
+        const origin = new THREE.Vector3(
+          (Math.random() - 0.5) * 4.8,
+          -0.2 + Math.random() * 2.4,
+          (Math.random() - 0.5) * 4.8
+        );
+        this.spawnParticles(origin, palette[(i + 4) % palette.length], 24, 9.2);
+      }
+      this.spawnShockwave(new THREE.Vector3(0, 0, 0), 0x38bdf8, 5.8);
+    }, 520);
   }
 
   private clearCrystal(): void {

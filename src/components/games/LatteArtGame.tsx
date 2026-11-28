@@ -17,6 +17,7 @@ import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog'
 import { AdaptiveLogo } from '../AdaptiveLogo';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface LatteArtGameProps {
   lang: string;
@@ -162,7 +163,21 @@ function buildPatterns(): PatternSpec[] {
 
 const GUEST_STORAGE_KEY = 'roar_latteart_best_v1';
 const CANVAS_SIZE = 340;
-const TOTAL_CUPS_PER_SHIFT = 3;
+
+function getLatteStageSpec(stage: number) {
+  const cupsInStage = Math.min(5, 2 + Math.floor((stage + 1) / 2));
+  const toleranceScale = Math.max(0.62, 1 - (stage - 1) * 0.06);
+  const milkDrain = Math.min(0.95, 0.55 + (stage - 1) * 0.065);
+  const minAvgAccuracy = Math.min(82, 50 + (stage - 1) * 4);
+  return {
+    cupsInStage,
+    toleranceScale,
+    milkDrain,
+    minAvgAccuracy,
+    noteVi: `${cupsInStage} tách · Chuẩn ≥${minAvgAccuracy}% · Nét x${toleranceScale.toFixed(2)}`,
+    noteEn: `${cupsInStage} cups · Min ${minAvgAccuracy}% · ${Math.round(toleranceScale * 100)}% tolerance`,
+  };
+}
 
 export const LatteArtGame: React.FC<LatteArtGameProps> = ({
   lang,
@@ -182,10 +197,14 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
   const extraCost = Number(config?.extra_play_cost_points || 20);
   const patterns = useMemo(() => buildPatterns(), []);
 
-  const [phase, setPhase] = useState<'ready' | 'playing' | 'cup_review' | 'ended'>('ready');
+  const initialStage = Math.max(1, Number(savedProgress?.current_level || 1));
+  const [stage, setStage] = useState(initialStage);
+  const [maxStage, setMaxStage] = useState(Math.max(initialStage, Number(savedProgress?.max_level || 1)));
+  const [phase, setPhase] = useState<'ready' | 'playing' | 'cup_review' | 'stageclear' | 'ended'>('ready');
   const [cupIndex, setCupIndex] = useState(0);
   const [selectedPatternIdx, setSelectedPatternIdx] = useState(0);
   const [score, setScore] = useState(0);
+  const [lastStageAvg, setLastStageAvg] = useState(0);
   const [bestScore, setBestScore] = useState<number>(() => {
     const remote = Number(savedProgress?.best_score || 0);
     try {
@@ -219,7 +238,9 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
   const onPathSamplesRef = useRef(0);
   const lastSoundAtRef = useRef(0);
   const milkLeftRef = useRef(100);
+  const stageAccSumRef = useRef(0);
 
+  const stageSpec = getLatteStageSpec(stage);
   const currentPattern = patterns[selectedPatternIdx % patterns.length];
 
   useEffect(() => {
@@ -397,13 +418,14 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
   const startShift = useCallback(() => {
     setScore(0);
     setCupIndex(0);
+    stageAccSumRef.current = 0;
     setClaimedThisRun(false);
     setShowFireworks(false);
     setLastCupStats(null);
-    resetCupBuffer(0);
+    resetCupBuffer((stage - 1) % patterns.length);
     setPhase('playing');
     gameSound.tick();
-  }, [resetCupBuffer]);
+  }, [patterns.length, resetCupBuffer, stage]);
 
   const computeMetrics = useCallback(() => {
     const totalPts = Math.max(1, hitGuideRef.current.length);
@@ -440,23 +462,24 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
       const radius = 8.5 + Math.random() * 2.5;
       currentStroke.push({ x, y, r: radius });
 
-      milkLeftRef.current = Math.max(0, milkLeftRef.current - 0.55);
+      milkLeftRef.current = Math.max(0, milkLeftRef.current - stageSpec.milkDrain);
       setMilkLeft(Math.round(milkLeftRef.current));
 
-      // Check proximity to guide points
+      // Check proximity to guide points (tolerance tightens on higher stages)
       const nx = x / CANVAS_SIZE;
       const ny = y / CANVAS_SIZE;
       let nearest = Infinity;
       const pts = currentPattern.points;
+      const effectiveTol = currentPattern.tolerance * stageSpec.toleranceScale;
       for (let i = 0; i < pts.length; i++) {
         const d = Math.hypot(nx - pts[i].x, ny - pts[i].y);
         if (d < nearest) nearest = d;
-        if (d <= currentPattern.tolerance) {
+        if (d <= effectiveTol) {
           hitGuideRef.current[i] = true;
         }
       }
       totalSamplesRef.current += 1;
-      if (nearest <= currentPattern.tolerance * 1.15) {
+      if (nearest <= effectiveTol * 1.15) {
         onPathSamplesRef.current += 1;
       }
 
@@ -471,7 +494,7 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
       setLiveAccuracy(blended);
       drawCupCanvas(true);
     },
-    [phase, currentPattern, computeMetrics, drawCupCanvas]
+    [phase, currentPattern, stageSpec.milkDrain, stageSpec.toleranceScale, computeMetrics, drawCupCanvas]
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -498,6 +521,7 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
     const multiplier = grade === 'S' ? 1.25 : grade === 'A' ? 1.0 : grade === 'B' ? 0.75 : 0.45;
     const cupScore = Math.round(currentPattern.bonusPts * (blended / 100) * multiplier);
     const nextTotal = score + cupScore;
+    stageAccSumRef.current += blended;
     setScore(nextTotal);
     setLastCupStats({
       grade,
@@ -512,33 +536,66 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
       gameSound.match();
     }
 
-    if (cupIndex + 1 >= TOTAL_CUPS_PER_SHIFT) {
-      const updatedBest = Math.max(bestScore, nextTotal);
+    if (cupIndex + 1 >= stageSpec.cupsInStage) {
+      const avgAcc = Math.round(stageAccSumRef.current / Math.max(1, stageSpec.cupsInStage));
+      setLastStageAvg(avgAcc);
+      const passedStage = avgAcc >= stageSpec.minAvgAccuracy;
+      const stageBonus = passedStage ? 40 + stage * 20 : 0;
+      const finalScore = nextTotal + stageBonus;
+      setScore(finalScore);
+      const updatedBest = Math.max(bestScore, finalScore);
       setBestScore(updatedBest);
       try {
         localStorage.setItem(GUEST_STORAGE_KEY, String(updatedBest));
       } catch {
         // ignore
       }
+      const nextMax = passedStage ? Math.max(maxStage, stage + 1) : maxStage;
+      if (passedStage) setMaxStage(nextMax);
       onSaveProgress?.({
-        currentLevel: TOTAL_CUPS_PER_SHIFT,
-        maxLevel: TOTAL_CUPS_PER_SHIFT,
+        currentLevel: passedStage ? stage + 1 : stage,
+        maxLevel: nextMax,
         bestScore: updatedBest,
       });
-      if (nextTotal >= minScore) {
+      if (passedStage) {
         setShowFireworks(true);
         gameSound.victoryFanfare();
+        setPhase('stageclear');
+      } else {
+        if (finalScore >= minScore) {
+          setShowFireworks(true);
+          gameSound.victoryFanfare();
+        }
+        setPhase('ended');
       }
-      setPhase('ended');
     } else {
       setPhase('cup_review');
     }
-  }, [computeMetrics, currentPattern, score, isEn, drawCupCanvas, cupIndex, bestScore, onSaveProgress, minScore]);
+  }, [computeMetrics, currentPattern, score, isEn, drawCupCanvas, cupIndex, stageSpec.cupsInStage, stageSpec.minAvgAccuracy, stage, maxStage, bestScore, onSaveProgress, minScore]);
+
+  const startStageRun = useCallback(
+    (targetStage: number, keepScore: boolean) => {
+      setStage(targetStage);
+      setMaxStage((m) => Math.max(m, targetStage));
+      setCupIndex(0);
+      stageAccSumRef.current = 0;
+      if (!keepScore) {
+        setScore(0);
+        setClaimedThisRun(false);
+      }
+      setLastCupStats(null);
+      setShowFireworks(false);
+      resetCupBuffer((targetStage - 1) % patterns.length);
+      setPhase('playing');
+      gameSound.tick();
+    },
+    [patterns.length, resetCupBuffer]
+  );
 
   const handleNextCup = () => {
     const nextIdx = cupIndex + 1;
     setCupIndex(nextIdx);
-    resetCupBuffer(nextIdx % patterns.length);
+    resetCupBuffer((stage - 1 + nextIdx) % patterns.length);
     setPhase('playing');
     gameSound.tick();
   };
@@ -600,13 +657,24 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
             </div>
             <div className="text-[11px] text-white/70">
               {isEn
-                ? `Cup ${Math.min(cupIndex + 1, TOTAL_CUPS_PER_SHIFT)}/${TOTAL_CUPS_PER_SHIFT} · Target ${minScore} pts`
-                : `Tách ${Math.min(cupIndex + 1, TOTAL_CUPS_PER_SHIFT)}/${TOTAL_CUPS_PER_SHIFT} · Mốc quà ${minScore} điểm`}
+                ? `Stage ${stage} · Cup ${Math.min(cupIndex + 1, stageSpec.cupsInStage)}/${stageSpec.cupsInStage} · Goal ${minScore} pts`
+                : `Màn ${stage} · Tách ${Math.min(cupIndex + 1, stageSpec.cupsInStage)}/${stageSpec.cupsInStage} · Mốc quà ${minScore} điểm`}
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
+          {reachedTarget && !claimedThisRun && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => (isSignedIn ? handleClaimReward(remainingFreeToday <= 0) : handleDemoPlay())}
+              className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#071A11] text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Claim' : 'Nhận Quà'}</span>
+            </button>
+          )}
           <div className="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-mono font-bold tabular-nums">
             <span className="text-[#C6A667] mr-1">{isEn ? 'PTS' : 'ĐIỂM'}</span>
             {score}
@@ -639,8 +707,23 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
         </div>
       </div>
 
+      {/* Multi-Stage Campaign Progress */}
+      <div className="px-4 pt-3">
+        <StageProgressBar
+          stage={stage}
+          maxStage={maxStage}
+          progressCurrent={phase === 'stageclear' ? stageSpec.cupsInStage : cupIndex}
+          progressTarget={stageSpec.cupsInStage}
+          unitLabel={isEn ? 'cups' : 'tách'}
+          challengeNote={isEn ? stageSpec.noteEn : stageSpec.noteVi}
+          isVi={!isEn}
+          disabledSwitch={phase === 'playing'}
+          onSelectStage={(nextStage) => startStageRun(nextStage, false)}
+        />
+      </div>
+
       {/* Main Studio Stage */}
-      <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+      <div className="p-4 sm:p-5 pt-1 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
         {/* Left: Interactive Ceramic Cup Canvas */}
         <div className="md:col-span-7 flex flex-col items-center">
           <div className="relative rounded-2xl p-2 bg-black/35 border border-[#C6A667]/25 shadow-inner">
@@ -805,7 +888,7 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
                   onClick={handleNextCup}
                   className="flex-1 py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#071A11] font-extrabold text-xs cursor-pointer"
                 >
-                  {isEn ? `Next Cup (${cupIndex + 2}/${TOTAL_CUPS_PER_SHIFT}) →` : `Tách Tiếp Theo (${cupIndex + 2}/${TOTAL_CUPS_PER_SHIFT}) →`}
+                  {isEn ? `Next Cup (${cupIndex + 2}/${stageSpec.cupsInStage}) →` : `Tách Tiếp Theo (${cupIndex + 2}/${stageSpec.cupsInStage}) →`}
                 </button>
               </div>
             </div>
@@ -915,6 +998,19 @@ export const LatteArtGame: React.FC<LatteArtGameProps> = ({
             </button>
           </div>
         </div>
+      )}
+      {/* Stage Clear Celebration */}
+      {phase === 'stageclear' && (
+        <StageClearModal
+          stage={stage}
+          score={score}
+          stars={lastStageAvg >= 84 ? 3 : lastStageAvg >= 68 ? 2 : 1}
+          bonusText={`+${40 + stage * 20}đ · TB ${lastStageAvg}%`}
+          nextPreview={isEn ? getLatteStageSpec(stage + 1).noteEn : getLatteStageSpec(stage + 1).noteVi}
+          isVi={!isEn}
+          onNextStage={() => startStageRun(stage + 1, true)}
+          onReplayStage={() => startStageRun(stage, false)}
+        />
       )}
     </div>
   );

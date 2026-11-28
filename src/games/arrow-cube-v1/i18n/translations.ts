@@ -110,6 +110,10 @@ export interface Translations {
   soundEffects: string;
   bgMusic: string;
   vibration: string;
+  hapticIntensityLabel: string;
+  hapticWeak: string;
+  hapticMedium: string;
+  hapticStrong: string;
   settingsBackup: string;
   exportJson: string;
   exportCsv: string;
@@ -177,6 +181,14 @@ export interface Translations {
   skinArcticDesc: string;
   skinLuxuryName: string;
   skinLuxuryDesc: string;
+  skinLegendaryName: string;
+  skinLegendaryDesc: string;
+  skinLegendaryExclusive: string;
+  legendaryChestTitle: string;
+  legendaryChestSub: string;
+  legendaryChestTapOpen: string;
+  legendaryChestEquipNow: string;
+  legendaryChestRewardLabel: string;
   frozenBlockedTip: string;
   lockedBlockedTip: string;
   keyUnlockedToast: string;
@@ -380,6 +392,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffects: 'Hiệu ứng âm thanh',
     bgMusic: 'Nhạc nền sôi động',
     vibration: 'Rung phản hồi mạnh',
+    hapticIntensityLabel: 'Cường độ rung phản hồi',
+    hapticWeak: 'Nhẹ',
+    hapticMedium: 'Vừa',
+    hapticStrong: 'Mạnh',
     settingsBackup: 'Sao lưu & Xuất dữ liệu',
     exportJson: 'Xuất JSON',
     exportCsv: 'Xuất CSV',
@@ -447,6 +463,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     skinArcticDesc: 'Khối băng trong suốt sắc lạnh cùng ánh cực quang xanh ngọc.',
     skinLuxuryName: 'Vàng Đen Luxury',
     skinLuxuryDesc: 'Khối đen Obsidian sang trọng nổi bật cùng mũi tên vàng 24K đẳng cấp.',
+    skinLegendaryName: 'Thái Dương Huyền Thoại 3D',
+    skinLegendaryDesc: 'Skin độc quyền Rương 7 Ngày: Khối pha lê hoàng kim-ngọc bích phát sáng cực quang rực rỡ.',
+    skinLegendaryExclusive: 'Độc quyền Chuỗi 7 Ngày',
+    legendaryChestTitle: 'Rương Huyền Thoại 7 Ngày!',
+    legendaryChestSub: 'Chúc mừng bạn hoàn thành chuỗi điểm danh 7 ngày liên tiếp!',
+    legendaryChestTapOpen: 'Chạm vào Rương để mở khóa báu vật!',
+    legendaryChestEquipNow: 'Trang bị Skin 3D ngay',
+    legendaryChestRewardLabel: 'Skin Khối 3D Độc Quyền',
     frozenBlockedTip: 'Mũi tên đang đóng băng! Hãy gỡ các mũi tên khác để làm tan băng trước.',
     lockedBlockedTip: 'Đang bị khóa! Hãy phóng mũi tên Chìa khóa Vàng trước để mở khóa.',
     keyUnlockedToast: 'Đã mở khóa toàn bộ chốt vàng trên khối!',
@@ -648,6 +672,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffects: 'Sound effects',
     bgMusic: 'Upbeat BGM',
     vibration: 'Haptic vibration',
+    hapticIntensityLabel: 'Haptic feedback intensity',
+    hapticWeak: 'Weak',
+    hapticMedium: 'Medium',
+    hapticStrong: 'Strong',
     settingsBackup: 'Backup & Export Data',
     exportJson: 'Export JSON',
     exportCsv: 'Export CSV',
@@ -715,6 +743,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     skinArcticDesc: 'Glacial ice-blue crystal with shimmering aurora cyan & mint arrows.',
     skinLuxuryName: 'Obsidian Gold',
     skinLuxuryDesc: 'Matte black obsidian cube paired with molten 24K gold & champagne arrows.',
+    skinLegendaryName: 'Solaris Dragon 3D',
+    skinLegendaryDesc: 'Exclusive 7-Day Streak Chest reward: Royal obsidian-gold prism crystal with celestial aurora arrows.',
+    skinLegendaryExclusive: '7-Day Streak Exclusive',
+    legendaryChestTitle: 'Legendary 7-Day Chest!',
+    legendaryChestSub: 'You completed a full 7-day check-in streak and unlocked an exclusive relic!',
+    legendaryChestTapOpen: 'Tap the chest to unleash your reward!',
+    legendaryChestEquipNow: 'Equip 3D Skin Now',
+    legendaryChestRewardLabel: 'Unique 3D Cube Skin',
     frozenBlockedTip: 'Arrow is frozen! Clear other arrows first to crack the ice.',
     lockedBlockedTip: 'Padlocked! Launch the Golden Key arrow first to unlock it.',
     keyUnlockedToast: 'Golden locks unlocked across the cube!',
@@ -916,6 +952,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffects: '効果音',
     bgMusic: 'BGM音楽',
     vibration: '振動フィードバック',
+    hapticIntensityLabel: '振動フィードバック強度',
+    hapticWeak: '弱',
+    hapticMedium: '中',
+    hapticStrong: '強',
     settingsBackup: 'バックアップ・エクスポート',
     exportJson: 'JSON出力',
     exportCsv: 'CSV出力',
@@ -983,6 +1023,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     skinArcticDesc: '透き通る氷塊とオーロラブルーの矢印。',
     skinLuxuryName: 'ブラックゴールド',
     skinLuxuryDesc: '漆黒のオブシディアンに24金ゴールドの矢印が映える高級感。',
+    skinLegendaryName: 'ソラリス・レジェンド 3D',
+    skinLegendaryDesc: '7日連続ログイン限定：黄金と極光が輝く伝説の3Dプリズムキューブ。',
+    skinLegendaryExclusive: '7日連続達成限定',
+    legendaryChestTitle: '伝説の7日目チェスト！',
+    legendaryChestSub: '7日連続ログイン達成！限定3Dキューブスキンを獲得しました！',
+    legendaryChestTapOpen: 'チェストをタップして開封！',
+    legendaryChestEquipNow: '今すぐ3Dスキンを装備',
+    legendaryChestRewardLabel: '限定3Dキューブスキン',
     frozenBlockedTip: '氷結中！他の矢印を消して氷を溶かしてください。',
     lockedBlockedTip: 'ロック中！先に金の鍵矢印を発射して解錠してください。',
     keyUnlockedToast: '金のロックをすべて解除しました！',
@@ -1184,6 +1232,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     soundEffects: '효과음',
     bgMusic: '신나는 배경음악',
     vibration: '햅틱 진동',
+    hapticIntensityLabel: '햅틱 진동 강도',
+    hapticWeak: '약함',
+    hapticMedium: '보통',
+    hapticStrong: '강함',
     settingsBackup: '데이터 백업 및 내보내기',
     exportJson: 'JSON 내보내기',
     exportCsv: 'CSV 내보내기',
@@ -1251,6 +1303,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     skinArcticDesc: '시원한 빙하 크리스탈과 오로라 민트 화살표.',
     skinLuxuryName: '옵시디언 골드',
     skinLuxuryDesc: '고급스러운 블랙 옵시디언과 24K 골드 화살표.',
+    skinLegendaryName: '솔라리스 레전드 3D',
+    skinLegendaryDesc: '7일 연속 출석 전용 보상: 황금빛 오로라가 빛나는 전설의 3D 프리즘 큐브.',
+    skinLegendaryExclusive: '7일 출석 전용',
+    legendaryChestTitle: '전설의 7일 보물 상자!',
+    legendaryChestSub: '7일 연속 출석을 달성하여 한정판 3D 큐브 스킨을 획득했습니다!',
+    legendaryChestTapOpen: '상자를 탭하여 전설 보상을 여세요!',
+    legendaryChestEquipNow: '지금 3D 스킨 장착',
+    legendaryChestRewardLabel: '한정판 3D 큐브 스킨',
     frozenBlockedTip: '얼어붙은 화살표입니다! 다른 화살표를 제거해 얼음을 녹이세요.',
     lockedBlockedTip: '잠겨 있습니다! 황금 열쇠 화살표를 먼저 발사해 잠금을 해제하세요.',
     keyUnlockedToast: '큐브의 모든 황금 자물쇠가 해제되었습니다!',

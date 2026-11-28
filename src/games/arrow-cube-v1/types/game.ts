@@ -4,7 +4,9 @@ export type Language = 'vi' | 'en' | 'ja' | 'ko';
 
 export type ThemeMode = 'light' | 'dark';
 
-export type CubeSkinId = 'neon' | 'ink' | 'arctic' | 'luxury';
+export type CubeSkinId = 'neon' | 'ink' | 'arctic' | 'luxury' | 'legendary';
+
+export type HapticIntensity = 'weak' | 'medium' | 'strong';
 
 export type CubeOpacityMode = 'frosted' | 'solid' | 'crystal';
 
@@ -200,6 +202,7 @@ export interface PlayerState {
   musicEnabled: boolean;
   musicStyle: MusicStyle;
   hapticsEnabled: boolean;
+  hapticIntensity: HapticIntensity;
   remindersEnabled: boolean;
   reminderHour: number;
   heartFullNotify: boolean;

@@ -25,6 +25,8 @@ export interface RoarCmsSnapshot {
     combos?: any[];
     roast_batches?: any[];
     inventory_logs?: any[];
+    crm_automation_rules?: any[];
+    crm_automation_runs?: any[];
   };
 }
 
@@ -54,6 +56,8 @@ export function buildCmsSnapshot(db: Database.Database): RoarCmsSnapshot {
       combos: db.prepare('SELECT * FROM combos ORDER BY sort_order ASC, id ASC').all(),
       roast_batches: db.prepare('SELECT * FROM roast_batches ORDER BY roast_date DESC, id DESC').all(),
       inventory_logs: db.prepare('SELECT * FROM inventory_logs ORDER BY id DESC LIMIT 120').all(),
+      crm_automation_rules: db.prepare('SELECT * FROM crm_automation_rules ORDER BY id ASC').all(),
+      crm_automation_runs: db.prepare('SELECT * FROM crm_automation_runs ORDER BY id DESC LIMIT 40').all(),
     },
   };
 }
@@ -534,6 +538,51 @@ export function restoreFromSnapshot(db: Database.Database, options: { force?: bo
           rw.badge_en || '',
           rw.active ?? 1,
           rw.updated_at || new Date().toISOString()
+        );
+      }
+    }
+
+    if (Array.isArray(t.crm_automation_rules) && t.crm_automation_rules.length > 0 && (force || countOf('crm_automation_rules') === 0)) {
+      const upsertCrmRule = db.prepare(`
+        INSERT INTO crm_automation_rules (
+          rule_key, name_vi, name_en, trigger_type, days_threshold, voucher_code, bonus_points,
+          title_vi, title_en, message_vi, message_en, link_url, active, last_run_at, total_sent, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(rule_key) DO UPDATE SET
+          name_vi = excluded.name_vi,
+          name_en = excluded.name_en,
+          trigger_type = excluded.trigger_type,
+          days_threshold = excluded.days_threshold,
+          voucher_code = excluded.voucher_code,
+          bonus_points = excluded.bonus_points,
+          title_vi = excluded.title_vi,
+          title_en = excluded.title_en,
+          message_vi = excluded.message_vi,
+          message_en = excluded.message_en,
+          link_url = excluded.link_url,
+          active = excluded.active,
+          last_run_at = excluded.last_run_at,
+          total_sent = excluded.total_sent,
+          updated_at = excluded.updated_at
+      `);
+      for (const r of t.crm_automation_rules) {
+        upsertCrmRule.run(
+          r.rule_key,
+          r.name_vi || '',
+          r.name_en || '',
+          r.trigger_type || 'all_members',
+          Number(r.days_threshold || 7),
+          r.voucher_code || '',
+          Number(r.bonus_points || 0),
+          r.title_vi || '',
+          r.title_en || '',
+          r.message_vi || '',
+          r.message_en || '',
+          r.link_url || '/promotions',
+          r.active ?? 1,
+          r.last_run_at || null,
+          Number(r.total_sent || 0),
+          r.updated_at || new Date().toISOString()
         );
       }
     }

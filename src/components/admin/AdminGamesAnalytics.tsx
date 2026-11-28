@@ -54,6 +54,11 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   slitherbean: 'Slither Bean',
   knifehit: 'Knife Hit',
   cutbean: 'Cut the Bean',
+  roarzuma: 'Zuma Cổ Tự',
+  roarsurvivor: 'Survivor.io',
+  roarhelix: 'Helix Drop 3D',
+  roarminer: 'Đào Vàng',
+  roararcher: 'Cung Thủ',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

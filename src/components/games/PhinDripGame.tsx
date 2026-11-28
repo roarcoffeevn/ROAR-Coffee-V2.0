@@ -15,6 +15,7 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface PhinDripGameProps {
   lang: string;
@@ -48,6 +49,24 @@ const PHIN_ORDERS: PhinOrder[] = [
   { level: 4, nameVi: 'Signature Reserve Thủ Công', nameEn: 'Artisan Signature Reserve', targetMl: 75, zoneWidth: 16, zoneSpeed: 1.7, noteVi: 'Đỉnh cao Barista Tây Nguyên', noteEn: 'Highland Master Barista challenge' },
 ];
 
+function getPhinOrder(lvl: number): PhinOrder {
+  if (lvl <= PHIN_ORDERS.length) {
+    return PHIN_ORDERS[Math.max(0, lvl - 1)];
+  }
+  const extra = lvl - PHIN_ORDERS.length;
+  const base = PHIN_ORDERS[(lvl - 1) % PHIN_ORDERS.length];
+  return {
+    level: lvl,
+    nameVi: `${base.nameVi} · Màn ${lvl}`,
+    nameEn: `${base.nameEn} · Stage ${lvl}`,
+    targetMl: Math.min(130, 75 + extra * 8),
+    zoneWidth: Math.max(9.5, Number((16 - extra * 1.1).toFixed(1))),
+    zoneSpeed: Math.min(3.5, Number((1.7 + extra * 0.22).toFixed(2))),
+    noteVi: `Vùng vàng hẹp ${Math.max(10, Math.round(16 - extra * 1.1))}% · Nhịp x${(1.7 + extra * 0.22).toFixed(1)}`,
+    noteEn: `${Math.max(10, Math.round(16 - extra * 1.1))}% golden band · ${(1.7 + extra * 0.22).toFixed(1)}x drift`,
+  };
+}
+
 export const PhinDripGame: React.FC<PhinDripGameProps> = ({
   lang,
   config,
@@ -65,7 +84,7 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
   const minScoreToWin = config?.min_score_to_win ?? 320;
   const extraCost = config?.extra_play_cost_points ?? 35;
 
-  const initialLevel = Math.max(1, Math.min(4, Number(savedProgress?.current_level || 1)));
+  const initialLevel = Math.max(1, Number(savedProgress?.current_level || 1));
   const [level, setLevel] = useState<number>(initialLevel);
   const [maxLevel, setMaxLevel] = useState<number>(Math.max(initialLevel, Number(savedProgress?.max_level || 1)));
   const [score, setScore] = useState<number>(0);
@@ -88,38 +107,57 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
   const zoneRef = useRef(52);
   const timeRef = useRef(0);
   const dripCounterRef = useRef(0);
+  const scoreRef = useRef(0);
+  const bestScoreRef = useRef(bestScore);
+  const maxLevelRef = useRef(maxLevel);
+  const lastSavedKeyRef = useRef('');
 
-  const order = PHIN_ORDERS[(level - 1) % PHIN_ORDERS.length];
-  const zoneLow = Math.max(8, zoneCenter - order.zoneWidth / 2);
-  const zoneHigh = Math.min(92, zoneCenter + order.zoneWidth / 2);
+  const order = getPhinOrder(level);
+  const zoneLow = Math.max(6, zoneCenter - order.zoneWidth / 2);
+  const zoneHigh = Math.min(94, zoneCenter + order.zoneWidth / 2);
   const inSweetSpot = pressure >= zoneLow && pressure <= zoneHigh;
 
   useEffect(() => {
     pouringRef.current = isPouring;
   }, [isPouring]);
 
-  // Save progress
   useEffect(() => {
+    scoreRef.current = score;
+  }, [score]);
+
+  useEffect(() => {
+    bestScoreRef.current = bestScore;
+  }, [bestScore]);
+
+  useEffect(() => {
+    maxLevelRef.current = maxLevel;
+  }, [maxLevel]);
+
+  const persistProgress = (nextLevel: number, nextMax: number, nextBest: number) => {
+    const key = `${nextLevel}:${nextMax}:${nextBest}`;
+    if (key === lastSavedKeyRef.current) return;
+    lastSavedKeyRef.current = key;
     onSaveProgress?.({
-      currentLevel: level,
-      maxLevel: Math.max(level, maxLevel),
-      bestScore: Math.max(bestScore, score),
-      stateJson: { level, bestScore: Math.max(bestScore, score) },
+      currentLevel: nextLevel,
+      maxLevel: nextMax,
+      bestScore: nextBest,
+      stateJson: { level: nextLevel, bestScore: nextBest },
     });
-  }, [level, maxLevel, bestScore, score]);
+  };
 
   // Physics loop (30fps smooth gauge)
   useEffect(() => {
     if (phase !== 'brewing') return;
     const interval = window.setInterval(() => {
       timeRef.current += 0.05;
-      // Smooth sine wave drift for the Golden Zone
-      const nextZone = 50 + Math.sin(timeRef.current * order.zoneSpeed) * 24 + Math.cos(timeRef.current * order.zoneSpeed * 0.55) * 8;
-      zoneRef.current = Math.max(18, Math.min(82, nextZone));
+      // Smooth dual-harmonic sine wave drift (more dynamic on higher stages)
+      const harmonic = level >= 5 ? Math.sin(timeRef.current * order.zoneSpeed * 1.45) * 6 : 0;
+      const nextZone = 50 + Math.sin(timeRef.current * order.zoneSpeed) * 24 + Math.cos(timeRef.current * order.zoneSpeed * 0.55) * 8 + harmonic;
+      zoneRef.current = Math.max(16, Math.min(84, nextZone));
       setZoneCenter(zoneRef.current);
 
       // Needle physics: pouring increases pressure, releasing lets gravity lower it
-      const delta = pouringRef.current ? 2.55 : -1.85;
+      const delta = pouringRef.current ? 2.55 + Math.min(0.8, (level - 1) * 0.08) : -(1.85 + Math.min(0.6, (level - 1) * 0.06));
       pressureRef.current = Math.max(4, Math.min(96, pressureRef.current + delta));
       setPressure(pressureRef.current);
 
@@ -132,7 +170,8 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
         setPerfectTicks((p) => p + 1);
         setStreak((s) => s + 1);
         setScore((sc) => {
-          const next = sc + 4;
+          const next = sc + 4 + Math.min(4, Math.floor((level - 1) / 2));
+          scoreRef.current = next;
           setBestScore((b) => Math.max(b, next));
           return next;
         });
@@ -148,10 +187,19 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
       setExtractedMl((ml) => {
         const nextMl = ml + mlGain;
         if (nextMl >= order.targetMl) {
+          const stageBonus = 25 + level * 15;
+          const finalSc = scoreRef.current + stageBonus;
+          const nextMax = Math.max(maxLevelRef.current, level + 1);
+          const nextBest = Math.max(bestScoreRef.current, finalSc);
+          scoreRef.current = finalSc;
+          setScore(finalSc);
+          setMaxLevel(nextMax);
+          setBestScore(nextBest);
+          persistProgress(level + 1, nextMax, nextBest);
           setPhase('finished');
           setIsPouring(false);
           setShowFireworks(true);
-          if (soundOn) gameSound.playWin();
+          if (soundOn) gameSound.victoryFanfare();
           return order.targetMl;
         }
         return nextMl;
@@ -159,7 +207,7 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
     }, 50);
 
     return () => window.clearInterval(interval);
-  }, [phase, order, soundOn]);
+  }, [phase, order, level, soundOn]);
 
   // Keyboard spacebar support
   useEffect(() => {
@@ -277,6 +325,19 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Multi-Stage Campaign Progress Bar */}
+      <StageProgressBar
+        stage={level}
+        maxStage={maxLevel}
+        progressCurrent={Math.round(extractedMl)}
+        progressTarget={order.targetMl}
+        unitLabel="ml"
+        challengeNote={isVi ? order.noteVi : order.noteEn}
+        isVi={isVi}
+        disabledSwitch={phase === 'brewing'}
+        onSelectStage={(nextStage) => startOrder(nextStage, false)}
+      />
 
       {/* Main Barista Stage */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5 items-center">
@@ -426,11 +487,11 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => startOrder((level % 4) + 1, true)}
+                  onClick={() => startOrder(level + 1, true)}
                   className="px-4 py-2 rounded-xl bg-[#00552B] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  {isVi ? 'Pha ly tiếp theo' : 'Next Recipe'}
+                  {isVi ? `Qua Màn ${level + 1}` : `Stage ${level + 1}`}
                 </button>
                 <button
                   type="button"
@@ -448,9 +509,14 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
         {/* Right Info & Reward Card */}
         <div className="space-y-3">
           <div className="rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-4 space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
-              {isVi ? '4 Cấp Độ Pha Phin' : '4 Phin Mastery Tiers'}
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+                {isVi ? 'Hành Trình Nghệ Nhân Phin' : 'Phin Mastery Campaign'}
+              </h3>
+              <span className="text-[10px] font-mono font-bold text-[#8C6D32] dark:text-[#C6A667]">
+                {isVi ? `Mở: Màn ${maxLevel}` : `Unlocked: ${maxLevel}`}
+              </span>
+            </div>
             <div className="space-y-1.5">
               {PHIN_ORDERS.map((item) => (
                 <button
@@ -469,6 +535,24 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
                   </div>
                 </button>
               ))}
+              {maxLevel > 4 && (
+                <button
+                  type="button"
+                  onClick={() => startOrder(maxLevel, false)}
+                  className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors cursor-pointer ${
+                    level >= 5
+                      ? 'bg-[#00552B] text-white border-[#00552B]'
+                      : 'bg-amber-50 dark:bg-amber-500/10 border-amber-400/40 text-[#202020] dark:text-[#F1EFEA]'
+                  }`}
+                >
+                  <div className="font-bold">
+                    {isVi ? `Màn ${Math.max(level, maxLevel)} · Cao Thủ Phin Vô Tận` : `Stage ${Math.max(level, maxLevel)} · Endless Master`}
+                  </div>
+                  <div className={`text-[10px] ${level >= 5 ? 'text-white/80' : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'}`}>
+                    {isVi ? getPhinOrder(Math.max(level, maxLevel)).noteVi : getPhinOrder(Math.max(level, maxLevel)).noteEn}
+                  </div>
+                </button>
+              )}
             </div>
           </div>
 
@@ -499,6 +583,19 @@ export const PhinDripGame: React.FC<PhinDripGameProps> = ({
           </div>
         </div>
       </div>
+
+      {phase === 'finished' && (
+        <StageClearModal
+          stage={level}
+          score={score}
+          stars={accuracyPct >= 82 ? 3 : accuracyPct >= 62 ? 2 : 1}
+          bonusText={`+${25 + level * 15}đ · ${accuracyPct}%`}
+          nextPreview={isVi ? getPhinOrder(level + 1).noteVi : getPhinOrder(level + 1).noteEn}
+          isVi={isVi}
+          onNextStage={() => startOrder(level + 1, true)}
+          onReplayStage={() => startOrder(level, false)}
+        />
+      )}
     </div>
   );
 };

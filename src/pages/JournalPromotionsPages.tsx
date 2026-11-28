@@ -1529,7 +1529,7 @@ export const JournalArticlePage: React.FC = () => {
 
         {/* Social Share Bar */}
         {shareMeta && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#202020]/8 dark:border-white/8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2.5 border-t border-[#202020]/8 dark:border-white/8">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#202020]/70 dark:text-[#F1EFEA]/70">
               <Share2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
               <span>{t('Chia sẻ bài viết:', 'Share article:')}</span>

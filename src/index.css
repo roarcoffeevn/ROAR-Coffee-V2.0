@@ -621,6 +621,94 @@
   transform: translate3d(0, 0, 0) scale(1);
 }
 
+/* Arrow Cube 3D Commercial Victory & 7-Day Legendary Chest Animations */
+@keyframes acSunburstSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes acChestShake {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  12% { transform: translate3d(-4px, -2px, 0) rotate(-6deg) scale(1.04); }
+  24% { transform: translate3d(5px, -3px, 0) rotate(6deg) scale(1.06); }
+  36% { transform: translate3d(-6px, -1px, 0) rotate(-8deg) scale(1.08); }
+  48% { transform: translate3d(6px, -4px, 0) rotate(8deg) scale(1.1); }
+  62% { transform: translate3d(-5px, -2px, 0) rotate(-5deg) scale(1.07); }
+  76% { transform: translate3d(4px, 0, 0) rotate(4deg) scale(1.04); }
+  88% { transform: translate3d(-2px, 0, 0) rotate(-2deg) scale(1.02); }
+}
+
+@keyframes acChestBurstIn {
+  0% { transform: scale(0.35) translateY(18px); opacity: 0; filter: brightness(2.2); }
+  55% { transform: scale(1.08) translateY(-4px); opacity: 1; filter: brightness(1.3); }
+  78% { transform: scale(0.97) translateY(1px); opacity: 1; filter: brightness(1.05); }
+  100% { transform: scale(1) translateY(0); opacity: 1; filter: brightness(1); }
+}
+
+@keyframes acStarBounce {
+  0% { transform: scale(0.15) rotate(-28deg) translateY(10px); opacity: 0; }
+  58% { transform: scale(1.28) rotate(8deg) translateY(-4px); opacity: 1; }
+  80% { transform: scale(0.93) rotate(-3deg) translateY(1px); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg) translateY(0); opacity: 1; }
+}
+
+@keyframes acConfettiDrop {
+  0% {
+    transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--cx, 24px), 260px, 0) rotate(var(--cr, 420deg)) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes acCubeOrbit3d {
+  0% { transform: rotateX(-24deg) rotateY(0deg); }
+  50% { transform: rotateX(-16deg) rotateY(180deg); }
+  100% { transform: rotateX(-24deg) rotateY(360deg); }
+}
+
+@keyframes acShimmerSweep {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(240%) skewX(-18deg); }
+}
+
+.animate-ac-sunburst {
+  animation: acSunburstSpin 16s linear infinite;
+}
+
+.animate-ac-chest-shake {
+  animation: acChestShake 0.85s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+
+.animate-ac-chest-burst {
+  animation: acChestBurstIn 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-ac-star-bounce {
+  animation: acStarBounce 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-ac-confetti {
+  animation: acConfettiDrop var(--cd, 2.2s) cubic-bezier(0.2, 0.7, 0.3, 1) var(--cdelay, 0s) infinite;
+}
+
+.animate-ac-cube-3d {
+  transform-style: preserve-3d;
+  animation: acCubeOrbit3d 7s linear infinite;
+}
+
+.animate-ac-shimmer {
+  animation: acShimmerSweep 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -636,5 +724,6 @@
     will-change: auto !important;
   }
 }
+
 
 

@@ -13,6 +13,7 @@ import {
 import type { GameConfigRecord, GameRewardRecord } from '../../lib/gamesCatalog';
 import { FireworksOverlay } from './FireworksOverlay';
 import { gameSound } from './RoarGamesSound';
+import { StageClearModal, StageProgressBar } from './StageProgressUI';
 
 interface RoarCoffeeJamGameProps {
   lang: string;
@@ -188,6 +189,119 @@ const LEVELS: LevelDef[] = [
   },
 ];
 
+const PROCEDURAL_TITLES: Array<[string, string]> = [
+  ['Trạm Cao Nguyên Đắk Nông', 'Dak Nong Highland Depot'],
+  ['Bãi Rang Bảo Lộc', 'Bao Loc Roastery Yard'],
+  ['Ngã Tư Gia Lai', 'Gia Lai Coffee Junction'],
+  ['Cảng Đà Nẵng', 'Da Nang Express Pier'],
+  ['Đại Lộ Espresso Hà Nội', 'Hanoi Espresso Avenue'],
+  ['Trung Tâm ROAR Reserve', 'ROAR Reserve Hub'],
+];
+
+const ALL_ROAST_COLORS: RoastColor[] = ['robusta', 'arabica', 'reserve', 'culi'];
+const ALL_DIRS: Dir[] = ['up', 'down', 'left', 'right'];
+
+function seededRand(seed: number): () => number {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+// Guaranteed-solvable deterministic procedural generator for levels 4..∞
+// Places vans in reverse peel order: each newly placed van has a clear exit ray
+// past all previously placed vans, so peeling from last-placed to first-placed is 100% solvable!
+function getCoffeeJamLevel(levelNum: number): LevelDef {
+  const safeNum = Math.max(1, levelNum);
+  if (safeNum <= LEVELS.length) {
+    return LEVELS[safeNum - 1];
+  }
+
+  const rand = seededRand(safeNum * 7919 + 1337);
+  const gridSize = safeNum <= 6 ? 6 : 7;
+  const targetVans = Math.min(gridSize === 6 ? 13 : 18, 9 + safeNum);
+  const occupied = new Set<string>();
+  const placed: VanSpec[] = [];
+
+  const isCellOccupied = (r: number, c: number) => occupied.has(`${r}-${c}`);
+
+  const canExitPastExisting = (r: number, c: number, dir: Dir): boolean => {
+    const cells = getVanCells({ r, c, dir });
+    for (const [cr, cc] of cells) {
+      if (cr < 0 || cr >= gridSize || cc < 0 || cc >= gridSize || isCellOccupied(cr, cc)) {
+        return false;
+      }
+    }
+    const dr = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+    const dc = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+    let fr = dir === 'down' ? Math.max(cells[0][0], cells[1][0]) : Math.min(cells[0][0], cells[1][0]);
+    let fc = dir === 'right' ? Math.max(cells[0][1], cells[1][1]) : Math.min(cells[0][1], cells[1][1]);
+    fr += dr;
+    fc += dc;
+    while (fr >= 0 && fr < gridSize && fc >= 0 && fc < gridSize) {
+      if (isCellOccupied(fr, fc)) return false;
+      fr += dr;
+      fc += dc;
+    }
+    return true;
+  };
+
+  // Generate candidate placements & greedily pick valid ones
+  for (let attempt = 0; attempt < 420 && placed.length < targetVans; attempt++) {
+    const dir = ALL_DIRS[Math.floor(rand() * ALL_DIRS.length)];
+    const maxR = dir === 'up' || dir === 'down' ? gridSize - 1 : gridSize;
+    const maxC = dir === 'left' || dir === 'right' ? gridSize - 1 : gridSize;
+    const r = Math.floor(rand() * maxR);
+    const c = Math.floor(rand() * maxC);
+    if (!canExitPastExisting(r, c, dir)) continue;
+
+    const color = ALL_ROAST_COLORS[(placed.length + Math.floor(rand() * 2)) % ALL_ROAST_COLORS.length];
+    const spec: VanSpec = { id: `l${safeNum}-${placed.length + 1}`, r, c, dir, color };
+    placed.push(spec);
+    for (const [cr, cc] of getVanCells(spec)) {
+      occupied.add(`${cr}-${cc}`);
+    }
+  }
+
+  // Peel order is reverse of placement order; locally mix within window of 2-3 (always fits 4 bays!)
+  const peelColors = [...placed].reverse().map((v) => v.color);
+  const mixPasses = Math.min(4, Math.floor((safeNum - 2) / 2));
+  for (let p = 0; p < mixPasses; p++) {
+    for (let i = 0; i < peelColors.length - 2; i += 2) {
+      if (rand() < 0.55) {
+        const tmp = peelColors[i];
+        peelColors[i] = peelColors[i + 1];
+        peelColors[i + 1] = tmp;
+      }
+    }
+  }
+
+  const queue: RoastColor[] = [];
+  for (const col of peelColors) {
+    queue.push(col, col, col);
+  }
+  // Subtle passenger interleave inside adjacent pairs on harder levels (still solvable with 4 bays)
+  if (safeNum >= 5) {
+    for (let i = 2; i < queue.length - 2; i += 6) {
+      const tmp = queue[i];
+      queue[i] = queue[i + 1];
+      queue[i + 1] = tmp;
+    }
+  }
+
+  const [titleVi, titleEn] = PROCEDURAL_TITLES[(safeNum - 4) % PROCEDURAL_TITLES.length];
+  return {
+    level: safeNum,
+    titleVi,
+    titleEn,
+    gridSize,
+    vans: placed,
+    queue,
+  };
+}
+
 const CANVAS_W = 480;
 const CANVAS_H = 510;
 const MAX_BAYS = 4;
@@ -290,12 +404,13 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
   const minScoreToWin = config?.min_score_to_win ?? 250;
   const extraCost = config?.extra_play_cost_points ?? 20;
 
-  const initLv = Math.max(1, Math.min(LEVELS.length, Number(savedProgress?.current_level || 1)));
+  const initLv = Math.max(1, Number(savedProgress?.current_level || 1));
+  const initLevelDef = getCoffeeJamLevel(initLv);
   const [levelIdx, setLevelIdx] = useState<number>(initLv - 1);
   const [maxLevel, setMaxLevel] = useState<number>(Math.max(initLv, Number(savedProgress?.max_level || 1)));
   const [score, setScore] = useState<number>(0);
   const [bestScore, setBestScore] = useState<number>(Number(savedProgress?.best_score || 0));
-  const [remainingQueueCount, setRemainingQueueCount] = useState<number>(LEVELS[initLv - 1].queue.length);
+  const [remainingQueueCount, setRemainingQueueCount] = useState<number>(initLevelDef.queue.length);
   const [shufflesLeft, setShufflesLeft] = useState<number>(2);
   const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing');
   const [soundOn, setSoundOn] = useState<boolean>(true);
@@ -304,8 +419,9 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const vansRef = useRef<ActiveVan[]>(createLevelVans(LEVELS[initLv - 1]));
-  const queueRef = useRef<RoastColor[]>([...LEVELS[initLv - 1].queue]);
+  const levelDefRef = useRef<LevelDef>(initLevelDef);
+  const vansRef = useRef<ActiveVan[]>(createLevelVans(initLevelDef));
+  const queueRef = useRef<RoastColor[]>([...initLevelDef.queue]);
   const levelIdxRef = useRef<number>(initLv - 1);
   const statusRef = useRef<'playing' | 'won' | 'lost'>('playing');
   const scoreRef = useRef<number>(0);
@@ -314,7 +430,7 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
   const boardCooldownRef = useRef<number>(0);
   const hopParticlesRef = useRef<Array<{ x: number; y: number; tx: number; ty: number; t: number; color: string }>>([]);
 
-  const level = LEVELS[levelIdx];
+  const level = getCoffeeJamLevel(levelIdx + 1);
 
   useEffect(() => {
     soundRef.current = soundOn;
@@ -346,9 +462,10 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
   }, [levelIdx, maxLevel, bestScore, score]);
 
   const loadLevel = useCallback((idx: number, resetScore = false) => {
-    const safeIdx = idx % LEVELS.length;
-    const lv = LEVELS[safeIdx];
+    const safeIdx = Math.max(0, idx);
+    const lv = getCoffeeJamLevel(safeIdx + 1);
     levelIdxRef.current = safeIdx;
+    levelDefRef.current = lv;
     vansRef.current = createLevelVans(lv);
     queueRef.current = [...lv.queue];
     hopParticlesRef.current = [];
@@ -368,7 +485,7 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
 
   const handleHint = () => {
     if (statusRef.current !== 'playing') return;
-    const lv = LEVELS[levelIdxRef.current];
+    const lv = levelDefRef.current;
     const clearVans = vansRef.current.filter((v) => v.state === 'parked' && isVanPathClear(v, vansRef.current, lv.gridSize));
     const frontColor = queueRef.current[0];
     const best = clearVans.find((v) => v.color === frontColor) || clearVans[0];
@@ -404,7 +521,7 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
     const px = ((e.clientX - rect.left) / rect.width) * CANVAS_W;
     const py = ((e.clientY - rect.top) / rect.height) * CANVAS_H;
 
-    const lv = LEVELS[levelIdxRef.current];
+    const lv = levelDefRef.current;
     const cell = LOT_SIZE / lv.gridSize;
 
     // Find clicked parked van
@@ -506,7 +623,7 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
         return;
       }
 
-      const lv = LEVELS[levelIdxRef.current];
+      const lv = levelDefRef.current;
       const cell = LOT_SIZE / lv.gridSize;
 
       // 1. Update vans driving animations & bump decays
@@ -595,10 +712,11 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
         } else if (queueRef.current.length === 0) {
           const anyStillActive = vansRef.current.some((v) => v.state === 'driving_out' || v.state === 'departing');
           if (!anyStillActive) {
-            scoreRef.current += 120;
+            const stageBonus = 100 + (levelIdxRef.current + 1) * 35;
+            scoreRef.current += stageBonus;
             setScore(scoreRef.current);
             setBestScore((b) => Math.max(b, scoreRef.current));
-            setMaxLevel((m) => Math.max(m, Math.min(LEVELS.length, levelIdxRef.current + 2)));
+            setMaxLevel((m) => Math.max(m, levelIdxRef.current + 2));
             statusRef.current = 'won';
             setStatus('won');
             setShowFireworks(true);
@@ -915,7 +1033,7 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
         <div className="flex items-center gap-2.5 text-xs">
           <span className="font-mono font-bold text-[#C6A667]">
-            {isVi ? `Màn ${level.level}/${LEVELS.length}` : `Lv ${level.level}/${LEVELS.length}`}
+            {isVi ? `Màn ${level.level}` : `Stage ${level.level}`}
           </span>
           <span className="text-white/25">·</span>
           <span className="font-semibold text-white/90">{isVi ? level.titleVi : level.titleEn}</span>
@@ -923,6 +1041,17 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
           <span className="font-mono font-extrabold text-[#FDE68A] tabular-nums">{score} pts</span>
         </div>
         <div className="flex items-center gap-1.5">
+          {canWinPrize && !claimedRun && (
+            <button
+              type="button"
+              disabled={claiming}
+              onClick={() => (isSignedIn ? handleClaimPrize(remainingFreeToday <= 0) : onRequireLogin())}
+              className="px-2.5 h-8 rounded-lg bg-[#C6A667] hover:bg-[#d8b874] text-[#111111] font-extrabold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>{isVi ? 'Nhận Quà' : 'Claim'}</span>
+            </button>
+          )}
           <span className="font-mono text-xs text-emerald-300 tabular-nums mr-1">
             {isVi ? `${remainingQueueCount} khách` : `${remainingQueueCount} left`}
           </span>
@@ -935,6 +1064,18 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Stage Progress & Level Switcher */}
+      <StageProgressBar
+        stage={level.level}
+        maxStage={maxLevel}
+        progressCurrent={Math.max(0, level.queue.length - remainingQueueCount)}
+        progressTarget={level.queue.length}
+        unitLabel={isVi ? 'khách' : 'served'}
+        challengeNote={isVi ? `${level.gridSize}×${level.gridSize} · ${level.vans.length} xe` : `${level.gridSize}×${level.gridSize} · ${level.vans.length} vans`}
+        isVi={isVi}
+        onSelectStage={(nextStage) => loadLevel(nextStage - 1, false)}
+      />
 
       {/* Color Legend Strip */}
       <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-white/75">
@@ -993,91 +1134,49 @@ export const RoarCoffeeJamGame: React.FC<RoarCoffeeJamGameProps> = ({
             : 'Tap any unobstructed coffee van to drive it to the 4 pickup bays and board 3 matching customers!'}
         </p>
 
-        {/* Win / Loss Strip */}
-        {status !== 'playing' && (
+        {/* Loss Strip */}
+        {status === 'lost' && (
           <div className="w-full max-w-[480px] rounded-xl bg-[#0D2E20] border border-[#C6A667]/40 p-3.5 space-y-2.5">
             <div className="flex items-center gap-2">
               <Trophy className="w-4 h-4 text-[#FDE68A] shrink-0" />
               <span className="text-sm font-bold">
-                {status === 'won'
-                  ? isVi
-                    ? `Thông bãi xuất sắc! Hoàn thành ${level.titleVi} — ${score} điểm!`
-                    : `Lot Cleared! ${level.titleEn} — ${score} pts!`
-                  : isVi
-                    ? '4 bến đón đã kín xe khác màu! Hãy dùng Đảo khách hoặc thử thứ tự mới nhé.'
-                    : 'All 4 pickup bays are blocked! Try a fresh dispatch order.'}
+                {isVi
+                  ? '4 bến đón đã kín xe khác màu! Hãy dùng Đảo khách hoặc thử thứ tự mới nhé.'
+                  : 'All 4 pickup bays are blocked! Try a fresh dispatch order.'}
               </span>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {status === 'won' && levelIdx < LEVELS.length - 1 && (
-                <button
-                  type="button"
-                  onClick={() => loadLevel(levelIdx + 1, false)}
-                  className="flex-1 h-10 px-4 rounded-lg bg-[#00552B] hover:bg-[#006B37] text-white font-bold text-xs cursor-pointer"
-                >
-                  {isVi ? `Qua Màn ${levelIdx + 2} →` : `Next Level ${levelIdx + 2} →`}
-                </button>
-              )}
               <button
                 type="button"
-                onClick={() => loadLevel(levelIdx, status === 'lost')}
-                className="h-10 px-3 rounded-lg bg-white/12 hover:bg-white/20 text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                onClick={() => loadLevel(levelIdx, true)}
+                className="h-10 px-4 rounded-lg bg-white/12 hover:bg-white/20 text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{isVi ? 'Chơi lại màn này' : 'Replay Level'}</span>
               </button>
             </div>
-
-            {status === 'won' && canWinPrize && !claimedRun && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {isSignedIn ? (
-                  remainingFreeToday > 0 ? (
-                    <button
-                      type="button"
-                      disabled={claiming}
-                      onClick={() => handleClaimPrize(false)}
-                      className="flex-1 h-10 px-4 rounded-lg bg-[#C6A667] hover:bg-[#d8b874] text-[#111111] font-extrabold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Gift className="w-4 h-4" />
-                      <span>{claiming ? (isVi ? 'Đang mở quà...' : 'Claiming...') : isVi ? 'Nhận Quà Miễn Phí' : 'Claim Free Reward'}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={claiming || userPoints < extraCost}
-                      onClick={() => handleClaimPrize(true)}
-                      className="flex-1 h-10 px-4 rounded-lg bg-[#C6A667] hover:bg-[#d8b874] disabled:opacity-50 text-[#111111] font-extrabold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Coins className="w-4 h-4" />
-                      <span>{isVi ? `Đổi ${extraCost} điểm mở quà` : `Use ${extraCost} pts`}</span>
-                    </button>
-                  )
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={onRequireLogin}
-                      className="flex-1 h-10 px-4 rounded-lg bg-[#C6A667] hover:bg-[#d8b874] text-[#111111] font-extrabold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Gift className="w-4 h-4" />
-                      <span>{isVi ? 'Đăng nhập nhận quà thật' : 'Sign In to Claim'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleDemoClaim}
-                      className="h-10 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-[#C6A667]" />
-                      <span>{isVi ? 'Thử mở quà' : 'Demo Prize'}</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
           </div>
         )}
       </div>
+
+      {/* Stage Clear Celebration Modal */}
+      {status === 'won' && (
+        <StageClearModal
+          stage={level.level}
+          score={score}
+          stars={shufflesLeft === 2 ? 3 : shufflesLeft === 1 ? 2 : 1}
+          bonusText={`+${100 + level.level * 35} pts`}
+          nextPreview={
+            isVi
+              ? `${getCoffeeJamLevel(level.level + 1).gridSize}×${getCoffeeJamLevel(level.level + 1).gridSize} · ${getCoffeeJamLevel(level.level + 1).vans.length} xe`
+              : `${getCoffeeJamLevel(level.level + 1).gridSize}×${getCoffeeJamLevel(level.level + 1).gridSize} · ${getCoffeeJamLevel(level.level + 1).vans.length} vans`
+          }
+          isVi={isVi}
+          onNextStage={() => loadLevel(levelIdx + 1, false)}
+          onReplayStage={() => loadLevel(levelIdx, false)}
+        />
+      )}
     </div>
   );
 };
