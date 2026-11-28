@@ -73,23 +73,69 @@ class RoarGameSoundEngine {
   }
 
   pickupBlock() {
-    this.playTone(540, 0.04, 'sine', 0.035, 0);
+    this.playPitchSweep(420, 690, 0.055, 'sine', 0.048, 0);
+    this.playTone(880, 0.03, 'triangle', 0.025, 0.015);
   }
 
-  placeBlock() {
-    this.playTone(210, 0.06, 'sine', 0.075, 0);
-    this.playTone(480, 0.045, 'triangle', 0.045, 0.015);
+  blockSnap() {
+    this.playTone(760, 0.024, 'sine', 0.022, 0);
+  }
+
+  placeBlock(cellCount = 3) {
+    // Weighted tactile wooden/crystal click-thunk scaled by block mass
+    const baseFreq = Math.max(140, 235 - cellCount * 10);
+    this.playPitchSweep(baseFreq * 1.4, baseFreq * 0.65, 0.075, 'sine', 0.095, 0);
+    this.playTone(540 + cellCount * 22, 0.045, 'triangle', 0.048, 0.01);
+    this.playNoiseBurst(0.03, 1900, 'bandpass', 0.035, 0, 800);
   }
 
   clearLine(combo = 1, lineCount = 1) {
-    const scaleStep = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66];
+    // Rich escalating harmonic crystal shatter + sub-bass impact + chord shimmer
+    const scaleStep = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
     const base = scaleStep[Math.min(Math.max(combo - 1, 0), scaleStep.length - 1)];
-    this.playTone(base, 0.1, 'triangle', 0.075, 0);
-    this.playTone(base * 1.25, 0.12, 'sine', 0.07, 0.045);
-    this.playTone(base * 1.5, 0.18, 'triangle', 0.08, 0.09);
-    if (lineCount >= 2 || combo >= 3) {
-      this.playTone(base * 2, 0.24, 'sine', 0.065, 0.14);
+
+    // Punchy sub-bass thump underneath
+    this.playPitchSweep(135 + Math.min(lineCount, 4) * 18, 44, 0.22, 'sine', 0.11, 0);
+    // Crisp crystal glass shatter sweep
+    this.playNoiseBurst(0.14, 3400 + combo * 240, 'bandpass', 0.065, 0, 1100);
+
+    // Rising sparkling marimba/bell triad
+    this.playTone(base, 0.14, 'triangle', 0.085, 0);
+    this.playTone(base * 1.25, 0.16, 'sine', 0.075, 0.04);
+    this.playTone(base * 1.5, 0.22, 'triangle', 0.085, 0.08);
+    if (lineCount >= 2 || combo >= 2) {
+      this.playTone(base * 2, 0.28, 'sine', 0.075, 0.12);
     }
+    if (lineCount >= 3 || combo >= 4) {
+      this.playTone(base * 2.5, 0.34, 'triangle', 0.07, 0.16);
+      this.playPitchSweep(180, 38, 0.36, 'sine', 0.13, 0.02);
+    }
+  }
+
+  blockBombBlast() {
+    // Cinema-grade 3x3 bomb shockwave detonation + crackle debris + golden ring!
+    this.playPitchSweep(165, 28, 0.56, 'sine', 0.17, 0);
+    this.playPitchSweep(260, 42, 0.42, 'sawtooth', 0.085, 0.01);
+    this.playNoiseBurst(0.48, 1350, 'lowpass', 0.15, 0, 110);
+    this.playNoiseBurst(0.26, 3600, 'bandpass', 0.09, 0.02, 520);
+    [523.25, 783.99, 1046.5, 1567.98].forEach((f, idx) => {
+      this.playTone(f, 0.24, 'triangle', 0.06, 0.07 + idx * 0.04);
+    });
+  }
+
+  blockAllClear() {
+    // Dazzling full-board clear celestial arpeggio + bass swell
+    this.playPitchSweep(150, 36, 0.45, 'sine', 0.13, 0);
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.32, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.05);
+    });
+  }
+
+  blockBombReady() {
+    this.playTone(659.25, 0.09, 'sine', 0.06, 0);
+    this.playTone(987.77, 0.12, 'triangle', 0.065, 0.05);
+    this.playTone(1318.51, 0.18, 'sine', 0.07, 0.1);
   }
 
   gameOver() {
@@ -741,6 +787,250 @@ class RoarGameSoundEngine {
   wordWrong() {
     this.playTone(210, 0.12, 'sawtooth', 0.045, 0);
     this.playTone(170, 0.14, 'sawtooth', 0.04, 0.06);
+  }
+
+  // --- Realistic Arcade Audio Pack (Plinko, Claw, Coffee Jam, Scratch, Beat Tap) ---
+  plinkoPinHit(row = 0, colOffset = 0) {
+    // Warm marimba/xylophone harmonic pin ping ascending with depth
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
+    const idx = Math.max(0, Math.min(pentatonic.length - 1, Math.floor(row * 0.75 + Math.abs(colOffset) * 0.5)));
+    const freq = pentatonic[idx];
+    this.playTone(freq, 0.09, 'triangle', 0.055, 0);
+    this.playTone(freq * 2, 0.045, 'sine', 0.02, 0.005);
+  }
+
+  plinkoBucket(mult = 1) {
+    if (mult >= 10) {
+      // Huge jackpot bell cascade
+      [783.99, 1046.5, 1318.51, 1567.98, 2093.0].forEach((f, i) => {
+        this.playTone(f, 0.24, 'triangle', 0.08, i * 0.045);
+      });
+      this.playNoiseBurst(0.18, 3200, 'bandpass', 0.05, 0.02, 1200);
+    } else if (mult >= 2) {
+      this.playTone(659.25, 0.12, 'triangle', 0.07, 0);
+      this.playTone(987.77, 0.18, 'sine', 0.075, 0.05);
+    } else {
+      this.playPitchSweep(280, 170, 0.09, 'triangle', 0.06, 0);
+      this.playTone(440, 0.08, 'sine', 0.04, 0.02);
+    }
+  }
+
+  clawServoStep() {
+    this.playTone(145, 0.035, 'sawtooth', 0.018, 0);
+    this.playNoiseBurst(0.025, 900, 'bandpass', 0.015, 0, 500);
+  }
+
+  clawClamp() {
+    this.playPitchSweep(380, 160, 0.11, 'square', 0.045, 0);
+    this.playNoiseBurst(0.07, 2200, 'bandpass', 0.055, 0.02, 800);
+  }
+
+  clawSlip() {
+    this.playPitchSweep(460, 175, 0.22, 'triangle', 0.06, 0);
+    this.playTone(150, 0.18, 'sine', 0.055, 0.08);
+  }
+
+  clawChuteDrop() {
+    this.playPitchSweep(240, 95, 0.14, 'triangle', 0.07, 0);
+    [659.25, 880, 1174.66, 1567.98].forEach((f, i) => {
+      this.playTone(f, 0.2, 'triangle', 0.075, 0.08 + i * 0.055);
+    });
+  }
+
+  truckHorn() {
+    // Classic playful double car horn beep-beep!
+    this.playTone(392, 0.09, 'sawtooth', 0.045, 0);
+    this.playTone(493.88, 0.09, 'sawtooth', 0.035, 0);
+    this.playTone(392, 0.11, 'sawtooth', 0.045, 0.12);
+    this.playTone(493.88, 0.11, 'sawtooth', 0.035, 0.12);
+  }
+
+  truckDrive() {
+    this.playPitchSweep(110, 220, 0.18, 'sawtooth', 0.035, 0);
+    this.playNoiseBurst(0.16, 850, 'lowpass', 0.035, 0, 420);
+  }
+
+  passengerHop(idx = 0) {
+    const scale = [523.25, 659.25, 783.99, 1046.5];
+    const f = scale[idx % scale.length];
+    this.playPitchSweep(f * 0.78, f * 1.12, 0.075, 'sine', 0.06, 0);
+  }
+
+  scratchFoil() {
+    // Authentic crisp metallic latex coin-scratch rasp
+    this.playNoiseBurst(0.055, 3600 + Math.random() * 900, 'bandpass', 0.042, 0, 1600);
+  }
+
+  beatKick() {
+    this.playPitchSweep(145, 42, 0.14, 'sine', 0.11, 0);
+    this.playNoiseBurst(0.025, 1800, 'lowpass', 0.035, 0, 320);
+  }
+
+  beatSnare() {
+    this.playNoiseBurst(0.11, 2800, 'highpass', 0.06, 0, 950);
+    this.playPitchSweep(220, 115, 0.08, 'triangle', 0.055, 0);
+  }
+
+  beatHat(open = false) {
+    this.playNoiseBurst(open ? 0.1 : 0.035, 6500, 'highpass', open ? 0.032 : 0.022, 0, 4200);
+  }
+
+  beatBass(freq: number) {
+    this.playTone(freq, 0.18, 'triangle', 0.065, 0);
+  }
+
+  beatNoteHit(lane: number, quality: 'perfect' | 'great' | 'good', combo = 1) {
+    const laneNotes = [523.25, 659.25, 783.99, 1046.5];
+    const base = laneNotes[lane % 4];
+    const vol = quality === 'perfect' ? 0.08 : quality === 'great' ? 0.065 : 0.045;
+    this.playTone(base, 0.13, 'triangle', vol, 0);
+    if (quality === 'perfect') {
+      this.playTone(base * 1.5, 0.16, 'sine', 0.045, 0.015);
+      if (combo >= 10) {
+        this.playTone(base * 2, 0.18, 'sine', 0.03, 0.03);
+      }
+    }
+  }
+
+  // --- Trending Arcade Pack (Bubble Pop, Brick Breaker, Flappy Eagle, Slither Bean, Knife Hit, Cut Bean) ---
+  bubbleShoot() {
+    this.playPitchSweep(280, 620, 0.08, 'sine', 0.06, 0);
+    this.playTone(720, 0.04, 'triangle', 0.03, 0.015);
+  }
+
+  bubbleWallBounce() {
+    this.playTone(460, 0.045, 'triangle', 0.045, 0);
+  }
+
+  bubblePop(chain = 1) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+    const base = scale[Math.min(Math.max(chain - 1, 0), scale.length - 1)];
+    this.playPitchSweep(base * 0.78, base * 1.45, 0.075, 'sine', 0.075, 0);
+    this.playTone(base, 0.1, 'triangle', 0.055, 0.015);
+  }
+
+  brickPaddle() {
+    this.playPitchSweep(310, 490, 0.06, 'triangle', 0.065, 0);
+  }
+
+  brickBreak(combo = 1, isHard = false) {
+    const base = 420 + Math.min(combo, 12) * 52;
+    this.playTone(base, 0.09, isHard ? 'square' : 'triangle', 0.065, 0);
+    this.playTone(base * 1.5, 0.1, 'sine', 0.045, 0.02);
+    if (isHard) {
+      this.playNoiseBurst(0.05, 2400, 'bandpass', 0.045, 0, 900);
+    }
+  }
+
+  brickPowerup() {
+    [587.33, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+      this.playTone(f, 0.14, 'triangle', 0.065, i * 0.04);
+    });
+  }
+
+  brickLaser() {
+    this.playPitchSweep(1480, 420, 0.07, 'sawtooth', 0.035, 0);
+  }
+
+  eagleFlap() {
+    this.playPitchSweep(240, 460, 0.085, 'sine', 0.06, 0);
+    this.playNoiseBurst(0.05, 1200, 'bandpass', 0.025, 0, 450);
+  }
+
+  eagleScore() {
+    this.playTone(880, 0.07, 'triangle', 0.06, 0);
+    this.playTone(1318.51, 0.12, 'sine', 0.065, 0.045);
+  }
+
+  slitherEat(big = false) {
+    const f = big ? 680 : 540 + Math.random() * 160;
+    this.playPitchSweep(f * 0.85, f * 1.35, big ? 0.09 : 0.055, 'sine', big ? 0.07 : 0.042, 0);
+  }
+
+  slitherBoost() {
+    this.playNoiseBurst(0.07, 1650, 'bandpass', 0.028, 0, 620);
+  }
+
+  knifeThrow() {
+    this.playNoiseBurst(0.06, 2600, 'highpass', 0.045, 0, 900);
+    this.playPitchSweep(780, 320, 0.06, 'sine', 0.04, 0);
+  }
+
+  knifeStick(combo = 1) {
+    // Crisp solid oak thud + metallic blade twang
+    this.playPitchSweep(180, 68, 0.08, 'triangle', 0.095, 0);
+    this.playNoiseBurst(0.045, 1100, 'lowpass', 0.06, 0, 260);
+    this.playTone(520 + Math.min(combo, 10) * 45, 0.055, 'sine', 0.035, 0.01);
+  }
+
+  knifeClash() {
+    // Metallic clang ricochet!
+    this.playTone(1480, 0.16, 'square', 0.055, 0);
+    this.playTone(2120, 0.22, 'triangle', 0.05, 0.015);
+    this.playNoiseBurst(0.14, 3800, 'highpass', 0.065, 0, 1200);
+  }
+
+  barrelShatter() {
+    this.playPitchSweep(165, 36, 0.36, 'sine', 0.14, 0);
+    this.playNoiseBurst(0.32, 1450, 'lowpass', 0.12, 0, 160);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this.playTone(f, 0.2, 'triangle', 0.07, 0.05 + i * 0.04);
+    });
+  }
+
+  ropeSnip() {
+    this.playNoiseBurst(0.065, 3200, 'bandpass', 0.06, 0, 1200);
+    this.playPitchSweep(920, 360, 0.065, 'triangle', 0.05, 0);
+  }
+
+  airPuff() {
+    this.playNoiseBurst(0.14, 1500, 'bandpass', 0.065, 0, 480);
+    this.playPitchSweep(320, 140, 0.12, 'sine', 0.045, 0);
+  }
+
+  starCollect(idx = 1) {
+    const notes = [659.25, 880.0, 1174.66];
+    const base = notes[Math.min(Math.max(idx - 1, 0), 2)];
+    this.playTone(base, 0.14, 'triangle', 0.075, 0);
+    this.playTone(base * 1.5, 0.18, 'sine', 0.06, 0.04);
+  }
+
+  praiseChime(tier = 1) {
+    const roots = [523.25, 587.33, 659.25, 783.99, 880.0];
+    const r = roots[Math.min(Math.max(tier - 1, 0), roots.length - 1)];
+    this.playTone(r, 0.14, 'triangle', 0.075, 0);
+    this.playTone(r * 1.25, 0.16, 'sine', 0.07, 0.045);
+    this.playTone(r * 1.5, 0.22, 'triangle', 0.08, 0.09);
+    if (tier >= 3) {
+      this.playTone(r * 2, 0.3, 'sine', 0.07, 0.14);
+    }
+  }
+
+  lightningStrike() {
+    // High-voltage electric snap + forked arc crackle + rolling thunder sub-rumble
+    this.playNoiseBurst(0.14, 4200, 'highpass', 0.1, 0, 900);
+    this.playPitchSweep(2400, 380, 0.14, 'sawtooth', 0.055, 0);
+    this.playPitchSweep(1700, 260, 0.18, 'square', 0.035, 0.035);
+    this.playPitchSweep(115, 34, 0.48, 'sine', 0.13, 0.04);
+    this.playNoiseBurst(0.5, 380, 'lowpass', 0.11, 0.06, 85);
+  }
+
+  megaBombBlast() {
+    // Deep cinematic explosion thump + crisp shrapnel crackle + golden resonant chime
+    this.playPitchSweep(175, 26, 0.58, 'sine', 0.18, 0);
+    this.playPitchSweep(280, 40, 0.42, 'sawtooth', 0.085, 0.01);
+    this.playNoiseBurst(0.52, 1300, 'lowpass', 0.16, 0, 100);
+    this.playNoiseBurst(0.28, 3600, 'bandpass', 0.09, 0.02, 520);
+    this.playTone(783.99, 0.24, 'triangle', 0.06, 0.08);
+    this.playTone(1046.5, 0.28, 'sine', 0.055, 0.12);
+  }
+
+  espressoSplash() {
+    // Warm realistic liquid plop + porcelain cup clink
+    this.playPitchSweep(290, 640, 0.09, 'sine', 0.075, 0);
+    this.playNoiseBurst(0.14, 1800, 'bandpass', 0.06, 0.015, 650);
+    this.playTone(1480, 0.14, 'sine', 0.05, 0.03);
+    this.playTone(1980, 0.18, 'triangle', 0.04, 0.06);
   }
 
   toggleLofi(): boolean {

@@ -48,6 +48,12 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   coffeejam: 'Coffee Jam',
   scratchcard: 'Thẻ Cào',
   beattap: 'Beat Tap',
+  bubblepop: 'Bubble Pop',
+  brickbreaker: 'Brick Breaker',
+  flappyeagle: 'Flappy Eagle',
+  slitherbean: 'Slither Bean',
+  knifehit: 'Knife Hit',
+  cutbean: 'Cut the Bean',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

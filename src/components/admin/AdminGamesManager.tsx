@@ -62,6 +62,12 @@ const GAME_LABELS: Record<GameKey, string> = {
   coffeejam: 'ROAR Coffee Jam · Giải Cứu Xe Giao Cà Phê',
   scratchcard: 'Scratch & Roar · Thẻ Cào Nhũ Vàng R-O-A-R',
   beattap: 'ROAR Beat Tap · Bắt Nhịp Rang Xay',
+  bubblepop: 'ROAR Bubble Pop · Bắn Bóng Hương Vị',
+  brickbreaker: 'ROAR Brick Breaker · Phá Gạch Espresso',
+  flappyeagle: 'ROAR Flappy Eagle · Đại Bàng Vượt Phin',
+  slitherbean: 'ROAR Slither Bean · Rắn Săn Hạt Đấu Trường',
+  knifehit: 'ROAR Knife Hit · Phóng Dao Thùng Rang',
+  cutbean: 'ROAR Cut the Bean · Cắt Dây Hứng Hạt',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

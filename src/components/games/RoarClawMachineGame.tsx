@@ -29,58 +29,81 @@ interface RoarClawMachineGameProps {
   onDemoResult: (reward: GameRewardRecord) => void;
 }
 
-interface MascotCapsule {
+interface PrizeCapsule {
   id: number;
   nameVi: string;
   nameEn: string;
   emoji: string;
   points: number;
-  color: string;
+  topColor: string;
+  botColor: string;
   ring: string;
+  weight: number; // higher = heavier / harder to hold off-center
   x: number;
   y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  vAngle: number;
   radius: number;
   caught: boolean;
+  inChute: boolean;
 }
 
-const W = 460;
-const H = 390;
-const FLOOR_Y = 332;
-const CHUTE_X = 60;
-const TOKENS_PER_ROUND = 4;
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  color: string;
+}
 
-const MASCOT_TEMPLATES = [
-  { nameVi: 'Báo Đen Reserve', nameEn: 'Black Panther', emoji: '🐆', points: 180, color: '#111827', ring: '#FDE68A' },
-  { nameVi: 'Hổ Robusta Đậm', nameEn: 'Bold Tiger', emoji: '🐯', points: 120, color: '#9A3412', ring: '#FDBA74' },
-  { nameVi: 'Sư Tử Phin Việt', nameEn: 'Heritage Lion', emoji: '🦁', points: 120, color: '#B45309', ring: '#FDE68A' },
-  { nameVi: 'Đại Bàng Gold', nameEn: 'Golden Eagle', emoji: '🦅', points: 140, color: '#1E3A8A', ring: '#93C5FD' },
-  { nameVi: 'Cáo Espresso', nameEn: 'Espresso Fox', emoji: '🦊', points: 100, color: '#C2410C', ring: '#FED7AA' },
-  { nameVi: 'Sói Cao Nguyên', nameEn: 'Highland Wolf', emoji: '🐺', points: 100, color: '#334155', ring: '#CBD5E1' },
-  { nameVi: 'Cú Đêm Arabica', nameEn: 'Arabica Owl', emoji: '🦉', points: 110, color: '#4C1D95', ring: '#DDD6FE' },
-  { nameVi: 'Hộp Quà Reserve', nameEn: 'Reserve Gift Box', emoji: '🎁', points: 220, color: '#065F46', ring: '#FDE68A' },
+const W = 480;
+const H = 430;
+const RAIL_Y = 58;
+const FLOOR_Y = 382;
+const CHUTE_RIGHT = 114;
+const CHUTE_WALL_TOP = 266;
+const CHUTE_CENTER_X = 60;
+const TOKENS_PER_ROUND = 5;
+
+const PRIZE_TEMPLATES = [
+  { nameVi: 'Báo Đen Reserve', nameEn: 'Black Panther', emoji: '🐆', points: 220, topColor: '#18181B', botColor: '#C6A667', ring: '#FEF08A', weight: 1.15 },
+  { nameVi: 'Hộp Quà Reserve', nameEn: 'Reserve Gift Box', emoji: '🎁', points: 250, topColor: '#065F46', botColor: '#D97706', ring: '#FDE68A', weight: 1.2 },
+  { nameVi: 'Đại Bàng Gold', nameEn: 'Golden Eagle', emoji: '🦅', points: 150, topColor: '#1D4ED8', botColor: '#F59E0B', ring: '#BFDBFE', weight: 1.0 },
+  { nameVi: 'Hổ Robusta Đậm', nameEn: 'Bold Tiger', emoji: '🐯', points: 130, topColor: '#C2410C', botColor: '#FDE68A', ring: '#FED7AA', weight: 1.0 },
+  { nameVi: 'Sư Tử Phin Việt', nameEn: 'Heritage Lion', emoji: '🦁', points: 130, topColor: '#B45309', botColor: '#FEF3C7', ring: '#FDE68A', weight: 1.0 },
+  { nameVi: 'Cú Đêm Arabica', nameEn: 'Arabica Owl', emoji: '🦉', points: 120, topColor: '#5B21B6', botColor: '#E9D5FF', ring: '#DDD6FE', weight: 0.9 },
+  { nameVi: 'Cáo Espresso', nameEn: 'Espresso Fox', emoji: '🦊', points: 110, topColor: '#EA580C', botColor: '#FFF7ED', ring: '#FDBA74', weight: 0.9 },
+  { nameVi: 'Sói Cao Nguyên', nameEn: 'Highland Wolf', emoji: '🐺', points: 110, topColor: '#334155', botColor: '#E2E8F0', ring: '#CBD5E1', weight: 0.9 },
+  { nameVi: 'Hạt Culi Vàng', nameEn: 'Golden Culi Bean', emoji: '☕', points: 160, topColor: '#78350F', botColor: '#F59E0B', ring: '#FEF08A', weight: 0.95 },
 ];
 
-function createCapsules(): MascotCapsule[] {
-  const capsules: MascotCapsule[] = [];
-  const shuffled = [...MASCOT_TEMPLATES].sort(() => Math.random() - 0.5);
-  shuffled.forEach((tpl, idx) => {
-    const row = idx < 4 ? 0 : 1;
-    const col = idx % 4;
-    const baseX = 140 + col * 76 + (row === 1 ? 26 : 0) + (Math.random() - 0.5) * 14;
-    const baseY = row === 0 ? FLOOR_Y - 24 : FLOOR_Y - 64;
-    capsules.push({
+function createCapsulePile(): PrizeCapsule[] {
+  const shuffled = [...PRIZE_TEMPLATES].sort(() => Math.random() - 0.5);
+  return shuffled.map((tpl, idx) => {
+    const col = idx % 5;
+    const row = Math.floor(idx / 5);
+    const x = CHUTE_RIGHT + 42 + col * 66 + (row === 1 ? 26 : 0) + (Math.random() - 0.5) * 14;
+    const y = FLOOR_Y - 26 - row * 48 - Math.random() * 20;
+    return {
       id: idx + 1,
       ...tpl,
-      x: Math.max(122, Math.min(W - 44, baseX)),
-      y: baseY,
-      radius: 24,
+      x: Math.max(CHUTE_RIGHT + 30, Math.min(W - 36, x)),
+      y,
+      vx: 0,
+      vy: 0,
+      angle: (Math.random() - 0.5) * 0.4,
+      vAngle: 0,
+      radius: 23.5,
       caught: false,
-    });
+      inChute: false,
+    };
   });
-  return capsules;
 }
 
-type ClawPhase = 'idle' | 'descending' | 'grabbing' | 'ascending' | 'returning' | 'releasing';
+type ClawPhase = 'idle' | 'descending' | 'clamping' | 'ascending' | 'returning' | 'releasing';
 
 export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
   lang,
@@ -100,15 +123,23 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
   const extraCost = config?.extra_play_cost_points ?? 20;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const capsulesRef = useRef<MascotCapsule[]>(createCapsules());
-  const clawXRef = useRef<number>(250);
-  const clawYRef = useRef<number>(62);
-  const clawOpenRef = useRef<number>(1); // 1 = open, 0 = closed
+  const capsulesRef = useRef<PrizeCapsule[]>(createCapsulePile());
+  const sparksRef = useRef<Spark[]>([]);
+
+  // Real physical gantry + pendulum claw state
+  const trolleyXRef = useRef<number>(280);
+  const trolleyVxRef = useRef<number>(0);
+  const cableLenRef = useRef<number>(46);
+  const swingAngleRef = useRef<number>(0);
+  const swingVelRef = useRef<number>(0);
+  const clawOpenRef = useRef<number>(1); // 1 open -> 0.12 tight clamp
   const phaseRef = useRef<ClawPhase>('idle');
   const moveDirRef = useRef<number>(0);
-  const grabbedRef = useRef<MascotCapsule | null>(null);
+  const grabbedRef = useRef<{ capsule: PrizeCapsule; gripStrength: number; slipTimer: number } | null>(null);
   const timerRef = useRef<number>(0);
+  const chuteFlapRef = useRef<number>(0);
 
+  const [joystickTilt, setJoystickTilt] = useState<number>(0);
   const [tokensLeft, setTokensLeft] = useState<number>(TOKENS_PER_ROUND);
   const [score, setScore] = useState<number>(0);
   const [bestScore, setBestScore] = useState<number>(Number(savedProgress?.best_score || 0));
@@ -133,16 +164,30 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
     isViRef.current = isVi;
   }, [isVi]);
 
+  const onSaveProgressRef = useRef(onSaveProgress);
+  const lastSavedKeyRef = useRef('');
   useEffect(() => {
-    if (score > 0 || bestScore > 0) {
-      onSaveProgress?.({
-        currentLevel: 1,
-        maxLevel: 1,
-        bestScore: Math.max(bestScore, score),
-        stateJson: { bestScore: Math.max(bestScore, score) },
-      });
-    }
-  }, [score, bestScore, onSaveProgress]);
+    onSaveProgressRef.current = onSaveProgress;
+  }, [onSaveProgress]);
+
+  useEffect(() => {
+    const resolvedBest = Math.max(bestScore, score);
+    if (resolvedBest <= 0) return;
+    const key = `${resolvedBest}`;
+    if (lastSavedKeyRef.current === key) return;
+    lastSavedKeyRef.current = key;
+    onSaveProgressRef.current?.({
+      currentLevel: 1,
+      maxLevel: 1,
+      bestScore: resolvedBest,
+      stateJson: { bestScore: resolvedBest },
+    });
+  }, [score, bestScore]);
+
+  const setMoveDir = useCallback((dir: number) => {
+    moveDirRef.current = dir;
+    setJoystickTilt(dir);
+  }, []);
 
   const triggerDrop = useCallback(() => {
     if (phaseRef.current !== 'idle' || tokensRef.current <= 0) return;
@@ -151,14 +196,19 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
     phaseRef.current = 'descending';
     clawOpenRef.current = 1;
     grabbedRef.current = null;
+    setMoveDir(0);
     setStatusMsg('');
     if (soundRef.current) gameSound.pinballLaunch();
-  }, []);
+  }, [setMoveDir]);
 
   const resetRound = useCallback(() => {
-    capsulesRef.current = createCapsules();
-    clawXRef.current = 250;
-    clawYRef.current = 62;
+    capsulesRef.current = createCapsulePile();
+    sparksRef.current = [];
+    trolleyXRef.current = 280;
+    trolleyVxRef.current = 0;
+    cableLenRef.current = 46;
+    swingAngleRef.current = 0;
+    swingVelRef.current = 0;
     clawOpenRef.current = 1;
     phaseRef.current = 'idle';
     grabbedRef.current = null;
@@ -176,8 +226,8 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
   // Keyboard controls
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveDirRef.current = -1;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveDirRef.current = 1;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') setMoveDir(-1);
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') setMoveDir(1);
       if (e.key === ' ' || e.key === 'ArrowDown') {
         e.preventDefault();
         triggerDrop();
@@ -185,7 +235,7 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
     };
     const onUp = (e: KeyboardEvent) => {
       if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)) {
-        moveDirRef.current = 0;
+        setMoveDir(0);
       }
     };
     window.addEventListener('keydown', onDown);
@@ -194,17 +244,48 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
       window.removeEventListener('keydown', onDown);
       window.removeEventListener('keyup', onUp);
     };
-  }, [triggerDrop]);
+  }, [triggerDrop, setMoveDir]);
 
-  // 60fps Claw Physics & Canvas Render
+  // 60fps Authentic UFO Catcher Physics & Cabinet Renderer
   useEffect(() => {
     let rafId = 0;
+    let frameCount = 0;
+
+    const scoreCapsuleWin = (c: PrizeCapsule) => {
+      if (c.caught) return;
+      c.caught = true;
+      chuteFlapRef.current = 1;
+      scoreRef.current += c.points;
+      setScore(scoreRef.current);
+      setBestScore((prev) => Math.max(prev, scoreRef.current));
+      const label = isViRef.current ? c.nameVi : c.nameEn;
+      setCaughtNames((prev) => [...prev, `${c.emoji} ${label} (+${c.points})`]);
+      setStatusMsg(isViRef.current ? `Gắp trúng ${label} (+${c.points} điểm)!` : `Won ${label} (+${c.points} pts)!`);
+      if (soundRef.current) gameSound.clawChuteDrop();
+
+      for (let i = 0; i < 20; i++) {
+        sparksRef.current.push({
+          x: CHUTE_CENTER_X,
+          y: FLOOR_Y - 40,
+          vx: (Math.random() - 0.5) * 6,
+          vy: -Math.random() * 6 - 1.5,
+          life: 1,
+          color: i % 2 === 0 ? '#FDE68A' : '#34D399',
+        });
+      }
+    };
 
     const frame = () => {
+      frameCount += 1;
       const canvas = canvasRef.current;
       if (!canvas) {
         rafId = requestAnimationFrame(frame);
         return;
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
       }
       const ctx = canvas.getContext('2d');
       if (!ctx) {
@@ -212,210 +293,535 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
         return;
       }
 
+      if (chuteFlapRef.current > 0) chuteFlapRef.current = Math.max(0, chuteFlapRef.current - 0.04);
+
+      const prevTrolleyVx = trolleyVxRef.current;
       const phase = phaseRef.current;
+
+      // 1. Gantry + Claw Phase Machine
       if (phase === 'idle') {
-        if (moveDirRef.current !== 0) {
-          clawXRef.current = Math.max(115, Math.min(W - 44, clawXRef.current + moveDirRef.current * 4.2));
+        const targetVx = moveDirRef.current * 3.8;
+        trolleyVxRef.current += (targetVx - trolleyVxRef.current) * 0.25;
+        trolleyXRef.current = Math.max(CHUTE_RIGHT + 24, Math.min(W - 42, trolleyXRef.current + trolleyVxRef.current));
+        if (Math.abs(moveDirRef.current) > 0 && frameCount % 8 === 0 && soundRef.current) {
+          gameSound.clawServoStep();
         }
       } else if (phase === 'descending') {
-        clawYRef.current += 4.5;
-        // Check contact with capsules
-        let hit: MascotCapsule | null = null;
+        trolleyVxRef.current *= 0.8;
+        cableLenRef.current += 4.3;
+        const headX = trolleyXRef.current + Math.sin(swingAngleRef.current) * cableLenRef.current;
+        const headY = RAIL_Y + Math.cos(swingAngleRef.current) * cableLenRef.current;
+
+        // Check contact with top of any capsule
+        let hit: PrizeCapsule | null = null;
         for (const c of capsulesRef.current) {
-          if (c.caught) continue;
-          const dist = Math.hypot(clawXRef.current - c.x, clawYRef.current + 26 - c.y);
-          if (dist < c.radius + 14) {
+          if (c.caught || c.inChute) continue;
+          const dist = Math.hypot(headX - c.x, headY + 30 - c.y);
+          if (dist < c.radius + 13) {
             hit = c;
             break;
           }
         }
-        if (hit || clawYRef.current >= FLOOR_Y - 38) {
-          phaseRef.current = 'grabbing';
-          timerRef.current = 18;
+        if (hit || headY >= FLOOR_Y - 46) {
+          phaseRef.current = 'clamping';
+          timerRef.current = 24;
+          if (soundRef.current) gameSound.clawClamp();
+
           if (hit) {
-            const dx = Math.abs(clawXRef.current - hit.x);
-            const grabChance = dx < 12 ? 0.94 : dx < 22 ? 0.72 : 0.35;
-            if (Math.random() <= grabChance) {
-              grabbedRef.current = hit;
-              if (soundRef.current) gameSound.catchGood();
+            const dx = Math.abs(headX - hit.x);
+            // Realistic arcade grip: dead-center grab = ultra-strong grip, grazing side = nudges capsule!
+            if (dx <= 15) {
+              const gripStrength = Math.max(0.35, 1 - dx / 22) / hit.weight;
+              const willSlip = gripStrength < 0.62 && Math.random() > gripStrength + 0.22;
+              grabbedRef.current = {
+                capsule: hit,
+                gripStrength,
+                slipTimer: willSlip ? 38 + Math.floor(Math.random() * 48) : 9999,
+              };
             } else {
-              if (soundRef.current) gameSound.cubeBlocked();
+              // Realistic graze: knocks the capsule sideways!
+              hit.vx += Math.sign(hit.x - headX) * 2.8;
+              hit.vy -= 1.8;
+              hit.vAngle += (Math.random() - 0.5) * 0.2;
+              setStatusMsg(isViRef.current ? 'Lệch tâm — Càng chỉ đẩy nhẹ viên bóng!' : 'Off-center — Claw nudged the capsule!');
             }
           }
         }
-      } else if (phase === 'grabbing') {
-        clawOpenRef.current = Math.max(0.15, clawOpenRef.current - 0.08);
+      } else if (phase === 'clamping') {
+        clawOpenRef.current = Math.max(0.14, clawOpenRef.current - 0.065);
         timerRef.current -= 1;
         if (timerRef.current <= 0) {
           phaseRef.current = 'ascending';
         }
       } else if (phase === 'ascending') {
-        clawYRef.current -= 3.6;
+        cableLenRef.current = Math.max(46, cableLenRef.current - 3.2);
         if (grabbedRef.current) {
-          grabbedRef.current.x = clawXRef.current;
-          grabbedRef.current.y = clawYRef.current + 30;
+          grabbedRef.current.slipTimer -= 1;
+          if (grabbedRef.current.slipTimer <= 0) {
+            // Dramatic UFO Catcher mid-air slip!
+            const dropped = grabbedRef.current.capsule;
+            dropped.vx = swingVelRef.current * 45 + (Math.random() - 0.5) * 1.4;
+            dropped.vy = 0.5;
+            dropped.vAngle = (Math.random() - 0.5) * 0.25;
+            grabbedRef.current = null;
+            clawOpenRef.current = 0.55;
+            setStatusMsg(isViRef.current ? 'Ối! Bóng hơi nặng nên tuột khỏi càng!' : 'Whoa! It slipped from the claw!');
+            if (soundRef.current) gameSound.clawSlip();
+          }
         }
-        if (clawYRef.current <= 62) {
-          clawYRef.current = 62;
+        if (cableLenRef.current <= 46) {
           phaseRef.current = grabbedRef.current ? 'returning' : 'releasing';
-          timerRef.current = 12;
+          timerRef.current = 18;
         }
       } else if (phase === 'returning') {
-        const diff = CHUTE_X - clawXRef.current;
-        if (Math.abs(diff) <= 4.5) {
-          clawXRef.current = CHUTE_X;
+        const diff = CHUTE_CENTER_X - trolleyXRef.current;
+        if (Math.abs(diff) <= 3.6) {
+          trolleyXRef.current = CHUTE_CENTER_X;
+          trolleyVxRef.current = 0;
           phaseRef.current = 'releasing';
-          timerRef.current = 18;
+          timerRef.current = 30;
+          if (grabbedRef.current) {
+            const cap = grabbedRef.current.capsule;
+            cap.inChute = true;
+            cap.vx = (Math.random() - 0.5) * 0.8;
+            cap.vy = 1.2;
+            grabbedRef.current = null;
+          }
         } else {
-          clawXRef.current += Math.sign(diff) * 4.5;
-        }
-        if (grabbedRef.current) {
-          grabbedRef.current.x = clawXRef.current;
-          grabbedRef.current.y = clawYRef.current + 30;
+          trolleyVxRef.current = Math.sign(diff) * 3.5;
+          trolleyXRef.current += trolleyVxRef.current;
         }
       } else if (phase === 'releasing') {
-        clawOpenRef.current = Math.min(1, clawOpenRef.current + 0.12);
-        if (grabbedRef.current) {
-          const item = grabbedRef.current;
-          item.caught = true;
-          grabbedRef.current = null;
-          scoreRef.current += item.points;
-          setScore(scoreRef.current);
-          setBestScore((prev) => Math.max(prev, scoreRef.current));
-          const label = isViRef.current ? item.nameVi : item.nameEn;
-          setCaughtNames((prev) => [...prev, `${item.emoji} ${label} (+${item.points})`]);
-          setStatusMsg(isViRef.current ? `Gắp trúng ${label} (+${item.points})!` : `Caught ${label} (+${item.points})!`);
-          if (soundRef.current) gameSound.catchGolden();
-        }
+        clawOpenRef.current = Math.min(1, clawOpenRef.current + 0.08);
         timerRef.current -= 1;
         if (timerRef.current <= 0) {
-          phaseRef.current = 'idle';
-          if (clawXRef.current < 115) clawXRef.current = 240;
-          if (tokensRef.current <= 0 || capsulesRef.current.every((c) => c.caught)) {
-            setRoundDone(true);
-            if (scoreRef.current >= minScoreToWin) {
-              setShowFireworks(true);
-              if (soundRef.current) gameSound.victoryFanfare();
+          // Return trolley back over prize pile if sitting over chute
+          if (trolleyXRef.current < CHUTE_RIGHT + 36) {
+            trolleyXRef.current += 4.2;
+          } else {
+            phaseRef.current = 'idle';
+            if (tokensRef.current <= 0 || capsulesRef.current.every((c) => c.caught)) {
+              setRoundDone(true);
+              if (scoreRef.current >= minScoreToWin) {
+                setShowFireworks(true);
+                if (soundRef.current) gameSound.victoryFanfare();
+              }
             }
           }
         }
       }
 
-      // Draw arcade cabinet background
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#07271A');
-      bg.addColorStop(1, '#04120C');
-      ctx.fillStyle = bg;
+      // 2. Real Pendulum Swing Physics driven by trolley acceleration
+      const accelX = trolleyVxRef.current - prevTrolleyVx;
+      const effLen = Math.max(46, cableLenRef.current);
+      const gravityRestore = -(0.38 / (effLen * 0.08)) * Math.sin(swingAngleRef.current);
+      swingVelRef.current += gravityRestore - accelX * 0.016;
+      swingVelRef.current *= 0.945;
+      swingAngleRef.current = Math.max(-0.42, Math.min(0.42, swingAngleRef.current + swingVelRef.current));
+
+      const clawHeadX = trolleyXRef.current + Math.sin(swingAngleRef.current) * cableLenRef.current;
+      const clawHeadY = RAIL_Y + Math.cos(swingAngleRef.current) * cableLenRef.current;
+
+      // Lock grabbed capsule inside pincers with subtle tension wobble
+      if (grabbedRef.current) {
+        const cap = grabbedRef.current.capsule;
+        const wobble = grabbedRef.current.slipTimer < 25 ? Math.sin(frameCount * 1.4) * 2.4 : 0;
+        cap.x = clawHeadX + Math.sin(swingAngleRef.current) * 32 + wobble;
+        cap.y = clawHeadY + Math.cos(swingAngleRef.current) * 32;
+        cap.vx = 0;
+        cap.vy = 0;
+        cap.angle = swingAngleRef.current * 0.8;
+      }
+
+      // 3. Live Physics Simulation for Capsule Pile (gravity + pile stacking + chute drops!)
+      const capsules = capsulesRef.current;
+      for (const c of capsules) {
+        if (c.caught || grabbedRef.current?.capsule.id === c.id) continue;
+        c.vy += 0.34;
+        c.vx *= 0.985;
+        c.x += c.vx;
+        c.y += c.vy;
+        c.angle += c.vAngle;
+        c.vAngle *= 0.95;
+
+        // Check if capsule fell inside the Prize Chute!
+        if (c.x < CHUTE_RIGHT - 4 && c.y > CHUTE_WALL_TOP + 28) {
+          c.inChute = true;
+          if (c.y >= FLOOR_Y - 12) {
+            scoreCapsuleWin(c);
+            continue;
+          }
+          // Chute side walls
+          if (c.x < 22 + c.radius) {
+            c.x = 22 + c.radius;
+            c.vx = Math.abs(c.vx) * 0.4;
+          }
+          if (c.x > CHUTE_RIGHT - c.radius) {
+            c.x = CHUTE_RIGHT - c.radius;
+            c.vx = -Math.abs(c.vx) * 0.4;
+          }
+          continue;
+        }
+
+        // Main floor & right cabinet wall
+        if (c.y > FLOOR_Y - c.radius) {
+          c.y = FLOOR_Y - c.radius;
+          if (Math.abs(c.vy) > 1.2) {
+            c.vy = -c.vy * 0.32;
+          } else {
+            c.vy = 0;
+          }
+          c.vx *= 0.88;
+        }
+        if (c.x > W - 22 - c.radius) {
+          c.x = W - 22 - c.radius;
+          c.vx = -Math.abs(c.vx) * 0.45;
+        }
+        // Plexiglas chute divider wall collision (below CHUTE_WALL_TOP)
+        if (c.y > CHUTE_WALL_TOP - c.radius && c.x < CHUTE_RIGHT + c.radius + 3 && c.x >= CHUTE_RIGHT - 6) {
+          if (c.y < CHUTE_WALL_TOP + 6) {
+            // Top rim of divider — can tip into chute or bounce back!
+            c.y = CHUTE_WALL_TOP - c.radius;
+            c.vy = -Math.abs(c.vy) * 0.35;
+            c.vx += c.x < CHUTE_RIGHT ? -0.8 : 0.6;
+          } else {
+            c.x = CHUTE_RIGHT + c.radius + 3;
+            c.vx = Math.abs(c.vx) * 0.4;
+          }
+        }
+        if (c.x < 22 + c.radius) {
+          c.x = 22 + c.radius;
+          c.vx = Math.abs(c.vx) * 0.45;
+        }
+      }
+
+      // Circle-circle capsule pile stacking collisions (2 passes for crisp stability)
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < capsules.length; i++) {
+          const a = capsules[i];
+          if (a.caught || a.inChute || grabbedRef.current?.capsule.id === a.id) continue;
+          for (let j = i + 1; j < capsules.length; j++) {
+            const b = capsules[j];
+            if (b.caught || b.inChute || grabbedRef.current?.capsule.id === b.id) continue;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const distSq = dx * dx + dy * dy;
+            const minDist = a.radius + b.radius;
+            if (distSq < minDist * minDist && distSq > 0.001) {
+              const dist = Math.sqrt(distSq);
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = (minDist - dist) * 0.5;
+              a.x -= nx * overlap;
+              a.y -= ny * overlap;
+              b.x += nx * overlap;
+              b.y += ny * overlap;
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const velAlong = rvx * nx + rvy * ny;
+              if (velAlong < 0) {
+                const jImp = -velAlong * 0.42;
+                a.vx -= jImp * nx;
+                a.vy -= jImp * ny;
+                b.vx += jImp * nx;
+                b.vy += jImp * ny;
+              }
+            }
+          }
+        }
+      }
+
+      // Update sparks
+      for (const s of sparksRef.current) {
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.16;
+        s.life -= 0.035;
+      }
+      sparksRef.current = sparksRef.current.filter((s) => s.life > 0);
+
+      // --- RENDER AUTHENTIC JAPANESE UFO CATCHER CABINET ---
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Cabinet back wall + subtle vertical booth paneling
+      const wallGrad = ctx.createLinearGradient(0, 0, 0, H);
+      wallGrad.addColorStop(0, '#0B3523');
+      wallGrad.addColorStop(0.55, '#072217');
+      wallGrad.addColorStop(1, '#04140D');
+      ctx.fillStyle = wallGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // Top gantry rail
-      ctx.fillStyle = '#133C29';
-      ctx.fillRect(14, 18, W - 28, 16);
-      ctx.strokeStyle = '#C6A667';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(14, 18, W - 28, 16);
+      // Twin warm interior ceiling spotlight cones
+      for (const sx of [190, 355]) {
+        const cone = ctx.createLinearGradient(sx, 48, sx, FLOOR_Y);
+        cone.addColorStop(0, 'rgba(253, 230, 138, 0.14)');
+        cone.addColorStop(1, 'rgba(253, 230, 138, 0)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(sx - 18, 48);
+        ctx.lineTo(sx + 18, 48);
+        ctx.lineTo(sx + 92, FLOOR_Y);
+        ctx.lineTo(sx - 92, FLOOR_Y);
+        ctx.closePath();
+        ctx.fill();
+      }
 
-      // Prize Chute (left side)
-      ctx.fillStyle = 'rgba(198,166,103,0.12)';
-      ctx.fillRect(18, FLOOR_Y - 82, 86, 86);
+      // Top Illuminated Marquee Header Bar
+      const marqGrad = ctx.createLinearGradient(0, 0, 0, 44);
+      marqGrad.addColorStop(0, '#14442E');
+      marqGrad.addColorStop(1, '#082518');
+      ctx.fillStyle = marqGrad;
+      ctx.fillRect(0, 0, W, 44);
       ctx.strokeStyle = '#C6A667';
       ctx.lineWidth = 2;
-      ctx.strokeRect(18, FLOOR_Y - 82, 86, 86);
-      ctx.fillStyle = '#FDE68A';
-      ctx.font = '700 10px ui-sans-serif, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(isViRef.current ? 'CỬA NHẬN QUÀ' : 'PRIZE CHUTE', 61, FLOOR_Y - 40);
-
-      // Cabinet floor
-      ctx.fillStyle = '#0F3323';
-      ctx.fillRect(104, FLOOR_Y, W - 118, 42);
-      ctx.strokeStyle = 'rgba(198,166,103,0.4)';
       ctx.beginPath();
-      ctx.moveTo(104, FLOOR_Y);
+      ctx.moveTo(0, 44);
+      ctx.lineTo(W, 44);
+      ctx.stroke();
+
+      // Marquee chase LED bulbs
+      const ledStep = Math.floor(frameCount / 10);
+      for (let i = 0; i < 19; i++) {
+        const lx = 18 + i * 24.5;
+        const on = (i + ledStep) % 3 !== 0;
+        ctx.beginPath();
+        ctx.arc(lx, 10, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = on ? '#FEF08A' : 'rgba(198,166,103,0.22)';
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = '900 13px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ROAR UFO CATCHER · 7 LINH VẬT', W / 2, 31);
+
+      // Chrome Horizontal Gantry Rail
+      const railGrad = ctx.createLinearGradient(0, RAIL_Y - 7, 0, RAIL_Y + 7);
+      railGrad.addColorStop(0, '#CBD5E1');
+      railGrad.addColorStop(0.5, '#F8FAFC');
+      railGrad.addColorStop(1, '#64748B');
+      ctx.fillStyle = railGrad;
+      ctx.fillRect(14, RAIL_Y - 5, W - 28, 10);
+
+      // Prize Pit Floor (plush emerald felt deck)
+      ctx.fillStyle = '#0D3322';
+      ctx.fillRect(CHUTE_RIGHT, FLOOR_Y, W - CHUTE_RIGHT - 14, H - FLOOR_Y - 12);
+      ctx.strokeStyle = 'rgba(198,166,103,0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(CHUTE_RIGHT, FLOOR_Y);
       ctx.lineTo(W - 14, FLOOR_Y);
       ctx.stroke();
 
-      // Aim drop guide when idle
+      // Prize Chute Well (left side)
+      ctx.fillStyle = '#030E09';
+      ctx.fillRect(14, CHUTE_WALL_TOP, CHUTE_RIGHT - 14, H - CHUTE_WALL_TOP - 12);
+      ctx.strokeStyle = 'rgba(198,166,103,0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(14, CHUTE_WALL_TOP, CHUTE_RIGHT - 14, H - CHUTE_WALL_TOP - 12);
+
+      // Swinging Prize Chute Flap & Label
+      ctx.save();
+      ctx.translate(18, FLOOR_Y - 30);
+      ctx.rotate(chuteFlapRef.current * 0.45);
+      ctx.fillStyle = 'rgba(198,166,103,0.22)';
+      ctx.fillRect(0, 0, CHUTE_RIGHT - 24, 6);
+      ctx.restore();
+
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = '800 10px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isViRef.current ? 'CỬA RƠI QUÀ' : 'PRIZE CHUTE', CHUTE_CENTER_X, FLOOR_Y - 54);
+      ctx.fillStyle = 'rgba(253,230,138,0.55)';
+      ctx.font = '700 16px sans-serif';
+      ctx.fillText('▼', CHUTE_CENTER_X, FLOOR_Y - 32);
+
+      // Aim drop guide laser while idle
       if (phaseRef.current === 'idle' && tokensRef.current > 0) {
-        ctx.strokeStyle = 'rgba(253, 230, 138, 0.28)';
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.25)';
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
-        ctx.moveTo(clawXRef.current, clawYRef.current + 28);
-        ctx.lineTo(clawXRef.current, FLOOR_Y);
+        ctx.moveTo(clawHeadX, clawHeadY + 34);
+        ctx.lineTo(clawHeadX, FLOOR_Y);
         ctx.stroke();
         ctx.setLineDash([]);
       }
 
-      // Capsules (7 Personalities + Reserve Gift Box)
+      // Draw 3D Gachapon Capsules (Two-tone shell + gloss dome + mascot + score tag)
       for (const c of capsulesRef.current) {
         if (c.caught) continue;
         ctx.save();
+        ctx.translate(c.x, c.y);
+
+        // Soft cast shadow on floor
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
         ctx.beginPath();
-        ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
-        ctx.fillStyle = c.color;
+        ctx.ellipse(2, c.radius * 0.72, c.radius * 0.85, 6, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.rotate(c.angle);
+
+        // Bottom colored hemisphere
+        ctx.beginPath();
+        ctx.arc(0, 0, c.radius, 0, Math.PI, false);
+        ctx.fillStyle = c.botColor;
+        ctx.fill();
+
+        // Top clear/tinted dome
+        ctx.beginPath();
+        ctx.arc(0, 0, c.radius, Math.PI, Math.PI * 2, false);
+        ctx.fillStyle = c.topColor;
+        ctx.fill();
+
+        // Capsule equator seam ring
         ctx.strokeStyle = c.ring;
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-c.radius, 0);
+        ctx.lineTo(c.radius, 0);
         ctx.stroke();
 
-        // Gloss highlight
+        // Outer rim
         ctx.beginPath();
-        ctx.arc(c.x - 7, c.y - 8, 6, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = c.ring;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Specular plastic dome highlight
+        ctx.beginPath();
+        ctx.ellipse(-7, -10, 7, 4, -0.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.34)';
         ctx.fill();
 
+        // Mascot icon & point badge
         ctx.font = '20px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(c.emoji, c.x, c.y - 1);
+        ctx.fillText(c.emoji, 0, -2);
 
-        ctx.font = '700 9px ui-monospace, monospace';
-        ctx.fillStyle = '#FEF3C7';
-        ctx.fillText(`+${c.points}`, c.x, c.y + 16);
+        ctx.font = '900 9px ui-monospace, monospace';
+        ctx.fillStyle = '#111111';
+        ctx.fillText(`+${c.points}`, 0.5, 14.5);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(`+${c.points}`, 0, 14);
         ctx.restore();
       }
 
-      // Motorized Cable + Claw Trolley
-      const cx = clawXRef.current;
-      const cy = clawYRef.current;
-
+      // Plexiglas Chute Divider Wall (semi-transparent acrylic pane with chrome top trim)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fillRect(CHUTE_RIGHT - 3, CHUTE_WALL_TOP, 6, FLOOR_Y - CHUTE_WALL_TOP);
       ctx.fillStyle = '#C6A667';
-      ctx.fillRect(cx - 18, 16, 36, 20);
-      ctx.strokeStyle = '#FEF3C7';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(cx - 18, 16, 36, 20);
+      ctx.fillRect(CHUTE_RIGHT - 4, CHUTE_WALL_TOP - 3, 8, 6);
 
-      // Steel cable
-      ctx.strokeStyle = '#E5E7EB';
-      ctx.lineWidth = 2.4;
+      // Motorized Overhead Trolley Carriage
+      const tx = trolleyXRef.current;
+      ctx.fillStyle = '#1E293B';
       ctx.beginPath();
-      ctx.moveTo(cx, 36);
-      ctx.lineTo(cx, cy);
+      ctx.roundRect(tx - 22, RAIL_Y - 11, 44, 22, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#C6A667';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
-
-      // Claw hub + 2 articulated pincers
-      ctx.fillStyle = '#C6A667';
+      // Status LED on trolley
       ctx.beginPath();
-      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.arc(tx, RAIL_Y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = phase === 'idle' ? '#34D399' : '#F59E0B';
       ctx.fill();
 
-      const spread = 12 + clawOpenRef.current * 14;
-      ctx.strokeStyle = '#FDE68A';
-      ctx.lineWidth = 3.2;
+      // Steel Braided Cable (swings with pendulum angle!)
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(tx, RAIL_Y + 11);
+      ctx.lineTo(clawHeadX, clawHeadY);
+      ctx.stroke();
+
+      // Articulated 3-Prong Chrome UFO Claw
+      ctx.save();
+      ctx.translate(clawHeadX, clawHeadY);
+      ctx.rotate(-swingAngleRef.current * 0.9);
+
+      // Piston cylinder housing
+      const cylGrad = ctx.createLinearGradient(-11, 0, 11, 0);
+      cylGrad.addColorStop(0, '#94A3B8');
+      cylGrad.addColorStop(0.5, '#F8FAFC');
+      cylGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = cylGrad;
+      ctx.beginPath();
+      ctx.roundRect(-11, -4, 22, 16, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#C6A667';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Back center stabilizing prong
+      ctx.strokeStyle = 'rgba(203,213,225,0.5)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 12);
+      ctx.lineTo(0, 32);
+      ctx.stroke();
+
+      // Articulated Left & Right Chrome Jaws
+      const openAmt = clawOpenRef.current; // 0.14 .. 1.0
+      const elbowX = 11 + openAmt * 18;
+      const elbowY = 23 + (1 - openAmt) * 4;
+      const tipX = 7 + openAmt * 15;
+      const tipY = 41 + (1 - openAmt) * 2;
+
+      ctx.strokeStyle = '#F8FAFC';
+      ctx.lineWidth = 4;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       // Left jaw
       ctx.beginPath();
-      ctx.moveTo(cx - 4, cy + 4);
-      ctx.lineTo(cx - spread, cy + 20);
-      ctx.lineTo(cx - spread * 0.45, cy + 34);
+      ctx.moveTo(-8, 10);
+      ctx.lineTo(-elbowX, elbowY);
+      ctx.lineTo(-tipX, tipY);
       ctx.stroke();
       // Right jaw
       ctx.beginPath();
-      ctx.moveTo(cx + 4, cy + 4);
-      ctx.lineTo(cx + spread, cy + 20);
-      ctx.lineTo(cx + spread * 0.45, cy + 34);
+      ctx.moveTo(8, 10);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.lineTo(tipX, tipY);
       ctx.stroke();
 
+      // Rubberized gold grip pads on jaw tips
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.arc(-tipX, tipY, 3.2, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Sparks
+      for (const s of sparksRef.current) {
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Realistic Cabinet Front Glass Specular Reflection Overlay
+      const glassGrad = ctx.createLinearGradient(0, 44, W * 0.75, H);
+      glassGrad.addColorStop(0, 'rgba(255,255,255,0.08)');
+      glassGrad.addColorStop(0.28, 'rgba(255,255,255,0.015)');
+      glassGrad.addColorStop(0.32, 'rgba(255,255,255,0.075)');
+      glassGrad.addColorStop(0.42, 'rgba(255,255,255,0)');
+      glassGrad.addColorStop(1, 'rgba(255,255,255,0.02)');
+      ctx.fillStyle = glassGrad;
+      ctx.fillRect(0, 44, W, H - 44);
+
+      // Outer brushed-metal cabinet vertical corner rails
+      ctx.fillStyle = 'rgba(198,166,103,0.32)';
+      ctx.fillRect(0, 44, 12, H - 44);
+      ctx.fillRect(W - 12, 44, 12, H - 44);
+
+      ctx.restore();
       rafId = requestAnimationFrame(frame);
     };
 
@@ -446,9 +852,10 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
   const canWin = score >= minScoreToWin;
 
   return (
-    <div className="relative rounded-2xl bg-[#071E14] text-white border border-[#C6A667]/30 p-3 sm:p-4 space-y-3 overflow-hidden">
+    <div className="relative rounded-2xl bg-[#071E14] text-white border border-[#C6A667]/35 p-3 sm:p-4 space-y-3 overflow-hidden">
       <FireworksOverlay active={showFireworks} />
 
+      {/* Top HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
         <div className="flex items-center gap-3 text-xs">
           <div>
@@ -468,7 +875,7 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-bold text-[#C6A667] tabular-nums">
-            {isVi ? `${tokensLeft}/${TOKENS_PER_ROUND} xu` : `${tokensLeft}/${TOKENS_PER_ROUND} tokens`}
+            {isVi ? `XU: ${tokensLeft}/${TOKENS_PER_ROUND}` : `CREDITS: ${tokensLeft}/${TOKENS_PER_ROUND}`}
           </span>
           <button
             type="button"
@@ -483,59 +890,58 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
       <div className="flex flex-col items-center gap-3">
         <canvas
           ref={canvasRef}
-          width={W}
-          height={H}
-          className="w-full max-w-[460px] aspect-[460/390] rounded-xl border border-[#C6A667]/35 bg-[#04120C] touch-none"
+          className="w-full max-w-[480px] aspect-[480/430] rounded-t-2xl rounded-b-md border-2 border-[#C6A667]/50 bg-[#04140D] shadow-2xl touch-none"
         />
 
-        {statusMsg && (
-          <p className="text-xs font-bold text-[#FDE68A]">{statusMsg}</p>
-        )}
+        {/* Physical Arcade Control Deck (Tilting Joystick + Big Illuminated Drop Button) */}
+        <div className="w-full max-w-[480px] -mt-2 rounded-b-2xl rounded-t-md bg-gradient-to-b from-[#133525] to-[#0A1F15] border-x-2 border-b-2 border-[#C6A667]/45 px-3 py-3 flex items-center justify-between gap-3">
+          {/* Left: Physical Joystick + Directional Pads */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onPointerDown={() => setMoveDir(-1)}
+              onPointerUp={() => setMoveDir(0)}
+              onPointerLeave={() => setMoveDir(0)}
+              onPointerCancel={() => setMoveDir(0)}
+              aria-label={isVi ? 'Di chuyển trái' : 'Move Left'}
+              className="h-12 w-12 rounded-xl bg-black/40 hover:bg-black/60 active:scale-95 border border-[#C6A667]/40 inline-flex items-center justify-center cursor-pointer select-none touch-none"
+            >
+              <ChevronLeft className="w-6 h-6 text-[#FDE68A]" />
+            </button>
 
-        {/* Tactile Arcade Joystick Controls */}
-        <div className="w-full max-w-[460px] flex items-center gap-2">
-          <button
-            type="button"
-            onPointerDown={() => {
-              moveDirRef.current = -1;
-            }}
-            onPointerUp={() => {
-              moveDirRef.current = 0;
-            }}
-            onPointerLeave={() => {
-              moveDirRef.current = 0;
-            }}
-            aria-label={isVi ? 'Di chuyển trái' : 'Move Left'}
-            className="h-12 w-16 rounded-xl bg-white/12 hover:bg-white/20 active:scale-95 border border-white/15 inline-flex items-center justify-center cursor-pointer select-none touch-none"
-          >
-            <ChevronLeft className="w-6 h-6 text-[#FDE68A]" />
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => {
-              moveDirRef.current = 1;
-            }}
-            onPointerUp={() => {
-              moveDirRef.current = 0;
-            }}
-            onPointerLeave={() => {
-              moveDirRef.current = 0;
-            }}
-            aria-label={isVi ? 'Di chuyển phải' : 'Move Right'}
-            className="h-12 w-16 rounded-xl bg-white/12 hover:bg-white/20 active:scale-95 border border-white/15 inline-flex items-center justify-center cursor-pointer select-none touch-none"
-          >
-            <ChevronRight className="w-6 h-6 text-[#FDE68A]" />
-          </button>
+            {/* Visual Arcade Ball-Top Joystick */}
+            <div className="hidden sm:flex flex-col items-center justify-center w-11 h-12 select-none" aria-hidden="true">
+              <div
+                className="w-6 h-6 rounded-full bg-gradient-to-br from-red-400 via-red-600 to-red-900 border border-red-300/60 shadow-md transition-transform duration-100"
+                style={{ transform: `translateX(${joystickTilt * 7}px) rotate(${joystickTilt * 16}deg)` }}
+              />
+              <div className="w-2 h-3 bg-slate-300 -mt-0.5 rounded-b" />
+              <div className="w-8 h-2 rounded-full bg-black/70 border border-white/15 -mt-0.5" />
+            </div>
 
+            <button
+              type="button"
+              onPointerDown={() => setMoveDir(1)}
+              onPointerUp={() => setMoveDir(0)}
+              onPointerLeave={() => setMoveDir(0)}
+              onPointerCancel={() => setMoveDir(0)}
+              aria-label={isVi ? 'Di chuyển phải' : 'Move Right'}
+              className="h-12 w-12 rounded-xl bg-black/40 hover:bg-black/60 active:scale-95 border border-[#C6A667]/40 inline-flex items-center justify-center cursor-pointer select-none touch-none"
+            >
+              <ChevronRight className="w-6 h-6 text-[#FDE68A]" />
+            </button>
+          </div>
+
+          {/* Right: Big Illuminated Arcade Drop Button */}
           {!roundDone ? (
             <button
               type="button"
               disabled={tokensLeft <= 0}
               onClick={triggerDrop}
-              className="flex-1 h-12 px-4 rounded-xl bg-[#C6A667] hover:bg-[#d8b874] disabled:opacity-50 text-[#111111] font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition"
+              className="flex-1 h-12 px-4 rounded-xl bg-gradient-to-b from-[#E7C87E] to-[#B0893E] hover:from-[#F4D996] hover:to-[#C6A667] disabled:opacity-50 text-[#111111] font-black text-sm shadow-[0_4px_0_#6B4E16] active:translate-y-0.5 active:shadow-none inline-flex items-center justify-center gap-2 cursor-pointer transition"
             >
               <Hand className="w-4 h-4" />
-              <span>{isVi ? `THẢ CÀNG GẮP (${tokensLeft})` : `DROP CLAW (${tokensLeft})`}</span>
+              <span>{isVi ? `THẢ CÀNG (${tokensLeft})` : `DROP CLAW (${tokensLeft})`}</span>
             </button>
           ) : (
             <button
@@ -544,30 +950,40 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
               className="flex-1 h-12 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>{isVi ? 'Nạp 4 xu chơi lại' : 'Insert 4 Tokens Again'}</span>
+              <span>{isVi ? 'Nạp 5 xu chơi lại' : 'Insert 5 Credits Again'}</span>
             </button>
           )}
         </div>
 
+        {statusMsg && (
+          <p className="text-xs font-bold text-[#FDE68A] text-center">{statusMsg}</p>
+        )}
+
         {caughtNames.length > 0 && (
-          <div className="w-full max-w-[460px] text-[11px] text-white/80 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="w-full max-w-[480px] text-[11px] text-white/80 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[#C6A667] font-semibold">{isVi ? 'Đã gắp:' : 'Caught:'}</span>
             <span>{caughtNames.join(' · ')}</span>
           </div>
         )}
 
+        <p className="text-[11px] text-white/55 text-center">
+          {isVi
+            ? 'Mẹo UFO Catcher thật: Càng gắp lắc theo quán tính khi di chuyển — hãy chờ càng dừng lắc ngay tâm bóng trước khi bấm Thả Càng!'
+            : 'Real UFO Catcher physics: the claw swings as it moves — stabilize dead-center over a capsule before dropping!'}
+        </p>
+
         {roundDone && (
-          <div className="w-full max-w-[460px] rounded-xl bg-[#0D2E20] border border-[#C6A667]/40 p-3.5 space-y-2.5">
+          <div className="w-full max-w-[480px] rounded-xl bg-[#0D2E20] border border-[#C6A667]/40 p-3.5 space-y-2.5">
             <div className="flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-[#FDE68A]" />
+              <Trophy className="w-4 h-4 text-[#FDE68A] shrink-0" />
               <span className="text-sm font-bold">
                 {canWin
                   ? isVi
-                    ? `Tuyệt đỉnh! Đạt ${score} điểm — Đủ điều kiện nhận quà!`
-                    : `Great grab! ${score} pts — Prize draw unlocked!`
+                    ? `Quá đỉnh! Đạt ${score} điểm — Đủ điều kiện mở quà thật!`
+                    : `Awesome catch! ${score} pts — Real prize draw unlocked!`
                   : isVi
-                    ? `Đạt ${score}/${minScoreToWin} điểm — Thử căn chỉnh giữa bóng linh vật nhé!`
-                    : `Scored ${score}/${minScoreToWin} pts — Aim dead-center to grab more!`}
+                    ? `Đạt ${score}/${minScoreToWin} điểm — Thử căn chuẩn giữa bóng Báo Đen & Hộp Quà nhé!`
+                    : `Scored ${score}/${minScoreToWin} pts — Aim dead-center for the Panther & Gift Box!`}
               </span>
             </div>
 

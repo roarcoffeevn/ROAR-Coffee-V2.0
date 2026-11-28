@@ -2687,6 +2687,12 @@ export async function handleStaticApiFallback(
       'clawmachine',
       'coffeejam',
       'beattap',
+      'bubblepop',
+      'brickbreaker',
+      'flappyeagle',
+      'slitherbean',
+      'knifehit',
+      'cutbean',
     ];
     if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });

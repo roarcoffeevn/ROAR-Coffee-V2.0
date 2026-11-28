@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Award,
+  Bird,
   Box,
   Brain,
   Candy,
@@ -30,16 +31,19 @@ import {
   Navigation,
   PackageOpen,
   Palette,
+  Scissors,
   ScrollText,
   Share2,
   Smartphone,
   Sparkles,
   Sprout,
   Swords,
+  Target,
   Ticket,
   Trophy,
   Truck,
   Type,
+  Waves,
   Wrench,
   X,
   Zap,
@@ -179,6 +183,30 @@ const RoarBeatTapGame = React.lazy(() =>
   import('../components/games/RoarBeatTapGame').then((m) => ({ default: m.RoarBeatTapGame }))
 );
 
+const RoarBubblePopGame = React.lazy(() =>
+  import('../components/games/RoarBubblePopGame').then((m) => ({ default: m.RoarBubblePopGame }))
+);
+
+const RoarBrickBreakerGame = React.lazy(() =>
+  import('../components/games/RoarBrickBreakerGame').then((m) => ({ default: m.RoarBrickBreakerGame }))
+);
+
+const RoarFlappyEagleGame = React.lazy(() =>
+  import('../components/games/RoarFlappyEagleGame').then((m) => ({ default: m.RoarFlappyEagleGame }))
+);
+
+const RoarSlitherBeanGame = React.lazy(() =>
+  import('../components/games/RoarSlitherBeanGame').then((m) => ({ default: m.RoarSlitherBeanGame }))
+);
+
+const RoarKnifeHitGame = React.lazy(() =>
+  import('../components/games/RoarKnifeHitGame').then((m) => ({ default: m.RoarKnifeHitGame }))
+);
+
+const RoarCutBeanGame = React.lazy(() =>
+  import('../components/games/RoarCutBeanGame').then((m) => ({ default: m.RoarCutBeanGame }))
+);
+
 interface RecentWinner {
   id: number;
   game_key: GameKey;
@@ -192,6 +220,12 @@ interface RecentWinner {
 }
 
 const VALID_GAME_KEYS: GameKey[] = [
+  'bubblepop',
+  'brickbreaker',
+  'flappyeagle',
+  'slitherbean',
+  'knifehit',
+  'cutbean',
   'plinko',
   'clawmachine',
   'coffeejam',
@@ -280,6 +314,12 @@ export const PlayGamesPage: React.FC = () => {
     coffeejam: 2,
     scratchcard: 2,
     beattap: 2,
+    bubblepop: 2,
+    brickbreaker: 2,
+    flappyeagle: 2,
+    slitherbean: 2,
+    knifehit: 2,
+    cutbean: 2,
   });
   const [gameProgressMap, setGameProgressMap] = useState<
     Record<string, SavedGameProgressEntry>
@@ -399,14 +439,31 @@ export const PlayGamesPage: React.FC = () => {
       payload: { currentLevel: number; maxLevel: number; bestScore: number; incrementPlay?: boolean }
     ) => {
       const now = Date.now();
-      setLastPlayedGame(gameKey);
+      let didChange = false;
+      setLastPlayedGame((prev) => (prev === gameKey ? prev : gameKey));
       setGameProgressMap((prev) => {
         const existing = prev[gameKey];
+        const nextCurrent = Math.max(1, payload.currentLevel);
+        const nextMax = Math.max(1, existing?.max_level || 1, payload.maxLevel, payload.currentLevel);
+        const nextBest = Math.max(0, existing?.best_score || 0, payload.bestScore);
+        const nextPlays = Math.max(0, existing?.plays_count || 0) + (payload.incrementPlay ? 1 : 0);
+
+        if (
+          existing &&
+          !payload.incrementPlay &&
+          existing.current_level === nextCurrent &&
+          existing.max_level === nextMax &&
+          existing.best_score === nextBest
+        ) {
+          return prev;
+        }
+
+        didChange = true;
         const nextEntry: SavedGameProgressEntry = {
-          current_level: Math.max(1, payload.currentLevel),
-          max_level: Math.max(1, existing?.max_level || 1, payload.maxLevel, payload.currentLevel),
-          best_score: Math.max(0, existing?.best_score || 0, payload.bestScore),
-          plays_count: Math.max(0, existing?.plays_count || 0) + (payload.incrementPlay ? 1 : 0),
+          current_level: nextCurrent,
+          max_level: nextMax,
+          best_score: nextBest,
+          plays_count: nextPlays,
           last_played_at: now,
         };
         const nextMap = { ...prev, [gameKey]: nextEntry };
@@ -415,6 +472,7 @@ export const PlayGamesPage: React.FC = () => {
         syncCloudGameProgressHub(nextHub).catch(() => {});
         return nextMap;
       });
+      if (!didChange && !payload.incrementPlay) return;
       try {
         await apiFetch('/api/games/progress', {
           method: 'PUT',
@@ -427,6 +485,16 @@ export const PlayGamesPage: React.FC = () => {
     },
     [apiFetch]
   );
+
+  const saveProgressHandlers = useMemo(() => {
+    const map = {} as Record<GameKey, (payload: { currentLevel: number; maxLevel: number; bestScore: number; incrementPlay?: boolean }) => void>;
+    for (const k of VALID_GAME_KEYS) {
+      map[k] = (payload) => {
+        void handleSaveGameProgress(k, payload);
+      };
+    }
+    return map;
+  }, [handleSaveGameProgress]);
 
   useEffect(() => {
     fetchProductsWithFallback().then((list) => setProducts(list || [])).catch(() => {});
@@ -442,6 +510,12 @@ export const PlayGamesPage: React.FC = () => {
     tagEn: string;
     isNew?: boolean;
   }> = [
+    { key: 'bubblepop', category: GAME_CATEGORY_MAP.bubblepop, icon: <CircleDot className="w-4 h-4" />, shortVi: 'Bubble Pop', shortEn: 'Bubble Pop', tagVi: 'Bắn bóng hương vị nổ chuỗi', tagEn: 'Bank-shot bubble pop', isNew: true },
+    { key: 'brickbreaker', category: GAME_CATEGORY_MAP.brickbreaker, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'Brick Breaker', shortEn: 'Brick Breaker', tagVi: 'Phá gạch x3 Bi & Laser', tagEn: 'x3 Multi-ball smash', isNew: true },
+    { key: 'flappyeagle', category: GAME_CATEGORY_MAP.flappyeagle, icon: <Bird className="w-4 h-4" />, shortVi: 'Flappy Eagle', shortEn: 'Flappy Eagle', tagVi: 'Đại bàng vượt Phin Cầu Đất', tagEn: 'Highland eagle flight', isNew: true },
+    { key: 'slitherbean', category: GAME_CATEGORY_MAP.slitherbean, icon: <Waves className="w-4 h-4" />, shortVi: 'Slither Bean', shortEn: 'Slither Bean', tagVi: 'Rắn săn hạt đấu trường 360°', tagEn: '360° snake arena', isNew: true },
+    { key: 'knifehit', category: GAME_CATEGORY_MAP.knifehit, icon: <Target className="w-4 h-4" />, shortVi: 'Knife Hit', shortEn: 'Knife Hit', tagVi: 'Phóng dao phá thùng BOSS', tagEn: 'Roaster barrel throw', isNew: true },
+    { key: 'cutbean', category: GAME_CATEGORY_MAP.cutbean, icon: <Scissors className="w-4 h-4" />, shortVi: 'Cut the Bean', shortEn: 'Cut the Bean', tagVi: 'Cắt dây vật lý hứng 3 Sao', tagEn: 'Cut-the-rope physics', isNew: true },
     { key: 'plinko', category: GAME_CATEGORY_MAP.plinko, icon: <CircleDot className="w-4 h-4" />, shortVi: 'ROAR Plinko', shortEn: 'ROAR Plinko', tagVi: 'Thả hạt vàng nảy x5', tagEn: 'Golden bean x5 drop', isNew: true },
     { key: 'clawmachine', category: GAME_CATEGORY_MAP.clawmachine, icon: <Hand className="w-4 h-4" />, shortVi: 'Máy Gắp Linh Vật', shortEn: 'Claw Machine', tagVi: 'Gắp 7 linh vật ROAR', tagEn: 'Grab 7 ROAR mascots', isNew: true },
     { key: 'coffeejam', category: GAME_CATEGORY_MAP.coffeejam, icon: <Truck className="w-4 h-4" />, shortVi: 'Coffee Jam', shortEn: 'Coffee Jam', tagVi: 'Giải cứu xe giao cà phê', tagEn: 'Roastery traffic puzzle', isNew: true },
@@ -1339,7 +1413,7 @@ export const PlayGamesPage: React.FC = () => {
                 isSignedIn={Boolean(user)}
                 userPoints={userAvailablePts}
                 savedProgress={gameProgressMap.memory}
-                onSaveProgress={(p) => handleSaveGameProgress('memory', p)}
+                onSaveProgress={saveProgressHandlers.memory}
                 onPlayReal={(useExtra) => handlePlayReal('memory', useExtra)}
                 onRequireLogin={() => navigate(localePath('/account'))}
                 onDemoResult={handleDemoResult}
@@ -1353,7 +1427,7 @@ export const PlayGamesPage: React.FC = () => {
                 isSignedIn={Boolean(user)}
                 userPoints={userAvailablePts}
                 savedProgress={gameProgressMap.harvest}
-                onSaveProgress={(p) => handleSaveGameProgress('harvest', p)}
+                onSaveProgress={saveProgressHandlers.harvest}
                 onPlayReal={(useExtra, score) => handlePlayReal('harvest', useExtra, score)}
                 onRequireLogin={() => navigate(localePath('/account'))}
                 onDemoResult={handleDemoResult}
@@ -1367,7 +1441,7 @@ export const PlayGamesPage: React.FC = () => {
                 isSignedIn={Boolean(user)}
                 userPoints={userAvailablePts}
                 savedProgress={gameProgressMap.blockblast}
-                onSaveProgress={(p) => handleSaveGameProgress('blockblast', p)}
+                onSaveProgress={saveProgressHandlers.blockblast}
                 onPlayReal={(useExtra, score) => handlePlayReal('blockblast', useExtra, score)}
                 onRequireLogin={() => navigate(localePath('/account'))}
                 onDemoResult={handleDemoResult}
@@ -1454,7 +1528,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.candysaga}
-                  onSaveProgress={(p) => handleSaveGameProgress('candysaga', p)}
+                  onSaveProgress={saveProgressHandlers.candysaga}
                   onPlayReal={(useExtra, score) => handlePlayReal('candysaga', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1476,7 +1550,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.fruitninja}
-                  onSaveProgress={(p) => handleSaveGameProgress('fruitninja', p)}
+                  onSaveProgress={saveProgressHandlers.fruitninja}
                   onPlayReal={(useExtra, score) => handlePlayReal('fruitninja', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1498,7 +1572,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.mergecup}
-                  onSaveProgress={(p) => handleSaveGameProgress('mergecup', p)}
+                  onSaveProgress={saveProgressHandlers.mergecup}
                   onPlayReal={(useExtra, score) => handlePlayReal('mergecup', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1520,7 +1594,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.tripletile}
-                  onSaveProgress={(p) => handleSaveGameProgress('tripletile', p)}
+                  onSaveProgress={saveProgressHandlers.tripletile}
                   onPlayReal={(useExtra, score) => handlePlayReal('tripletile', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1542,7 +1616,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.layersort}
-                  onSaveProgress={(p) => handleSaveGameProgress('layersort', p)}
+                  onSaveProgress={saveProgressHandlers.layersort}
                   onPlayReal={(useExtra, score) => handlePlayReal('layersort', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1564,7 +1638,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.baristarush}
-                  onSaveProgress={(p) => handleSaveGameProgress('baristarush', p)}
+                  onSaveProgress={saveProgressHandlers.baristarush}
                   onPlayReal={(useExtra, score) => handlePlayReal('baristarush', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1586,7 +1660,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.woodbolts}
-                  onSaveProgress={(p) => handleSaveGameProgress('woodbolts', p)}
+                  onSaveProgress={saveProgressHandlers.woodbolts}
                   onPlayReal={(useExtra, score) => handlePlayReal('woodbolts', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1608,7 +1682,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.latteart}
-                  onSaveProgress={(p) => handleSaveGameProgress('latteart', p)}
+                  onSaveProgress={saveProgressHandlers.latteart}
                   onPlayReal={(useExtra, score) => handlePlayReal('latteart', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1630,7 +1704,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.roaster}
-                  onSaveProgress={(p) => handleSaveGameProgress('roaster', p)}
+                  onSaveProgress={saveProgressHandlers.roaster}
                   onPlayReal={(useExtra, score) => handlePlayReal('roaster', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1652,7 +1726,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.phinstack}
-                  onSaveProgress={(p) => handleSaveGameProgress('phinstack', p)}
+                  onSaveProgress={saveProgressHandlers.phinstack}
                   onPlayReal={(useExtra, score) => handlePlayReal('phinstack', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1674,7 +1748,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.pinball}
-                  onSaveProgress={(p) => handleSaveGameProgress('pinball', p)}
+                  onSaveProgress={saveProgressHandlers.pinball}
                   onPlayReal={(useExtra, score) => handlePlayReal('pinball', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1696,7 +1770,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.beandash}
-                  onSaveProgress={(p) => handleSaveGameProgress('beandash', p)}
+                  onSaveProgress={saveProgressHandlers.beandash}
                   onPlayReal={(useExtra, score) => handlePlayReal('beandash', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1718,7 +1792,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.wordbrew}
-                  onSaveProgress={(p) => handleSaveGameProgress('wordbrew', p)}
+                  onSaveProgress={saveProgressHandlers.wordbrew}
                   onPlayReal={(useExtra, score) => handlePlayReal('wordbrew', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1740,7 +1814,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.roar2048}
-                  onSaveProgress={(p) => handleSaveGameProgress('roar2048', p)}
+                  onSaveProgress={saveProgressHandlers.roar2048}
                   onPlayReal={(useExtra, score) => handlePlayReal('roar2048', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1762,7 +1836,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.coffeeconnect}
-                  onSaveProgress={(p) => handleSaveGameProgress('coffeeconnect', p)}
+                  onSaveProgress={saveProgressHandlers.coffeeconnect}
                   onPlayReal={(useExtra, score) => handlePlayReal('coffeeconnect', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1784,7 +1858,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.roarfarm}
-                  onSaveProgress={(p) => handleSaveGameProgress('roarfarm', p)}
+                  onSaveProgress={saveProgressHandlers.roarfarm}
                   onPlayReal={(useExtra, score) => handlePlayReal('roarfarm', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1806,7 +1880,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.phindrip}
-                  onSaveProgress={(p) => handleSaveGameProgress('phindrip', p)}
+                  onSaveProgress={saveProgressHandlers.phindrip}
                   onPlayReal={(useExtra, score) => handlePlayReal('phindrip', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1828,7 +1902,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.plinko}
-                  onSaveProgress={(p) => handleSaveGameProgress('plinko', p)}
+                  onSaveProgress={saveProgressHandlers.plinko}
                   onPlayReal={(useExtra, score) => handlePlayReal('plinko', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1850,7 +1924,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.clawmachine}
-                  onSaveProgress={(p) => handleSaveGameProgress('clawmachine', p)}
+                  onSaveProgress={saveProgressHandlers.clawmachine}
                   onPlayReal={(useExtra, score) => handlePlayReal('clawmachine', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1872,7 +1946,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.coffeejam}
-                  onSaveProgress={(p) => handleSaveGameProgress('coffeejam', p)}
+                  onSaveProgress={saveProgressHandlers.coffeejam}
                   onPlayReal={(useExtra, score) => handlePlayReal('coffeejam', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1894,7 +1968,7 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.scratchcard}
-                  onSaveProgress={(p) => handleSaveGameProgress('scratchcard', p)}
+                  onSaveProgress={saveProgressHandlers.scratchcard}
                   onPlayReal={(useExtra, score) => handlePlayReal('scratchcard', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
@@ -1916,8 +1990,140 @@ export const PlayGamesPage: React.FC = () => {
                   isSignedIn={Boolean(user)}
                   userPoints={userAvailablePts}
                   savedProgress={gameProgressMap.beattap}
-                  onSaveProgress={(p) => handleSaveGameProgress('beattap', p)}
+                  onSaveProgress={saveProgressHandlers.beattap}
                   onPlayReal={(useExtra, score) => handlePlayReal('beattap', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'bubblepop' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Bubble Pop...', 'Opening ROAR Bubble Pop...')}
+                  </div>
+                }
+              >
+                <RoarBubblePopGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.bubblepop ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.bubblepop}
+                  onSaveProgress={saveProgressHandlers.bubblepop}
+                  onPlayReal={(useExtra, score) => handlePlayReal('bubblepop', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'brickbreaker' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Brick Breaker...', 'Opening ROAR Brick Breaker...')}
+                  </div>
+                }
+              >
+                <RoarBrickBreakerGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.brickbreaker ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.brickbreaker}
+                  onSaveProgress={saveProgressHandlers.brickbreaker}
+                  onPlayReal={(useExtra, score) => handlePlayReal('brickbreaker', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'flappyeagle' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Flappy Eagle...', 'Opening ROAR Flappy Eagle...')}
+                  </div>
+                }
+              >
+                <RoarFlappyEagleGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.flappyeagle ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.flappyeagle}
+                  onSaveProgress={saveProgressHandlers.flappyeagle}
+                  onPlayReal={(useExtra, score) => handlePlayReal('flappyeagle', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'slitherbean' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Slither Bean...', 'Opening ROAR Slither Bean...')}
+                  </div>
+                }
+              >
+                <RoarSlitherBeanGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.slitherbean ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.slitherbean}
+                  onSaveProgress={saveProgressHandlers.slitherbean}
+                  onPlayReal={(useExtra, score) => handlePlayReal('slitherbean', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'knifehit' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Knife Hit...', 'Opening ROAR Knife Hit...')}
+                  </div>
+                }
+              >
+                <RoarKnifeHitGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.knifehit ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.knifehit}
+                  onSaveProgress={saveProgressHandlers.knifehit}
+                  onPlayReal={(useExtra, score) => handlePlayReal('knifehit', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'cutbean' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Cut the Bean...', 'Opening ROAR Cut the Bean...')}
+                  </div>
+                }
+              >
+                <RoarCutBeanGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.cutbean ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.cutbean}
+                  onSaveProgress={saveProgressHandlers.cutbean}
+                  onPlayReal={(useExtra, score) => handlePlayReal('cutbean', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
                 />
