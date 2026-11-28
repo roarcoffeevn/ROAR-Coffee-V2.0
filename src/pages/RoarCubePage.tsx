@@ -1,0 +1,401 @@
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Coins,
+  Gamepad2,
+  LogIn,
+  LogOut,
+  Maximize2,
+  Minimize2,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+} from 'lucide-react';
+import { AdaptiveLogo } from '../components/AdaptiveLogo';
+import { useI18n } from '../i18n/I18nContext';
+import { useStore } from '../context/StoreContext';
+import { captureReferralFromUrl, getStoredReferralCode } from '../lib/roarCubeEngine';
+import {
+  consumeGoogleRedirectResult,
+  isFirebaseAdminUser,
+  signInWithGoogleSmart,
+  signOutFirebase,
+  subscribeFirebaseAuth,
+} from '../lib/firebaseClient';
+import type { User as FirebaseUser } from 'firebase/auth';
+import type { RedeemedVoucher } from '../games/arrow-cube-v1/types/game';
+
+const LazyArrowCubeAwayV1 = lazy(() => import('../games/arrow-cube-v1/App'));
+
+function readInitialArrowSummary() {
+  if (typeof window === 'undefined') {
+    return { beans: 250, activeVouchers: 0, level: 1, doubleCoins: false };
+  }
+  try {
+    const raw = window.localStorage.getItem('arrow_puzzle_3d_player_v2');
+    if (raw) {
+      const p = JSON.parse(raw) as {
+        coins?: number;
+        currentLevel?: number;
+        redeemedVouchers?: Array<{ used?: boolean; expiresAt?: number }>;
+      };
+      const now = Date.now();
+      const activeVouchers = Array.isArray(p.redeemedVouchers)
+        ? p.redeemedVouchers.filter((v) => !v.used && (v.expiresAt ?? now) >= now).length
+        : 0;
+      return {
+        beans: typeof p.coins === 'number' ? p.coins : 250,
+        activeVouchers,
+        level: typeof p.currentLevel === 'number' ? p.currentLevel : 1,
+        doubleCoins: false,
+      };
+    }
+  } catch {
+    // fallback
+  }
+  return { beans: 250, activeVouchers: 0, level: 1, doubleCoins: false };
+}
+
+export const RoarCubePage: React.FC = () => {
+  const { t, localePath } = useI18n();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { theme, cart, setPendingVoucherCode, showToast, user: storeUser } = useStore();
+
+  const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [walletSummary, setWalletSummary] = useState(readInitialArrowSummary);
+  const [walletSeq, setWalletSeq] = useState(0);
+  const [adminSeq, setAdminSeq] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const isAdmin = isFirebaseAdminUser(fbUser);
+
+  // Subscribe to shared Firebase Auth + finish any redirect sign-in on mobile WebViews
+  useEffect(() => {
+    void consumeGoogleRedirectResult();
+    return subscribeFirebaseAuth((u) => setFbUser(u));
+  }, []);
+
+  // Capture ?ref=CODE if user landed directly on /game?ref=...
+  useEffect(() => {
+    captureReferralFromUrl();
+  }, [searchParams]);
+
+  // Open Admin CMS automatically if ?admin=1 and verified admin
+  useEffect(() => {
+    if (searchParams.get('admin') === '1' && isAdmin) {
+      setAdminSeq((s) => s + 1);
+      const next = new URLSearchParams(searchParams);
+      next.delete('admin');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, isAdmin, setSearchParams]);
+
+  // Optional External Embed Pro Iframe URL (only when explicitly configured via env or query)
+  const externalIframeUrl = useMemo(() => {
+    const queryEmbed = (searchParams.get('embedUrl') || '').trim();
+    const envEmbed = (import.meta.env.VITE_ROAR_CUBE_GAME_URL || '').trim();
+    const raw = queryEmbed || envEmbed;
+    if (!raw) return '';
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+      parsed.searchParams.set('embed', 'roar');
+      parsed.searchParams.set('theme', theme === 'dark' ? 'dark' : 'light');
+      const ref = getStoredReferralCode();
+      if (ref) parsed.searchParams.set('ref', ref);
+      return parsed.toString();
+    } catch {
+      return '';
+    }
+  }, [searchParams, theme]);
+
+  const expectedIframeOrigin = useMemo(() => {
+    if (!externalIframeUrl) return '';
+    try {
+      return new URL(externalIframeUrl).origin;
+    } catch {
+      return '';
+    }
+  }, [externalIframeUrl]);
+
+  // Core Voucher-to-Checkout Bridge (ROAR_APPLY_VOUCHER)
+  const applyVoucherCodeToWebsite = useCallback(
+    (code: string, titleLabel?: string) => {
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean) return;
+      setPendingVoucherCode(clean);
+      try {
+        window.sessionStorage.setItem('roar_pending_promo', clean);
+      } catch {
+        // ignore
+      }
+      window.dispatchEvent(
+        new CustomEvent('ROAR_APPLY_VOUCHER', {
+          detail: { code: clean, title: titleLabel },
+        })
+      );
+      showToast(
+        t(
+          `Đã áp dụng Voucher ${clean}${titleLabel ? ` (${titleLabel})` : ''} vào Giỏ hàng ROAR Coffee!`,
+          `Applied Voucher ${clean}${titleLabel ? ` (${titleLabel})` : ''} to your ROAR Coffee Cart!`
+        )
+      );
+      if (cart.length > 0) {
+        navigate(localePath('/checkout'));
+      } else {
+        navigate(localePath('/shop'));
+      }
+    },
+    [cart.length, localePath, navigate, setPendingVoucherCode, showToast, t]
+  );
+
+  const handleApplyVoucherObject = useCallback(
+    (voucher: RedeemedVoucher) => {
+      applyVoucherCodeToWebsite(voucher.code, voucher.title);
+    },
+    [applyVoucherCodeToWebsite]
+  );
+
+  // Strict origin-checked window.postMessage Bridge for Iframe Pro Mode
+  useEffect(() => {
+    if (!externalIframeUrl || !expectedIframeOrigin) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== expectedIframeOrigin) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'ROAR_APPLY_VOUCHER' && typeof data.code === 'string') {
+        applyVoucherCodeToWebsite(data.code, typeof data.title === 'string' ? data.title : undefined);
+      } else if (data.type === 'ROAR_SYNC_WALLET') {
+        setWalletSummary((prev) => ({
+          beans: typeof data.beans === 'number' ? data.beans : prev.beans,
+          activeVouchers: typeof data.activeVouchers === 'number' ? data.activeVouchers : prev.activeVouchers,
+          level: typeof data.level === 'number' ? data.level : prev.level,
+          doubleCoins: Boolean(data.doubleCoins),
+        }));
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [externalIframeUrl, expectedIframeOrigin, applyVoucherCodeToWebsite]);
+
+  const handleIframeLoad = () => {
+    if (!iframeRef.current?.contentWindow || !expectedIframeOrigin) return;
+    iframeRef.current.contentWindow.postMessage(
+      {
+        type: 'ROAR_HOST_INIT',
+        theme,
+        ref: getStoredReferralCode(),
+        user: fbUser
+          ? { uid: fbUser.uid, displayName: fbUser.displayName, photoURL: fbUser.photoURL }
+          : null,
+      },
+      expectedIframeOrigin
+    );
+  };
+
+  const toggleFullscreen = async () => {
+    const el = containerRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      showToast(t('Trình duyệt hiện tại không hỗ trợ toàn màn hình.', 'Fullscreen is not supported on this browser.'));
+    }
+  };
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  const openWallet = () => {
+    if (externalIframeUrl && iframeRef.current?.contentWindow && expectedIframeOrigin) {
+      iframeRef.current.contentWindow.postMessage({ type: 'ROAR_OPEN_WALLET' }, expectedIframeOrigin);
+      return;
+    }
+    setWalletSeq((s) => s + 1);
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthBusy(true);
+    try {
+      const res = await signInWithGoogleSmart();
+      if (res.error) showToast(res.error);
+      else if (res.user) {
+        showToast(t('Đã đồng bộ tiến trình & Ví Voucher qua Google!', 'Synced progress & Wallet via Google!'));
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#0D1117] text-[#F8F5EF]"
+    >
+      {/* COMPACT ROAR COFFEE BRAND HEADER (52px) */}
+      <header className="h-[52px] shrink-0 px-2.5 sm:px-5 bg-[#08130E] border-b border-[#C6A667]/25 flex items-center justify-between gap-2 z-30">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <Link
+            to={localePath('/shop')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/14 text-xs font-semibold text-[#F8F5EF] transition-colors whitespace-nowrap"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-[#C6A667]" />
+            <span className="hidden sm:inline">{t('Menu đặt món', 'Coffee Menu')}</span>
+          </Link>
+
+          <Link
+            to={localePath('/play')}
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-xs font-medium text-[#F8F5EF]/85 transition-colors whitespace-nowrap"
+          >
+            <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
+            <span>{t('22 Mini-Game', '22 Games')}</span>
+          </Link>
+
+          <Link to={localePath('/')} className="hidden md:flex items-center shrink-0">
+            <AdaptiveLogo variant="horizontal" surface="dark" size="sm" />
+          </Link>
+
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-xs sm:text-sm font-bold text-[#F8F5EF] truncate">ROAR Cube 3D</span>
+            {walletSummary.doubleCoins && (
+              <span className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded bg-[#C6A667] text-[#0E1512] text-[10px] font-extrabold whitespace-nowrap">
+                x2 XU
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Right: ROAR Beans Counter, Voucher Wallet Button, Google SSO, Admin CMS, Fullscreen */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openWallet}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#12261D] border border-[#C6A667]/35 text-xs font-bold text-[#C6A667] tabular-nums whitespace-nowrap cursor-pointer hover:bg-[#183327]"
+            title={t('Số dư ROAR Beans (Xu)', 'ROAR Beans Balance')}
+          >
+            <Coins className="w-3.5 h-3.5 text-[#C6A667]" />
+            <span>{walletSummary.beans.toLocaleString('vi-VN')}</span>
+            <span className="hidden sm:inline text-[10px] uppercase tracking-wider opacity-80">Xu</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openWallet}
+            className="relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#006B37] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Ticket className="w-3.5 h-3.5 text-[#C6A667]" />
+            <span>{t('Ví Voucher', 'Vouchers')}</span>
+            {walletSummary.activeVouchers > 0 && (
+              <span className="px-1.5 rounded-full bg-[#C6A667] text-[#0E1512] text-[10px] font-extrabold tabular-nums">
+                {walletSummary.activeVouchers}
+              </span>
+            )}
+          </button>
+
+          {fbUser ? (
+            <button
+              type="button"
+              onClick={() => void signOutFirebase()}
+              title={t(`Đã đồng bộ: ${fbUser.email || fbUser.displayName} (Bấm để đăng xuất)`, 'Signed in with Google (Click to sign out)')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/14 text-xs font-medium text-[#F8F5EF] cursor-pointer whitespace-nowrap"
+            >
+              {fbUser.photoURL ? (
+                <img src={fbUser.photoURL} alt="" className="w-4 h-4 rounded-full object-cover" referrerPolicy="no-referrer" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-[#C6A667]" />
+              )}
+              <span className="max-w-[92px] truncate">{fbUser.displayName || 'ROAR'}</span>
+              <LogOut className="w-3 h-3 opacity-60" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={() => void handleGoogleSignIn()}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#C6A667]/45 text-[#C6A667] hover:bg-[#C6A667]/12 text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t('Lưu Cloud', 'Sync Google')}</span>
+            </button>
+          )}
+
+          {(isAdmin || storeUser?.role === 'admin') && (
+            <button
+              type="button"
+              onClick={() => {
+                if (isAdmin) {
+                  setAdminSeq((s) => s + 1);
+                } else {
+                  showToast(t('Vui lòng đăng nhập Google bằng tài khoản Admin để mở CMS Cloud.', 'Sign in with your Admin Google account to open Live CMS.'));
+                }
+              }}
+              title="ROAR Cube 3D Admin CMS"
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#C6A667]/20 border border-[#C6A667]/45 text-[#C6A667] text-xs font-bold cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">CMS</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            aria-label={t('Toàn màn hình', 'Toggle Fullscreen')}
+            className="p-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[#F8F5EF] cursor-pointer"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* GAME STAGE: EXACT calc(100dvh - 52px) WITH touch-action: none */}
+      <main
+        className="relative flex-1 w-full overflow-hidden"
+        style={{ height: 'calc(100dvh - 52px)', touchAction: 'none' }}
+      >
+        {externalIframeUrl ? (
+          <iframe
+            ref={iframeRef}
+            src={externalIframeUrl}
+            onLoad={handleIframeLoad}
+            title="ROAR Cube 3D"
+            className="w-full h-full border-0 block"
+            allow="fullscreen; clipboard-write"
+          />
+        ) : (
+          <Suspense
+            fallback={
+              <div className="w-full h-full flex flex-col items-center justify-center bg-[#0D1117] text-[#F8F5EF] gap-3">
+                <div className="w-10 h-10 rounded-xl border-2 border-[#C6A667]/30 border-t-[#C6A667] animate-spin" />
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#C6A667]">
+                  {t('Đang khởi tạo ARROW Cube Away 3D...', 'Loading ARROW Cube Away 3D...')}
+                </p>
+              </div>
+            }
+          >
+            <LazyArrowCubeAwayV1
+              embedded
+              externalOpenWalletSeq={walletSeq}
+              externalOpenAdminSeq={adminSeq}
+              onApplyVoucher={handleApplyVoucherObject}
+              onWalletSummaryChange={setWalletSummary}
+            />
+          </Suspense>
+        )}
+      </main>
+    </div>
+  );
+};

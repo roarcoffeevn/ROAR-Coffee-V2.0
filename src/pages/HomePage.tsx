@@ -1,0 +1,2401 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  Award,
+  Box,
+  Brain,
+  Camera,
+  Candy,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Coffee,
+  Compass,
+  Copy,
+  CupSoda,
+  Disc3,
+  Droplets,
+  Eye,
+  Flame,
+  Gamepad2,
+  Gift,
+  Globe2,
+  HelpCircle,
+  Layers,
+  LayoutGrid,
+  Navigation,
+  PackageCheck,
+  PackageOpen,
+  Palette,
+  Pause,
+  Play,
+  QrCode,
+  RefreshCw,
+  ScrollText,
+  ShoppingBag,
+  Smartphone,
+  Sparkles,
+  Sprout,
+  Swords,
+  Timer,
+  Trophy,
+  Type,
+  Users,
+  Wrench,
+  Zap,
+} from 'lucide-react';
+import {
+  GAME_CATEGORIES,
+  GAME_CATEGORY_MAP,
+  GAME_URL_SLUGS,
+  type GameCategoryKey,
+  type GameKey,
+} from '../lib/gamesCatalog';
+import { AdaptiveLogo } from '../components/AdaptiveLogo';
+import { DailyChillRitualBar } from '../components/DailyChillRitualBar';
+import { FlashComboSection } from '../components/FlashComboSection';
+import { MediaImage } from '../components/MediaImage';
+import { PersonalizedPicksSection } from '../components/PersonalizedPicksSection';
+import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
+import { RoarCubePromoSection } from '../components/roarcube/RoarCubePromoSection';
+import { ScrollReveal } from '../components/ScrollReveal';
+import { TasteFinderSection } from '../components/TasteFinderSection';
+import { VietnamOriginMap } from '../components/VietnamOriginMap';
+import { useI18n } from '../i18n/I18nContext';
+import { type Product, useStore } from '../context/StoreContext';
+import { localizeCoffeeType, localizeJournalCategory } from '../lib/i18nHelpers';
+import { getPromoVoucherImage } from '../lib/media';
+import { parseHeroMetrics, parseHeroSlides } from '../lib/heroBanners';
+import { fetchJournalWithFallback, fetchProductsWithFallback, fetchPromotionsWithFallback } from '../lib/staticFallback';
+
+interface HomeGameShowcaseItem {
+  key: GameKey;
+  titleVi: string;
+  titleEn: string;
+  shortVi: string;
+  shortEn: string;
+  badgeVi: string;
+  badgeEn: string;
+  descVi: string;
+  descEn: string;
+  highlightVi: string;
+  highlightEn: string;
+  rewardVi: string;
+  rewardEn: string;
+  accentGradient: string;
+  iconBg: string;
+  icon: React.ReactNode;
+}
+
+const HOME_GAMES_SHOWCASE: HomeGameShowcaseItem[] = [
+  {
+    key: 'latteart',
+    titleVi: 'ROAR Latte Art Studio · Vẽ Bọt Sữa Nghệ Thuật',
+    titleEn: 'ROAR Latte Art Studio · Precision Milk Pour',
+    shortVi: 'Latte Art',
+    shortEn: 'Latte Art',
+    badgeVi: 'MỚI · SÁNG TẠO LATTE ART',
+    badgeEn: 'NEW · LATTE ART STUDIO',
+    descVi: 'Giữ và kéo dòng sữa mượt tạo hình Trái tim, Lá Rosetta, Thiên nga & Sư tử ROAR trên nền Crema vàng óng. Chấm điểm hạng S/A/B và lưu ảnh khoe bạn bè!',
+    descEn: 'Hold and pour silky microfoam to craft Heart, Rosetta, Swan & ROAR Lion patterns on golden crema. Earn S/A/B ranks and download your cup!',
+    highlightVi: '4 mẫu nghệ thuật · Chấm độ chuẩn thời gian thực & Xuất ảnh PNG',
+    highlightEn: '4 iconic pours · Live accuracy rating & PNG cup download',
+    rewardVi: 'Điểm thưởng + Voucher -35K + Quà Arabica 250g',
+    rewardEn: 'Points + 35K Voucher + Arabica Selection 250g',
+    accentGradient: 'from-[#3D2211] via-[#22140B] to-[#081F15]',
+    iconBg: 'bg-amber-400/20 text-amber-200 border-amber-300/40',
+    icon: <Palette className="w-5 h-5" />,
+  },
+  {
+    key: 'roaster',
+    titleVi: 'Master Roaster · Bậc Thầy Rang Hạt Cư M\'gar',
+    titleEn: 'Master Roaster · Highland Drum Roast Lab',
+    shortVi: 'Master Roaster',
+    shortEn: 'Master Roaster',
+    badgeVi: 'MỚI · XƯỞNG RANG THỰC TẾ',
+    badgeEn: 'NEW · ROASTING LAB',
+    descVi: 'Điều khiển lửa & gió làm mát đưa mẻ hạt qua giai đoạn Dry → Maillard → First Crack tách tách và xả hạt chuẩn vùng nhiệt Light, Medium hay Dark.',
+    descEn: 'Control drum flame & airflow through Dry, Maillard & crackling First Crack stages and drop beans inside exact Light, Medium, or Dark bands.',
+    highlightVi: 'Đường cong nhiệt trực tiếp · Hạt đổi màu & âm thanh First Crack',
+    highlightEn: 'Live roast curve · Real-time bean color morph & First Crack audio',
+    rewardVi: 'Điểm thưởng + Voucher -45K + Quà Robusta House 250g',
+    rewardEn: 'Points + 45K Voucher + Robusta House 250g',
+    accentGradient: 'from-[#421A09] via-[#261108] to-[#0B1B13]',
+    iconBg: 'bg-orange-500/20 text-orange-300 border-orange-400/40',
+    icon: <Flame className="w-5 h-5" />,
+  },
+  {
+    key: 'phinstack',
+    titleVi: 'Phin Stack Tower · Xếp Tháp Phin 1 Chạm',
+    titleEn: 'Phin Stack Tower · One-Tap Crema Stacker',
+    shortVi: 'Phin Stack',
+    shortEn: 'Phin Stack',
+    badgeVi: 'MỚI · CĂN NHỊP 1 CHẠM',
+    badgeEn: 'NEW · ONE-TAP STACKER',
+    descVi: 'Chạm đúng khoảnh khắc để xếp chồng các tầng phin cao chọc trời. Chuỗi 5 lần Perfect liên tiếp kích hoạt Golden Crema mở rộng mặt tháp cực cuốn!',
+    descEn: 'Tap at the exact rhythm to stack Phin coffee tiers sky-high. Chain 5 Perfect drops to unleash Golden Crema tower expansion!',
+    highlightVi: 'Chơi 1 tay cực đã · Hiệu ứng cắt cạnh vật lý & Golden Crema x5',
+    highlightEn: 'One-hand mobile play · Physics slice overhang & 5x expansion',
+    rewardVi: 'Điểm thưởng + Freeship + Quà Phin Heritage 250g',
+    rewardEn: 'Points + Free Shipping + Phin Heritage 250g',
+    accentGradient: 'from-[#0A3020] via-[#0B2218] to-[#26190C]',
+    iconBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+    icon: <Layers className="w-5 h-5" />,
+  },
+  {
+    key: 'pinball',
+    titleVi: 'ROAR Pinball Cao Nguyên · Bắn Bi Vật Lý 2D',
+    titleEn: 'ROAR Highland Pinball · 2D Physics Arcade',
+    shortVi: 'ROAR Pinball',
+    shortEn: 'ROAR Pinball',
+    badgeVi: 'MỚI · ARCADE MULTI-BALL',
+    badgeEn: 'NEW · 2D PINBALL ARCADE',
+    descVi: 'Phóng hạt cà phê vàng vào bàn Pinball Đắk Lắk, dùng 2 cần gạt đánh bật bi vào Bumper Phin, Máy Rang & thắp sáng R-O-A-R để bung 3 bi Multi-Ball x5!',
+    descEn: 'Launch golden coffee beans onto the Dak Lak pinball table, hit Phin & Roaster bumpers, and light R-O-A-R to unlock 3-ball Multi-Ball x5!',
+    highlightVi: 'Vật lý 60fps chân thực · Cần gạt trái/phải & 3 bi Multi-Ball',
+    highlightEn: '60fps 2D physics · Dual flippers, slingshots & 3-ball Multi-Ball',
+    rewardVi: 'Điểm thưởng + Voucher -18% + Hộp Hòa Tan Gold',
+    rewardEn: 'Points + 18% OFF Voucher + Instant Gold Box',
+    accentGradient: 'from-[#072B19] via-[#0E2419] to-[#2B1F0B]',
+    iconBg: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/40',
+    icon: <Zap className="w-5 h-5" />,
+  },
+  {
+    key: 'beandash',
+    titleVi: 'ROAR Bean Dash · Shipper Giao Cà Phê Vượt Phố',
+    titleEn: 'ROAR Bean Dash · 3-Lane Coffee Courier',
+    shortVi: 'Bean Dash',
+    shortEn: 'Bean Dash',
+    badgeVi: 'MỚI · CHẠY 3 LÀN VÔ TẬN',
+    badgeEn: 'NEW · 3-LANE RUNNER',
+    descVi: 'Vuốt chuyển 3 làn & nhảy qua ổ gà, cọc tiêu để giao cà phê nóng xuyên phố. Ăn hạt Robusta vàng, Nam châm hút điểm & Espresso Turbo vượt mốc 500m!',
+    descEn: 'Swipe across 3 lanes & leap over cones and potholes delivering hot brews. Collect Golden Robusta Beans, Magnets & Espresso Turbo shields!',
+    highlightVi: 'Nhiệm vụ 500m nhận +80đ · Nam châm & Khiên Turbo cực mượt',
+    highlightEn: '500m daily courier mission · Magnet & Espresso Turbo shields',
+    rewardVi: 'Điểm thưởng + Freeship Hỏa Tốc + Hộp Silver Box',
+    rewardEn: 'Points + Express Freeship + Instant Silver Box',
+    accentGradient: 'from-[#0C2E1E] via-[#13221C] to-[#291C0E]',
+    iconBg: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
+    icon: <Navigation className="w-5 h-5" />,
+  },
+  {
+    key: 'wordbrew',
+    titleVi: 'Word Brew · Ô Chữ Cà Phê Mỗi Ngày',
+    titleEn: 'Word Brew · Daily Coffee Word Puzzle',
+    shortVi: 'Word Brew',
+    shortEn: 'Word Brew',
+    badgeVi: 'MỚI · Ô CHỮ MỖI SÁNG',
+    badgeEn: 'NEW · DAILY WORDLE',
+    descVi: 'Giải mã từ khóa bí mật 5 chữ cái về cà phê & Tây Nguyên trong 6 lượt đoán. Giữ chuỗi Streak mỗi sáng và sao chép lưới ô xanh-vàng đố bạn bè!',
+    descEn: 'Crack the daily 5-letter coffee word in 6 guesses, build your morning Streak, and copy a spoiler-free emoji grid to challenge friends!',
+    highlightVi: 'Từ khóa đổi mới mỗi ngày · Gợi ý thông minh & Khoe lưới ô màu',
+    highlightEn: 'Fresh daily coffee puzzle · Smart letter hint & emoji grid share',
+    rewardVi: 'Điểm thưởng + Voucher -14% + Quà ROAR Espresso 250g',
+    rewardEn: 'Points + 14% OFF Voucher + ROAR Espresso 250g',
+    accentGradient: 'from-[#0D2E20] via-[#0B2219] to-[#1D1B12]',
+    iconBg: 'bg-emerald-400/20 text-emerald-200 border-emerald-300/40',
+    icon: <Type className="w-5 h-5" />,
+  },
+  {
+    key: 'candysaga',
+    titleVi: 'ROAR Candy Saga · Phiên Bản Sấm Chớp',
+    titleEn: 'ROAR Candy Saga · Lightning Edition',
+    shortVi: 'Candy Saga',
+    shortEn: 'Candy Saga',
+    badgeVi: 'HOT · MATCH-3 CHUẨN SAGA',
+    badgeEn: 'HOT · SAGA MATCH-3',
+    descVi: 'Nối kẹo 8 hướng & đổi chéo đầy chiến thuật. Kích hoạt tia laser sọc ngang/dọc, kẹo bọc nổ 2 nhịp, bom màu cầu vồng, phá lớp băng & Sugar Crush bùng nổ!',
+    descEn: '8-direction & diagonal swap match-3 action. Trigger sweeping striped lasers, double-blast wrapped candies, color bombs, jelly shatter & Sugar Crush finale!',
+    highlightVi: '10+ màn độ khó tăng dần · Gợi ý & lưu tiến trình từng màn',
+    highlightEn: '10+ progressive stages · Smart hints & saved stage progress',
+    rewardVi: 'Điểm thưởng + Mã giảm giá + Quà ROAR COFFEE',
+    rewardEn: 'Bonus points + Vouchers + ROAR COFFEE gifts',
+    accentGradient: 'from-[#3B102F] via-[#1B0D2B] to-[#081F15]',
+    iconBg: 'bg-pink-500/20 text-pink-300 border-pink-400/40',
+    icon: <Candy className="w-5 h-5" />,
+  },
+  {
+    key: 'mergecup',
+    titleVi: 'ROAR Merge Cup · Hợp Nhất Ly Cà Phê',
+    titleEn: 'ROAR Merge Cup · Suika Coffee Drop',
+    shortVi: 'Merge Cup',
+    shortEn: 'Merge Cup',
+    badgeVi: 'MỚI · VẬT LÝ SUIKA',
+    badgeEn: 'NEW · SUIKA PHYSICS',
+    descVi: 'Thả nguyên liệu từ Hạt xanh → Rang xay → Espresso → Phin Sữa Đá → Cold Brew → Ly ROAR Reserve Vàng. Hai món chạm nhau nổ tung bọt kem cực đã!',
+    descEn: 'Drop beans and brews in tactile 2D physics to merge from Green Bean all the way up to the Golden ROAR Reserve Cup!',
+    highlightVi: 'Vật lý va chạm nảy 60fps · Lắc ly & Nâng hạt thông minh',
+    highlightEn: '60fps 2D physics collisions · Shake jar & Upgrade boosters',
+    rewardVi: 'Điểm thưởng + Voucher -45K + Quà Hòa Tan Gold',
+    rewardEn: 'Bonus points + 45K Voucher + Instant Gold Box',
+    accentGradient: 'from-[#3E210C] via-[#271508] to-[#0E2016]',
+    iconBg: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+    icon: <CupSoda className="w-5 h-5" />,
+  },
+  {
+    key: 'tripletile',
+    titleVi: 'ROAR Triple Tile · Ghép 3 Tầng Xoắn Não',
+    titleEn: 'ROAR Triple Tile · 3-Layer Match',
+    shortVi: 'Triple Tile',
+    shortEn: 'Triple Tile',
+    badgeVi: 'MỚI · SHEEP A SHEEP',
+    badgeEn: 'NEW · TRIPLE LAYER',
+    descVi: 'Xếp chồng nhiều lớp thẻ pha chế & hương vị; chạm đưa xuống khay 7 ô, đủ 3 thẻ giống nhau là triệt tiêu. Màn 1 chill, màn 2+ cực xoắn não!',
+    descEn: 'Pick layered barista tiles into the 7-slot holding tray and match triplets to clear progressively deeper puzzle stacks.',
+    highlightVi: 'Khay 7 ô + Kệ đẩy dự phòng · Hoàn tác & Xáo thẻ',
+    highlightEn: '7-slot tray + Reserve shelf · Undo & Shuffle boosters',
+    rewardVi: 'Điểm thưởng + Voucher -16% + Quà Arabica 250g',
+    rewardEn: 'Points + 16% OFF Voucher + Arabica 250g',
+    accentGradient: 'from-[#0C3323] via-[#092419] to-[#17211C]',
+    iconBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+    icon: <Layers className="w-5 h-5" />,
+  },
+  {
+    key: 'layersort',
+    titleVi: 'Coffee Layer Sort · Rót Tầng Cà Phê Chill',
+    titleEn: 'Coffee Layer Sort · Layered Pour Puzzle',
+    shortVi: 'Layer Sort',
+    shortEn: 'Layer Sort',
+    badgeVi: 'MỚI · ASMR THƯ GIÃN',
+    badgeEn: 'NEW · ASMR CHILL',
+    descVi: 'Rót từng tầng Espresso, Sữa tươi, Matcha, Caramel, Kem muối giữa các ly thủy tinh cho tới khi mỗi ly đồng nhất một hương vị.',
+    descEn: 'Pour Espresso, Fresh Milk, Matcha, Caramel & Salted Cream layers between glass cups until every glass is pure.',
+    highlightVi: 'Âm thanh rót nước thư giãn · Thêm ly rỗng & Gợi ý',
+    highlightEn: 'Soothing ASMR pouring audio · Extra glass & Smart hint',
+    rewardVi: 'Điểm thưởng + Voucher -15% + Hộp Hòa Tan Silver',
+    rewardEn: 'Points + 15% OFF Voucher + Instant Silver Box',
+    accentGradient: 'from-[#0D2A38] via-[#0A1E29] to-[#0B1E18]',
+    iconBg: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
+    icon: <Droplets className="w-5 h-5" />,
+  },
+  {
+    key: 'baristarush',
+    titleVi: 'Good Barista Rush · Pha Chế Tính Giờ',
+    titleEn: 'Good Barista Rush · Speed Brew Counter',
+    shortVi: 'Barista Rush',
+    shortEn: 'Barista Rush',
+    badgeVi: 'MỚI · QUẦY BAR 50S',
+    badgeEn: 'NEW · BAR COUNTER',
+    descVi: 'Khách gọi Bạc xỉu, Cà phê muối, Latte, Cold Brew Cam Sả liên tục! Chạm ghép đúng trình tự nguyên liệu trong 50 giây để giữ chuỗi combo.',
+    descEn: 'Serve Bac Xiu, Salted Cream Coffee & Citrus Cold Brew orders in exact bottom-to-top sequence within 50 seconds for combo tips.',
+    highlightVi: '3 khách gọi song song · Combo tiền thưởng x2–x6',
+    highlightEn: '3 live order tickets · High-speed tip combos',
+    rewardVi: 'Điểm thưởng + Voucher -20% + Cà Phê Muối Chill',
+    rewardEn: 'Points + 20% OFF Voucher + Salted Coffee Box',
+    accentGradient: 'from-[#3B1E0D] via-[#261308] to-[#0D1E15]',
+    iconBg: 'bg-orange-500/20 text-orange-300 border-orange-400/40',
+    icon: <Coffee className="w-5 h-5" />,
+  },
+  {
+    key: 'woodbolts',
+    titleVi: 'Gỡ Thanh Gỗ & Ốc Vít · Vật Lý Trọng Lực',
+    titleEn: 'Wood Nuts & Bolts · Gravity Pin Puzzle',
+    shortVi: 'Gỡ Thanh Gỗ',
+    shortEn: 'Wood Bolts',
+    badgeVi: 'MỚI · VẬT LÝ TRỌNG LỰC',
+    badgeEn: 'NEW · GRAVITY PHYSICS',
+    descVi: 'Tháo từng con ốc vít chuyển sang lỗ trống hợp lý để các thanh gỗ xoay lắc con lắc và rơi tự do theo trọng lực cực cuốn.',
+    descEn: 'Unscrew and relocate steel bolts into unobstructed sockets so wooden beams swing and drop free under gravity.',
+    highlightVi: 'Trọng lực & xoay con lắc thật · +1 Lỗ chờ & Tháo ốc',
+    highlightEn: 'Real pendulum & gravity physics · +1 Socket & Unscrew',
+    rewardVi: 'Điểm thưởng + Voucher -16% + Quà ROAR Espresso 250g',
+    rewardEn: 'Points + 16% OFF Voucher + ROAR Espresso 250g',
+    accentGradient: 'from-[#331F12] via-[#22140B] to-[#0E1E16]',
+    iconBg: 'bg-amber-600/25 text-amber-200 border-amber-500/45',
+    icon: <Wrench className="w-5 h-5" />,
+  },
+  {
+    key: 'fruitninja',
+    titleVi: 'ROAR Fruit Ninja · Chém Trái Cây Dojo',
+    titleEn: 'ROAR Fruit Ninja · Dojo Blade Master',
+    shortVi: 'Fruit Ninja',
+    shortEn: 'Fruit Ninja',
+    badgeVi: 'HÀNH ĐỘNG 60FPS',
+    badgeEn: '60FPS ACTION',
+    descVi: 'Vung kiếm 4 hiệu ứng (Lục Bảo, Hỏa Long, Lôi Thần, Băng Tuyết) chẻ đôi trái cây đúng góc cắt, săn Chuối Băng/Frenzy/x2 & Lựu liên hoàn cực đã!',
+    descEn: 'Wield 4 mythic katana trails to split fruits at real cut angles, trigger Freeze/Frenzy/2x Bananas & unleash Pomegranate blitz blasts!',
+    highlightVi: '3 chế độ Classic · Zen · Arcade cùng âm thanh võ đường sống động',
+    highlightEn: 'Classic · Zen · Arcade modes with rich katana & splash audio',
+    rewardVi: 'Điểm thưởng + Mã giảm giá + Quà ROAR COFFEE',
+    rewardEn: 'Bonus points + Vouchers + ROAR COFFEE gifts',
+    accentGradient: 'from-[#3A1B0D] via-[#221008] to-[#0B1E14]',
+    iconBg: 'bg-orange-500/20 text-orange-300 border-orange-400/40',
+    icon: <Swords className="w-5 h-5" />,
+  },
+  {
+    key: 'cubeaway',
+    titleVi: 'ROAR Cube Away 3D · Giải Mã Khối Rubik',
+    titleEn: 'ROAR Cube Away 3D · Rubik Puzzle',
+    shortVi: 'Cube Away 3D',
+    shortEn: 'Cube Away 3D',
+    badgeVi: '3D TƯƠNG TÁC 360°',
+    badgeEn: '360° 3D PUZZLE',
+    descVi: 'Xoay tự do khối Rubik 3D không đế trong không gian 360°. Rung lắc khi chạm, dùng Búa đập hoặc Đảo hướng, bùng nổ pháo hoa rực rỡ khi hoàn thành màn!',
+    descEn: 'Rotate the floating 3D Rubik cluster freely in 360°. Tactile hover shake, Hammer & Flip boosters, and celebratory fireworks on every clear!',
+    highlightVi: 'Rung lắc xúc giác · Combo liên hoàn & pháo hoa chiến thắng',
+    highlightEn: 'Tactile hover shake · Chain combos & victory fireworks',
+    rewardVi: 'Lưu cấp độ tự động + Quà tặng & Điểm thành viên',
+    rewardEn: 'Auto level save + Member points & vouchers',
+    accentGradient: 'from-[#0A2D24] via-[#071D17] to-[#17211D]',
+    iconBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+    icon: <Box className="w-5 h-5" />,
+  },
+  {
+    key: 'blockblast',
+    titleVi: 'ROAR Block Blast · Xếp Khối Nổ Combo',
+    titleEn: 'ROAR Block Blast · Combo Puzzle',
+    shortVi: 'Block Blast',
+    shortEn: 'Block Blast',
+    badgeVi: 'COMBO LIÊN HOÀN',
+    badgeEn: 'CHAIN COMBOS',
+    descVi: 'Kéo thả khối hạt cà phê vào bảng 8×8, xóa đồng thời nhiều hàng & cột để tích combo x2-x5 với hiệu ứng rung màn hình, chữ khen thưởng và pháo hoa.',
+    descEn: 'Drag coffee-block shapes onto an 8×8 grid, clear multiple lines at once to stack x2-x5 combos with screen shake, praise ribbons & fireworks.',
+    highlightVi: 'Độ khó tăng dần theo màn · Lưu điểm cao & level',
+    highlightEn: 'Progressive stages · Saved high scores & levels',
+    rewardVi: 'Điểm tích lũy + Ưu đãi đơn hàng ROAR',
+    rewardEn: 'Loyalty points + ROAR order perks',
+    accentGradient: 'from-[#2A210B] via-[#1B170A] to-[#081F15]',
+    iconBg: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+    icon: <LayoutGrid className="w-5 h-5" />,
+  },
+  {
+    key: 'wheel',
+    titleVi: 'Vòng Quay May Mắn ROAR Reserve',
+    titleEn: 'ROAR Reserve Lucky Wheel',
+    shortVi: 'Vòng Quay',
+    shortEn: 'Lucky Wheel',
+    badgeVi: 'QUAY LÀ TRÚNG',
+    badgeEn: 'INSTANT WIN',
+    descVi: 'Quay vòng quay 8 ô phần thưởng mỗi ngày để nhận ngay mã giảm giá trực tiếp, cộng điểm thành viên hoặc quà cà phê đặc sản.',
+    descEn: 'Spin the 8-slice prize wheel daily to win instant checkout promo codes, loyalty points, or specialty coffee gifts.',
+    highlightVi: '1 lượt miễn phí mỗi ngày + đổi điểm quay thêm',
+    highlightEn: '1 free daily spin + bonus point spins',
+    rewardVi: 'Voucher giảm giá & Quà cà phê thật 100%',
+    rewardEn: 'Real checkout vouchers & coffee prizes',
+    accentGradient: 'from-[#004A26] via-[#00311A] to-[#111915]',
+    iconBg: 'bg-[#C6A667]/25 text-[#F6DFA4] border-[#C6A667]/45',
+    icon: <Disc3 className="w-5 h-5" />,
+  },
+  {
+    key: 'shake',
+    titleVi: 'Lắc Điện Thoại Săn Lộc Cao Nguyên',
+    titleEn: 'Shake & Win Highland Drops',
+    shortVi: 'Lắc Điện Thoại',
+    shortEn: 'Shake & Win',
+    badgeVi: 'CẢM BIẾN LẮC MOBILE',
+    badgeEn: 'MOTION SHAKE',
+    descVi: 'Lắc nhẹ điện thoại hoặc bấm nút lắc túi cà phê để rơi ra những gói quà bí mật và điểm thưởng ngẫu nhiên mỗi ngày.',
+    descEn: 'Shake your phone or tap to rattle the coffee pouch and drop surprise reward packets and daily bonus points.',
+    highlightVi: 'Hỗ trợ cảm biến chuyển động & chạm nhanh',
+    highlightEn: 'Supports mobile motion sensor & quick tap',
+    rewardVi: 'Quà rơi ngẫu nhiên & Điểm thưởng ngay',
+    rewardEn: 'Instant drop rewards & bonus points',
+    accentGradient: 'from-[#0D3226] via-[#082119] to-[#141E1A]',
+    iconBg: 'bg-teal-500/20 text-teal-300 border-teal-400/40',
+    icon: <Smartphone className="w-5 h-5" />,
+  },
+  {
+    key: 'fortune',
+    titleVi: 'Xin Xăm Gu Cà Phê Đầu Ngày',
+    titleEn: 'Daily Coffee Fortune Stick',
+    shortVi: 'Xin Xăm',
+    shortEn: 'Fortune Stick',
+    badgeVi: 'QUẺ VUI & GỢI Ý GU',
+    badgeEn: 'FORTUNE & PAIRING',
+    descVi: 'Lắc ống xăm tre rút quẻ may mắn theo 7 cá tính hương vị ROAR kèm lời khuyên thưởng thức và quà tặng ẩn bên trong.',
+    descEn: 'Shake the bamboo cylinder to draw your daily fortune paired with ROAR tasting notes and hidden gift rewards.',
+    highlightVi: 'Quẻ thơ tiếng Việt/Anh + Gợi ý sản phẩm hợp gu',
+    highlightEn: 'Bilingual fortune notes + Smart coffee pairing',
+    rewardVi: 'Điểm thưởng + Mã ưu đãi hợp gu',
+    rewardEn: 'Bonus points + Tailored promo code',
+    accentGradient: 'from-[#2C1E0B] via-[#1C1308] to-[#0A1E15]',
+    iconBg: 'bg-orange-500/20 text-orange-300 border-orange-400/40',
+    icon: <ScrollText className="w-5 h-5" />,
+  },
+  {
+    key: 'quiz',
+    titleVi: 'Trắc Nghiệm Gu 7 Cá Tính Cà Phê',
+    titleEn: '7 Roast Personalities Taste Quiz',
+    shortVi: 'Gu 7 Cá Tính',
+    shortEn: 'Taste Quiz',
+    badgeVi: 'KHÁM PHÁ GU VỊ',
+    badgeEn: 'TASTE DISCOVERY',
+    descVi: 'Trả lời vài câu hỏi ngắn về thói quen uống cà phê để tìm ra dòng hạt hợp khẩu vị nhất trong 7 cá tính ROAR và nhận quà.',
+    descEn: 'Answer quick flavor-preference questions to discover your signature match across ROAR’s 7 coffee personalities and claim a gift.',
+    highlightVi: 'Gợi ý chính xác sản phẩm & thêm giỏ 1 chạm',
+    highlightEn: 'Personalized roast match + 1-tap add to cart',
+    rewardVi: 'Điểm thưởng + Voucher trải nghiệm vị mới',
+    rewardEn: 'Points + First-tasting voucher',
+    accentGradient: 'from-[#1D2B12] via-[#121D0B] to-[#0B1C14]',
+    iconBg: 'bg-lime-500/20 text-lime-300 border-lime-400/40',
+    icon: <HelpCircle className="w-5 h-5" />,
+  },
+  {
+    key: 'memory',
+    titleVi: 'Lật Thẻ Trí Nhớ Hạt Đặc Sản',
+    titleEn: 'Specialty Coffee Memory Match',
+    shortVi: 'Lật Thẻ',
+    shortEn: 'Memory Match',
+    badgeVi: 'RÈN TRÍ NHỚ',
+    badgeEn: 'BRAIN CHALLENGE',
+    descVi: 'Lật tìm các cặp thẻ dòng cà phê & dụng cụ pha chế trong thời gian ngắn nhất để mở khóa màn khó hơn và nhận thưởng.',
+    descEn: 'Flip and match pairs of specialty roast and brewing cards against the clock to unlock higher tiers and earn points.',
+    highlightVi: 'Nhiều cấp độ tăng dần · Lưu kỷ lục điểm',
+    highlightEn: 'Multi-level progression · Saved best score',
+    rewardVi: 'Điểm thành viên & Quà chinh phục',
+    rewardEn: 'Member points & milestone prizes',
+    accentGradient: 'from-[#0E2B35] via-[#0A1E26] to-[#0B1F16]',
+    iconBg: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
+    icon: <Brain className="w-5 h-5" />,
+  },
+  {
+    key: 'harvest',
+    titleVi: 'Hứng Hạt Chín Mùa Thu Hoạch Cao Nguyên',
+    titleEn: 'Highland Cherry Harvest Catch',
+    shortVi: 'Hứng Hạt',
+    shortEn: 'Harvest',
+    badgeVi: 'PHẢN XẠ NHANH',
+    badgeEn: 'ARCADE CATCH',
+    descVi: 'Di chuyển giỏ mây hứng những trái cà phê chín mọng từ núi cao Lâm Đồng & Đắk Lắk, né vật cản để đạt điểm kỷ lục.',
+    descEn: 'Slide the woven basket to catch ripe highland coffee cherries from Lam Dong & Dak Lak while dodging obstacles.',
+    highlightVi: 'Điều khiển mượt trên cả chạm mobile & bàn phím',
+    highlightEn: 'Smooth touch & keyboard arcade controls',
+    rewardVi: 'Điểm thưởng theo thành tích & Quà mùa vụ',
+    rewardEn: 'Score-based points & harvest rewards',
+    accentGradient: 'from-[#2A1D0D] via-[#1B1208] to-[#081F15]',
+    iconBg: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/40',
+    icon: <Sprout className="w-5 h-5" />,
+  },
+  {
+    key: 'mystery',
+    titleVi: 'Mở Hộp Bí Ẩn ROAR Treasure Box',
+    titleEn: 'ROAR Mystery Treasure Box',
+    shortVi: 'Hộp Bí Ẩn',
+    shortEn: 'Mystery Box',
+    badgeVi: 'RƯƠNG QUÀ BÍ MẬT',
+    badgeEn: 'MYSTERY PRIZES',
+    descVi: 'Chọn 1 trong 3 chiếc rương đồng-vàng để giải mã phần thưởng bất ngờ từ điểm tích lũy đến voucher giảm sâu.',
+    descEn: 'Pick one of three brass-and-gold chests to unbox surprise perks ranging from bonus points to deep checkout discounts.',
+    highlightVi: 'Mở rương hồi hộp · Trúng thưởng minh bạch',
+    highlightEn: 'Instant chest reveal · Verified rewards',
+    rewardVi: 'Voucher bí mật & Điểm thưởng ROAR',
+    rewardEn: 'Mystery vouchers & ROAR points',
+    accentGradient: 'from-[#2E2212] via-[#1A140B] to-[#0A1C14]',
+    iconBg: 'bg-[#C6A667]/25 text-[#F6DFA4] border-[#C6A667]/45',
+    icon: <PackageOpen className="w-5 h-5" />,
+  },
+];
+
+export const HomePage: React.FC = () => {
+  const { lang, t, localePath } = useI18n();
+  const { personalities, settings, formatPrice, addToCart, showToast, theme } = useStore();
+
+  const heroSlides = useMemo(
+    () => parseHeroSlides(settings.cms_hero_slides_json).filter((s) => s.visible !== false),
+    [settings.cms_hero_slides_json]
+  );
+  const heroMetrics = useMemo(
+    () => parseHeroMetrics(settings.cms_hero_metrics_json).filter((m) => m.visible !== false),
+    [settings.cms_hero_metrics_json]
+  );
+
+  const [allCatalogProducts, setAllCatalogProducts] = useState<Product[]>([]);
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [giftVouchers, setGiftVouchers] = useState<Product[]>([]);
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [gamesShowcaseOpen, setGamesShowcaseOpen] = useState(false);
+  const [selectedShowcaseCat, setSelectedShowcaseCat] = useState<GameCategoryKey>('all');
+  const [selectedShowcaseGame, setSelectedShowcaseGame] = useState<GameKey>('mergecup');
+  const [articles, setArticles] = useState<any[]>([]);
+  const [promotions, setPromotions] = useState<any[]>([]);
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  // Quick interactive Green Coffee selector
+  const [gcType, setGcType] = useState('RO');
+  const [gcScreen, setGcScreen] = useState('S18');
+  const [gcProc, setGcProc] = useState('HON');
+  const [activePersonalitySlug, setActivePersonalitySlug] = useState<string>('tiger');
+
+  useEffect(() => {
+    fetchProductsWithFallback()
+      .then((list) => {
+        setAllCatalogProducts(list || []);
+        setFeaturedProducts(list.filter((p: Product) => p.category !== 'green_bean' && p.sub_category !== 'Gift Voucher').slice(0, 4));
+        setGiftVouchers(list.filter((p: Product) => p.sub_category === 'Gift Voucher').sort((a: Product, b: Product) => a.price_vnd - b.price_vnd));
+      })
+      .catch(() => {});
+    fetchJournalWithFallback()
+      .then((list) => setArticles(list.slice(0, 3)))
+      .catch(() => {});
+    fetchPromotionsWithFallback()
+      .then((list) => setPromotions(list.slice(0, 4)))
+      .catch(() => {});
+  }, []);
+
+  const isCarouselPaused = heroPaused || userPaused;
+
+  useEffect(() => {
+    if (isCarouselPaused || heroSlides.length <= 1) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const timer = window.setInterval(() => {
+      setHeroIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [isCarouselPaused, heroSlides.length]);
+
+  const safeHeroIdx = heroSlides.length > 0 ? heroIdx % heroSlides.length : 0;
+  const activeSlide = heroSlides[safeHeroIdx];
+  const selectedGreenSku = `${gcType}-${gcScreen}-${gcProc}`;
+  const selectedGreenSlug = `green-${gcType.toLowerCase()}-${gcScreen.toLowerCase()}-${gcProc.toLowerCase()}`;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null || heroSlides.length <= 1) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    if (Math.abs(delta) > 45) {
+      setHeroIdx((prev) => (delta < 0 ? (prev + 1) % heroSlides.length : (prev - 1 + heroSlides.length) % heroSlides.length));
+    }
+    touchStartX.current = null;
+  };
+
+  return (
+    <div className="bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020] dark:text-[#F1EFEA] transition-colors">
+      {/* 1. COMPACT DYNAMIC MULTI-SLIDE HERO BANNER CAROUSEL */}
+      {activeSlide && (
+      <section
+        className={`relative ${activeSlide.surfaceClass} text-white overflow-hidden transition-colors duration-700`}
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-6 pt-6 pb-5 lg:pt-8 lg:pb-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <div key={activeSlide.id} className="lg:col-span-6 flex flex-col justify-center space-y-4 transition-all duration-500">
+            <div className="flex items-center justify-between gap-3">
+              <AdaptiveLogo variant="horizontal" surface="dark" size="sm" />
+              <span className="font-mono text-[11px] text-[#C6A667]/90 border border-[#C6A667]/30 px-2 py-0.5 rounded tabular-nums">
+                {String(safeHeroIdx + 1).padStart(2, '0')} / {String(heroSlides.length).padStart(2, '0')}
+              </span>
+            </div>
+
+            <div className="space-y-2 min-h-[144px] sm:min-h-[162px] flex flex-col justify-center">
+              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#C6A667]">
+                {lang === 'vi' ? activeSlide.badgeVi : activeSlide.badgeEn}
+              </p>
+              <h1 className="text-[clamp(1.65rem,2.9vw,2.55rem)] leading-[1.14] font-bold tracking-tight text-balance line-clamp-2">
+                {lang === 'vi' ? activeSlide.titleVi : activeSlide.titleEn}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#F8F5EF]/80 leading-relaxed max-w-xl line-clamp-3">
+                {lang === 'vi' ? activeSlide.descVi : activeSlide.descEn}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                to={localePath(activeSlide.primaryTo)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#C6A667] text-[#111111] font-semibold text-xs sm:text-sm rounded hover:bg-[#d4b67a] transition-colors whitespace-nowrap"
+              >
+                <span>{lang === 'vi' ? activeSlide.primaryCtaVi : activeSlide.primaryCtaEn}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              {activeSlide.secondaryCtaVi && activeSlide.secondaryTo && (
+                <Link
+                  to={localePath(activeSlide.secondaryTo)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 border border-white/30 text-white font-medium text-xs sm:text-sm rounded hover:bg-white/10 transition-colors whitespace-nowrap"
+                >
+                  <span>{lang === 'vi' ? activeSlide.secondaryCtaVi : activeSlide.secondaryCtaEn}</span>
+                </Link>
+              )}
+            </div>
+
+            {/* Dynamic Horizontal Running Carousel of Diverse Metrics */}
+            {heroMetrics.length > 0 && (
+              <div className="pt-3 border-t border-white/15">
+                <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+                  <div className="animate-metrics-marquee gap-2.5">
+                    {[0, 1].map((dup) => (
+                      <div key={dup} className="flex items-stretch gap-2.5 pr-2.5" aria-hidden={dup === 1}>
+                        {heroMetrics.map((item, idx) => (
+                          <Link
+                            key={`${dup}-${item.id || idx}`}
+                            to={localePath(item.to)}
+                            className="group w-[178px] sm:w-[192px] shrink-0 p-2.5 rounded-lg bg-white/6 hover:bg-white/14 border border-white/12 hover:border-[#C6A667]/60 transition-all"
+                          >
+                            <div className="flex items-baseline justify-between gap-1">
+                              <span className="font-mono text-sm sm:text-base font-bold text-[#C6A667] tabular-nums group-hover:scale-105 transition-transform origin-left">
+                                {item.value}
+                              </span>
+                              <span className={`w-1.5 h-1.5 rounded-full ${item.dot} animate-pulse`} />
+                            </div>
+                            <span className="block text-[11px] font-semibold text-white leading-tight mt-0.5 truncate">
+                              {lang === 'vi' ? item.titleVi : item.titleEn}
+                            </span>
+                            <span className="block text-[10px] text-[#F8F5EF]/70 mt-0.5 truncate">
+                              {lang === 'vi' ? item.subVi : item.subEn}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Uniform 4:3 Aspect Ratio Hero Media Frame */}
+          <div className="lg:col-span-6 w-full">
+            <div className="relative w-full aspect-[4/3] max-h-[370px] rounded-xl overflow-hidden border border-[#C6A667]/25 bg-black/25">
+              {heroSlides.map((slide, idx) => (
+                <div
+                  key={slide.id}
+                  aria-hidden={idx !== safeHeroIdx}
+                  className={`absolute inset-0 transition-all duration-700 ease-out ${
+                    idx === safeHeroIdx ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-[1.03] z-0 pointer-events-none'
+                  }`}
+                >
+                  <MediaImage
+                    imageKey={slide.imageKey}
+                    alt={lang === 'vi' ? slide.titleVi : slide.titleEn}
+                    className="w-full h-full object-cover object-center"
+                  />
+                </div>
+              ))}
+              <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-black/10 to-transparent flex items-end justify-between gap-3 p-4">
+                <p className="text-[11px] sm:text-xs text-[#F8F5EF]/90 max-w-md line-clamp-2">
+                  {lang === 'vi' ? activeSlide.captionVi : activeSlide.captionEn}
+                </p>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setUserPaused((p) => !p)}
+                    aria-label={userPaused ? t('Tiếp tục chạy banner', 'Resume carousel') : t('Tạm dừng banner', 'Pause carousel')}
+                    className="w-8 h-8 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center hover:bg-[#C6A667] hover:text-[#111111] transition-colors cursor-pointer"
+                  >
+                    {userPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+                    aria-label={t('Banner trước', 'Previous banner')}
+                    className="w-8 h-8 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center hover:bg-[#C6A667] hover:text-[#111111] transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroIdx((prev) => (prev + 1) % heroSlides.length)}
+                    aria-label={t('Banner tiếp theo', 'Next banner')}
+                    className="w-8 h-8 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center hover:bg-[#C6A667] hover:text-[#111111] transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Compact Hero Banner Selector Tabs with Dynamic Progress Track */}
+        <div className="border-t border-white/10 bg-black/15">
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 py-2 grid grid-cols-2 lg:grid-cols-4 gap-2">
+            {heroSlides.map((slide, idx) => {
+              const active = idx === safeHeroIdx;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => setHeroIdx(idx)}
+                  className={`relative overflow-hidden text-left px-3 py-2 rounded-lg border text-[11px] sm:text-xs transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#C6A667] text-[#111111] border-[#C6A667] font-semibold'
+                      : 'bg-white/5 text-white/75 border-white/10 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="block truncate">{lang === 'vi' ? slide.tabLabelVi : slide.tabLabelEn}</span>
+                  {active && !isCarouselPaused && (
+                    <span
+                      key={`prog-${safeHeroIdx}`}
+                      className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#003D25]/60 animate-hero-progress"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+      )}
+
+      {/* TIME-OF-DAY CHILL COFFEE RITUAL & UNIFIED QUICK-JUMP RIBBON */}
+      <DailyChillRitualBar />
+
+      {/* CLEAN 2-COLUMN EDITORIAL FEATURE SPLIT: ROAR PLAY & WIN (22 GAMES) + GIFT VOUCHERS */}
+      <section id="games-launcher" className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-2 scroll-mt-24">
+        {(() => {
+          const filteredShowcaseItems =
+            selectedShowcaseCat === 'all'
+              ? HOME_GAMES_SHOWCASE
+              : HOME_GAMES_SHOWCASE.filter((g) => GAME_CATEGORY_MAP[g.key] === selectedShowcaseCat);
+          const activeShowcase =
+            HOME_GAMES_SHOWCASE.find((g) => g.key === selectedShowcaseGame) ||
+            filteredShowcaseItems[0] ||
+            HOME_GAMES_SHOWCASE[0];
+
+          return (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Left 7 Cols: ROAR Play & Win (22 Mini-Games) */}
+                <div className="lg:col-span-7 rounded-2xl border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#14201A] p-5 sm:p-6 flex flex-col justify-between gap-5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#00552B] dark:text-[#C6A667]">
+                        <Gamepad2 className="w-4 h-4 shrink-0" />
+                        <span>{t('ROAR PLAY & WIN · 22 MINI-GAME', 'ROAR PLAY & WIN · 22 MINI-GAMES')}</span>
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#8C6D32] dark:text-[#C6A667]">
+                        {t('+6 Game Mới', '+6 New Hits')}
+                      </span>
+                    </div>
+                    <h2 className="text-base sm:text-xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                      {t('Chơi Mini-Game Săn Voucher & Quà Cà Phê Thật', 'Play Coffee Mini-Games for Real Vouchers & Gifts')}
+                    </h2>
+
+                    {/* Compact 3-col Mobile / 6-col Desktop Featured Game Tiles */}
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 pt-1.5">
+                      {HOME_GAMES_SHOWCASE.slice(0, 6).map((g) => (
+                        <Link
+                          key={g.key}
+                          to={localePath(`/play/${GAME_URL_SLUGS[g.key]}`)}
+                          className="group p-2 rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#FAF7F0] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] flex flex-col items-center justify-center text-center gap-1 min-h-[62px] transition-colors"
+                        >
+                          <span className="w-7 h-7 rounded-lg bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] group-hover:bg-[#00552B] group-hover:text-white dark:group-hover:bg-[#C6A667] dark:group-hover:text-[#111111] flex items-center justify-center shrink-0 transition-colors [&_svg]:w-3.5 [&_svg]:h-3.5">
+                            {g.icon}
+                          </span>
+                          <span className="text-[11px] font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight line-clamp-1 w-full">
+                            {lang === 'vi' ? g.shortVi : g.shortEn}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <Link
+                      to={localePath(`/play/${GAME_URL_SLUGS[activeShowcase.key]}`)}
+                      className="px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                    >
+                      <span>{t('Vào sảnh chơi ngay', 'Play Now')}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGamesShowcaseOpen((prev) => {
+                          const next = !prev;
+                          if (next) setGiftOpen(false);
+                          return next;
+                        });
+                      }}
+                      aria-expanded={gamesShowcaseOpen}
+                      className="px-3.5 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs sm:text-sm font-semibold text-[#202020] dark:text-[#F1EFEA] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span>{gamesShowcaseOpen ? t('Thu gọn', 'Hide Grid') : t('Xem cả 22 game', 'All 22 Games')}</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${gamesShowcaseOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right 5 Cols: ROAR Gift Vouchers & Daily Check-in */}
+                <div className="lg:col-span-5 rounded-2xl border border-[#C6A667]/35 bg-[#FAF7F0] dark:bg-[#16221C] p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C6D32] dark:text-[#C6A667]">
+                      <Gift className="w-4 h-4 shrink-0" />
+                      <span>{t('QUÀ TẶNG & ĐIỂM THƯỞNG', 'GIFTS & MEMBER REWARDS')}</span>
+                    </span>
+                    <h2 className="text-base sm:text-xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                      {t('Thẻ Quà Tặng ROAR Gift Voucher', 'ROAR Coffee Gift Vouchers')}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                      {t(
+                        'Mệnh giá 50.000 · 100.000 · 500.000 · 1.000.000₫ · E-Voucher gửi tức thì & Thẻ cứng ép kim sang trọng.',
+                        'Denominations 50.000 · 100.000 · 500.000 · 1.000.000 VND · Instant digital E-Voucher & foil-stamped physical card.'
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    {giftVouchers.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGiftOpen((prev) => {
+                            const next = !prev;
+                            if (next) setGamesShowcaseOpen(false);
+                            return next;
+                          });
+                        }}
+                        aria-expanded={giftOpen}
+                        className="px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <span>{giftOpen ? t('Đóng danh sách', 'Hide Vouchers') : t('Xem 4 mệnh giá', 'View 4 Values')}</span>
+                        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${giftOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                    )}
+                    <Link
+                      to={localePath('/account?tab=rewards')}
+                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#00552B] dark:text-[#C6A667] hover:underline underline-offset-4 whitespace-nowrap py-1.5"
+                    >
+                      <Award className="w-4 h-4 shrink-0" />
+                      <span>{t('Điểm danh +100đ →', 'Daily Check-in +100 pts →')}</span>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+
+              {/* Full-Width Expandable Drawer 1: Compact 22-Game Mobile-Ready Grid & Spotlight */}
+              {gamesShowcaseOpen && (
+                <div className="rounded-2xl border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#14201A] p-3.5 sm:p-5 shadow-sm space-y-3.5">
+                  {/* Category Filter Tabs */}
+                  <div className="flex items-center gap-3 overflow-x-auto pb-0.5 no-scrollbar border-b border-[#202020]/10 dark:border-white/10">
+                    {GAME_CATEGORIES.map((cat) => {
+                      const activeCat = selectedShowcaseCat === cat.key;
+                      const catCount =
+                        cat.key === 'all'
+                          ? HOME_GAMES_SHOWCASE.length
+                          : HOME_GAMES_SHOWCASE.filter((g) => GAME_CATEGORY_MAP[g.key] === cat.key).length;
+                      return (
+                        <button
+                          key={cat.key}
+                          type="button"
+                          onClick={() => {
+                            setSelectedShowcaseCat(cat.key);
+                            if (cat.key !== 'all' && GAME_CATEGORY_MAP[selectedShowcaseGame] !== cat.key) {
+                              const firstMatch = HOME_GAMES_SHOWCASE.find((g) => GAME_CATEGORY_MAP[g.key] === cat.key);
+                              if (firstMatch) setSelectedShowcaseGame(firstMatch.key);
+                            }
+                          }}
+                          className={`shrink-0 pb-2 px-0.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap border-b-2 transition-colors ${
+                            activeCat
+                              ? 'border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667]'
+                              : 'border-transparent text-[#202020]/65 dark:text-[#F1EFEA]/65 hover:text-[#202020] dark:hover:text-white'
+                          }`}
+                        >
+                          <span className="sm:hidden">{lang === 'en' ? cat.shortEn : cat.shortVi}</span>
+                          <span className="hidden sm:inline">{lang === 'en' ? cat.labelEn : cat.labelVi}</span>
+                          <span className="font-mono text-[10px] opacity-70 tabular-nums">({catCount})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Compact 3-Column Mobile / 6-Column Desktop Game Tile Grid */}
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2">
+                    {filteredShowcaseItems.map((gItem) => {
+                      const active = gItem.key === activeShowcase.key;
+                      return (
+                        <button
+                          key={gItem.key}
+                          type="button"
+                          onClick={() => setSelectedShowcaseGame(gItem.key)}
+                          className={`p-2 rounded-xl border flex flex-col items-center justify-center text-center gap-1.5 min-h-[68px] transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#00552B] text-white border-[#00552B] dark:bg-[#C6A667] dark:text-[#111111] dark:border-[#C6A667] shadow-sm'
+                              : 'bg-[#FAF7F0] dark:bg-[#0E1512] text-[#202020] dark:text-[#F1EFEA] border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]/45 dark:hover:border-[#C6A667]/45'
+                          }`}
+                        >
+                          <span
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 [&_svg]:w-4 [&_svg]:h-4 ${
+                              active
+                                ? 'bg-white/15 dark:bg-[#111111]/12'
+                                : 'bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667]'
+                            }`}
+                          >
+                            {gItem.icon}
+                          </span>
+                          <span className="text-[11px] font-bold leading-tight line-clamp-2 w-full">
+                            {lang === 'vi' ? gItem.shortVi : gItem.shortEn}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Compact Selected Game Spotlight Card */}
+                  <div className="rounded-xl border border-[#202020]/10 dark:border-white/12 bg-[#FAF7F0] dark:bg-[#0E1512] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                    <div
+                      className={`lg:col-span-5 bg-gradient-to-br ${activeShowcase.accentGradient} text-white p-4 sm:p-5 flex flex-col justify-between gap-3`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold tracking-[0.14em] uppercase text-[#C6A667]">
+                          {lang === 'vi' ? activeShowcase.badgeVi : activeShowcase.badgeEn}
+                        </span>
+                        <span className="font-mono text-[11px] tabular-nums text-white/70">
+                          {HOME_GAMES_SHOWCASE.findIndex((g) => g.key === activeShowcase.key) + 1}/{HOME_GAMES_SHOWCASE.length}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border ${activeShowcase.iconBg} flex items-center justify-center shrink-0 shadow-md [&_svg]:w-6 [&_svg]:h-6`}
+                        >
+                          {activeShowcase.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-base sm:text-lg font-bold leading-snug text-white">
+                            {lang === 'vi' ? activeShowcase.titleVi : activeShowcase.titleEn}
+                          </h3>
+                          <p className="text-[11px] text-white/75 mt-0.5">
+                            {t('Lưu tiến trình tự động · Mobile & Desktop', 'Auto-saved progress · Mobile & Desktop')}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                      <div className="space-y-2.5">
+                        <p className="text-xs sm:text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85 leading-relaxed">
+                          {lang === 'vi' ? activeShowcase.descVi : activeShowcase.descEn}
+                        </p>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="p-2.5 rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/8 dark:border-white/10">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+                              {t('Điểm nổi bật', 'Highlights')}
+                            </p>
+                            <p className="text-xs font-medium text-[#202020] dark:text-[#F1EFEA] mt-0.5">
+                              {lang === 'vi' ? activeShowcase.highlightVi : activeShowcase.highlightEn}
+                            </p>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/8 dark:border-white/10">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+                              {t('Phần thưởng', 'Rewards')}
+                            </p>
+                            <p className="text-xs font-medium text-[#202020] dark:text-[#F1EFEA] mt-0.5">
+                              {lang === 'vi' ? activeShowcase.rewardVi : activeShowcase.rewardEn}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Link
+                          to={localePath(`/play/${GAME_URL_SLUGS[activeShowcase.key]}`)}
+                          className="flex-1 sm:flex-none justify-center px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                        >
+                          <Gamepad2 className="w-4 h-4 text-[#C6A667]" />
+                          <span>
+                            {t(`Chơi ${activeShowcase.shortVi}`, `Play ${activeShowcase.shortEn}`)}
+                          </span>
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = `${window.location.origin}${localePath(`/play/${GAME_URL_SLUGS[activeShowcase.key]}`)}`;
+                            navigator.clipboard?.writeText(url).catch(() => {});
+                            showToast(
+                              t(
+                                `Đã sao chép link chơi ${activeShowcase.shortVi}!`,
+                                `Copied direct link for ${activeShowcase.shortEn}!`
+                              )
+                            );
+                          }}
+                          className="px-3 py-2 rounded-lg border border-[#00552B]/25 dark:border-[#C6A667]/35 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                          <span>{t('Copy link', 'Copy Link')}</span>
+                        </button>
+                        <Link
+                          to={localePath('/play')}
+                          className="px-2.5 py-2 text-[#00552B] dark:text-[#C6A667] hover:underline underline-offset-4 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                        >
+                          <span>{t('Mở sảnh 22 game →', 'All 22 Games →')}</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Full-Width Expandable Drawer 2: 4 Gift Voucher Products */}
+              {giftOpen && giftVouchers.length > 0 && (
+                <div className="rounded-2xl border border-[#C6A667]/35 bg-white dark:bg-[#14201A] p-4 sm:p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {giftVouchers.map((gv) => (
+                    <div
+                      key={gv.id}
+                      className="rounded-xl bg-[#FAF7F0] dark:bg-[#16221C] border border-[#00552B]/15 dark:border-[#C6A667]/25 overflow-hidden flex flex-col justify-between"
+                    >
+                      <div>
+                        <Link to={localePath(`/product/${gv.slug}`)} className="block relative aspect-[4/5] bg-[#0B120E] overflow-hidden">
+                          <MediaImage
+                            imageKey={gv.image_key}
+                            alt={lang === 'en' ? gv.name_en : gv.name_vi}
+                            brandMark="bottom-right"
+                            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                          />
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded bg-[#111111]/85 text-[#C6A667] font-mono text-[11px] font-bold shadow-sm">
+                            {formatPrice(gv.price_vnd, gv.price_usd)}
+                          </span>
+                        </Link>
+                        <div className="p-3 space-y-1.5">
+                          <Link
+                            to={localePath(`/product/${gv.slug}`)}
+                            className="block text-xs font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] line-clamp-2"
+                          >
+                            {lang === 'en' ? gv.name_en : gv.name_vi}
+                          </Link>
+                          <p className="text-[11px] text-[#202020]/70 dark:text-[#F1EFEA]/70 line-clamp-2 leading-relaxed">
+                            {lang === 'en' ? gv.subtitle_en || gv.description_en : gv.subtitle_vi || gv.description_vi}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="px-3 pb-3 pt-1 flex items-center gap-2">
+                        <Link
+                          to={localePath(`/product/${gv.slug}`)}
+                          className="flex-1 py-1.5 rounded-lg border border-[#00552B]/25 dark:border-[#C6A667]/30 text-center text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/5"
+                        >
+                          {t('Chi tiết', 'Details')}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const firstVar = gv.variants?.[0];
+                            addToCart({
+                              productId: gv.id,
+                              slug: gv.slug,
+                              sku: gv.sku,
+                              nameVi: gv.name_vi,
+                              nameEn: gv.name_en,
+                              variantLabel: firstVar?.label || 'E-Voucher',
+                              unitPriceVnd: gv.price_vnd,
+                              unitPriceUsd: gv.price_usd,
+                              quantity: 1,
+                              imageKey: gv.image_key,
+                            });
+                            showToast(t(`Đã thêm ${gv.name_vi} vào giỏ`, `Added ${gv.name_en} to cart`));
+                          }}
+                          className="flex-1 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <ShoppingBag className="w-3 h-3" />
+                          <span>{t('Chọn mua', 'Add')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </section>
+
+      {/* 2. BRAND INTRODUCTION (with Official Vertical Logo) */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 border-b border-[#202020]/10 dark:border-white/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-5">
+            <div className="relative overflow-hidden w-full bg-white dark:bg-[#14201A] p-8 sm:p-10 rounded-2xl border border-[#202020]/10 dark:border-[#C6A667]/20 shadow-sm flex flex-col items-center text-center">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-[#C6A667]/10 blur-3xl"
+              />
+              <div className="relative py-2">
+                <AdaptiveLogo variant="vertical" surface={theme === 'dark' ? 'dark' : 'light'} size="lg" />
+              </div>
+              <div className="relative w-full mt-6 pt-5 border-t border-[#202020]/10 dark:border-white/10 grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">10+</p>
+                  <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
+                    {t('Vùng nguyên liệu', 'Origin Regions')}
+                  </p>
+                </div>
+                <div className="border-x border-[#202020]/10 dark:border-white/10 px-2">
+                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">07</p>
+                  <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
+                    {t('Cá tính độc bản', 'Personalities')}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">S14–S18</p>
+                  <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
+                    {t('Chuẩn xuất khẩu', 'Export Grade')}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ScrollReveal variant="header" className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2">
+              <span className="h-px w-6 bg-[#00552B] dark:bg-[#C6A667]" />
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+                {t('Triết lý thương hiệu', 'Brand Positioning')}
+              </p>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-bold leading-tight text-[#202020] dark:text-[#F1EFEA] text-balance">
+              {t(
+                'Bản sắc cà phê Việt Nam đương đại cho thị trường nội địa và quốc tế',
+                'Authentic Vietnamese coffee heritage shaped for contemporary life and global trade'
+              )}
+            </h2>
+            <p className="text-base text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
+              {t(
+                'ROAR COFFEE kết hợp nguồn gốc cà phê Việt Nam chân thực, tay nghề chế tác chuẩn mực, phong cách sống hiện đại và bảy cá tính độc bản. Từ tách cà phê hằng ngày đến chuỗi cung ứng nhân xanh thương mại S14/S16/S18, mọi điểm chạm đều nhất quán về chất lượng và sự minh bạch.',
+                'ROAR COFFEE bridges authentic Vietnamese highland coffee origins, disciplined craft, modern lifestyles, and seven distinct character archetypes — spanning daily roasted rituals, luxury Reserve gifting, and institutional S14/S16/S18 green bean supply.'
+              )}
+            </p>
+            <div className="pt-2">
+              <Link
+                to={localePath('/about')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#00552B]/25 dark:border-[#C6A667]/35 bg-[#00552B]/5 dark:bg-[#C6A667]/10 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white dark:hover:bg-[#C6A667] dark:hover:text-[#111111] transition-colors"
+              >
+                <span>{t('Tìm hiểu câu chuyện ROAR COFFEE', 'Read the ROAR COFFEE Story')}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* 2B. DIRECT SHOP-BY-CATEGORY DIRECTORY */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-2 space-y-4">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Danh mục sản phẩm chính thức', 'Browse by Coffee Category')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('Chọn Nhanh Theo Dòng Sản Phẩm', 'Direct Category Access')}
+            </h2>
+          </div>
+          <Link to={localePath('/shop')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+            {t('Mở toàn bộ cửa hàng →', 'Open Full Catalog →')}
+          </Link>
+        </ScrollReveal>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {[
+            {
+              to: '/coffee/roasted',
+              titleVi: 'Cà phê Rang Xay',
+              titleEn: 'Roasted Ground',
+              subVi: '7 dòng chuẩn Phin & Espresso',
+              subEn: '7 Phin & Espresso blends',
+              img: '/assets/roasted-ground/robusta-house-blend.jpg',
+            },
+            {
+              to: '/coffee/roasted-beans',
+              titleVi: 'Cà phê Hạt Rang (kg)',
+              titleEn: 'Roasted Beans (kg)',
+              subVi: '6 mã S18 · Giá sỉ 5 bậc kg',
+              subEn: '6 S18 SKUs · 5-tier kg pricing',
+              img: '/assets/roasted-beans/robusta-s18.jpg',
+            },
+            {
+              to: '/coffee/green-coffee',
+              titleVi: 'Cà phê Nhân Xanh',
+              titleEn: 'Green Coffee Beans',
+              subVi: '27 mã S14/S16/S18 · Đặt theo kg',
+              subEn: '27 S14/S16/S18 lots · Per kg',
+              img: '/assets/green-beans/robusta-natural.jpg',
+            },
+            {
+              to: '/coffee/instant',
+              titleVi: 'Cà phê Hòa Tan',
+              titleEn: 'Instant Coffee',
+              subVi: 'Bộ sưu tập Silver & Gold',
+              subEn: 'Silver & Gold collections',
+              img: 'instant_gold_chill',
+            },
+            {
+              to: '/coffee/gift-vouchers',
+              titleVi: 'Gift Voucher ROAR',
+              titleEn: 'Gift Vouchers',
+              subVi: 'Thẻ quà 50.000 · 100.000 · 500.000 · 1.000.000₫',
+              subEn: '50.000 · 100.000 · 500.000 · 1.000.000 VND',
+              img: '/assets/vouchers/gift-voucher-500k.jpg',
+            },
+          ].map((cat, idx) => (
+            <ScrollReveal key={cat.to} variant="card" staggerIndex={idx} columns={5} className="h-full">
+              <Link
+                to={localePath(cat.to)}
+                className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B] dark:hover:border-[#C6A667] hover:-translate-y-0.5 transition-all"
+              >
+                <div className="aspect-[4/5] bg-[#0B120E] overflow-hidden relative">
+                  <MediaImage
+                    imageKey={cat.img}
+                    alt={t(cat.titleVi, cat.titleEn)}
+                    brandMark="top-left"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <span className="absolute bottom-2.5 right-2.5 px-2 py-1 rounded bg-[#111111]/85 text-[#C6A667] text-[11px] font-semibold inline-flex items-center gap-1">
+                    <span>{t('Mở', 'View')}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] leading-snug">
+                    {t(cat.titleVi, cat.titleEn)}
+                  </h3>
+                  <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-1">
+                    {t(cat.subVi, cat.subEn)}
+                  </p>
+                </div>
+              </Link>
+            </ScrollReveal>
+          ))}
+        </div>
+      </section>
+
+      {/* 2C. PERSONALIZED PICKS, 15-SECOND COFFEE TASTE FINDER & SEASONAL COMBOS */}
+      <div id="picks" className="scroll-mt-32">
+        <PersonalizedPicksSection />
+      </div>
+      <TasteFinderSection products={allCatalogProducts} />
+      <div id="roar-cube-3d" className="scroll-mt-32">
+        <RoarCubePromoSection />
+      </div>
+      <div id="combos" className="scroll-mt-32">
+        <FlashComboSection products={allCatalogProducts} />
+      </div>
+
+      {/* 2D. ROAR SIGNATURE EXPERIENCE STRIP: SUBSCRIPTION · TRACEABILITY · INTERACTIVE GIFT */}
+      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 scroll-mt-32">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <ScrollReveal variant="card" staggerIndex={0} columns={3} className="h-full">
+            <Link
+              to={localePath('/subscriptions')}
+              className="group h-full bg-[#003D25] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/30 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#C6A667]">
+                  <RefreshCw className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">-15% · Freeship</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-white">
+                  {t('Giao Cà Phê Định Kỳ ROAR', 'ROAR Coffee Subscription')}
+                </h3>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  {t(
+                    'Rang mới 48h trước giao theo chu kỳ 14–45 ngày. Tự chọn độ xay Phin/Espresso, tạm dừng hoặc hủy bất cứ lúc nào.',
+                    'Roasted within 48h on a 14–45 day cadence. Pick your exact grind, pause or cancel anytime.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Cấu hình lịch giao →', 'Configure cadence →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={1} columns={3} className="h-full">
+            <Link
+              to={localePath('/trace')}
+              className="group h-full bg-white dark:bg-[#16221C] rounded-2xl p-6 border border-[#202020]/12 dark:border-white/12 flex flex-col justify-between gap-4 hover:border-[#00552B] dark:hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#00552B] dark:text-[#C6A667]">
+                  <QrCode className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">LOT #ROAR-2611</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-[#202020] dark:text-white">
+                  {t('Truy Xuất Mẻ Rang & Biểu Đồ Nhiệt', 'Live Roast Batch Traceability')}
+                </h3>
+                <p className="text-xs text-[#202020]/70 dark:text-white/70 leading-relaxed">
+                  {t(
+                    'Tra cứu mã lô trên bao bì để xem biểu đồ trống rang thực tế, trạng thái xả khí CO₂ (degassing) và chứng nhận SCA/COA.',
+                    'Trace your bag lot code to inspect the live drum temperature curve, CO₂ degassing peak, and SCA/COA dossier.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Tra cứu mẻ rang mới nhất →', 'Inspect latest roast lots →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+
+          <ScrollReveal variant="card" staggerIndex={2} columns={3} className="h-full">
+            <Link
+              to={localePath('/gift/roar-reserve-gift-demo')}
+              className="group h-full bg-[#121A16] text-[#F8F5EF] rounded-2xl p-6 border border-[#C6A667]/40 flex flex-col justify-between gap-4 hover:border-[#C6A667] transition"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[#C6A667]">
+                  <Gift className="w-5 h-5" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest">{t('Bóc Sáp Vàng', 'Wax-Seal Card')}</span>
+                </div>
+                <h3 className="text-lg font-serif font-semibold text-white">
+                  {t('Thiệp Mở Quà Tương Tác Sáp Vàng', 'Interactive Wax-Seal Gift Unboxing')}
+                </h3>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  {t(
+                    'Gửi tặng bạn bè & đối tác phong thư sáp vàng có hiệu ứng bóc tem, âm thanh mở quà và mã ưu đãi nhận ngay 1 chạm.',
+                    'Send friends & VIP partners a digital wax-seal envelope with tactile reveal chime & 1-tap gift claim.'
+                  )}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-[#C6A667] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                {t('Trải nghiệm mở quà ngay →', 'Try interactive unboxing →')}
+              </span>
+            </Link>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* 3. FEATURED COFFEE COLLECTIONS */}
+      <section id="featured-catalog" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5 scroll-mt-32">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Bộ sưu tập tiêu biểu', 'Featured Collections')}
+            </p>
+            <h2 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('Cà Phê Rang Xay & Hòa Tan ROAR', 'Roasted & Instant Collections')}
+            </h2>
+          </div>
+          <Link to={localePath('/shop')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+            {t('Xem tất cả sản phẩm →', 'View All Products →')}
+          </Link>
+        </ScrollReveal>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {featuredProducts.map((p, idx) => (
+            <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={4} className="h-full">
+              <div
+                className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform"
+              >
+                <div>
+                  <div className="relative aspect-[4/5] overflow-hidden bg-[#F8F5EF] dark:bg-[#0E1512]">
+                    <Link to={localePath(`/product/${p.slug}`)} className="block w-full h-full">
+                      <MediaImage
+                        imageKey={p.image_key}
+                        alt={lang === 'vi' ? p.name_vi : p.name_en}
+                        brandMark="bottom-left"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                      />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setQuickViewProduct(p)}
+                      aria-label={t('Xem nhanh sản phẩm', 'Quick view product')}
+                      className="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-[#0E1512]/80 hover:bg-[#00552B] text-white text-[11px] font-medium inline-flex items-center gap-1 backdrop-blur-xs transition cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>{t('Xem nhanh', 'Quick View')}</span>
+                    </button>
+                  </div>
+                  <div className="p-5 space-y-2">
+                    <p className="text-[11px] font-mono uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+                      {p.sku} · {localizeCoffeeType(p.coffee_type, lang)}
+                    </p>
+                    <Link
+                      to={localePath(`/product/${p.slug}`)}
+                      className="block text-base font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] leading-snug"
+                    >
+                      {lang === 'vi' ? p.name_vi : p.name_en}
+                    </Link>
+                    <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 line-clamp-2">
+                      {lang === 'vi' ? p.subtitle_vi : p.subtitle_en}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-5 pb-5 pt-3 border-t border-[#202020]/8 dark:border-white/10 flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums">
+                    {formatPrice(p.price_vnd, p.price_usd)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstVar = p.variants[0];
+                      addToCart({
+                        productId: p.id,
+                        slug: p.slug,
+                        sku: p.sku,
+                        nameVi: p.name_vi,
+                        nameEn: p.name_en,
+                        variantLabel: firstVar ? firstVar.label : 'Standard',
+                        unitPriceVnd: firstVar ? firstVar.priceVnd : p.price_vnd,
+                        unitPriceUsd: firstVar ? firstVar.priceUsd : p.price_usd,
+                        quantity: 1,
+                        imageKey: p.image_key,
+                      });
+                      showToast(t('Đã thêm vào giỏ hàng', 'Added to cart'));
+                    }}
+                    className="px-3 py-1.5 bg-[#00552B] text-white text-xs font-medium rounded hover:bg-[#003D25] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    {t('Thêm vào giỏ', 'Add to Cart')}
+                  </button>
+                </div>
+              </div>
+            </ScrollReveal>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. SEVEN BRAND PERSONALITIES — ATELIER COLLECTOR SHOWCASE */}
+      {(() => {
+        const activeIdx = Math.max(
+          0,
+          personalities.findIndex((p) => p.slug === activePersonalitySlug)
+        );
+        const activePersonality = personalities[activeIdx] || personalities[0];
+        const heritageSpirits = personalities.filter((p) => p.slug !== 'black-panther');
+        const pantherSpirit = personalities.find((p) => p.slug === 'black-panther');
+
+        const stepPersonality = (dir: -1 | 1) => {
+          if (!personalities.length) return;
+          const nextIdx = (activeIdx + dir + personalities.length) % personalities.length;
+          setActivePersonalitySlug(personalities[nextIdx].slug);
+        };
+
+        const isActivePanther = activePersonality?.slug === 'black-panther';
+        const activeStoryPreview = activePersonality
+          ? (lang === 'vi' ? activePersonality.story_vi : activePersonality.story_en).split('\n\n')[0]
+          : '';
+
+        return (
+          <section className="bg-[#EFECE4] dark:bg-[#0B120E] border-y border-[#202020]/10 dark:border-[#C6A667]/15 py-9 sm:py-12">
+            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-6">
+              <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="space-y-2 max-w-2xl">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+                    {t('01–07 · Bản Sắc Linh Vật ROAR', '01–07 · Seven Brand Archetypes')}
+                  </p>
+                  <h2 className="text-3xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance tracking-tight">
+                    {t('Khám phá Linh Vật Bản Sắc ROAR COFFEE', 'Meet the Seven ROAR Characters')}
+                  </h2>
+                  <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                    {t(
+                      'Mỗi mẻ rang là một khí chất riêng biệt — chọn hoặc lướt qua từng biểu tượng để khám phá câu chuyện và gu thưởng thức tương ứng.',
+                      'Each roast profile embodies a distinct temperament — hover or select any crest to explore its story and paired coffee.'
+                    )}
+                  </p>
+                </div>
+                <Link
+                  to={localePath('/personalities')}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+                >
+                  <span>{t('Trải nghiệm đầy đủ', 'Explore All Seven')}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </ScrollReveal>
+
+              {activePersonality && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+                  {/* Left: Editorial Spirit Spotlight */}
+                  <div
+                    className={`lg:col-span-5 rounded-2xl border p-6 sm:p-8 flex flex-col justify-between transition-colors duration-200 ${
+                      isActivePanther
+                        ? 'bg-[#101211] text-[#F8F5EF] border-[#C6A667]/40'
+                        : 'bg-[#FAF8F3] dark:bg-[#121C17] text-[#202020] dark:text-[#F1EFEA] border-[#202020]/10 dark:border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 pb-5 border-b border-current/10">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`font-mono text-xs font-semibold tabular-nums tracking-wider ${
+                            isActivePanther ? 'text-[#C6A667]' : 'text-[#00552B] dark:text-[#C6A667]'
+                          }`}
+                        >
+                          {String(activeIdx + 1).padStart(2, '0')} / {String(personalities.length).padStart(2, '0')}
+                        </span>
+                        <span className="text-xs opacity-40">·</span>
+                        <span
+                          className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${
+                            isActivePanther ? 'text-[#C6A667]' : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'
+                          }`}
+                        >
+                          {activePersonality.is_future_collection === 1
+                            ? t('Bộ sưu tập tương lai', 'Future Release')
+                            : lang === 'vi'
+                              ? activePersonality.product_association_vi
+                              : activePersonality.product_association_en}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => stepPersonality(-1)}
+                          aria-label={t('Linh vật trước', 'Previous archetype')}
+                          className="w-8 h-8 rounded-lg border border-current/15 flex items-center justify-center hover:border-current/40 transition-colors cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => stepPersonality(1)}
+                          aria-label={t('Linh vật tiếp theo', 'Next archetype')}
+                          className="w-8 h-8 rounded-lg border border-current/15 flex items-center justify-center hover:border-current/40 transition-colors cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div key={activePersonality.slug} className="py-6 space-y-6 flex-1 flex flex-col justify-center">
+                      <div
+                        className={`relative aspect-square w-full max-w-[260px] mx-auto rounded-xl overflow-hidden border ${
+                          isActivePanther
+                            ? 'bg-[#090A09] border-[#C6A667]/35'
+                            : 'bg-[#F3EFE5] border-[#202020]/10 dark:border-[#C6A667]/20'
+                        }`}
+                      >
+                        <MediaImage
+                          imageKey={activePersonality.custom_image_url || activePersonality.image_key}
+                          alt={`${activePersonality.animal_en} — ${activePersonality.animal_vi}`}
+                          className="w-full h-full object-cover scale-[1.09] transition-transform duration-200"
+                        />
+                      </div>
+
+                      <div className="space-y-2.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                            {lang === 'vi'
+                              ? activePersonality.animal_vi
+                              : `${activePersonality.animal_en} · ${activePersonality.animal_vi}`}
+                          </h3>
+                          {lang === 'vi' && (
+                            <span className="text-xs font-mono uppercase tracking-[0.14em] opacity-50">
+                              {activePersonality.animal_en}
+                            </span>
+                          )}
+                        </div>
+
+                        <p
+                          className={`text-xs font-medium tracking-wide ${
+                            isActivePanther ? 'text-[#C6A667]' : 'text-[#00552B] dark:text-[#C6A667]'
+                          }`}
+                        >
+                          {lang === 'vi' ? activePersonality.traits_vi : activePersonality.traits_en}
+                        </p>
+
+                        <p
+                          className={`text-sm leading-relaxed line-clamp-3 pt-1 ${
+                            isActivePanther ? 'text-[#F8F5EF]/80' : 'text-[#202020]/75 dark:text-[#F1EFEA]/75'
+                          }`}
+                        >
+                          {activeStoryPreview}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-5 border-t border-current/10 flex flex-wrap items-center gap-3">
+                      <Link
+                        to={localePath(`/personalities/${activePersonality.slug}`)}
+                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap ${
+                          isActivePanther
+                            ? 'bg-[#C6A667] text-[#111111]'
+                            : 'bg-[#00552B] text-white dark:bg-[#C6A667] dark:text-[#111111]'
+                        }`}
+                      >
+                        <span>
+                          {t(`Khám phá bản sắc ${activePersonality.animal_vi}`, `Explore ${activePersonality.animal_en}`)}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+
+                      {activePersonality.is_future_collection !== 1 && (
+                        <Link
+                          to={localePath(
+                            isActivePanther
+                              ? '/signature-reserve'
+                              : `/product/${activePersonality.associated_product_slug}`
+                          )}
+                          className="text-xs font-semibold underline-offset-4 hover:underline opacity-80 hover:opacity-100 whitespace-nowrap"
+                        >
+                          {t('Xem dòng cà phê gắn kết →', 'View paired coffee →')}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right: Balanced 6 Heritage Crests + Full-Width Flagship Reserve Plate */}
+                  <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
+                      {heritageSpirits.map((m) => {
+                        const globalIdx = personalities.findIndex((p) => p.slug === m.slug);
+                        const isSelected = activePersonality.slug === m.slug;
+                        return (
+                          <Link
+                            key={m.slug}
+                            to={localePath(`/personalities/${m.slug}`)}
+                            onMouseEnter={() => setActivePersonalitySlug(m.slug)}
+                            onFocus={() => setActivePersonalitySlug(m.slug)}
+                            className={`group rounded-xl border p-3.5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 ${
+                              isSelected
+                                ? 'bg-white dark:bg-[#17251E] border-[#00552B]/60 dark:border-[#C6A667]/60 ring-1 ring-[#00552B]/25 dark:ring-[#C6A667]/25'
+                                : 'bg-[#FAF8F3] dark:bg-[#121C17] border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]/40 dark:hover:border-[#C6A667]/40'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2.5">
+                              <span
+                                className={`font-mono text-[11px] font-semibold tabular-nums ${
+                                  isSelected ? 'text-[#00552B] dark:text-[#C6A667]' : 'text-[#202020]/45 dark:text-[#F1EFEA]/45'
+                                }`}
+                              >
+                                {String((globalIdx >= 0 ? globalIdx : 0) + 1).padStart(2, '0')}
+                              </span>
+                              <span className="text-[10px] font-medium uppercase tracking-wider text-[#202020]/45 dark:text-[#F1EFEA]/45">
+                                {m.is_future_collection === 1 ? t('Sắp ra mắt', 'Upcoming') : m.animal_en}
+                              </span>
+                            </div>
+
+                            <div className="aspect-square rounded-lg overflow-hidden bg-[#F3EFE5] border border-[#202020]/8 dark:border-[#C6A667]/15 mb-3">
+                              <MediaImage
+                                imageKey={m.custom_image_url || m.image_key}
+                                alt={`${m.animal_en} — ${m.animal_vi}`}
+                                className="w-full h-full object-cover scale-[1.09] group-hover:scale-[1.13] transition-transform duration-200"
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight">
+                                {lang === 'vi' ? m.animal_vi : `${m.animal_en} · ${m.animal_vi}`}
+                              </h3>
+                              <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-1">
+                                {lang === 'vi' ? m.traits_vi : m.traits_en}
+                              </p>
+                              <p className="text-[10px] pt-1 font-semibold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] truncate">
+                                {lang === 'vi' ? m.product_association_vi : m.product_association_en}
+                              </p>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    {pantherSpirit && (
+                      <Link
+                        to={localePath(`/personalities/${pantherSpirit.slug}`)}
+                        onMouseEnter={() => setActivePersonalitySlug(pantherSpirit.slug)}
+                        onFocus={() => setActivePersonalitySlug(pantherSpirit.slug)}
+                        className={`group rounded-xl border p-4 sm:p-5 bg-[#101211] text-[#F8F5EF] flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 transition-all duration-200 hover:-translate-y-0.5 ${
+                          isActivePanther
+                            ? 'border-[#C6A667] ring-1 ring-[#C6A667]/35'
+                            : 'border-[#C6A667]/30 hover:border-[#C6A667]/70'
+                        }`}
+                      >
+                        <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-lg overflow-hidden bg-[#090A09] border border-[#C6A667]/30">
+                          <MediaImage
+                            imageKey={pantherSpirit.custom_image_url || pantherSpirit.image_key}
+                            alt={`${pantherSpirit.animal_en} — ${pantherSpirit.animal_vi}`}
+                            className="w-full h-full object-cover scale-[1.07] group-hover:scale-[1.11] transition-transform duration-200"
+                          />
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C6A667]">
+                            <span className="font-mono tabular-nums">07</span>
+                            <span className="opacity-45">·</span>
+                            <span>
+                              {lang === 'vi' ? pantherSpirit.product_association_vi : pantherSpirit.product_association_en}
+                            </span>
+                          </div>
+                          <h3 className="text-lg sm:text-xl font-bold text-[#F8F5EF] tracking-tight">
+                            {lang === 'vi'
+                              ? `${pantherSpirit.animal_vi} (${pantherSpirit.animal_en})`
+                              : `${pantherSpirit.animal_en} · ${pantherSpirit.animal_vi}`}
+                          </h3>
+                          <p className="text-xs text-[#F8F5EF]/75 leading-relaxed">
+                            {lang === 'vi' ? pantherSpirit.traits_vi : pantherSpirit.traits_en}
+                          </p>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6A667] whitespace-nowrap sm:self-center">
+                          <span>{t('Signature Reserve', 'Signature Reserve')}</span>
+                          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" />
+                        </div>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 5. GREEN COFFEE BEANS (B2B CONFIGURABLE MATRIX GATEWAY) */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <div className="bg-[#003D25] text-white rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <ScrollReveal variant="header" className="lg:col-span-6 space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C6A667]">
+              {t('Thương mại B2B & Xuất khẩu', 'B2B Green Coffee Supply')}
+            </p>
+            <h2 className="text-3xl font-bold text-balance">
+              {t('Cà Phê Nhân Xanh Việt Nam — 27 Cấu Hình Chuẩn Hóa', 'Vietnamese Green Coffee Beans — 27 Configurable Specifications')}
+            </h2>
+            <p className="text-sm text-[#F8F5EF]/80 leading-relaxed">
+              {t(
+                'Hệ thống cấu hình 3 dòng hạt (Robusta, Arabica, Culi/Peaberry) × 3 cỡ sàng (S14, S16, S18) × 3 phương pháp chế biến (Natural, Honey, Washed CBU). Dễ dàng tra cứu thông số, yêu cầu mẫu thử và nhận báo giá 30kg, 60kg, 69kg hoặc Big Bag 1.000kg.',
+                'Configure across 3 classifications (Robusta, Arabica, Culi / Peaberry) × 3 screen sizes (S14, S16, S18) × 3 processing methods (Natural, Honey, Washed CBU). Request verified samples and quotations from 30kg bags to 1,000kg Big Bags.'
+              )}
+            </p>
+
+            {/* Quick Interactive Matrix Builder */}
+            <div className="bg-white/10 rounded-xl p-4 space-y-3 border border-white/15">
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <span className="text-[#C6A667] block mb-1 font-medium">{t('Dòng hạt', 'Type')}</span>
+                  <select
+                    value={gcType}
+                    onChange={(e) => setGcType(e.target.value)}
+                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-2 text-white"
+                  >
+                    <option value="RO">Robusta (RO)</option>
+                    <option value="AR">Arabica (AR)</option>
+                    <option value="CU">{t('Culi / Hạt tròn (CU)', 'Culi / Peaberry (CU)')}</option>
+                  </select>
+                </div>
+                <div>
+                  <span className="text-[#C6A667] block mb-1 font-medium">{t('Cỡ sàng', 'Screen')}</span>
+                  <select
+                    value={gcScreen}
+                    onChange={(e) => setGcScreen(e.target.value)}
+                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-2 text-white"
+                  >
+                    <option value="S14">S14</option>
+                    <option value="S16">S16</option>
+                    <option value="S18">S18</option>
+                  </select>
+                </div>
+                <div>
+                  <span className="text-[#C6A667] block mb-1 font-medium">{t('Chế biến', 'Process')}</span>
+                  <select
+                    value={gcProc}
+                    onChange={(e) => setGcProc(e.target.value)}
+                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-2 text-white"
+                  >
+                    <option value="NAT">{t('Sơ chế Khô (Natural)', 'Natural')}</option>
+                    <option value="HON">{t('Sơ chế Mật ong (Honey)', 'Honey')}</option>
+                    <option value="CBU">{t('Chế biến ướt (CBU)', 'Washed (CBU)')}</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="font-mono text-sm text-[#C6A667] font-semibold">SKU: {selectedGreenSku}</span>
+                <div className="flex gap-2">
+                  <Link
+                    to={localePath(`/product/${selectedGreenSlug}`)}
+                    className="px-4 py-2 bg-[#C6A667] text-[#111111] text-xs font-semibold rounded hover:bg-[#d4b67a] transition-colors"
+                  >
+                    {t('Xem thông số & Yêu cầu mẫu', 'Inspect Spec & Sample')}
+                  </Link>
+                  <Link
+                    to={localePath('/coffee/green-beans')}
+                    className="px-4 py-2 border border-white/25 text-white text-xs font-medium rounded hover:bg-white/10 transition-colors"
+                  >
+                    {t('Mở ma trận 27 mã', 'Full 27-SKU Matrix')}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          <div className="lg:col-span-6 aspect-[4/3] rounded-xl overflow-hidden border border-white/15">
+            <MediaImage
+              imageKey="product_green_coffee_beans"
+              alt="Natural, Honey, and Washed CBU green coffee sorting trays"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 6. VIETNAMESE COFFEE ORIGIN MAP */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Khám phá vùng nguyên liệu cà phê Việt Nam', 'Discover the Origins of Vietnamese Coffee')}
+            </p>
+            <h2 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('10 Vùng Trồng Cà Phê Việt Nam — Bản Đồ Vệ Tinh & Địa Hình Thật', '10 Vietnamese Coffee Regions — Real Satellite & Terrain Map')}
+            </h2>
+          </div>
+        </ScrollReveal>
+        <VietnamOriginMap compact />
+      </section>
+
+      {/* 7 & 8. FROM FARM TO CUP + BREWING EXPERIENCE */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <ScrollReveal variant="card" staggerIndex={0} columns={2} className="h-full">
+          <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-7 flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              <Compass className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
+              <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+                {t('Hành trình Từ Nông Trại Đến Tách Cà Phê', 'From Farm to Cup Journey')}
+              </h3>
+              <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+                {t(
+                  '8 giai đoạn khép kín: Canh tác · Thu hái chín · Chế biến Natural / Honey / CBU · Tuyển chọn nhân xanh · Rang chuẩn · Xay · Pha chế · Thưởng thức.',
+                  'Eight disciplined stages: Cultivation · Selective Harvesting · Natural / Honey / CBU Processing · Green Selection · Roasting · Grinding · Brewing · Enjoying.'
+                )}
+              </p>
+            </div>
+            <Link
+              to={localePath('/farm-to-cup')}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
+            >
+              <span>{t('Khám phá quy trình 8 bước', 'Explore the 8-Stage Process')}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </ScrollReveal>
+
+        <ScrollReveal variant="card" staggerIndex={1} columns={2} className="h-full">
+          <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-7 flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              <Flame className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
+              <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+                {t('Nghệ thuật Pha Chế Chuẩn Mực', 'Coffee Brewing Guide')}
+              </h3>
+              <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+                {t(
+                  'Công thức tham chiếu song ngữ cho Phin Việt Nam (20g · ủ 30s · 4–5 phút), Espresso (18g → 36g · 90–94°C), Pour-over, French Press và Cold Brew.',
+                  'Interactive bilingual recipes for Vietnamese Phin (20g · 30s bloom · 4–5m), Espresso (18g → 36g · 90–94°C), Pour-over, French Press, and Cold Brew.'
+                )}
+              </p>
+            </div>
+            <Link
+              to={localePath('/brewing')}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
+            >
+              <span>{t('Mở hướng dẫn pha chế', 'Open Brewing Calculator & Guide')}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </ScrollReveal>
+      </section>
+
+      {/* 9. SIGNATURE RESERVE LUXURY SPOTLIGHT */}
+      <section className="relative overflow-hidden bg-[#070807] text-[#F8F5EF] py-9 sm:py-12 border-y border-[#C6A667]/20">
+        {/* Subtle atmospheric champagne & forest glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 78% 35%, rgba(198,166,103,0.11), transparent 55%), radial-gradient(circle at 15% 80%, rgba(0,85,43,0.14), transparent 50%)',
+          }}
+        />
+
+        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Narrative & Blend Architecture */}
+          <div className="lg:col-span-6 space-y-6">
+            <ScrollReveal variant="header" className="space-y-4">
+              <div className="flex items-center gap-3">
+                <span className="w-8 h-px bg-[#C6A667]" />
+                <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-[#C6A667]">
+                  {t('Phiên bản Độc bản · Báo Đen', 'Flagship Reserve · Black Panther')}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.1] text-balance">
+                  ROAR COFFEE{' '}
+                  <span className="block text-[#C6A667] font-semibold mt-1">
+                    SIGNATURE RESERVE
+                  </span>
+                </h2>
+              </div>
+            </ScrollReveal>
+
+            <p className="text-sm sm:text-base text-[#F8F5EF]/78 leading-relaxed max-w-xl">
+              {t(
+                'Tuyệt phẩm sang trọng mang dấu ấn Báo Đen — phối trộn kiến trúc từ nhân xanh CBU chỉ định trong diện mạo hộp thiếc đen huyền và vàng champagne dành cho thưởng thức tinh tế và quà tặng cấp cao.',
+                'Our flagship Black Panther edition — an architectural blend anchored by CBU-washed highland lots, presented in matte obsidian and champagne gold for refined rituals and executive gifting.'
+              )}
+            </p>
+
+            {/* Precision 60 / 20 / 20 Blend Ratio Architecture */}
+            <div className="space-y-3 pt-1 max-w-xl">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-[#F8F5EF]/55">
+                <span>{t('Tỷ lệ Phối trộn Độc bản', 'Signature Blend Architecture')}</span>
+                <span className="font-mono text-[#C6A667]">60 · 20 · 20</span>
+              </div>
+
+              <div className="h-1.5 rounded-full overflow-hidden flex gap-1 bg-white/5">
+                <div className="h-full bg-[#C6A667] rounded-l-full" style={{ width: '60%' }} />
+                <div className="h-full bg-[#8A7143]" style={{ width: '20%' }} />
+                <div className="h-full bg-[#1C6B45] rounded-r-full" style={{ width: '20%' }} />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 pt-1 border-t border-white/10">
+                <div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-[#C6A667] tabular-nums">60%</div>
+                  <div className="text-xs font-semibold text-white">Robusta S18</div>
+                  <div className="text-[11px] text-[#F8F5EF]/55">{t('Nội lực đậm sánh', 'Commanding body')}</div>
+                </div>
+                <div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-[#D6C39A] tabular-nums">20%</div>
+                  <div className="text-xs font-semibold text-white">Culi Peaberry</div>
+                  <div className="text-[11px] text-[#F8F5EF]/55">{t('Hậu vị nhung lụa', 'Velvety depth')}</div>
+                </div>
+                <div>
+                  <div className="font-mono text-base sm:text-lg font-bold text-[#67B58D] tabular-nums">20%</div>
+                  <div className="text-xs font-semibold text-white">Arabica CBU</div>
+                  <div className="text-[11px] text-[#F8F5EF]/55">{t('Hương hoa thanh lịch', 'Floral lift')}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                to={localePath('/signature-reserve')}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-[#C6A667] text-[#111111] text-sm font-bold rounded-lg hover:bg-[#d5b578] transition-colors shadow-lg shadow-[#C6A667]/10"
+              >
+                <span>{t('Khám phá Signature Reserve', 'Discover Signature Reserve')}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to={localePath('/product/signature-reserve')}
+                className="inline-flex items-center gap-2 px-6 py-3 border border-[#C6A667]/40 bg-white/[0.02] text-[#C6A667] text-sm font-medium rounded-lg hover:bg-[#C6A667]/10 hover:border-[#C6A667] transition-colors"
+              >
+                <span>{t('Đặt mua ngay', 'Shop Reserve Edition')}</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Unified Gallery Stage */}
+          <div className="lg:col-span-6 space-y-3 sm:space-y-4">
+            <div className="group relative aspect-[16/10] rounded-2xl overflow-hidden border border-[#C6A667]/30 bg-[#0D0F0E] shadow-2xl">
+              <MediaImage
+                imageKey="product_signature_reserve"
+                alt="ROAR COFFEE Signature Reserve Obsidian & Gold Edition"
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none" />
+              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#C6A667]">
+                    Obsidian Canister · Champagne Foil
+                  </p>
+                  <p className="text-sm sm:text-base font-semibold text-white">
+                    {t('Hộp thiếc 250g & Hộp quà Cao cấp 500g', '250g Tin & 500g Luxury Gift Box')}
+                  </p>
+                </div>
+                <span className="hidden sm:inline-block font-mono text-[11px] text-[#F8F5EF]/70 border border-white/15 bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded">
+                  Agtron ~48
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-12 gap-3 sm:gap-4 items-stretch">
+              <div className="col-span-4 sm:col-span-4 aspect-square rounded-xl overflow-hidden border border-[#C6A667]/30 bg-[#0B0B0B]">
+                <MediaImage
+                  imageKey="mascot_panther"
+                  alt="Black Panther Crest — Signature Reserve"
+                  className="w-full h-full object-cover scale-[1.05]"
+                />
+              </div>
+              <div className="col-span-8 sm:col-span-8 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 flex flex-col justify-between gap-2">
+                <div className="space-y-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C6A667]">
+                    {t('Hồ sơ Hương vị & Quà tặng', 'Tasting & Gifting Notes')}
+                  </p>
+                  <p className="text-xs sm:text-sm font-semibold text-white leading-snug">
+                    {t(
+                      'Cacao đen nguyên chất · Vani ấm · Quả sung sấy · Hậu vị nhung lụa',
+                      'Pure cacao nib · Warm vanilla bean · Dried fig · Silky cashmere finish'
+                    )}
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-[#F8F5EF]/65 leading-relaxed line-clamp-2">
+                    {t(
+                      'Phối trộn chuẩn mực cho Espresso, Phin sang trọng và quà tặng đối tác cao cấp.',
+                      'Calibrated for velvety espresso, refined Phin service, and bespoke corporate gifting.'
+                    )}
+                  </p>
+                </div>
+                <Link
+                  to={localePath('/product/signature-reserve')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6A667] hover:underline pt-1"
+                >
+                  <span>{t('Xem chi tiết thông số & đặt hộp quà →', 'View full specs & gift sets →')}</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 10 & 11. WHOLESALE / DISTRIBUTION + OEM & EXPORT */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <ScrollReveal variant="card" staggerIndex={0} columns={2} className="h-full">
+          <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-8 space-y-4">
+            <PackageCheck className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
+            <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Phân phối, Bán sỉ & Giải pháp HORECA', 'Wholesale, Distribution & HORECA')}
+            </h3>
+            <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+              {t(
+                'Cung ứng ổn định cho chuỗi cà phê, nhà hàng, khách sạn, siêu thị và nhà phân phối với chính sách giá đối tác, mẫu thử và hỗ trợ kỹ thuật pha chế.',
+                'Dedicated partner supply for cafes, hotels, restaurants, retailers, and distributors — featuring tiered partner pricing, sample kits, and barista consultation.'
+              )}
+            </p>
+            <Link to={localePath('/partners')} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline">
+              <span>{t('Cổng đối tác B2B', 'Enter B2B Partner Portal')}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </ScrollReveal>
+
+        <ScrollReveal variant="card" staggerIndex={1} columns={2} className="h-full">
+          <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-8 space-y-4">
+            <Globe2 className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
+            <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Gia công OEM, Nhãn riêng & Xuất khẩu Quốc tế', 'OEM, Private Label & Global Export')}
+            </h3>
+            <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+              {t(
+                'Hỗ trợ tìm nguồn nhân xanh, gia công rang xay, đóng gói nhãn hiệu riêng (Private Label) và tư vấn hồ sơ xuất khẩu theo năng lực xác thực từng dự án.',
+                'End-to-end green coffee sourcing, contract roasting, private-label packaging, MOQ planning, and verified export documentation support for international buyers.'
+              )}
+            </p>
+            <Link to={localePath('/oem-export')} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline">
+              <span>{t('Gửi yêu cầu OEM / Xuất khẩu', 'Submit OEM & Export Inquiry')}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </ScrollReveal>
+      </section>
+
+      {/* 12 & 13. MEMBER BENEFITS & ACTIVE PROMOTIONS */}
+      <section className="bg-white dark:bg-[#131D18] border-y border-[#202020]/10 dark:border-white/10 py-8 sm:py-10">
+        <div className="max-w-[1280px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <ScrollReveal variant="header" className="lg:col-span-5 space-y-4">
+            <Award className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
+            <h2 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Thành viên ROAR COFFEE & Điểm Thưởng', 'ROAR COFFEE Members & Rewards')}
+            </h2>
+            <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+              {t(
+                'Tích điểm trên mỗi đơn hàng hợp lệ (cấu hình tham chiếu 1 điểm / 10.000đ · 1 điểm = 100đ) và thăng hạng qua 4 cấp bậc: Thành viên, Bạc, Vàng và Reserve.',
+                'Earn points across eligible purchases under configurable rules and unlock four membership tiers: ROAR Member, ROAR Silver, ROAR Gold, and ROAR Reserve.'
+              )}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link to={localePath('/account')} className="px-5 py-2.5 bg-[#00552B] text-white text-sm font-medium rounded hover:bg-[#003D25]">
+                {t('Đăng ký / Đăng nhập', 'Join ROAR Members')}
+              </Link>
+              <Link to={localePath('/play')} className="px-5 py-2.5 bg-[#C6A667] text-[#111111] text-sm font-semibold rounded hover:bg-[#b59454]">
+                {t('Chơi Mini-Game Nhận Quà →', 'Play & Win Gifts →')}
+              </Link>
+              <Link to={localePath('/promotions')} className="px-5 py-2.5 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-sm font-medium rounded hover:bg-[#00552B]/5">
+                {t('Xem tất cả ưu đãi', 'All Active Offers')}
+              </Link>
+            </div>
+          </ScrollReveal>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {promotions.map((promo, idx) => (
+              <ScrollReveal key={promo.id} variant="card" staggerIndex={idx} columns={2} className="h-full">
+                <div className="h-full bg-[#F8F5EF] dark:bg-[#1A2820] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between">
+                  <div>
+                    <div className="relative aspect-[16/10] bg-[#0B120E] overflow-hidden">
+                      <MediaImage
+                        imageKey={getPromoVoucherImage(promo)}
+                        alt={lang === 'vi' ? promo.title_vi : promo.title_en}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded bg-[#111111]/85 text-[#C6A667] font-mono text-[11px] font-bold tracking-wider">
+                        {promo.code}
+                      </span>
+                      <span className="absolute bottom-2 right-2.5 px-2 py-0.5 rounded bg-black/70 text-white/90 font-mono text-[10px] tabular-nums">
+                        {t('Hạn:', 'Valid until')} {promo.end_date}
+                      </span>
+                    </div>
+                    <div className="p-4 space-y-1.5">
+                      <h3 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
+                        {lang === 'vi' ? promo.title_vi : promo.title_en}
+                      </h3>
+                      <p className="text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed line-clamp-2">
+                        {lang === 'vi' ? promo.description_vi : promo.description_en}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-4">
+                    <Link
+                      to={localePath('/shop')}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
+                    >
+                      <span>{t('Mua sắm ngay', 'Shop Now')}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </ScrollReveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 13.2. ROAR COFFEE LAB — TASTE QUIZ, FLAVOR WHEEL, GIFT BOX & LIVE BREW TIMER */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-2 space-y-5">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('ROAR Coffee Lab · Trải Nghiệm Tương Tác', 'ROAR Coffee Lab · Interactive Sensory Tools')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('Tìm Gu 30s · Bánh Xe Hương Vị · Tự Chọn Hộp Quà · Đồng Hồ Pha', '30s Taste Quiz · Flavor Wheel · Custom Gift Box · Live Brew Timer')}
+            </h2>
+          </div>
+          <Link to={localePath('/coffee-lab')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+            {t('Mở ROAR Coffee Lab →', 'Open ROAR Coffee Lab →')}
+          </Link>
+        </ScrollReveal>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              to: '/coffee-lab?tab=quiz',
+              icon: Sparkles,
+              eyebrowVi: '01 · TRẮC NGHIỆM 30S',
+              eyebrowEn: '01 · 30S TASTE QUIZ',
+              titleVi: 'Tìm Đúng Gu & Cá Tính ROAR',
+              titleEn: 'Find Your ROAR Archetype',
+              descVi: '4 câu hỏi nhanh định vị gu đậm – thơm – thanh, gợi ý 2 dòng hạt hợp nhất & xuất ảnh Story 9:16.',
+              descEn: '4 quick questions map your palate to 1 of 7 ROAR personalities with top 2 coffee matches.',
+              ctaVi: 'Làm trắc nghiệm ngay',
+              ctaEn: 'Start 30s Quiz',
+            },
+            {
+              to: '/coffee-lab?tab=wheel',
+              icon: Compass,
+              eyebrowVi: '02 · BÁNH XE HƯƠNG VỊ',
+              eyebrowEn: '02 · FLAVOR WHEEL',
+              titleVi: 'Chạm Múi Hương Lọc Sản Phẩm',
+              titleEn: 'Interactive Sensory Wheel',
+              descVi: 'Bánh xe 8 tầng hương Sô-cô-la, Caramel, Hoa Nhài, Cam Chanh... lọc trực tiếp danh mục ROAR.',
+              descEn: 'Click any of 8 sensory slices—Cacao, Caramel, Jasmine, Citrus—to filter live coffee lots.',
+              ctaVi: 'Xoay bánh xe hương vị',
+              ctaEn: 'Explore Flavor Wheel',
+            },
+            {
+              to: '/coffee-lab?tab=giftbox',
+              icon: Gift,
+              eyebrowVi: '03 · HỘP QUÀ & THIỆP ĐIỆN TỬ',
+              eyebrowEn: '03 · CUSTOM GIFT BOX',
+              titleVi: 'Tự Chọn 2–3 Món Giảm Đến 12%',
+              titleEn: 'Build a Gift Box (-12%)',
+              descVi: 'Chọn hộp sơn mài/tre, tự phối 2–3 dòng cà phê, viết thiệp tải ảnh PNG & tùy chọn ẩn giá phiếu giao.',
+              descEn: 'Pair 2–3 ROAR coffees with automatic bundle savings, downloadable e-card & hide-price option.',
+              ctaVi: 'Thiết kế hộp quà',
+              ctaEn: 'Design Gift Box',
+            },
+            {
+              to: '/coffee-lab?tab=timer',
+              icon: Timer,
+              eyebrowVi: '04 · ĐỒNG HỒ PHA TRỰC TIẾP',
+              eyebrowEn: '04 · LIVE BREW TIMER',
+              titleVi: 'Đếm Ngược Từng Bước Pha Chuẩn',
+              titleEn: 'Step-by-Step Brew Timer',
+              descVi: 'Phin Việt Nam, V60, Espresso & Cold Brew — tự nhân tỷ lệ 1–4 ly kèm chuông báo từng giai đoạn.',
+              descEn: 'Phin, V60, Espresso & Cold Brew presets with 1–4 cup ratio scaling and soft chime alerts.',
+              ctaVi: 'Bấm giờ pha ngay',
+              ctaEn: 'Launch Brew Timer',
+            },
+          ].map((card, idx) => {
+            const Icon = card.icon;
+            return (
+              <ScrollReveal key={card.to} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(card.to)}
+                  className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#00552B]/15 dark:border-[#C6A667]/25 hover:border-[#00552B] dark:hover:border-[#C6A667] p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#00552B] dark:text-[#C6A667]">
+                        {lang === 'vi' ? card.eyebrowVi : card.eyebrowEn}
+                      </span>
+                      <Icon className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                    </div>
+                    <h3 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                      {lang === 'vi' ? card.titleVi : card.titleEn}
+                    </h3>
+                    <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                      {lang === 'vi' ? card.descVi : card.descEn}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] pt-2 border-t border-[#202020]/8 dark:border-white/8">
+                    <span>{lang === 'vi' ? card.ctaVi : card.ctaEn}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              </ScrollReveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 13.5. COMMUNITY, GROUP ORDER, STORY CARD & REFERRAL VIRAL HUB */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-2 space-y-5">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Cộng Đồng & Lan Tỏa ROAR', 'ROAR Community & Viral Hub')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('Khoe Gu Cà Phê · Mua Chung Văn Phòng · Rủ Bạn Nhận Quà', 'Share Your Brew · Office Group Orders · Co-op Rewards')}
+            </h2>
+          </div>
+          <Link to={localePath('/community')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+            {t('Mở Trung Tâm Cộng Đồng →', 'Open Community Hub →')}
+          </Link>
+        </ScrollReveal>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              to: '/community?tab=story',
+              icon: Sparkles,
+              eyebrowVi: '01 · THẺ STORY 9:16',
+              eyebrowEn: '01 · 9:16 STORY CARD',
+              titleVi: 'Thẻ Gu Cà Phê Cá Nhân',
+              titleEn: 'Coffee Identity Card',
+              descVi: 'Chọn 1 trong 7 cá tính ROAR, xuất ảnh chuẩn Instagram/TikTok kèm mã QR mời bạn.',
+              descEn: 'Pick your ROAR archetype & export a 1080×1920 PNG Story card with embedded invite QR.',
+              ctaVi: 'Tạo thẻ ngay',
+              ctaEn: 'Create Card',
+            },
+            {
+              to: '/community?tab=group',
+              icon: Users,
+              eyebrowVi: '02 · MUA CHUNG VĂN PHÒNG',
+              eyebrowEn: '02 · OFFICE GROUP ORDER',
+              titleVi: 'Gom Đơn & Chia Bill Tự Động',
+              titleEn: 'Shared Cart & Auto-Split',
+              descVi: 'Tạo link gửi nhóm Zalo để cùng gom đơn đạt Freeship 500.000₫ hoặc mốc sỉ 5kg (-6%).',
+              descEn: 'Share one room link to unlock 500.000₫ Freeship or 5kg (-6%) wholesale tiers together.',
+              ctaVi: 'Tạo phòng gom đơn',
+              ctaEn: 'Start Group Order',
+            },
+            {
+              to: '/community?tab=feed',
+              icon: Camera,
+              eyebrowVi: '03 · GÓC BARISTA TẠI GIA',
+              eyebrowEn: '03 · MORNING BREW WALL',
+              titleVi: 'Khoe Ly Sáng & Công Thức Pha',
+              titleEn: 'Morning Brew Feed',
+              descVi: 'Đăng ảnh ly cà phê sáng kèm tỷ lệ/nhiệt độ pha, nhận +30 điểm và đua Top Barista tuần.',
+              descEn: 'Post your morning cup & recipe, earn +30 pts, and climb the weekly home barista board.',
+              ctaVi: 'Khoe ly sáng nay',
+              ctaEn: 'Post Your Brew',
+            },
+            {
+              to: '/community?tab=referral',
+              icon: Gift,
+              eyebrowVi: '04 · TIẾP SỨC 3 BẠN',
+              eyebrowEn: '04 · CO-OP BOOST CHEST',
+              titleVi: 'Mở Rương Voucher 100.000₫',
+              titleEn: 'Unlock 100.000₫ Voucher',
+              descVi: 'Nhờ 3 bạn bấm tiếp sức để mở khóa mã ROARBOOST100 và leo 4 mốc thưởng mời bạn.',
+              descEn: 'Get 3 friends to boost your chest for ROARBOOST100 and climb the 4-tier referral ladder.',
+              ctaVi: 'Mở rương tiếp sức',
+              ctaEn: 'Open Boost Chest',
+            },
+          ].map((card, idx) => {
+            const Icon = card.icon;
+            return (
+              <ScrollReveal key={card.to} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(card.to)}
+                  className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]/45 dark:hover:border-[#C6A667]/50 p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#00552B] dark:text-[#C6A667]">
+                        {lang === 'vi' ? card.eyebrowVi : card.eyebrowEn}
+                      </span>
+                      <Icon className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                    </div>
+                    <h3 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                      {lang === 'vi' ? card.titleVi : card.titleEn}
+                    </h3>
+                    <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                      {lang === 'vi' ? card.descVi : card.descEn}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] pt-2 border-t border-[#202020]/8 dark:border-white/8">
+                    <span>{lang === 'vi' ? card.ctaVi : card.ctaEn}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              </ScrollReveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 14. COFFEE JOURNAL */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Tạp chí & Tri thức Cà phê', 'Coffee Journal')}
+            </p>
+            <h2 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+              {t('Góc nhìn chuyên sâu từ ROAR COFFEE', 'Editorial & Origin Science')}
+            </h2>
+          </div>
+          <Link to={localePath('/journal')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline">
+            {t('Đọc tất cả bài viết →', 'View Journal →')}
+          </Link>
+        </ScrollReveal>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {articles.map((a, idx) => (
+            <ScrollReveal key={a.id} variant="card" staggerIndex={idx} columns={3} className="h-full">
+              <Link
+                to={localePath(`/journal/${a.slug}`)}
+                className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col hover:-translate-y-0.5 transition-transform"
+              >
+                <div className="aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512] overflow-hidden">
+                  <MediaImage
+                    imageKey={a.image_key}
+                    alt={lang === 'vi' ? a.title_vi : a.title_en}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                      <span>{localizeJournalCategory(a.category, lang)}</span>
+                      <span>·</span>
+                      <span>{a.read_minutes} {t('phút đọc', 'min read')}</span>
+                    </div>
+                    <h3 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                      {lang === 'vi' ? a.title_vi : a.title_en}
+                    </h3>
+                    <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 line-clamp-2">
+                      {lang === 'vi' ? a.excerpt_vi : a.excerpt_en}
+                    </p>
+                  </div>
+                  <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] pt-2 inline-block">
+                    {t('Đọc bài viết →', 'Read Article →')}
+                  </span>
+                </div>
+              </Link>
+            </ScrollReveal>
+          ))}
+        </div>
+      </section>
+
+      <ProductQuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
+    </div>
+  );
+};

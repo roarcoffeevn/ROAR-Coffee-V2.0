@@ -1,0 +1,3148 @@
+import { loadStaticSnapshot } from './staticFallback';
+import { calculateShippingFee, resolveVolumeTier } from './pricing';
+import { ALL_ADMIN_PERMISSIONS } from './rbac';
+import { buildLiveShippingTracking } from './shippingTracking';
+import {
+  normalizeMembershipTierName,
+  resolveEffectiveMembershipTier,
+  ROAR_MEMBERSHIP_TIERS,
+} from './membershipTiers';
+import {
+  DEFAULT_CHECKIN_SCHEDULE,
+  DEFAULT_GAME_CONFIGS,
+  DEFAULT_GAME_REWARDS,
+  type CheckinScheduleDay,
+  type GameKey,
+} from './gamesCatalog';
+
+const STATIC_STATE_KEY = 'roar_static_runtime_v1';
+
+interface StaticUserRecord {
+  id: number;
+  email: string;
+  password: string;
+  fullName: string;
+  phone: string;
+  role: 'customer' | 'b2b_partner' | 'admin';
+  adminRole?: string;
+  adminPermissions?: string[];
+  memberCode: string;
+  tier: string;
+  emailVerified: boolean;
+  companyName?: string;
+  b2bVerified?: boolean;
+  walletBalance?: number;
+  points?: number;
+  createdAt: string;
+}
+
+interface StaticRuntimeState {
+  users: StaticUserRecord[];
+  orders: any[];
+  b2bInquiries: any[];
+  newsletterSubscribers: Array<{ id: number; email: string; lang: string; created_at: string }>;
+  settingsOverlay: Record<string, string>;
+  productsOverlay: Record<number, any>;
+  createdProducts: any[];
+  walletTransactions: any[];
+  checkins: Record<number, { streak: number; lastCheckinDate: string; history: any[] }>;
+  productReviews?: Record<string, any[]>;
+  gameConfigs?: any[];
+  gameRewards?: any[];
+  gamePlays?: any[];
+  gameClaims?: any[];
+  generatedPromos?: any[];
+  checkinSchedule?: CheckinScheduleDay[];
+  inventoryLogs?: any[];
+  subscriptions?: any[];
+}
+
+function getDefaultUsers(): StaticUserRecord[] {
+  return [
+    {
+      id: 1,
+      email: 'admin@roarcoffee.vn',
+      password: 'RoarAdmin2026!',
+      fullName: 'ROAR Super Admin',
+      phone: '0901234567',
+      role: 'admin',
+      adminRole: 'super_admin',
+      adminPermissions: [...ALL_ADMIN_PERMISSIONS],
+      memberCode: 'RC-ADM-000001',
+      tier: 'ROAR Reserve',
+      emailVerified: true,
+      createdAt: '2026-01-01 08:00:00',
+    },
+    {
+      id: 2,
+      email: 'customer@roarcoffee.vn',
+      password: 'RoarMember2026!',
+      fullName: 'Nguyễn Minh Quân',
+      phone: '0912345678',
+      role: 'customer',
+      memberCode: 'RC-MEM-100001',
+      tier: 'ROAR Member',
+      emailVerified: true,
+      createdAt: '2026-02-01 09:00:00',
+    },
+    {
+      id: 3,
+      email: 'taminhnghia.com@gmail.com',
+      password: '',
+      fullName: 'Tạ Minh Nghĩa (Super Admin)',
+      phone: '',
+      role: 'admin',
+      adminRole: 'super_admin',
+      adminPermissions: [...ALL_ADMIN_PERMISSIONS],
+      memberCode: 'RC-ADM-0003',
+      tier: 'ROAR Reserve',
+      emailVerified: true,
+      createdAt: '2026-01-02 08:00:00',
+    },
+  ];
+}
+
+function getDefaultOrders(): any[] {
+  return [
+    {
+      id: 9001,
+      order_number: 'RC-20261114-1892',
+      user_id: 2,
+      customer_name: 'Nguyễn Minh Khôi',
+      customer_email: 'member@roarcoffee.vn',
+      customer_phone: '0909 123 456',
+      shipping_address: '12 Lê Lợi, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+      currency: 'VND',
+      subtotal: 440000,
+      discount_amount: 0,
+      points_redeemed: 0,
+      points_discount: 0,
+      shipping_fee: 0,
+      total: 440000,
+      voucher_code: '',
+      payment_method: 'momo',
+      payment_status: 'paid',
+      order_status: 'Shipping',
+      tracking_code: 'GHN-ROAR-884210',
+      notes: 'Đã đóng gói chống sốc',
+      created_at: '2026-11-18 09:15:00',
+      updated_at: '2026-11-20 10:30:00',
+      items: [
+        {
+          id: 1,
+          sku: 'RC-ESG-500',
+          product_name_vi: 'ROAR Espresso Gold (Đại Bàng)',
+          product_name_en: 'ROAR Espresso Gold (Eagle)',
+          variant_label: '500g · Whole Bean (Gold)',
+          quantity: 1,
+          unit_price_vnd: 440000,
+          line_total_vnd: 440000,
+        },
+      ],
+    },
+    {
+      id: 9002,
+      order_number: 'RC-20261115-2048',
+      user_id: 2,
+      customer_name: 'Nguyễn Minh Khôi',
+      customer_email: 'member@roarcoffee.vn',
+      customer_phone: '0909 123 456',
+      shipping_address: '45 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh',
+      currency: 'VND',
+      subtotal: 390000,
+      discount_amount: 50000,
+      points_redeemed: 0,
+      points_discount: 0,
+      shipping_fee: 35000,
+      total: 375000,
+      voucher_code: 'ROARESPRESSO50',
+      payment_method: 'vietqr',
+      payment_status: 'pending_verification',
+      order_status: 'Pending',
+      tracking_code: '',
+      notes: 'Giao giờ hành chính.',
+      created_at: '2026-11-20 08:40:00',
+      updated_at: '2026-11-20 08:40:00',
+      items: [
+        {
+          id: 2,
+          sku: 'RC-ESP-250',
+          product_name_vi: 'ROAR Espresso (Cáo)',
+          product_name_en: 'ROAR Espresso (Fox)',
+          variant_label: '250g · Whole Bean',
+          quantity: 2,
+          unit_price_vnd: 195000,
+          line_total_vnd: 390000,
+        },
+      ],
+    },
+    {
+      id: 9003,
+      order_number: 'RC-20261101-1001',
+      user_id: 2,
+      customer_name: 'Nguyễn Minh Khôi',
+      customer_email: 'member@roarcoffee.vn',
+      customer_phone: '0909 123 456',
+      shipping_address: '12 Lê Lợi, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+      currency: 'VND',
+      subtotal: 490000,
+      discount_amount: 0,
+      points_redeemed: 0,
+      points_discount: 0,
+      shipping_fee: 0,
+      total: 490000,
+      voucher_code: '',
+      payment_method: 'bank_transfer',
+      payment_status: 'confirmed_demo',
+      order_status: 'Completed',
+      tracking_code: 'VN-DEMO-1001',
+      notes: '',
+      created_at: '2026-11-01 10:00:00',
+      updated_at: '2026-11-03 14:20:00',
+      items: [
+        {
+          id: 3,
+          sku: 'RC-RES-250',
+          product_name_vi: 'ROAR Signature Reserve (Báo Đen)',
+          product_name_en: 'ROAR Signature Reserve (Black Panther)',
+          variant_label: '250g · Signature Tin (Whole Bean)',
+          quantity: 1,
+          unit_price_vnd: 490000,
+          line_total_vnd: 490000,
+        },
+      ],
+    },
+  ];
+}
+
+function ensureNormalizedUsers(rawUsers: StaticUserRecord[]): StaticUserRecord[] {
+  const normalized = rawUsers.map((u: StaticUserRecord) => {
+    const isAdmin = u.role === 'admin';
+    const adminRole = isAdmin
+      ? u.adminRole && u.adminRole !== 'none'
+        ? u.adminRole
+        : 'super_admin'
+      : 'none';
+    const adminPermissions =
+      adminRole === 'super_admin'
+        ? [...ALL_ADMIN_PERMISSIONS]
+        : Array.isArray(u.adminPermissions)
+          ? u.adminPermissions
+          : [];
+    return {
+      ...u,
+      adminRole,
+      adminPermissions,
+      tier: normalizeMembershipTierName(u.tier),
+    };
+  });
+
+  const ownerIdx = normalized.findIndex((u) => u.email.toLowerCase() === 'taminhnghia.com@gmail.com');
+  if (ownerIdx === -1) {
+    const nextId = Math.max(10, ...normalized.map((u) => u.id)) + 1;
+    normalized.push({
+      id: nextId,
+      email: 'taminhnghia.com@gmail.com',
+      password: '',
+      fullName: 'Tạ Minh Nghĩa (Super Admin)',
+      phone: '',
+      role: 'admin',
+      adminRole: 'super_admin',
+      adminPermissions: [...ALL_ADMIN_PERMISSIONS],
+      memberCode: 'RC-ADM-0003',
+      tier: 'ROAR Reserve',
+      emailVerified: true,
+      createdAt: '2026-01-02 08:00:00',
+    });
+  } else {
+    normalized[ownerIdx] = {
+      ...normalized[ownerIdx],
+      role: 'admin',
+      adminRole: 'super_admin',
+      adminPermissions: [...ALL_ADMIN_PERMISSIONS],
+      emailVerified: true,
+    };
+  }
+  return normalized;
+}
+
+function readState(): StaticRuntimeState {
+  try {
+    const raw = window.localStorage.getItem(STATIC_STATE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const rawUsers = Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : getDefaultUsers();
+      return {
+        users: ensureNormalizedUsers(rawUsers),
+        orders: Array.isArray(parsed.orders) && parsed.orders.length > 0 ? parsed.orders : getDefaultOrders(),
+        b2bInquiries: Array.isArray(parsed.b2bInquiries) ? parsed.b2bInquiries : [],
+        newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers) ? parsed.newsletterSubscribers : [],
+        settingsOverlay: parsed.settingsOverlay || {},
+        productsOverlay: parsed.productsOverlay || {},
+        createdProducts: Array.isArray(parsed.createdProducts) ? parsed.createdProducts : [],
+        walletTransactions: Array.isArray(parsed.walletTransactions) ? parsed.walletTransactions : [],
+        checkins: parsed.checkins && typeof parsed.checkins === 'object' ? parsed.checkins : {},
+        productReviews: parsed.productReviews && typeof parsed.productReviews === 'object' ? parsed.productReviews : {},
+        gameConfigs: Array.isArray(parsed.gameConfigs) ? parsed.gameConfigs : undefined,
+        gameRewards: Array.isArray(parsed.gameRewards) ? parsed.gameRewards : undefined,
+        gamePlays: Array.isArray(parsed.gamePlays) ? parsed.gamePlays : [],
+        gameClaims: Array.isArray(parsed.gameClaims) ? parsed.gameClaims : [],
+        generatedPromos: Array.isArray(parsed.generatedPromos) ? parsed.generatedPromos : [],
+        checkinSchedule: Array.isArray(parsed.checkinSchedule) ? parsed.checkinSchedule : undefined,
+        inventoryLogs: Array.isArray(parsed.inventoryLogs) ? parsed.inventoryLogs : [],
+        subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return {
+    users: getDefaultUsers(),
+    orders: getDefaultOrders(),
+    b2bInquiries: [],
+    newsletterSubscribers: [],
+    settingsOverlay: {},
+    productsOverlay: {},
+    createdProducts: [],
+    walletTransactions: [],
+    checkins: {},
+    productReviews: {},
+    gamePlays: [],
+    gameClaims: [],
+    generatedPromos: [],
+    inventoryLogs: [],
+    subscriptions: [],
+  };
+}
+
+export function getStaticProductReviews(slug: string): any[] {
+  const st = readState();
+  const list = st.productReviews?.[slug];
+  return Array.isArray(list) ? list : [];
+}
+
+function writeState(state: StaticRuntimeState): void {
+  try {
+    window.localStorage.setItem(STATIC_STATE_KEY, JSON.stringify(state));
+    window.dispatchEvent(new CustomEvent('roar:runtime-updated'));
+  } catch {
+    // ignore
+  }
+}
+
+function normalizePhoneKey(raw: string): string {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('84') && digits.length >= 10) return `0${digits.slice(2)}`;
+  return digits;
+}
+
+function resolveOrCreateStaticCustomer(
+  state: StaticRuntimeState,
+  params: {
+    authUser?: StaticUserRecord | null;
+    customerName: string;
+    customerEmail: string;
+    customerPhone: string;
+  }
+): { user: StaticUserRecord; isNewMember: boolean; matchedExisting: boolean; welcomePoints: number } {
+  const cleanName = String(params.customerName || '').trim() || 'ROAR Customer';
+  const cleanEmail = String(params.customerEmail || '').trim().toLowerCase();
+  const cleanPhone = String(params.customerPhone || '').trim();
+  const phoneKey = normalizePhoneKey(cleanPhone);
+
+  const authU = params.authUser || null;
+  const authEmail = authU ? authU.email.toLowerCase() : '';
+  const authPhoneKey = authU ? normalizePhoneKey(authU.phone) : '';
+  const shouldUseSessionUser =
+    Boolean(authU) &&
+    (authU!.role !== 'admin' ||
+      (cleanEmail ? cleanEmail === authEmail : !phoneKey || phoneKey === authPhoneKey));
+
+  if (shouldUseSessionUser && authU) {
+    if (cleanPhone && !String(authU.phone || '').trim()) {
+      authU.phone = cleanPhone;
+    }
+    return { user: authU, isNewMember: false, matchedExisting: true, welcomePoints: 0 };
+  }
+
+  let existing =
+    (cleanEmail ? state.users.find((x) => x.email.toLowerCase() === cleanEmail) : undefined) ||
+    (phoneKey.length >= 8 ? state.users.find((x) => normalizePhoneKey(x.phone) === phoneKey) : undefined) ||
+    null;
+
+  if (existing) {
+    if (cleanPhone && !String(existing.phone || '').trim()) {
+      existing.phone = cleanPhone;
+    }
+    return { user: existing, isNewMember: false, matchedExisting: true, welcomePoints: 0 };
+  }
+
+  const nextId = Math.max(10, ...state.users.map((x) => x.id)) + 1;
+  const newMember: StaticUserRecord = {
+    id: nextId,
+    email: cleanEmail || `${phoneKey || `guest${Date.now()}`}@member.roarcoffee.vn`,
+    password: `auto-${Date.now()}`,
+    fullName: cleanName,
+    phone: cleanPhone,
+    role: 'customer',
+    memberCode: `RC-MEM-${Math.floor(100000 + Math.random() * 900000)}`,
+    tier: 'ROAR Member',
+    emailVerified: false,
+    walletBalance: 0,
+    points: 50,
+    createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+  };
+  state.users.push(newMember);
+  return { user: newMember, isNewMember: true, matchedExisting: false, welcomePoints: 50 };
+}
+
+function syncStaticOrderCustomers(state: StaticRuntimeState): boolean {
+  let changed = false;
+  for (const order of state.orders) {
+    const hasValidUser = order.user_id && state.users.some((u) => u.id === Number(order.user_id));
+    if (hasValidUser) continue;
+    const email = String(order.customer_email || '').trim().toLowerCase();
+    const phone = String(order.customer_phone || '').trim();
+    const name = String(order.customer_name || '').trim() || 'ROAR Customer';
+    if (!email && !phone) continue;
+    const resolved = resolveOrCreateStaticCustomer(state, {
+      customerName: name,
+      customerEmail: email,
+      customerPhone: phone,
+    });
+    order.user_id = resolved.user.id;
+    changed = true;
+  }
+  if (changed) writeState(state);
+  return changed;
+}
+
+function jsonResponse(data: any, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function syncStaticUserTier(state: StaticRuntimeState, user: StaticUserRecord): boolean {
+  const xPhoneKey = normalizePhoneKey(user.phone);
+  const lifetimeSpendVnd = state.orders
+    .filter(
+      (o) =>
+        o.order_status !== 'Cancelled' &&
+        (Number(o.user_id) === user.id ||
+          String(o.customer_email || '').trim().toLowerCase() === user.email.toLowerCase() ||
+          (xPhoneKey.length >= 8 && normalizePhoneKey(o.customer_phone) === xPhoneKey))
+    )
+    .reduce((s, o) => s + Number(o.total || 0), 0);
+
+  const effective = resolveEffectiveMembershipTier({
+    currentTierName: user.tier,
+    lifetimeSpendVnd,
+    lifetimePoints: Number(user.points ?? 0),
+  }).tier.name;
+
+  if (effective !== user.tier) {
+    user.tier = effective;
+    return true;
+  }
+  return false;
+}
+
+function toPublicUser(u: StaticUserRecord) {
+  const effectiveAdminRole =
+    u.role === 'admin'
+      ? u.adminRole && u.adminRole !== 'none'
+        ? u.adminRole
+        : 'super_admin'
+      : 'none';
+  const effectiveAdminPerms =
+    effectiveAdminRole === 'super_admin'
+      ? [...ALL_ADMIN_PERMISSIONS]
+      : Array.isArray(u.adminPermissions)
+        ? u.adminPermissions
+        : [];
+  return {
+    id: u.id,
+    email: u.email,
+    fullName: u.fullName,
+    phone: u.phone,
+    role: u.role,
+    adminRole: effectiveAdminRole,
+    adminPermissions: effectiveAdminPerms,
+    memberCode: u.memberCode,
+    tier: normalizeMembershipTierName(u.tier),
+    emailVerified: u.emailVerified,
+    companyName: u.companyName || '',
+    b2bVerified: Boolean(u.b2bVerified),
+    addresses: [],
+    walletBalance: u.walletBalance ?? 0,
+    walletBalanceVnd: u.walletBalance ?? 0,
+    points: { available: u.points ?? 50, pending: 0, redeemed: 0, expired: 0, expiringSoon: 0 },
+    unreadNotifications: 0,
+  };
+}
+
+function resolveTokenUser(headers: Headers, state: StaticRuntimeState): StaticUserRecord | null {
+  const auth = headers.get('Authorization') || '';
+  const token = auth.replace(/^Bearer\s+/i, '').trim() || window.localStorage.getItem('roar_auth_token') || '';
+  if (!token.startsWith('static-token-')) return null;
+  const uid = Number(token.replace('static-token-', ''));
+  return state.users.find((u) => u.id === uid) || null;
+}
+
+export async function handleStaticApiFallback(
+  input: RequestInfo | URL,
+  init: RequestInit = {}
+): Promise<Response | null> {
+  const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.pathname + input.search : input.url;
+  let pathname = urlStr;
+  let searchParams = new URLSearchParams();
+  try {
+    const u = new URL(urlStr, window.location.origin);
+    pathname = u.pathname;
+    searchParams = u.searchParams;
+  } catch {
+    // fallback
+  }
+
+  if (!pathname.startsWith('/api/')) return null;
+
+  const method = (init.method || 'GET').toUpperCase();
+  const headers = new Headers(init.headers || {});
+  let body: any = {};
+  if (typeof init.body === 'string' && init.body.trim()) {
+    try {
+      body = JSON.parse(init.body);
+    } catch {
+      body = {};
+    }
+  }
+
+  const state = readState();
+  const snap = await loadStaticSnapshot();
+
+  // 1. Auth: Register
+  if (pathname === '/api/auth/register' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const fullName = String(body.fullName || '').trim();
+    const phone = String(body.phone || '').trim();
+    if (!email || !password || !fullName) {
+      return jsonResponse({ error: 'Vui lòng nhập đầy đủ họ tên, email và mật khẩu.' }, 400);
+    }
+    if (password.length < 6) {
+      return jsonResponse({ error: 'Mật khẩu cần tối thiểu 6 ký tự.' }, 400);
+    }
+    if (state.users.some((u) => u.email.toLowerCase() === email)) {
+      return jsonResponse({ error: 'Email này đã được đăng ký tài khoản.' }, 409);
+    }
+    const role = body.roleIntent === 'b2b_partner' ? 'b2b_partner' : 'customer';
+    const nextId = Math.max(10, ...state.users.map((u) => u.id)) + 1;
+    const newUser: StaticUserRecord = {
+      id: nextId,
+      email,
+      password,
+      fullName,
+      phone,
+      role,
+      memberCode: `RC-${role === 'b2b_partner' ? 'B2B' : 'MEM'}-${Math.floor(100000 + Math.random() * 900000)}`,
+      tier: 'ROAR Member',
+      emailVerified: true,
+      companyName: String(body.companyName || '').trim(),
+      b2bVerified: false,
+      walletBalance: 0,
+      points: 50,
+      createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    state.users.push(newUser);
+    writeState(state);
+    return jsonResponse({ ok: true, user: toPublicUser(newUser), token: `static-token-${newUser.id}` }, 201);
+  }
+
+  // 2. Auth: Login
+  if (pathname === '/api/auth/login' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const emailMatch = state.users.find((u) => u.email.toLowerCase() === email);
+    if (emailMatch && emailMatch.role === 'admin' && !emailMatch.password) {
+      return jsonResponse(
+        {
+          code: 'PASSWORD_NOT_SET',
+          error:
+            `Tài khoản Super Admin ${emailMatch.email} đã được cấu hình trên hệ thống nhưng chưa được đặt mật khẩu trên tên miền hiện tại. Vui lòng bấm "Super Admin mẫu" bên dưới để vào Phân quyền thành viên và đặt mật khẩu mới.`,
+        },
+        401
+      );
+    }
+    let found = state.users.find((u) => u.email.toLowerCase() === email && u.password && u.password === password);
+    // Also accept backend default credentials on static hosts (even if localStorage had older defaults)
+    if (!found && email === 'admin@roarcoffee.vn' && (password === 'Admin@Roar2026!' || password === 'RoarAdmin2026!' || password === 'RoarAdmin!2026')) {
+      found = state.users.find((u) => u.email.toLowerCase() === 'admin@roarcoffee.vn');
+    }
+    if (!found && email === 'member@roarcoffee.vn' && (password === 'Member@Roar2026!' || password === 'RoarMember2026!' || password === 'RoarMember!2026')) {
+      found = state.users.find((u) => u.email.toLowerCase() === 'member@roarcoffee.vn');
+      if (!found) {
+        found = {
+          id: 4,
+          email: 'member@roarcoffee.vn',
+          password: 'RoarMember!2026',
+          fullName: 'Nguyễn Minh Khôi',
+          phone: '0912345678',
+          role: 'customer',
+          memberCode: 'RC-MEM-1001',
+          tier: 'ROAR Silver',
+          emailVerified: true,
+          walletBalance: 500000,
+          points: 120,
+          createdAt: '2026-02-01 09:00:00',
+        };
+        state.users.push(found);
+        writeState(state);
+      }
+    }
+    if (!found && email === 'editor@roarcoffee.vn' && (password === 'Editor@Roar2026!' || password === 'RoarEditor!2026')) {
+      found = state.users.find((u) => u.email.toLowerCase() === 'editor@roarcoffee.vn');
+      if (!found) {
+        found = {
+          id: 5,
+          email: 'editor@roarcoffee.vn',
+          password: 'RoarEditor!2026',
+          fullName: 'Trần Thảo Vy (Biên tập CMS)',
+          phone: '0909888777',
+          role: 'admin',
+          adminRole: 'content_editor',
+          adminPermissions: ['overview', 'pages', 'posts', 'media', 'brand'],
+          memberCode: 'RC-ADM-0002',
+          tier: 'ROAR Gold',
+          emailVerified: true,
+          createdAt: '2026-01-15 09:00:00',
+        };
+        state.users.push(found);
+        writeState(state);
+      }
+    }
+    if (!found) {
+      return jsonResponse({ error: 'Sai email hoặc mật khẩu.' }, 401);
+    }
+    if (syncStaticUserTier(state, found)) writeState(state);
+    return jsonResponse({ ok: true, user: toPublicUser(found), token: `static-token-${found.id}` });
+  }
+
+  // 2b. Auth: Social (Google / Facebook)
+  if (pathname === '/api/auth/social' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const fullName = String(body.fullName || '').trim() || (email ? email.split('@')[0] : 'ROAR Member');
+    if (!email || !email.includes('@')) {
+      return jsonResponse({ error: 'Vui lòng cung cấp email tài khoản hợp lệ.' }, 400);
+    }
+    let found = state.users.find((u) => u.email.toLowerCase() === email);
+    if (!found) {
+      const nextId = Math.max(10, ...state.users.map((u) => u.id)) + 1;
+      found = {
+        id: nextId,
+        email,
+        password: `social-${Date.now()}`,
+        fullName,
+        phone: '',
+        role: 'customer',
+        memberCode: `RC-MEM-${Math.floor(100000 + Math.random() * 900000)}`,
+        tier: 'ROAR Member',
+        emailVerified: true,
+        walletBalance: 0,
+        points: 50,
+        createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      };
+      state.users.push(found);
+      writeState(state);
+    }
+    return jsonResponse({ ok: true, user: toPublicUser(found), token: `static-token-${found.id}` });
+  }
+
+  // 2c. AI Barista Chat (Smart catalog-aware advisor on static hosting)
+  if (pathname === '/api/ai/chat' && method === 'POST') {
+    const q = String(body.message || '').toLowerCase();
+    const isEn = body.lang === 'en';
+    const kgMatch = q.match(/(\d+)\s*kg/);
+    const requestedKg = kgMatch ? Math.max(1, Number(kgMatch[1])) : null;
+    const allProds = (snap?.tables?.products || []).filter((p: any) => p.status !== 'draft');
+
+    const hydrate = (p: any) => ({
+      id: p.id,
+      slug: p.slug,
+      sku: p.sku,
+      sub_category: p.sub_category || '',
+      category: p.category,
+      name_vi: p.name_vi,
+      name_en: p.name_en,
+      price_vnd: p.price_vnd,
+      price_usd: p.price_usd,
+      image_key: p.image_key,
+      tasting_notes_vi: p.tasting_notes_vi || '',
+      tasting_notes_en: p.tasting_notes_en || '',
+      pricing_tiers: Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]'),
+      variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
+      to: `/product/${p.slug}`,
+    });
+
+    let matched = allProds.filter((p: any) => p.category !== 'green_bean');
+    let quickLinks: Array<{ label: string; to: string }> = [];
+    let reply = '';
+
+    if (q.includes('kg') || q.includes('sỉ') || q.includes('hạt rang') || q.includes('s18') || q.includes('báo giá') || q.includes('wholesale')) {
+      const beans = allProds.filter((p: any) => {
+        if (p.category !== 'roasted_beans') return false;
+        const tiers = Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]');
+        return Array.isArray(tiers) && tiers.length > 0;
+      });
+      matched = beans.filter((p: any) => {
+        if (q.includes('arabica')) return p.name_vi.toLowerCase().includes('arabica');
+        if (q.includes('culi')) return p.name_vi.toLowerCase().includes('culi');
+        if (q.includes('honey')) return p.name_vi.toLowerCase().includes('honey');
+        if (q.includes('cbu')) return p.name_vi.toLowerCase().includes('cbu');
+        if (q.includes('robusta')) return p.name_vi.toLowerCase().includes('robusta');
+        return true;
+      });
+      if (matched.length === 0) matched = beans;
+      const top = matched.slice(0, 3);
+      if (requestedKg) {
+        const lines = top
+          .map((p: any) => {
+            const tiers = Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]');
+            const tier = resolveVolumeTier(tiers, requestedKg);
+            const unitP = tier ? tier.priceVnd : p.price_vnd;
+            return `• ${p.name_vi} (${p.sub_category}): ${unitP.toLocaleString('vi-VN')} ₫/kg → ${requestedKg} kg = ${(unitP * requestedKg).toLocaleString('vi-VN')} ₫`;
+          })
+          .join('\n');
+        reply = isEn
+          ? `Instant quote for ${requestedKg} kg of ROAR Roasted Coffee Beans:\n${lines}`
+          : `Báo giá nhanh cho ${requestedKg} kg Cà phê Hạt rang ROAR:\n${lines}`;
+      } else {
+        reply = isEn
+          ? 'ROAR Roasted Coffee Beans feature 6 S18 SKUs with 5 automatic kg tiers (1kg, 5–19kg, 20–49kg, 50–99kg, Wholesale ≥100kg from 180,000 VND/kg). Pick a product below:'
+          : 'Danh mục Cà phê Hạt rang ROAR gồm 6 mã S18 với 5 mức giá tự động theo kg (1kg, 5–19kg, 20–49kg, 50–99kg, Sỉ ≥100kg từ 180.000 ₫/kg). Bạn bấm chọn sản phẩm bên dưới nhé:';
+      }
+      quickLinks = [{ label: isEn ? 'All Roasted Beans (kg)' : 'Xem tất cả Cà phê Hạt rang (kg)', to: '/coffee/roasted-beans' }];
+    } else if (q.includes('phin') || q.includes('đậm') || q.includes('mạnh') || q.includes('sữa đá') || q.includes('robusta')) {
+      matched = allProds.filter((p: any) => p.slug.includes('lion') || p.slug.includes('tiger') || p.slug.includes('robusta')).slice(0, 3);
+      reply = isEn
+        ? 'For bold Vietnamese Phin or iced milk coffee, try Lion (Sư Tử), Tiger (Hổ), or Robusta S18 below:'
+        : 'Với gu đậm đà pha Phin hoặc cà phê sữa đá, mình gợi ý Sư Tử (Lion), Hổ (Tiger) hoặc Robusta S18 bên dưới nhé:';
+      quickLinks = [{ label: isEn ? 'Brewing Guide' : 'Hướng dẫn pha Phin chuẩn', to: '/brewing' }];
+    } else if (q.includes('espresso') || q.includes('arabica') || q.includes('chua thanh') || q.includes('nhẹ') || q.includes('quà') || q.includes('signature')) {
+      matched = allProds
+        .filter((p: any) => p.slug.includes('signature') || p.slug.includes('fox') || p.slug.includes('eagle') || p.slug.includes('arabica'))
+        .slice(0, 3);
+      reply = isEn
+        ? 'For smooth Espresso, aromatic Arabica, or executive gifting, explore Black Panther Signature Reserve, Fox Espresso, or Arabica S18 CBU:'
+        : 'Với gu Espresso hậu ngọt, thơm thanh hoặc làm quà biếu, bạn xem Báo Đen Signature Reserve, Cáo Espresso hoặc Arabica S18 CBU bên dưới nhé:';
+      quickLinks = [{ label: isEn ? '7 Brand Personalities' : 'Khám phá 7 Cá tính ROAR', to: '/personalities' }];
+    } else {
+      matched = allProds.filter((p: any) => p.category === 'roasted' || p.category === 'roasted_beans').slice(0, 3);
+      reply = isEn
+        ? 'Welcome to ROAR COFFEE® AI Barista! Tell me your taste preference (bold Phin, smooth Espresso, kg wholesale quote, or B2B green beans) and I will recommend the best products!'
+        : 'Chào bạn đến với ROAR COFFEE® AI Barista! Hãy cho mình biết gu uống (đậm đà pha Phin, thơm mượt Espresso, báo giá hạt rang theo kg hay nhân xanh B2B) để mình gợi ý sản phẩm & báo giá chính xác nhé!';
+      quickLinks = [
+        { label: isEn ? 'Roasted Beans (5-tier kg)' : 'Cà phê Hạt rang (5 mức kg)', to: '/coffee/roasted-beans' },
+        { label: isEn ? 'Vouchers & Promos' : 'Xem Voucher ưu đãi', to: '/promotions' },
+      ];
+    }
+
+    return jsonResponse({
+      ok: true,
+      reply,
+      recommendedProducts: matched.slice(0, 3).map(hydrate),
+      quickLinks,
+      fallback: true,
+    });
+  }
+
+  // 3. Auth: Me & Logout
+  if (pathname === '/api/auth/me' && method === 'GET') {
+    const u = resolveTokenUser(headers, state);
+    if (u && syncStaticUserTier(state, u)) writeState(state);
+    return jsonResponse({ user: u ? toPublicUser(u) : null });
+  }
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    return jsonResponse({ ok: true });
+  }
+
+  // 4. Account Dashboard
+  if (pathname === '/api/account/dashboard' && method === 'GET') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    if (syncStaticUserTier(state, u)) writeState(state);
+    const userOrders = state.orders.filter(
+      (o) => o.user_id === u.id || String(o.customer_email || '').toLowerCase() === u.email.toLowerCase()
+    );
+    const snapTiers = Array.isArray(snap?.tables?.membership_tiers) && snap.tables.membership_tiers.length > 0
+      ? snap.tables.membership_tiers
+      : ROAR_MEMBERSHIP_TIERS.map((t, idx) => ({
+          id: idx + 1,
+          name: t.name,
+          min_spend_vnd: t.minSpendVnd,
+          point_multiplier: t.multiplier,
+          benefits_vi: t.benefitsVi.join(' · '),
+          benefits_en: t.benefitsEn.join(' · '),
+        }));
+    return jsonResponse({
+      user: {
+        id: u.id,
+        email: u.email,
+        full_name: u.fullName,
+        phone: u.phone,
+        role: u.role,
+        member_code: u.memberCode,
+        tier: normalizeMembershipTierName(u.tier),
+        email_verified: 1,
+        addresses: [],
+      },
+      points: { available: u.points ?? 120, pending: 0, redeemed: 0, expired: 0, expiringSoon: 0 },
+      ledger: [],
+      orders: userOrders,
+      giftDispatches: userOrders
+        .flatMap((o: any) => (Array.isArray(o.gift_dispatches) ? o.gift_dispatches : []))
+        .map((d: any) =>
+          d.status === 'pending_payment'
+            ? { ...d, voucher_code: 'ROAR-GIFT-••••-••••', is_code_masked: true }
+            : d
+        ),
+      activeVouchers: [...(state.generatedPromos || []), ...(snap?.tables?.promotions || [])].filter((p: any) => p.active),
+      gameClaims: (state.gameClaims || []).filter((c: any) => c.user_id === u.id),
+      tiers: snapTiers,
+      loyaltySettings: (snap?.tables?.loyalty_settings || [])[0] || null,
+      notifications: [],
+    });
+  }
+
+  // 5. Promotions Validate
+  if (pathname === '/api/promotions/validate' && method === 'POST') {
+    const code = String(body.code || '').trim().toUpperCase();
+    const sub = Number(body.subtotal || 0);
+    const u = resolveTokenUser(headers, state);
+    const gameClaim = (state.gameClaims || []).find(
+      (c: any) => String(c.claim_code || '').toUpperCase() === code && c.reward_type === 'product_gift'
+    );
+    if (gameClaim) {
+      if (gameClaim.status === 'redeemed' || gameClaim.status === 'fulfilled') {
+        return jsonResponse({ error: 'Mã quà tặng Mini-Game này đã được sử dụng trước đó.' }, 400);
+      }
+      if (gameClaim.status !== 'active' || new Date(gameClaim.expires_at).getTime() < Date.now()) {
+        return jsonResponse({ error: 'Mã quà tặng Mini-Game đã hết hạn hoặc bị hủy.' }, 400);
+      }
+      if (!u || gameClaim.user_id !== u.id) {
+        return jsonResponse({ error: 'Vui lòng đăng nhập đúng tài khoản đã trúng quà để áp dụng.' }, 403);
+      }
+      return jsonResponse({
+        valid: true,
+        isGameGift: true,
+        promo: {
+          id: gameClaim.id,
+          code: gameClaim.claim_code,
+          discount_type: 'product_gift',
+          discount_value: 0,
+          title_vi: `Quà tặng Mini-Game: ${gameClaim.gift_product_name_vi || gameClaim.reward_label_vi}`,
+          title_en: `Mini-Game Gift: ${gameClaim.gift_product_name_en || gameClaim.reward_label_en}`,
+          gift_product_name_vi: gameClaim.gift_product_name_vi,
+          gift_product_name_en: gameClaim.gift_product_name_en,
+          gift_product_variant: gameClaim.gift_product_variant,
+          gift_image_key: gameClaim.gift_image_key,
+          terms_vi: `Gửi kèm miễn phí trong đơn hàng. HSD: ${String(gameClaim.expires_at).slice(0, 10)}.`,
+          terms_en: `Included free with your order. Expires: ${String(gameClaim.expires_at).slice(0, 10)}.`,
+        },
+        discountAmount: 0,
+      });
+    }
+
+    const promos = [...(state.generatedPromos || []), ...(snap?.tables?.promotions || [])];
+    const promo = promos.find((p: any) => String(p.code || '').toUpperCase() === code && p.active && (p.used_count || 0) < (p.usage_limit || 1000));
+    if (!promo) {
+      const cubeWalletRaw = typeof window !== 'undefined' ? window.localStorage.getItem('roar_cube_vouchers_v2') : null;
+      const cubeList = cubeWalletRaw ? JSON.parse(cubeWalletRaw) : [];
+      const cv = Array.isArray(cubeList)
+        ? cubeList.find((x: any) => String(x.code || '').toUpperCase() === code)
+        : null;
+      if (cv) {
+        if (cv.status === 'used') return jsonResponse({ error: 'Mã Voucher ROAR Cube 3D này đã được sử dụng.' }, 400);
+        if (cv.status === 'expired' || new Date(cv.expiresAt).getTime() < Date.now()) {
+          return jsonResponse({ error: 'Mã Voucher ROAR Cube 3D này đã hết hạn.' }, 400);
+        }
+        if (sub < Number(cv.minOrderVnd || 0)) {
+          return jsonResponse({ error: `Đơn hàng tối thiểu ${Number(cv.minOrderVnd).toLocaleString('vi-VN')} ₫.` }, 400);
+        }
+        let dAmt = 0;
+        if (cv.discountType === 'percent') {
+          dAmt = Math.round((sub * Number(cv.discountValue || 0)) / 100);
+          if (cv.maxDiscountVnd > 0) dAmt = Math.min(dAmt, Number(cv.maxDiscountVnd));
+        } else if (cv.discountType === 'fixed') {
+          dAmt = Math.min(sub, Number(cv.discountValue || 0));
+        } else if (cv.discountType === 'free_shipping') {
+          dAmt = Number(cv.discountValue || 35000);
+        }
+        return jsonResponse({
+          valid: true,
+          promo: {
+            id: 0,
+            code: cv.code,
+            discount_type: cv.discountType,
+            discount_value: cv.discountValue,
+            title_vi: cv.titleVi,
+            title_en: cv.titleEn,
+          },
+          discountAmount: dAmt,
+        });
+      }
+      // Also accept live codes copied directly from https://arrow-cube-away-v1-0.vercel.app/
+      const usedExtRaw = typeof window !== 'undefined' ? window.localStorage.getItem('roar_cube_used_external_v1') : null;
+      const usedExt: string[] = usedExtRaw ? JSON.parse(usedExtRaw) : [];
+      const extRule =
+        /^ROAR-TOP-[A-Z0-9]{4,8}$/.test(code)
+          ? { dtype: 'fixed', val: 15000, min: 99000, max: 15000, vi: 'Arrow Cube 3D · Free Topping (-15.000₫)', en: 'Arrow Cube 3D · Free Topping' }
+          : /^ROAR-10P-[A-Z0-9]{4,8}$/.test(code)
+          ? { dtype: 'percent', val: 10, min: 199000, max: 60000, vi: 'Arrow Cube 3D · Giảm 10%', en: 'Arrow Cube 3D · 10% OFF' }
+          : /^ROAR-UP-[A-Z0-9]{4,8}$/.test(code)
+          ? { dtype: 'free_shipping', val: 35000, min: 150000, max: 35000, vi: 'Arrow Cube 3D · Free Upsize / Freeship', en: 'Arrow Cube 3D · Free Shipping' }
+          : /^ROAR-25K-[A-Z0-9]{4,8}$/.test(code)
+          ? { dtype: 'fixed', val: 25000, min: 220000, max: 25000, vi: 'Arrow Cube 3D · Giảm 25.000₫', en: 'Arrow Cube 3D · 25,000 VND OFF' }
+          : /^ROAR-VIP-[A-Z0-9]{4,8}$/.test(code)
+          ? { dtype: 'fixed', val: 60000, min: 450000, max: 60000, vi: 'Arrow Cube 3D · VIP (-60.000₫)', en: 'Arrow Cube 3D · VIP (-60,000 VND)' }
+          : null;
+      if (extRule) {
+        if (usedExt.includes(code)) return jsonResponse({ error: 'Mã Voucher ROAR Cube 3D này đã được sử dụng.' }, 400);
+        if (sub < extRule.min) return jsonResponse({ error: `Đơn hàng tối thiểu ${extRule.min.toLocaleString('vi-VN')} ₫.` }, 400);
+        const dAmt =
+          extRule.dtype === 'percent'
+            ? Math.min(extRule.max, Math.round((sub * extRule.val) / 100))
+            : extRule.dtype === 'fixed'
+            ? Math.min(sub, extRule.val)
+            : extRule.val;
+        return jsonResponse({
+          valid: true,
+          promo: { id: 0, code, discount_type: extRule.dtype, discount_value: extRule.val, title_vi: extRule.vi, title_en: extRule.en },
+          discountAmount: dAmt,
+        });
+      }
+      return jsonResponse({ error: 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.' }, 404);
+    }
+    if (sub < Number(promo.min_order_value || 0)) {
+      return jsonResponse({ error: `Đơn hàng tối thiểu ${Number(promo.min_order_value).toLocaleString('vi-VN')} ₫.` }, 400);
+    }
+    let discountAmount = 0;
+    if (promo.discount_type === 'percent') {
+      discountAmount = Math.round((sub * promo.discount_value) / 100);
+      if (promo.max_discount > 0) discountAmount = Math.min(discountAmount, promo.max_discount);
+    } else if (promo.discount_type === 'fixed') {
+      discountAmount = Math.min(sub, promo.discount_value);
+    } else if (promo.discount_type === 'free_shipping') {
+      discountAmount = promo.discount_value || 35000;
+    }
+    return jsonResponse({ valid: true, promo, discountAmount });
+  }
+
+  // 6. Create Order & Track Order
+  if (pathname === '/api/orders' && method === 'POST') {
+    const cleanCustomerName = String(body.customerName || '').trim();
+    const cleanCustomerEmail = String(body.customerEmail || '').trim().toLowerCase();
+    const cleanCustomerPhone = String(body.customerPhone || '').trim();
+    const cleanShippingAddress = String(body.shippingAddress || '').trim();
+    if (!cleanCustomerName || !cleanCustomerEmail || !cleanCustomerPhone || !cleanShippingAddress || !Array.isArray(body.items) || body.items.length === 0) {
+      return jsonResponse({ error: 'Vui lòng nhập đầy đủ thông tin nhận hàng và sản phẩm.' }, 400);
+    }
+
+    const allProds = [...(snap?.tables?.products || []), ...state.createdProducts];
+    let subtotal = 0;
+    const resolvedItems: any[] = [];
+    for (const item of body.items || []) {
+      const p = allProds.find((x: any) => x.id === Number(item.productId));
+      if (!p) continue;
+      const qty = Math.max(1, Number(item.quantity || 1));
+      const tiers = Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]');
+      const variants = Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]');
+      let unitPriceVnd = Number(p.price_vnd || 0);
+      let variantLabel = String(item.variantLabel || 'Standard');
+      let unit: 'kg' | 'unit' = 'unit';
+      if (tiers.length > 0) {
+        const tier = resolveVolumeTier(tiers, qty);
+        if (tier) {
+          unitPriceVnd = tier.priceVnd;
+          variantLabel = `${qty} kg (${tier.labelVi})`;
+          unit = 'kg';
+        }
+      } else if (variants.length > 0) {
+        const matchedVariant = variants.find((v: any) => v.label === item.variantLabel);
+        if (matchedVariant) {
+          unitPriceVnd = Number(matchedVariant.priceVnd || p.price_vnd || 0);
+          variantLabel = String(matchedVariant.label || variantLabel);
+        }
+      }
+      const lineTotalVnd = unitPriceVnd * qty;
+      subtotal += lineTotalVnd;
+      resolvedItems.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        product_id: p.id,
+        sku: p.sku,
+        product_name_vi: p.name_vi,
+        product_name_en: p.name_en,
+        product_image_key: p.image_key,
+        variant_label: variantLabel,
+        quantity: qty,
+        unit,
+        unit_price_vnd: unitPriceVnd,
+        line_total_vnd: lineTotalVnd,
+      });
+    }
+    const mergedSettings: Record<string, string> = {};
+    for (const row of snap?.tables?.site_settings || []) mergedSettings[row.key] = row.value;
+    Object.assign(mergedSettings, state.settingsOverlay);
+    const shippingCalc = calculateShippingFee(subtotal, mergedSettings);
+    let shippingFee = shippingCalc.feeVnd;
+    let discountAmount = 0;
+    let appliedVoucher = '';
+    let redeemedGameClaim: any = null;
+    let redeemedPromoObj: any = null;
+    const u = resolveTokenUser(headers, state);
+    if (body.voucherCode) {
+      const code = String(body.voucherCode).trim().toUpperCase();
+      const gClaim = (state.gameClaims || []).find(
+        (c: any) => String(c.claim_code || '').toUpperCase() === code && c.reward_type === 'product_gift' && c.status === 'active'
+      );
+      if (gClaim && (!u || gClaim.user_id === u.id)) {
+        appliedVoucher = gClaim.claim_code;
+        redeemedGameClaim = gClaim;
+      } else {
+        const promo = [...(state.generatedPromos || []), ...(snap?.tables?.promotions || [])].find(
+          (p: any) => String(p.code || '').toUpperCase() === code && p.active && (p.used_count || 0) < (p.usage_limit || 1000)
+        );
+        if (promo && subtotal >= Number(promo.min_order_value || 0)) {
+          appliedVoucher = promo.code;
+          redeemedPromoObj = promo;
+          if (promo.discount_type === 'percent') {
+            discountAmount = Math.round((subtotal * promo.discount_value) / 100);
+            if (promo.max_discount > 0) discountAmount = Math.min(discountAmount, promo.max_discount);
+          } else if (promo.discount_type === 'fixed') {
+            discountAmount = Math.min(subtotal, promo.discount_value);
+          } else if (promo.discount_type === 'free_shipping') {
+            shippingFee = 0;
+          }
+        } else {
+          const cubeWalletRaw = typeof window !== 'undefined' ? window.localStorage.getItem('roar_cube_vouchers_v2') : null;
+          const cubeList = cubeWalletRaw ? JSON.parse(cubeWalletRaw) : [];
+          const cv = Array.isArray(cubeList)
+            ? cubeList.find(
+                (x: any) =>
+                  String(x.code || '').toUpperCase() === code &&
+                  x.status === 'active' &&
+                  new Date(x.expiresAt).getTime() >= Date.now()
+              )
+            : null;
+          if (cv && subtotal >= Number(cv.minOrderVnd || 0)) {
+            appliedVoucher = cv.code;
+            if (cv.discountType === 'percent') {
+              discountAmount = Math.round((subtotal * Number(cv.discountValue || 0)) / 100);
+              if (cv.maxDiscountVnd > 0) discountAmount = Math.min(discountAmount, Number(cv.maxDiscountVnd));
+            } else if (cv.discountType === 'fixed') {
+              discountAmount = Math.min(subtotal, Number(cv.discountValue || 0));
+            } else if (cv.discountType === 'free_shipping') {
+              shippingFee = 0;
+            }
+          } else {
+            const usedExtRaw = typeof window !== 'undefined' ? window.localStorage.getItem('roar_cube_used_external_v1') : null;
+            const usedExt: string[] = usedExtRaw ? JSON.parse(usedExtRaw) : [];
+            const extRule =
+              /^ROAR-TOP-[A-Z0-9]{4,8}$/.test(code)
+                ? { dtype: 'fixed', val: 15000, min: 99000, max: 15000 }
+                : /^ROAR-10P-[A-Z0-9]{4,8}$/.test(code)
+                ? { dtype: 'percent', val: 10, min: 199000, max: 60000 }
+                : /^ROAR-UP-[A-Z0-9]{4,8}$/.test(code)
+                ? { dtype: 'free_shipping', val: 35000, min: 150000, max: 35000 }
+                : /^ROAR-25K-[A-Z0-9]{4,8}$/.test(code)
+                ? { dtype: 'fixed', val: 25000, min: 220000, max: 25000 }
+                : /^ROAR-VIP-[A-Z0-9]{4,8}$/.test(code)
+                ? { dtype: 'fixed', val: 60000, min: 450000, max: 60000 }
+                : null;
+            if (extRule && !usedExt.includes(code) && subtotal >= extRule.min) {
+              appliedVoucher = code;
+              if (extRule.dtype === 'percent') {
+                discountAmount = Math.min(extRule.max, Math.round((subtotal * extRule.val) / 100));
+              } else if (extRule.dtype === 'fixed') {
+                discountAmount = Math.min(subtotal, extRule.val);
+              } else if (extRule.dtype === 'free_shipping') {
+                shippingFee = 0;
+              }
+            }
+          }
+        }
+      }
+    }
+    let pointsRedeemed = 0;
+    let pointsDiscount = 0;
+    const requestedPoints = Math.max(0, Math.floor(Number(body.pointsToRedeem || 0)));
+    if (requestedPoints > 0 && u) {
+      const loyalty = (snap?.tables?.loyalty_settings || [])[0] || { vnd_per_point: 100, max_redeem_percent: 30 };
+      const maxDiscountVnd = Math.floor((subtotal * (loyalty.max_redeem_percent || 30)) / 100);
+      const maxPts = Math.floor(maxDiscountVnd / (loyalty.vnd_per_point || 100));
+      pointsRedeemed = Math.min(requestedPoints, u.points ?? 0, maxPts);
+      pointsDiscount = pointsRedeemed * (loyalty.vnd_per_point || 100);
+    }
+
+    const total = Math.max(0, subtotal - discountAmount - pointsDiscount + shippingFee);
+    const paymentMethod = String(body.paymentMethod || 'vietqr');
+    let initialPaymentStatus = 'awaiting_payment';
+    const orderNumber = `RC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    if (paymentMethod === 'wallet') {
+      if (!u) return jsonResponse({ error: 'Vui lòng đăng nhập để thanh toán bằng Ví ROAR.' }, 401);
+      if ((u.walletBalance ?? 0) < total) {
+        return jsonResponse({ error: `Số dư Ví ROAR (${(u.walletBalance ?? 0).toLocaleString('vi-VN')}₫) không đủ.` }, 400);
+      }
+      u.walletBalance = (u.walletBalance ?? 0) - total;
+      state.walletTransactions.unshift({
+        id: Date.now(),
+        user_id: u.id,
+        type: 'spend',
+        amount: total,
+        bonus_amount: 0,
+        points_delta: 0,
+        balance_after: u.walletBalance,
+        note: `Thanh toán đơn hàng ${orderNumber}`,
+        created_at: new Date().toISOString(),
+      });
+      initialPaymentStatus = 'paid';
+    } else if (paymentMethod === 'points') {
+      if (!u) return jsonResponse({ error: 'Vui lòng đăng nhập để thanh toán bằng Điểm ROAR.' }, 401);
+      const loyalty = (snap?.tables?.loyalty_settings || [])[0] || { vnd_per_point: 100 };
+      const needed = Math.ceil(total / (loyalty.vnd_per_point || 100));
+      if ((u.points ?? 0) < needed) {
+        return jsonResponse({ error: `Bạn cần ${needed.toLocaleString('vi-VN')} điểm để thanh toán đơn này.` }, 400);
+      }
+      u.points = Math.max(0, (u.points ?? 0) - needed);
+      pointsRedeemed += needed;
+      pointsDiscount += total;
+      initialPaymentStatus = 'paid';
+    } else if (pointsRedeemed > 0 && u) {
+      u.points = Math.max(0, (u.points ?? 0) - pointsRedeemed);
+    }
+
+    const resolvedCustomer = resolveOrCreateStaticCustomer(state, {
+      authUser: u,
+      customerName: cleanCustomerName,
+      customerEmail: cleanCustomerEmail,
+      customerPhone: cleanCustomerPhone,
+    });
+
+    const orderId = Date.now();
+    if (redeemedGameClaim) {
+      redeemedGameClaim.status = 'redeemed';
+      redeemedGameClaim.redeemed_order_id = orderId;
+      redeemedGameClaim.redeemed_at = new Date().toISOString();
+    } else if (redeemedPromoObj) {
+      redeemedPromoObj.used_count = (redeemedPromoObj.used_count || 0) + 1;
+      const matchedClaim = (state.gameClaims || []).find(
+        (c: any) => String(c.promo_code || '').toUpperCase() === String(appliedVoucher).toUpperCase() && c.status === 'active'
+      );
+      if (matchedClaim) {
+        matchedClaim.status = 'redeemed';
+        matchedClaim.redeemed_order_id = orderId;
+        matchedClaim.redeemed_at = new Date().toISOString();
+      }
+    }
+    const newOrder = {
+      id: orderId,
+      order_number: orderNumber,
+      user_id: resolvedCustomer.user.id,
+      customer_name: cleanCustomerName,
+      customer_email: cleanCustomerEmail || resolvedCustomer.user.email,
+      customer_phone: cleanCustomerPhone,
+      shipping_address: cleanShippingAddress,
+      currency: body.currency || 'VND',
+      subtotal,
+      discount_amount: discountAmount,
+      points_redeemed: pointsRedeemed,
+      points_discount: pointsDiscount,
+      shipping_fee: shippingFee,
+      total,
+      voucher_code: appliedVoucher,
+      payment_method: paymentMethod,
+      payment_status: initialPaymentStatus,
+      order_status: 'Pending',
+      notes: [
+        String(body.notes || '').trim(),
+        redeemedGameClaim
+          ? `[Quà tặng Mini-Game kèm đơn: ${redeemedGameClaim.gift_product_name_vi || redeemedGameClaim.reward_label_vi} · Mã ${redeemedGameClaim.claim_code}]`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      items: resolvedItems,
+    };
+    state.orders.unshift(newOrder);
+    writeState(state);
+    return jsonResponse({
+      ok: true,
+      order: {
+        orderId: newOrder.id,
+        orderNumber,
+        total,
+        subtotal,
+        discountAmount,
+        pointsDiscount,
+        shippingFee,
+        paymentMethod: newOrder.payment_method,
+        customerEmail: newOrder.customer_email,
+      },
+      membership: {
+        isNewMember: resolvedCustomer.isNewMember,
+        matchedExisting: resolvedCustomer.matchedExisting,
+        memberCode: resolvedCustomer.user.memberCode,
+        tier: resolvedCustomer.user.tier,
+        fullName: resolvedCustomer.user.fullName,
+        welcomePoints: resolvedCustomer.welcomePoints,
+      },
+      ...(!u && resolvedCustomer.isNewMember
+        ? { auth: { token: `static-token-${resolvedCustomer.user.id}`, user: toPublicUser(resolvedCustomer.user) } }
+        : {}),
+    }, 201);
+  }
+
+  if (pathname === '/api/orders/shipping-status' && method === 'GET') {
+    const orderId = (searchParams.get('orderId') || searchParams.get('orderNumber') || '').trim().toUpperCase();
+    const email = (searchParams.get('email') || '').trim().toLowerCase();
+    if (!orderId || !email) {
+      return jsonResponse({ error: 'Vui lòng nhập đầy đủ Mã đơn hàng (Order ID) và Email đặt hàng.' }, 400);
+    }
+    const matched = state.orders.find(
+      (o) =>
+        String(o.order_number || '').trim().toUpperCase() === orderId &&
+        String(o.customer_email || '').trim().toLowerCase() === email
+    );
+    if (!matched) {
+      return jsonResponse({ error: 'Không tìm thấy đơn hàng khớp với Mã đơn hàng và Email đã nhập.' }, 404);
+    }
+    const shipping = buildLiveShippingTracking(matched);
+    return jsonResponse({
+      ok: true,
+      shipping,
+      order: { ...matched, shipping_tracking: shipping },
+    });
+  }
+
+  // 6b. Gift Voucher Checkout, My Vouchers & Payment Confirmation (Static Fallback)
+  if (pathname === '/api/gift-vouchers/checkout' && method === 'POST') {
+    const normalizePhoneKey = (raw: string) => {
+      const d = String(raw || '').replace(/\D/g, '');
+      if (!d) return '';
+      return d.startsWith('84') && d.length >= 10 ? `0${d.slice(2)}` : d;
+    };
+    const maskDispatches = (list: any[]) =>
+      list.map((d) =>
+        d.status === 'pending_payment'
+          ? { ...d, voucher_code: 'ROAR-GIFT-••••-••••', is_code_masked: true }
+          : d
+      );
+
+    const allProds = [...(snap?.tables?.products || []), ...state.createdProducts];
+    const product = allProds.find(
+      (p: any) => p.id === Number(body.productId) || (body.productSlug && p.slug === String(body.productSlug))
+    );
+    if (!product || (product.sub_category !== 'Gift Voucher' && !String(product.slug || '').startsWith('gift-voucher-'))) {
+      return jsonResponse({ error: 'Sản phẩm Gift Voucher không tồn tại' }, 404);
+    }
+
+    const mode = body.purchaseMode === 'self' ? 'self' : 'gift';
+    const channel = body.deliveryChannel === 'email' ? 'email' : 'zalo_sms';
+    const authU = resolveTokenUser(headers, state);
+    const finalSenderName = String(body.senderName || authU?.fullName || '').trim();
+    const finalSenderEmail = String(body.senderEmail || authU?.email || '').trim().toLowerCase();
+    const finalSenderPhone = String(body.senderPhone || authU?.phone || '').trim();
+    const senderPhoneKey = normalizePhoneKey(finalSenderPhone);
+
+    if (!finalSenderName || (!finalSenderEmail && !finalSenderPhone)) {
+      return jsonResponse({ error: 'Vui lòng nhập họ tên và số điện thoại hoặc email của người mua.' }, 400);
+    }
+
+    const normalizedRecipients: Array<{ name: string; contact: string }> = [];
+    if (mode === 'self') {
+      const qty = Math.min(20, Math.max(1, Math.floor(Number(body.selfQuantity || 1))));
+      const contact = channel === 'email' ? finalSenderEmail || finalSenderPhone : finalSenderPhone || finalSenderEmail;
+      for (let i = 0; i < qty; i++) normalizedRecipients.push({ name: finalSenderName, contact });
+    } else {
+      const recs = Array.isArray(body.recipients) ? body.recipients : [];
+      if (recs.length === 0 || recs.length > 20) {
+        return jsonResponse({ error: 'Vui lòng thêm từ 1 đến 20 người nhận Voucher.' }, 400);
+      }
+      for (const r of recs) {
+        if (!String(r?.name || '').trim() || !String(r?.contact || '').trim()) {
+          return jsonResponse({ error: 'Mỗi người nhận cần nhập đầy đủ tên và SĐT Zalo hoặc Email.' }, 400);
+        }
+        normalizedRecipients.push({ name: String(r.name).trim(), contact: String(r.contact).trim() });
+      }
+    }
+
+    const resolvedCustomer = resolveOrCreateStaticCustomer(state, {
+      authUser: authU,
+      customerName: finalSenderName,
+      customerEmail: finalSenderEmail,
+      customerPhone: finalSenderPhone,
+    });
+    const member = resolvedCustomer.user;
+    const isNewMember = resolvedCustomer.isNewMember;
+    const matchedExisting = resolvedCustomer.matchedExisting;
+
+    const unitPriceVnd = Number(product.price_vnd || 0);
+    const qty = normalizedRecipients.length;
+    const subtotal = unitPriceVnd * qty;
+    const finalMethod = String(body.paymentMethod || 'vietqr');
+    let discountAmount = 0;
+    if (body.promoCode) {
+      const promo = (snap?.tables?.promotions || []).find(
+        (p: any) => String(p.code || '').toUpperCase() === String(body.promoCode).trim().toUpperCase() && p.active
+      );
+      if (promo && subtotal >= Number(promo.min_order_value || 0)) {
+        discountAmount =
+          promo.discount_type === 'percent'
+            ? Math.min(promo.max_discount || subtotal, Math.round((subtotal * promo.discount_value) / 100))
+            : Math.min(subtotal, promo.discount_value || 0);
+      }
+    }
+    const total = Math.max(0, subtotal - discountAmount);
+    const orderNumber = `RC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const isPaid = finalMethod === 'wallet' || finalMethod === 'points' || total === 0;
+    const dispatchStatus = isPaid ? 'active' : 'pending_payment';
+    const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    const resolvedOrderEmail = finalSenderEmail || member.email;
+
+    const dispatches = normalizedRecipients.map((r, idx) => ({
+      id: Date.now() + idx,
+      order_id: Date.now(),
+      order_number: orderNumber,
+      product_id: product.id,
+      product_slug: product.slug,
+      voucher_code: `ROAR-GIFT-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+      purchase_mode: mode,
+      delivery_channel: channel,
+      sender_name: finalSenderName,
+      recipient_name: r.name,
+      recipient_contact: r.contact,
+      gift_message: String(body.giftMessage || '').trim().slice(0, 300),
+      face_value_vnd: unitPriceVnd,
+      status: dispatchStatus,
+      expires_at: expiresAt,
+    }));
+
+    const newOrder = {
+      id: Date.now(),
+      order_number: orderNumber,
+      user_id: member.id,
+      customer_name: finalSenderName,
+      customer_email: resolvedOrderEmail,
+      customer_phone: finalSenderPhone || resolvedOrderEmail,
+      shipping_address: `[E-Voucher Digital Dispatch]`,
+      currency: 'VND',
+      subtotal,
+      discount_amount: discountAmount,
+      points_discount: 0,
+      shipping_fee: 0,
+      total,
+      payment_method: finalMethod,
+      payment_status: isPaid ? 'paid' : 'awaiting_payment',
+      order_status: isPaid ? 'Completed' : 'Pending',
+      notes: String(body.giftMessage || ''),
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      items: [
+        {
+          id: Date.now(),
+          product_id: product.id,
+          sku: product.sku,
+          product_name_vi: product.name_vi,
+          product_name_en: product.name_en,
+          variant_label: `E-Voucher (${unitPriceVnd.toLocaleString('vi-VN')}₫)`,
+          quantity: qty,
+          unit_price_vnd: unitPriceVnd,
+          line_total_vnd: subtotal,
+        },
+      ],
+      gift_dispatches: dispatches,
+    };
+    state.orders.unshift(newOrder);
+    writeState(state);
+
+    return jsonResponse(
+      {
+        ok: true,
+        order: {
+          orderId: newOrder.id,
+          orderNumber,
+          subtotal,
+          discountAmount,
+          pointsDiscount: 0,
+          shippingFee: 0,
+          total,
+          paymentMethod: finalMethod,
+          paymentStatus: newOrder.payment_status,
+          orderStatus: newOrder.order_status,
+          customerEmail: resolvedOrderEmail,
+          customerPhone: finalSenderPhone,
+        },
+        dispatches: maskDispatches(dispatches),
+        membership: {
+          isNewMember,
+          matchedExisting,
+          memberCode: member.memberCode,
+          tier: member.tier,
+          fullName: member.fullName,
+          email: isNewMember ? member.email : undefined,
+          phone: isNewMember ? member.phone : undefined,
+          welcomePoints: isNewMember ? 50 : 0,
+        },
+        ...(!authU && isNewMember ? { auth: { token: `static-token-${member.id}`, user: toPublicUser(member) } } : {}),
+      },
+      201
+    );
+  }
+
+  if (pathname === '/api/gift-vouchers/mine' && method === 'GET') {
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const list = state.orders
+      .filter((o: any) => o.user_id === me.id || String(o.customer_email || '').toLowerCase() === me.email.toLowerCase())
+      .flatMap((o: any) => (Array.isArray(o.gift_dispatches) ? o.gift_dispatches : []))
+      .map((d: any) =>
+        d.status === 'pending_payment'
+          ? { ...d, voucher_code: 'ROAR-GIFT-••••-••••', is_code_masked: true }
+          : d
+      );
+    return jsonResponse({ dispatches: list });
+  }
+
+  if (/^\/api\/orders\/[^/]+\/confirm-payment-reference$/.test(pathname) && method === 'POST') {
+    const orderNo = decodeURIComponent(pathname.split('/')[3] || '').toUpperCase();
+    const email = String(body.email || '').trim().toLowerCase();
+    const target = state.orders.find(
+      (o: any) =>
+        String(o.order_number || '').toUpperCase() === orderNo &&
+        (!email || String(o.customer_email || '').toLowerCase() === email)
+    );
+    if (!target) return jsonResponse({ error: 'Order not found' }, 404);
+    target.payment_status = 'pending_verification';
+    writeState(state);
+    return jsonResponse({ ok: true, paymentStatus: 'pending_verification' });
+  }
+
+  if (pathname === '/api/orders/track' && method === 'GET') {
+    const orderNumber = (searchParams.get('orderNumber') || '').trim().toUpperCase();
+    const phone = (searchParams.get('phone') || '').replace(/\D/g, '').replace(/^84/, '0');
+    const email = (searchParams.get('email') || '').trim().toLowerCase();
+    const matches = state.orders.filter((o) => {
+      if (orderNumber && email) {
+        return (
+          String(o.order_number || '').trim().toUpperCase() === orderNumber &&
+          String(o.customer_email || '').trim().toLowerCase() === email
+        );
+      }
+      if (orderNumber && String(o.order_number || '').trim().toUpperCase() === orderNumber) return true;
+      if (email && String(o.customer_email || '').trim().toLowerCase() === email) return true;
+      if (phone) {
+        const op = String(o.customer_phone || '').replace(/\D/g, '').replace(/^84/, '0');
+        if (op === phone) return true;
+      }
+      return false;
+    });
+    if (matches.length === 0) return jsonResponse({ error: 'Không tìm thấy đơn hàng phù hợp.' }, 404);
+    const enriched = matches.map((o) => ({
+      ...o,
+      shipping_tracking: buildLiveShippingTracking(o),
+      gift_dispatches: Array.isArray(o.gift_dispatches)
+        ? o.gift_dispatches.map((d: any) =>
+            d.status === 'pending_payment'
+              ? { ...d, voucher_code: 'ROAR-GIFT-••••-••••', is_code_masked: true }
+              : d
+          )
+        : [],
+    }));
+    return jsonResponse({ orders: enriched, order: enriched[0] });
+  }
+
+  // 7. B2B & Newsletter Public Submissions
+  if (pathname === '/api/b2b/inquiries' && method === 'POST') {
+    const rec = {
+      id: Date.now(),
+      inquiry_type: body.inquiryType || 'wholesale',
+      company_name: body.companyName || '',
+      contact_name: body.contactName || '',
+      email: body.email || '',
+      phone: body.phone || '',
+      country: body.country || 'Vietnam',
+      product_sku: body.productSku || '',
+      estimated_volume: body.estimatedVolume || '',
+      message: body.message || '',
+      status: 'new',
+      quoted_price: '',
+      admin_notes: '',
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    state.b2bInquiries.unshift(rec);
+    writeState(state);
+    return jsonResponse({ ok: true, id: rec.id }, 201);
+  }
+
+  if (pathname === '/api/newsletter' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!email || !email.includes('@')) return jsonResponse({ error: 'Email không hợp lệ.' }, 400);
+    if (!state.newsletterSubscribers.some((n) => n.email === email)) {
+      state.newsletterSubscribers.unshift({
+        id: Date.now(),
+        email,
+        lang: body.lang === 'en' ? 'en' : 'vi',
+        created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      });
+      writeState(state);
+    }
+    return jsonResponse({ ok: true });
+  }
+
+  // 8. Admin CMS Static Fallback Endpoints
+  if (pathname.startsWith('/api/admin/')) {
+    const u = resolveTokenUser(headers, state);
+    if (!u || u.role !== 'admin') return jsonResponse({ error: 'Admin access required' }, 403);
+
+    if (pathname === '/api/admin/overview') {
+      syncStaticOrderCustomers(state);
+      const products = snap?.tables?.products || [];
+      const articles = snap?.tables?.journal_articles || [];
+      const mediaAssets = snap?.tables?.media_assets || [];
+      const nonCancelled = state.orders.filter((o) => o.order_status !== 'Cancelled');
+      const revenue = nonCancelled.reduce((s, o) => s + Number(o.total || 0), 0);
+      const totalOrders = state.orders.length;
+      const avgOrderValue = nonCancelled.length > 0 ? Math.round(revenue / nonCancelled.length) : 0;
+      const completedOrders = state.orders.filter((o) => o.order_status === 'Completed').length;
+      const pendingOrders = state.orders.filter((o) =>
+        ['Pending', 'Confirmed', 'Processing', 'Shipping'].includes(String(o.order_status || 'Pending'))
+      ).length;
+      const nonAdminUsers = state.users.filter((x) => x.role !== 'admin');
+      const members = nonAdminUsers.length;
+      const pointsIssued = state.users.reduce((s, x) => s + Number(x.points || 0), 0);
+      const plays = state.gamePlays || [];
+      const claims = state.gameClaims || [];
+
+      const nowDate = new Date();
+      const dailyTrend: Array<{
+        date: string;
+        label: string;
+        revenue: number;
+        orders: number;
+        gamePlays: number;
+        newMembers: number;
+      }> = [];
+      for (let i = 29; i >= 0; i--) {
+        const dt = new Date(nowDate.getTime() - i * 86400000);
+        const iso = dt.toISOString().slice(0, 10);
+        const dayOrders = state.orders.filter((o) => String(o.created_at || '').slice(0, 10) === iso);
+        const dayRev = dayOrders
+          .filter((o) => o.order_status !== 'Cancelled')
+          .reduce((s, o) => s + Number(o.total || 0), 0);
+        const dayPlays = plays.filter((p) => (p.play_date || String(p.created_at || '').slice(0, 10)) === iso).length;
+        const dayMembers = nonAdminUsers.filter((m) => String(m.createdAt || '').slice(0, 10) === iso).length;
+        dailyTrend.push({
+          date: iso,
+          label: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`,
+          revenue: dayRev,
+          orders: dayOrders.length,
+          gamePlays: dayPlays,
+          newMembers: dayMembers,
+        });
+      }
+
+      const statusMap = new Map<string, { status: string; count: number; revenue: number }>();
+      const payMap = new Map<string, { method: string; count: number; revenue: number }>();
+      const skuMap = new Map<string, { sku: string; product_name_vi: string; product_name_en: string; units_sold: number; revenue: number }>();
+      const prodBySku = new Map(products.map((p: any) => [p.sku, p]));
+      const catStats = new Map<string, { category: string; productCount: number; unitsSold: number; revenue: number }>();
+      for (const p of products) {
+        const cat = String(p.category || 'roasted');
+        const cur = catStats.get(cat) || { category: cat, productCount: 0, unitsSold: 0, revenue: 0 };
+        cur.productCount += 1;
+        catStats.set(cat, cur);
+      }
+
+      for (const o of state.orders) {
+        const st = String(o.order_status || 'Pending');
+        const sCur = statusMap.get(st) || { status: st, count: 0, revenue: 0 };
+        sCur.count += 1;
+        sCur.revenue += Number(o.total || 0);
+        statusMap.set(st, sCur);
+
+        const pm = String(o.payment_method || 'bank_transfer');
+        const pCur = payMap.get(pm) || { method: pm, count: 0, revenue: 0 };
+        pCur.count += 1;
+        pCur.revenue += Number(o.total || 0);
+        payMap.set(pm, pCur);
+
+        for (const it of o.items || []) {
+          const sku = String(it.sku || '');
+          const kCur = skuMap.get(sku) || {
+            sku,
+            product_name_vi: it.product_name_vi || sku,
+            product_name_en: it.product_name_en || sku,
+            units_sold: 0,
+            revenue: 0,
+          };
+          kCur.units_sold += Number(it.quantity || 0);
+          kCur.revenue += Number(it.line_total_vnd || 0);
+          skuMap.set(sku, kCur);
+
+          const matchedProd: any = prodBySku.get(sku);
+          const cat = String(matchedProd?.category || 'roasted');
+          const cCur = catStats.get(cat) || { category: cat, productCount: 0, unitsSold: 0, revenue: 0 };
+          cCur.unitsSold += Number(it.quantity || 0);
+          cCur.revenue += Number(it.line_total_vnd || 0);
+          catStats.set(cat, cCur);
+        }
+      }
+
+      const tierMap = new Map<string, number>();
+      for (const m of nonAdminUsers) {
+        const tr = normalizeMembershipTierName(m.tier || 'ROAR Member');
+        tierMap.set(tr, (tierMap.get(tr) || 0) + 1);
+      }
+      const b2bMap = new Map<string, number>();
+      for (const b of state.b2bInquiries) {
+        const bs = String(b.status || 'new');
+        b2bMap.set(bs, (b2bMap.get(bs) || 0) + 1);
+      }
+      const gameMap = new Map<string, { game_key: string; plays: number; wins: number }>();
+      for (const p of plays) {
+        const gk = String(p.game_key || 'wheel');
+        const gCur = gameMap.get(gk) || { game_key: gk, plays: 0, wins: 0 };
+        gCur.plays += 1;
+        if (p.reward_id) gCur.wins += 1;
+        gameMap.set(gk, gCur);
+      }
+
+      return jsonResponse({
+        metrics: {
+          revenue,
+          avgOrderValue,
+          totalOrders,
+          completedOrders,
+          pendingOrders,
+          grossRevenueVnd: revenue,
+          members,
+          customers: members,
+          pointsIssued,
+          pointsRedeemed: 0,
+          products: products.length,
+          activeProducts: products.filter((p: any) => p.status !== 'draft').length,
+          articles: articles.length,
+          mediaAssets: mediaAssets.length,
+          b2bInquiries: state.b2bInquiries.length,
+          newsletterCount: state.newsletterSubscribers.length,
+          totalGamePlays: plays.length,
+          gamePlayers: new Set(plays.map((p) => p.user_id)).size,
+          gameClaims: claims.length,
+        },
+        dailyTrend,
+        orderStatusBreakdown: Array.from(statusMap.values()).sort((a, b) => b.count - a.count),
+        categoryMix: Array.from(catStats.values()),
+        paymentBreakdown: Array.from(payMap.values()).sort((a, b) => b.count - a.count),
+        memberTiers: Array.from(tierMap.entries()).map(([tier, count]) => ({ tier, count })),
+        b2bStatusBreakdown: Array.from(b2bMap.entries()).map(([status, count]) => ({ status, count })),
+        topGames: Array.from(gameMap.values()).sort((a, b) => b.plays - a.plays).slice(0, 6),
+        productPerformance: Array.from(skuMap.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 8),
+        recentOrders: state.orders.slice(0, 6),
+        lowStockProducts: products
+          .filter((p: any) => p.status === 'active' && Number(p.inventory || 0) <= 15)
+          .slice(0, 5),
+        auditLogs: [],
+      });
+    }
+    if (pathname === '/api/admin/products' && method === 'GET') {
+      const list = [...(snap?.tables?.products || []), ...state.createdProducts].map((p: any) => ({
+        ...p,
+        ...(state.productsOverlay[p.id] || {}),
+        variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
+        pricing_tiers: Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]'),
+        gallery_images: Array.isArray(p.gallery_images) ? p.gallery_images : JSON.parse(p.gallery_images_json || '[]'),
+      }));
+      return jsonResponse({ products: list });
+    }
+    if (pathname.startsWith('/api/admin/products/') && method === 'PATCH') {
+      const id = Number(pathname.split('/').pop());
+      state.productsOverlay[id] = { ...(state.productsOverlay[id] || {}), ...body };
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/inventory/overview' && method === 'GET') {
+      const mergedProducts = [...(snap?.tables?.products || []), ...state.createdProducts].map((p: any) => ({
+        ...p,
+        ...(state.productsOverlay[p.id] || {}),
+      }));
+      const soldMap = new Map<number, number>();
+      for (const o of state.orders) {
+        if (o.order_status === 'Cancelled') continue;
+        for (const it of o.items || []) {
+          const pid = Number(it.product_id || 0);
+          if (pid) soldMap.set(pid, (soldMap.get(pid) || 0) + Number(it.quantity || 0));
+        }
+      }
+      let totalUnits = 0;
+      let totalStockValueVnd = 0;
+      let lowStockCount = 0;
+      let outOfStockCount = 0;
+      const items = mergedProducts
+        .map((p: any) => {
+          const qty = Number(p.inventory || 0);
+          const threshold = Number(p.low_stock_threshold || 15);
+          const sold30d = soldMap.get(Number(p.id)) || 0;
+          const dailyRate = sold30d / 30;
+          const daysOfSupply = dailyRate > 0 ? Math.round(qty / dailyRate) : null;
+          totalUnits += qty;
+          totalStockValueVnd += qty * Number(p.price_vnd || 0);
+          if (qty <= 0) outOfStockCount += 1;
+          else if (qty <= threshold) lowStockCount += 1;
+          return {
+            id: p.id,
+            slug: p.slug,
+            sku: p.sku,
+            name_vi: p.name_vi,
+            name_en: p.name_en,
+            category: p.category,
+            price_vnd: Number(p.price_vnd || 0),
+            inventory: qty,
+            low_stock_threshold: threshold,
+            status: p.status || 'active',
+            image_key: p.image_key,
+            sold30d,
+            daysOfSupply,
+            stockState: qty <= 0 ? 'out' : qty <= threshold ? 'low' : 'healthy',
+          };
+        })
+        .sort((a: any, b: any) => a.inventory - b.inventory || a.id - b.id);
+      const logs = [...(state.inventoryLogs || []), ...(snap?.tables?.inventory_logs || [])].slice(0, 80);
+      return jsonResponse({
+        kpis: {
+          totalSkus: items.length,
+          totalUnits,
+          totalStockValueVnd,
+          lowStockCount,
+          outOfStockCount,
+        },
+        items,
+        logs,
+      });
+    }
+    if (pathname === '/api/admin/inventory/adjust' && method === 'POST') {
+      const productId = Number(body.productId);
+      const baseProd = [...(snap?.tables?.products || []), ...state.createdProducts].find((p: any) => Number(p.id) === productId);
+      if (!baseProd) return jsonResponse({ error: 'Không tìm thấy sản phẩm.' }, 404);
+      const curr = { ...baseProd, ...(state.productsOverlay[productId] || {}) };
+      const prevQty = Number(curr.inventory || 0);
+      const nextQty =
+        body.exactQty !== undefined && body.exactQty !== ''
+          ? Math.max(0, Math.round(Number(body.exactQty)))
+          : Math.max(0, prevQty + Math.round(Number(body.delta || 0)));
+      const actualDelta = nextQty - prevQty;
+      const nextThreshold =
+        body.lowStockThreshold !== undefined && body.lowStockThreshold !== ''
+          ? Math.max(1, Math.min(5000, Math.round(Number(body.lowStockThreshold))))
+          : Number(curr.low_stock_threshold || 15);
+      let nextStatus = curr.status || 'active';
+      if (nextQty === 0 && nextStatus === 'active') nextStatus = 'out_of_stock';
+      else if (nextQty > 0 && nextStatus === 'out_of_stock') nextStatus = 'active';
+      state.productsOverlay[productId] = {
+        ...(state.productsOverlay[productId] || {}),
+        inventory: nextQty,
+        low_stock_threshold: nextThreshold,
+        status: nextStatus,
+      };
+      const actor = resolveTokenUser(headers, state);
+      if (actualDelta !== 0 || body.note) {
+        state.inventoryLogs = [
+          {
+            id: Date.now(),
+            product_id: curr.id,
+            sku: curr.sku,
+            product_name: curr.name_vi,
+            delta: actualDelta,
+            previous_qty: prevQty,
+            new_qty: nextQty,
+            reason: String(body.reason || (actualDelta >= 0 ? 'restock' : 'audit_adjust')),
+            note: String(body.note || 'Cập nhật tồn kho từ CMS').trim(),
+            actor_email: actor?.email || 'admin@roarcoffee.vn',
+            created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          },
+          ...(state.inventoryLogs || []),
+        ].slice(0, 150);
+      }
+      writeState(state);
+      return jsonResponse({ ok: true, inventory: nextQty, low_stock_threshold: nextThreshold, status: nextStatus });
+    }
+    if (pathname === '/api/admin/inventory/bulk-restock' && method === 'POST') {
+      const addQty = Math.max(5, Math.min(2000, Math.round(Number(body.addQty || 50))));
+      const actor = resolveTokenUser(headers, state);
+      const mergedProducts = [...(snap?.tables?.products || []), ...state.createdProducts].map((p: any) => ({
+        ...p,
+        ...(state.productsOverlay[p.id] || {}),
+      }));
+      let restockedSkus = 0;
+      for (const p of mergedProducts) {
+        const prev = Number(p.inventory || 0);
+        const threshold = Number(p.low_stock_threshold || 15);
+        if ((p.status === 'active' || p.status === 'out_of_stock') && prev <= threshold) {
+          const next = prev + addQty;
+          state.productsOverlay[p.id] = {
+            ...(state.productsOverlay[p.id] || {}),
+            inventory: next,
+            status: p.status === 'out_of_stock' ? 'active' : p.status,
+          };
+          state.inventoryLogs = [
+            {
+              id: Date.now() + restockedSkus,
+              product_id: p.id,
+              sku: p.sku,
+              product_name: p.name_vi,
+              delta: addQty,
+              previous_qty: prev,
+              new_qty: next,
+              reason: 'restock',
+              note: `Nhập kho hàng loạt (+${addQty}) cho SKU sắp hết`,
+              actor_email: actor?.email || 'admin@roarcoffee.vn',
+              created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+            },
+            ...(state.inventoryLogs || []),
+          ].slice(0, 150);
+          restockedSkus += 1;
+        }
+      }
+      writeState(state);
+      return jsonResponse({ ok: true, restockedSkus, addedPerSku: addQty });
+    }
+    if (pathname === '/api/admin/orders' && method === 'GET') {
+      return jsonResponse({ orders: state.orders });
+    }
+    if (/^\/api\/admin\/orders\/\d+$/.test(pathname) && method === 'PATCH') {
+      const id = Number(pathname.split('/').pop());
+      const order = state.orders.find((o) => Number(o.id) === id);
+      if (!order) {
+        return jsonResponse({ error: 'Không tìm thấy đơn hàng.' }, 404);
+      }
+
+      const prevStatus = order.order_status || 'Pending';
+      const nextStatus = body.orderStatus || prevStatus;
+      const nextPayment = body.paymentStatus || order.payment_status || 'awaiting_payment';
+      const nextTracking =
+        body.trackingCode !== undefined ? String(body.trackingCode).trim() : order.tracking_code || '';
+      const cleanResolution = typeof body.resolutionNote === 'string' ? body.resolutionNote.trim() : '';
+      const nextNotes = cleanResolution
+        ? `${order.notes ? `${order.notes}\n` : ''}[Xử lý ${new Date().toISOString().slice(0, 16).replace('T', ' ')}] ${cleanResolution}`
+        : order.notes || '';
+
+      order.order_status = nextStatus;
+      order.payment_status = nextPayment;
+      order.tracking_code = nextTracking;
+      order.notes = nextNotes;
+      order.updated_at = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+      if (Array.isArray(order.gift_dispatches)) {
+        if (nextPayment === 'paid' && nextStatus !== 'Cancelled' && nextStatus !== 'Returned') {
+          order.gift_dispatches = order.gift_dispatches.map((d: any) =>
+            d.status === 'pending_payment' ? { ...d, status: 'active' } : d
+          );
+        } else if (nextStatus === 'Cancelled' || nextStatus === 'Returned') {
+          order.gift_dispatches = order.gift_dispatches.map((d: any) =>
+            d.status === 'pending_payment' || d.status === 'active' ? { ...d, status: 'cancelled' } : d
+          );
+        }
+      }
+
+      if (order.user_id && nextStatus === 'Completed' && !order.points_awarded) {
+        const netEligible = Math.max(0, Number(order.subtotal || 0) - Number(order.discount_amount || 0) - Number(order.points_discount || 0));
+        const buyer = state.users.find((usr) => usr.id === Number(order.user_id));
+        const buyerTier = buyer ? normalizeMembershipTierName(buyer.tier) : 'ROAR Member';
+        const tierMult = ROAR_MEMBERSHIP_TIERS.find((t) => t.name === buyerTier)?.multiplier || 1;
+        const pts = Math.floor((netEligible / 10000) * tierMult);
+        if (buyer) {
+          if (pts > 0) buyer.points = (buyer.points ?? 0) + pts;
+          syncStaticUserTier(state, buyer);
+        }
+        order.points_awarded = pts;
+      }
+
+      if (order.user_id && (nextStatus === 'Cancelled' || nextStatus === 'Returned') && Number(order.points_awarded || 0) > 0) {
+        const buyer = state.users.find((usr) => usr.id === Number(order.user_id));
+        if (buyer) buyer.points = Math.max(0, (buyer.points ?? 0) - Number(order.points_awarded || 0));
+        order.points_awarded = 0;
+      }
+
+      writeState(state);
+      return jsonResponse({ ok: true, order });
+    }
+    if (pathname === '/api/admin/customers' && method === 'GET') {
+      syncStaticOrderCustomers(state);
+      let anyTierChanged = false;
+      for (const usr of state.users) {
+        if (syncStaticUserTier(state, usr)) anyTierChanged = true;
+      }
+      if (anyTierChanged) writeState(state);
+      const sortedUsers = [...state.users].sort((a, b) => b.id - a.id);
+      return jsonResponse({
+        customers: sortedUsers.map((x) => {
+          const xPhoneKey = normalizePhoneKey(x.phone);
+          const userOrders = state.orders.filter(
+            (o) =>
+              o.order_status !== 'Cancelled' &&
+              (Number(o.user_id) === x.id ||
+                String(o.customer_email || '').trim().toLowerCase() === x.email.toLowerCase() ||
+                (xPhoneKey.length >= 8 && normalizePhoneKey(o.customer_phone) === xPhoneKey))
+          );
+          const totalSpent = userOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+          return {
+            id: x.id,
+            email: x.email,
+            full_name: x.fullName,
+            phone: x.phone || '',
+            role: x.role,
+            admin_role: x.adminRole || (x.role === 'admin' ? 'super_admin' : 'none'),
+            has_password: Boolean(x.password),
+            member_code: x.memberCode,
+            tier: normalizeMembershipTierName(x.tier),
+            company_name: x.companyName || '',
+            b2b_verified: Boolean(x.b2bVerified),
+            wallet_balance_vnd: x.walletBalance ?? 0,
+            orderCount: userOrders.length,
+            totalSpent,
+            unreadNotifications: 0,
+            points: {
+              available: x.points ?? 50,
+              pending: 0,
+              redeemed: 0,
+            },
+            created_at: x.createdAt,
+          };
+        }),
+        loyaltySettings: (snap?.tables?.loyalty_settings || [])[0] || {
+          points_per_10k_vnd: 1,
+          vnd_per_point: 1000,
+          policy_status: 'proposed_configurable',
+        },
+      });
+    }
+    if (/^\/api\/admin\/customers\/\d+$/.test(pathname) && method === 'PATCH') {
+      const id = Number(pathname.split('/').pop());
+      const target = state.users.find((x) => x.id === id);
+      if (!target) return jsonResponse({ error: 'Không tìm thấy thành viên.' }, 404);
+      if (body.tier) target.tier = normalizeMembershipTierName(String(body.tier));
+      if (Number.isFinite(Number(body.pointsDelta)) && Number(body.pointsDelta) !== 0) {
+        target.points = Math.max(0, (target.points ?? 0) + Number(body.pointsDelta));
+        if (Number(body.pointsDelta) > 0) {
+          syncStaticUserTier(state, target);
+        }
+      }
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (/^\/api\/admin\/customers\/(\d+|all)\/notify$/.test(pathname) && method === 'POST') {
+      const targetParam = pathname.split('/')[4];
+      const sentCount = targetParam === 'all' ? state.users.length : 1;
+      return jsonResponse({ ok: true, sentCount });
+    }
+    if (pathname === '/api/admin/loyalty-settings' && method === 'PATCH') {
+      state.settingsOverlay._loyalty_settings = JSON.stringify(body || {});
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/b2b' && method === 'GET') {
+      return jsonResponse({ inquiries: state.b2bInquiries });
+    }
+    if (pathname.startsWith('/api/admin/b2b/') && method === 'PATCH') {
+      const id = Number(pathname.split('/').pop());
+      state.b2bInquiries = state.b2bInquiries.map((inq) =>
+        inq.id === id
+          ? {
+              ...inq,
+              status: body.status ?? inq.status,
+              quoted_price: body.quotedPrice ?? inq.quoted_price,
+              admin_notes: body.adminNotes ?? inq.admin_notes,
+            }
+          : inq
+      );
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname.startsWith('/api/admin/b2b/') && method === 'DELETE') {
+      const id = Number(pathname.split('/').pop());
+      state.b2bInquiries = state.b2bInquiries.filter((inq) => inq.id !== id);
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/newsletter' && method === 'GET') {
+      return jsonResponse({ subscribers: state.newsletterSubscribers });
+    }
+    if (pathname.startsWith('/api/admin/newsletter/') && method === 'DELETE') {
+      const id = Number(pathname.split('/').pop());
+      state.newsletterSubscribers = state.newsletterSubscribers.filter((n) => n.id !== id);
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/promotions' && method === 'GET') {
+      const base = snap?.tables?.promotions || [];
+      const custom = state.settingsOverlay._promotions ? JSON.parse(state.settingsOverlay._promotions) : null;
+      return jsonResponse({ promotions: Array.isArray(custom) ? custom : base });
+    }
+    if (pathname === '/api/admin/promotions' && method === 'POST') {
+      const base = snap?.tables?.promotions || [];
+      const current = state.settingsOverlay._promotions ? JSON.parse(state.settingsOverlay._promotions) : [...base];
+      const newPromo = {
+        id: Date.now(),
+        code: String(body.code || '').trim().toUpperCase(),
+        title_vi: String(body.title_vi || ''),
+        title_en: String(body.title_en || body.title_vi || ''),
+        description_vi: String(body.title_vi || ''),
+        description_en: String(body.title_en || body.title_vi || ''),
+        promo_type: 'code',
+        discount_type: body.discount_type || 'percent',
+        discount_value: Number(body.discount_value || 10),
+        max_discount: 0,
+        min_order_value: 0,
+        eligible_category: 'all',
+        start_date: body.start_date || '2026-01-01',
+        end_date: body.end_date || '2027-12-31',
+        usage_limit: 1000,
+        used_count: 0,
+        per_customer_limit: 1,
+        combinable: 0,
+        member_only: 0,
+        min_tier: '',
+        terms_vi: '',
+        terms_en: '',
+        active: 1,
+      };
+      current.unshift(newPromo);
+      state.settingsOverlay._promotions = JSON.stringify(current);
+      writeState(state);
+      return jsonResponse({ ok: true, id: newPromo.id }, 201);
+    }
+    if (/^\/api\/admin\/promotions\/\d+$/.test(pathname) && method === 'PATCH') {
+      const id = Number(pathname.split('/').pop());
+      const base = snap?.tables?.promotions || [];
+      const current = state.settingsOverlay._promotions ? JSON.parse(state.settingsOverlay._promotions) : [...base];
+      const next = current.map((p: any) => (p.id === id ? { ...p, ...body } : p));
+      state.settingsOverlay._promotions = JSON.stringify(next);
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (/^\/api\/admin\/promotions\/\d+$/.test(pathname) && method === 'DELETE') {
+      const id = Number(pathname.split('/').pop());
+      const base = snap?.tables?.promotions || [];
+      const current = state.settingsOverlay._promotions ? JSON.parse(state.settingsOverlay._promotions) : [...base];
+      state.settingsOverlay._promotions = JSON.stringify(current.filter((p: any) => p.id !== id));
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/settings' && method === 'GET') {
+      const settings: Record<string, string> = {};
+      for (const row of snap?.tables?.site_settings || []) settings[row.key] = row.value;
+      return jsonResponse({ settings: { ...settings, ...state.settingsOverlay } });
+    }
+    if (pathname === '/api/admin/settings' && method === 'PATCH') {
+      const payload = (body && typeof body.settings === 'object' ? body.settings : body) || {};
+      const urlKeys = new Set(['facebook_url', 'instagram_url', 'tiktok_url', 'youtube_url', 'zalo_url']);
+      for (const [k, rawVal] of Object.entries(payload)) {
+        const val = String(rawVal ?? '').trim();
+        if (urlKeys.has(k) && val && !/^https?:\/\//i.test(val)) {
+          return jsonResponse({ error: `Liên kết ${k} phải bắt đầu bằng https:// hoặc http://` }, 400);
+        }
+        state.settingsOverlay[k] = val;
+      }
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/pages' && method === 'GET') {
+      return jsonResponse({ pages: snap?.tables?.cms_pages || [] });
+    }
+    if (pathname === '/api/admin/journal' && method === 'GET') {
+      return jsonResponse({ articles: snap?.tables?.journal_articles || [] });
+    }
+    if (pathname === '/api/admin/media' && method === 'GET') {
+      return jsonResponse({ assets: snap?.tables?.media_assets || [] });
+    }
+    if (pathname === '/api/admin/team' && method === 'GET') {
+      const admins = state.users
+        .filter((x) => x.role === 'admin')
+        .map((x) => {
+          const roleKey = x.adminRole || 'super_admin';
+          const perms =
+            roleKey === 'super_admin'
+              ? [...ALL_ADMIN_PERMISSIONS]
+              : Array.isArray(x.adminPermissions)
+                ? x.adminPermissions
+                : ['overview'];
+          return {
+            id: x.id,
+            email: x.email,
+            fullName: x.fullName,
+            phone: x.phone || '',
+            role: x.role,
+            adminRole: roleKey,
+            adminPermissions: perms,
+            memberCode: x.memberCode,
+            tier: x.tier || 'ROAR Gold',
+            createdAt: x.createdAt,
+            hasPassword: Boolean(x.password),
+          };
+        });
+      const nonAdmins = state.users
+        .filter((x) => x.role !== 'admin')
+        .map((x) => ({
+          id: x.id,
+          email: x.email,
+          full_name: x.fullName,
+          phone: x.phone || '',
+          role: x.role,
+          member_code: x.memberCode,
+        }));
+      return jsonResponse({ admins, nonAdmins, auditLogs: [] });
+    }
+    if (pathname === '/api/admin/team' && method === 'POST') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const adminRole = String(body.adminRole || 'content_editor');
+      const permissions =
+        adminRole === 'super_admin'
+          ? [...ALL_ADMIN_PERMISSIONS]
+          : Array.isArray(body.permissions)
+            ? body.permissions
+            : ['overview'];
+
+      const existingById =
+        body.mode === 'promote' && body.existingUserId
+          ? state.users.find((x) => x.id === Number(body.existingUserId))
+          : undefined;
+      const existingByEmail = email
+        ? state.users.find((x) => x.email.toLowerCase() === email)
+        : undefined;
+      const existing = existingById || existingByEmail;
+
+      if (existing) {
+        const rawPromotePassword =
+          body.password !== undefined && body.password !== null ? String(body.password) : '';
+        if (rawPromotePassword.length > 0 && rawPromotePassword.length < 8) {
+          return jsonResponse({ error: 'Mật khẩu mới phải có tối thiểu 8 ký tự.' }, 400);
+        }
+        existing.role = 'admin';
+        existing.adminRole = adminRole;
+        existing.adminPermissions = permissions;
+        existing.emailVerified = true;
+        if (rawPromotePassword.length >= 8) {
+          existing.password = rawPromotePassword;
+        }
+        writeState(state);
+        return jsonResponse({ ok: true, id: existing.id, promoted: true });
+      }
+
+      const fullName = String(body.fullName || '').trim();
+      const password = String(body.password || '');
+      const phone = String(body.phone || '').trim();
+      if (!email || !fullName || password.length < 6) {
+        return jsonResponse({ error: 'Vui lòng nhập đầy đủ họ tên, email và mật khẩu (≥6 ký tự).' }, 400);
+      }
+      const nextId = Math.max(10, ...state.users.map((x) => x.id)) + 1;
+      const newStaff: StaticUserRecord = {
+        id: nextId,
+        email,
+        password,
+        fullName,
+        phone,
+        role: 'admin',
+        adminRole,
+        adminPermissions: permissions,
+        memberCode: `RC-ADM-${String(nextId).padStart(4, '0')}`,
+        tier: 'ROAR Reserve',
+        emailVerified: true,
+        walletBalance: 0,
+        points: 0,
+        createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      };
+      state.users.push(newStaff);
+      writeState(state);
+      return jsonResponse({ ok: true, id: newStaff.id, promoted: false }, 201);
+    }
+    if (pathname.startsWith('/api/admin/team/') && method === 'PATCH') {
+      const id = Number(pathname.split('/').pop());
+      const target = state.users.find((x) => x.id === id);
+      if (!target) return jsonResponse({ error: 'Không tìm thấy nhân sự.' }, 404);
+      const superAdmins = state.users.filter((x) => x.role === 'admin' && (x.adminRole || 'super_admin') === 'super_admin');
+      if (body.revokeAdmin) {
+        if (target.id === u.id) {
+          return jsonResponse({ error: 'Không thể tự thu hồi quyền quản trị của chính tài khoản đang đăng nhập.' }, 400);
+        }
+        if ((target.adminRole || 'super_admin') === 'super_admin' && superAdmins.length <= 1) {
+          return jsonResponse({ error: 'Phải giữ lại ít nhất 1 Quản trị Tối cao (Super Admin).' }, 400);
+        }
+        target.role = 'customer';
+        target.adminRole = 'none';
+        target.adminPermissions = [];
+        writeState(state);
+        return jsonResponse({ ok: true });
+      }
+      if (body.fullName && String(body.fullName).trim()) target.fullName = String(body.fullName).trim();
+      if (body.adminRole) target.adminRole = String(body.adminRole);
+      if (target.adminRole === 'super_admin') {
+        target.adminPermissions = [...ALL_ADMIN_PERMISSIONS];
+      } else if (Array.isArray(body.permissions)) {
+        target.adminPermissions = body.permissions;
+      }
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname.startsWith('/api/admin/team/') && method === 'DELETE') {
+      const id = Number(pathname.split('/').pop());
+      const target = state.users.find((x) => x.id === id);
+      if (!target) return jsonResponse({ error: 'Không tìm thấy nhân sự.' }, 404);
+      target.role = 'customer';
+      target.adminRole = 'none';
+      target.adminPermissions = [];
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (/^\/api\/admin\/users\/\d+\/reset-password$/.test(pathname) && method === 'POST') {
+      const id = Number(pathname.split('/')[4]);
+      const newPassword = String(body.newPassword || '');
+      if (newPassword.length < 8) {
+        return jsonResponse({ error: 'Mật khẩu mới phải có tối thiểu 8 ký tự.' }, 400);
+      }
+      const target = state.users.find((x) => x.id === id);
+      if (!target) return jsonResponse({ error: 'Không tìm thấy tài khoản.' }, 404);
+
+      const actorRole = u.adminRole || 'super_admin';
+      const isActorSuper = actorRole === 'super_admin';
+      const actorPerms = isActorSuper ? [...ALL_ADMIN_PERMISSIONS] : (u.adminPermissions || []);
+      if (target.role === 'admin') {
+        if (!isActorSuper && !actorPerms.includes('team')) {
+          return jsonResponse({ error: 'Bạn cần quyền Phân quyền Thành viên (team) để đặt lại mật khẩu Quản trị viên.' }, 403);
+        }
+        if ((target.adminRole || 'super_admin') === 'super_admin' && !isActorSuper) {
+          return jsonResponse({ error: 'Chỉ Super Admin mới được phép đặt lại mật khẩu của tài khoản Super Admin.' }, 403);
+        }
+      } else if (!isActorSuper && !actorPerms.includes('customers') && !actorPerms.includes('team')) {
+        return jsonResponse({ error: 'Bạn chưa được cấp quyền Khách hàng hoặc Phân quyền Thành viên để đặt lại mật khẩu.' }, 403);
+      }
+
+      target.password = newPassword;
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/wallets' && method === 'GET') {
+      syncStaticOrderCustomers(state);
+      let walletTierChanged = false;
+      for (const usr of state.users) {
+        if (syncStaticUserTier(state, usr)) walletTierChanged = true;
+      }
+      if (walletTierChanged) writeState(state);
+      const members = [...state.users]
+        .sort((a, b) => b.id - a.id)
+        .map((usr) => ({
+          id: usr.id,
+          email: usr.email,
+          full_name: usr.fullName,
+          member_code: usr.memberCode,
+          tier: normalizeMembershipTierName(usr.tier),
+          wallet_balance_vnd: usr.walletBalance ?? 0,
+          wallet_balance: usr.walletBalance ?? 0,
+          points: { available: usr.points ?? 50, pending: 0, redeemed: 0 },
+        }));
+      return jsonResponse({
+        members,
+        users: members,
+        transactions: state.walletTransactions.slice(0, 100),
+      });
+    }
+    if (pathname === '/api/admin/wallets/adjust' && method === 'POST') {
+      const targetUserId = Number(body.userId);
+      const amountVnd = Math.floor(Number(body.amountVnd ?? body.amountDelta ?? 0));
+      const pointsDelta = Math.floor(Number(body.pointsDelta || 0));
+      const applyBonus = Boolean(body.applyBonus);
+      const note = String(body.note || 'Admin điều chỉnh').trim();
+      const target = state.users.find((u) => u.id === targetUserId);
+      if (!target) return jsonResponse({ error: 'Không tìm thấy thành viên.' }, 404);
+      let bonusPct = 0;
+      let bonusVnd = 0;
+      let totalCredit = amountVnd;
+      let autoPoints = 0;
+      if (amountVnd > 0 && applyBonus) {
+        bonusPct = amountVnd >= 2000000 ? 30 : amountVnd >= 1000000 ? 20 : amountVnd >= 500000 ? 15 : 10;
+        bonusVnd = Math.round((amountVnd * bonusPct) / 100);
+        totalCredit = amountVnd + bonusVnd;
+        autoPoints = Math.floor(totalCredit / 10000);
+      }
+      const finalPoints = pointsDelta + autoPoints;
+      target.walletBalance = Math.max(0, (target.walletBalance ?? 0) + totalCredit);
+      target.points = Math.max(0, (target.points ?? 0) + finalPoints);
+      syncStaticUserTier(state, target);
+      if (totalCredit !== 0) {
+        state.walletTransactions.unshift({
+          id: Date.now(),
+          user_id: target.id,
+          full_name: target.fullName,
+          tx_type: totalCredit > 0 ? 'topup' : 'spend',
+          type: totalCredit > 0 ? 'admin_credit' : 'admin_debit',
+          amount_vnd: amountVnd,
+          bonus_vnd: bonusVnd,
+          amount: Math.abs(amountVnd),
+          bonus_amount: bonusVnd,
+          points_delta: finalPoints,
+          balance_after: target.walletBalance,
+          reference_code: `ADM-${Date.now().toString(36).toUpperCase()}`,
+          note,
+          created_at: new Date().toISOString(),
+        });
+      }
+      writeState(state);
+      return jsonResponse({
+        ok: true,
+        walletBalance: target.walletBalance,
+        walletBalanceVnd: target.walletBalance,
+        points: target.points,
+      });
+    }
+    if (pathname === '/api/admin/wallet/requests' && method === 'GET') {
+      const approvalMode = state.settingsOverlay.wallet_approval_mode === 'auto' ? 'auto' : 'manual';
+      const requests = (state.settingsOverlay._wallet_requests ? JSON.parse(state.settingsOverlay._wallet_requests) : []) as any[];
+      return jsonResponse({ approvalMode, requests });
+    }
+    if (pathname === '/api/admin/wallet/approval-mode' && method === 'PATCH') {
+      const mode = body.mode === 'auto' ? 'auto' : 'manual';
+      state.settingsOverlay.wallet_approval_mode = mode;
+      writeState(state);
+      return jsonResponse({ ok: true, approvalMode: mode });
+    }
+    if (/^\/api\/admin\/wallet\/requests\/\d+\/(approve|reject)$/.test(pathname) && method === 'POST') {
+      const parts = pathname.split('/');
+      const action = parts.pop();
+      const id = Number(parts.pop());
+      const requests = (state.settingsOverlay._wallet_requests ? JSON.parse(state.settingsOverlay._wallet_requests) : []) as any[];
+      const reqItem = requests.find((r) => r.id === id);
+      if (!reqItem) return jsonResponse({ error: 'Không tìm thấy yêu cầu nạp tiền.' }, 404);
+      if (reqItem.status !== 'pending') return jsonResponse({ error: 'Yêu cầu đã được xử lý.' }, 400);
+      reqItem.status = action === 'approve' ? 'approved' : 'rejected';
+      reqItem.reviewed_at = new Date().toISOString();
+      if (action === 'approve') {
+        const target = state.users.find((u) => u.id === reqItem.user_id);
+        if (target) {
+          target.walletBalance = (target.walletBalance ?? 0) + Number(reqItem.total_credit_vnd || 0);
+          target.points = (target.points ?? 0) + Number(reqItem.points_delta || 0);
+          syncStaticUserTier(state, target);
+          state.walletTransactions.unshift({
+            id: Date.now(),
+            user_id: target.id,
+            type: 'topup',
+            amount: reqItem.amount_vnd,
+            bonus_amount: reqItem.bonus_vnd,
+            points_delta: reqItem.points_delta,
+            balance_after: target.walletBalance,
+            note: `Duyệt nạp ví ${Number(reqItem.amount_vnd).toLocaleString('vi-VN')}₫ (+${reqItem.bonus_pct}%)`,
+            created_at: new Date().toISOString(),
+          });
+        }
+      }
+      state.settingsOverlay._wallet_requests = JSON.stringify(requests);
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+  }
+
+  // ROAR Wallet (Member)
+  if (pathname === '/api/wallet' && method === 'GET') {
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập.' }, 401);
+    const transactions = state.walletTransactions.filter((t) => t.user_id === me.id).slice(0, 50);
+    return jsonResponse({
+      walletBalance: me.walletBalance ?? 0,
+      walletBalanceVnd: me.walletBalance ?? 0,
+      points: { available: me.points ?? 120, pending: 0, redeemed: 0 },
+      transactions,
+    });
+  }
+
+  if (pathname === '/api/wallet/topup' && method === 'POST') {
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập.' }, 401);
+    const amount = Math.max(0, Number(body.amountVnd || body.amount || 0));
+    if (amount < 50000) return jsonResponse({ error: 'Số tiền nạp tối thiểu 50.000đ.' }, 400);
+    const bonusPct = amount >= 2000000 ? 30 : amount >= 1000000 ? 20 : amount >= 500000 ? 15 : 10;
+    const bonusAmount = Math.round((amount * bonusPct) / 100);
+    const totalCredit = amount + bonusAmount;
+    const bonusPoints = Math.floor(totalCredit / 10000);
+    const refCode = `TOPUP-${Date.now().toString(36).toUpperCase()}`;
+    const approvalMode = state.settingsOverlay.wallet_approval_mode === 'auto' ? 'auto' : 'manual';
+    const requests = (state.settingsOverlay._wallet_requests ? JSON.parse(state.settingsOverlay._wallet_requests) : []) as any[];
+
+    if (approvalMode === 'manual') {
+      const reqObj = {
+        id: Date.now(),
+        user_id: me.id,
+        full_name: me.fullName,
+        email: me.email,
+        member_code: me.memberCode,
+        amount_vnd: amount,
+        bonus_pct: bonusPct,
+        bonus_vnd: bonusAmount,
+        total_credit_vnd: totalCredit,
+        points_delta: bonusPoints,
+        reference_code: refCode,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+      };
+      requests.unshift(reqObj);
+      state.settingsOverlay._wallet_requests = JSON.stringify(requests);
+      writeState(state);
+      return jsonResponse({
+        ok: true,
+        status: 'pending',
+        approvalMode: 'manual',
+        referenceCode: refCode,
+        amountVnd: amount,
+        bonusPct,
+        bonusVnd: bonusAmount,
+        totalCreditVnd: totalCredit,
+        pointsDelta: bonusPoints,
+        walletBalanceVnd: me.walletBalance ?? 0,
+      });
+    }
+
+    me.walletBalance = (me.walletBalance ?? 0) + totalCredit;
+    me.points = (me.points ?? 0) + bonusPoints;
+    syncStaticUserTier(state, me);
+    const tx = {
+      id: Date.now(),
+      user_id: me.id,
+      type: 'topup',
+      amount,
+      bonus_amount: bonusAmount,
+      points_delta: bonusPoints,
+      balance_after: me.walletBalance,
+      note: `Nạp ví ROAR +${bonusPct}% thưởng`,
+      created_at: new Date().toISOString(),
+    };
+    state.walletTransactions.unshift(tx);
+    writeState(state);
+    return jsonResponse({
+      ok: true,
+      status: 'approved',
+      approvalMode: 'auto',
+      referenceCode: refCode,
+      amountVnd: amount,
+      bonusPct,
+      bonusVnd: bonusAmount,
+      totalCreditVnd: totalCredit,
+      pointsDelta: bonusPoints,
+      walletBalanceVnd: me.walletBalance,
+      walletBalance: me.walletBalance,
+      points: me.points,
+      bonusAmount,
+      bonusPoints,
+      transaction: tx,
+    });
+  }
+
+  // Daily Check-in 7-day Streak Game (Dynamic Admin Schedule Support)
+  const resolveStaticCheckinSchedule = (): CheckinScheduleDay[] => {
+    if (Array.isArray(state.checkinSchedule) && state.checkinSchedule.length === 7) {
+      return state.checkinSchedule;
+    }
+    const rawSetting = (snap?.tables?.site_settings || []).find((s) => s.key === 'checkin_schedule_json')?.value;
+    if (rawSetting) {
+      try {
+        const parsed = JSON.parse(rawSetting);
+        if (Array.isArray(parsed) && parsed.length === 7) return parsed;
+      } catch {
+        // ignore
+      }
+    }
+    return DEFAULT_CHECKIN_SCHEDULE;
+  };
+
+  if (pathname === '/api/checkin/status' && method === 'GET') {
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập.' }, 401);
+    const schedule = resolveStaticCheckinSchedule();
+    const today = new Date().toISOString().slice(0, 10);
+    const rec = state.checkins[me.id] || { streak: 0, lastCheckinDate: '', history: [] };
+    const checkedInToday = rec.lastCheckinDate === today;
+    return jsonResponse({
+      checkedInToday,
+      currentStreak: rec.streak,
+      nextDay: checkedInToday ? rec.streak : (rec.streak % 7) + 1,
+      schedule,
+      history: rec.history.slice(0, 14),
+      points: me.points ?? 0,
+    });
+  }
+
+  if (pathname === '/api/checkin' && method === 'POST') {
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập.' }, 401);
+    const schedule = resolveStaticCheckinSchedule();
+    const today = new Date().toISOString().slice(0, 10);
+    const rec = state.checkins[me.id] || { streak: 0, lastCheckinDate: '', history: [] };
+    if (rec.lastCheckinDate === today) {
+      return jsonResponse({ error: 'Bạn đã điểm danh hôm nay rồi!' }, 400);
+    }
+    const nextDay = (rec.streak % 7) + 1;
+    const reward = schedule[nextDay - 1] || schedule[0];
+    rec.streak = nextDay;
+    rec.lastCheckinDate = today;
+    rec.history.unshift({
+      date: today,
+      day: nextDay,
+      points: reward.points,
+      bonus_reward: reward.bonusVi,
+    });
+    state.checkins[me.id] = rec;
+    me.points = (me.points ?? 0) + reward.points;
+    syncStaticUserTier(state, me);
+    writeState(state);
+    return jsonResponse({
+      ok: true,
+      streakDay: nextDay,
+      cycleDay: nextDay,
+      pointsAwarded: reward.points,
+      bonusVi: reward.bonusVi,
+      bonusEn: reward.bonusEn,
+      currentStreak: rec.streak,
+      totalPoints: me.points,
+      checkedInToday: true,
+      schedule,
+    });
+  }
+
+  // Interactive Mini-Games & Admin Gift Replacement Engine (Static Parity)
+  const ensureStaticGamesSeeded = () => {
+    if (!Array.isArray(state.gameConfigs) || state.gameConfigs.length === 0) {
+      state.gameConfigs = Array.isArray(snap?.tables?.game_configs) && snap.tables.game_configs.length > 0
+        ? JSON.parse(JSON.stringify(snap.tables.game_configs))
+        : JSON.parse(JSON.stringify(DEFAULT_GAME_CONFIGS));
+    } else {
+      for (const defCfg of DEFAULT_GAME_CONFIGS) {
+        if (!state.gameConfigs.some((c) => c.game_key === defCfg.game_key)) {
+          state.gameConfigs.push(JSON.parse(JSON.stringify(defCfg)));
+        }
+      }
+    }
+    if (!Array.isArray(state.gameRewards) || state.gameRewards.length === 0) {
+      state.gameRewards = Array.isArray(snap?.tables?.game_rewards) && snap.tables.game_rewards.length > 0
+        ? JSON.parse(JSON.stringify(snap.tables.game_rewards))
+        : DEFAULT_GAME_REWARDS.map((r, i) => ({ ...r, id: i + 1 }));
+    } else {
+      let maxId = state.gameRewards.reduce((m, r) => Math.max(m, Number(r.id || 0)), 0);
+      for (const defKey of [
+        'shake',
+        'fortune',
+        'blockblast',
+        'cubeaway',
+        'candysaga',
+        'fruitninja',
+        'mergecup',
+        'tripletile',
+        'layersort',
+        'baristarush',
+        'woodbolts',
+        'latteart',
+        'roaster',
+        'phinstack',
+        'pinball',
+        'beandash',
+        'wordbrew',
+      ] as const) {
+        if (!state.gameRewards.some((r) => r.game_key === defKey)) {
+          for (const rw of DEFAULT_GAME_REWARDS.filter((x) => x.game_key === defKey)) {
+            maxId += 1;
+            state.gameRewards.push({ ...rw, id: maxId });
+          }
+        }
+      }
+    }
+    if (!Array.isArray(state.gamePlays)) state.gamePlays = [];
+    if (!Array.isArray(state.gameClaims)) state.gameClaims = [];
+    if (!Array.isArray(state.generatedPromos)) state.generatedPromos = [];
+  };
+
+  if (pathname === '/api/games' && method === 'GET') {
+    ensureStaticGamesSeeded();
+    const me = resolveTokenUser(headers, state);
+    const today = new Date().toISOString().slice(0, 10);
+    const playsTodayByGame: Record<string, number> = {};
+    const remainingFreeToday: Record<string, number> = {};
+    if (me) {
+      for (const p of state.gamePlays || []) {
+        if (p.user_id === me.id && p.play_date === today) {
+          playsTodayByGame[p.game_key] = (playsTodayByGame[p.game_key] || 0) + 1;
+        }
+      }
+    }
+    for (const cfg of state.gameConfigs || []) {
+      remainingFreeToday[cfg.game_key] = Math.max(0, Number(cfg.daily_free_plays || 0) - (playsTodayByGame[cfg.game_key] || 0));
+    }
+    const myClaims = me ? (state.gameClaims || []).filter((c) => c.user_id === me.id) : [];
+    const recentWinners = (state.gameClaims || []).slice(0, 10).map((c: any) => ({
+      id: c.id,
+      game_key: c.game_key,
+      display_name: c.user_name ? `${String(c.user_name).split(' ')[0]} ***` : 'ROAR Member',
+      reward_type: c.reward_type,
+      reward_label_vi: c.reward_label_vi,
+      reward_label_en: c.reward_label_en,
+      gift_product_name_vi: c.gift_product_name_vi,
+      gift_product_name_en: c.gift_product_name_en,
+      created_at: c.created_at,
+    }));
+    return jsonResponse({
+      configs: state.gameConfigs,
+      rewards: state.gameRewards,
+      remainingFreeToday,
+      playsTodayByGame,
+      myClaims,
+      userPoints: me ? { available: me.points ?? 120, pending: 0, redeemed: 0 } : null,
+      recentWinners,
+    });
+  }
+
+  if (pathname === '/api/games/play' && method === 'POST') {
+    ensureStaticGamesSeeded();
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập để tham gia & nhận thưởng.' }, 401);
+    const gameKey = String(body.gameKey || '').trim() as GameKey;
+    const cfg = (state.gameConfigs || []).find((c) => c.game_key === gameKey);
+    if (!cfg || !cfg.active) return jsonResponse({ error: 'Mini-game này hiện đang tạm khóa.' }, 400);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const playsToday = (state.gamePlays || []).filter((p) => p.user_id === me.id && p.game_key === gameKey && p.play_date === today).length;
+    const freeRemaining = Math.max(0, Number(cfg.daily_free_plays || 0) - playsToday);
+    let usedPoints = 0;
+
+    if (freeRemaining <= 0) {
+      if (!body.useExtraPoints) {
+        return jsonResponse({ error: 'Bạn đã hết lượt miễn phí hôm nay. Chọn Dùng điểm để chơi thêm!', outOfFreePlays: true }, 400);
+      }
+      const cost = Math.max(1, Number(cfg.extra_play_cost_points || 20));
+      if ((me.points ?? 0) < cost) {
+        return jsonResponse({ error: `Bạn cần ${cost} điểm để chơi thêm (hiện có ${me.points ?? 0} điểm).` }, 400);
+      }
+      me.points = (me.points ?? 0) - cost;
+      usedPoints = cost;
+    }
+
+    const score = Math.max(0, Math.floor(Number(body.score || 0)));
+    const scoreGated: GameKey[] = [
+      'harvest',
+      'blockblast',
+      'cubeaway',
+      'candysaga',
+      'fruitninja',
+      'mergecup',
+      'tripletile',
+      'layersort',
+      'baristarush',
+      'woodbolts',
+      'latteart',
+      'roaster',
+      'phinstack',
+      'pinball',
+      'beandash',
+      'wordbrew',
+    ];
+    if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
+      state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });
+      writeState(state);
+      return jsonResponse({
+        ok: true,
+        won: false,
+        score,
+        minScoreRequired: Number(cfg.min_score_to_win || 0),
+        remainingFreeToday: Math.max(0, Number(cfg.daily_free_plays || 0) - (playsToday + 1)),
+        points: { available: me.points ?? 0, pending: 0, redeemed: 0 },
+      });
+    }
+
+    const eligible = (state.gameRewards || []).filter(
+      (r) => r.game_key === gameKey && r.active && (r.stock_total < 0 || r.stock_remaining > 0)
+    );
+    if (eligible.length === 0) return jsonResponse({ error: 'Kho quà của trò chơi đang cập nhật thêm.' }, 400);
+
+    const totalWeight = eligible.reduce((sum, r) => sum + Math.max(1, Number(r.weight || 1)), 0);
+    let roll = Math.random() * totalWeight;
+    let wonReward = eligible[eligible.length - 1];
+    for (const r of eligible) {
+      roll -= Math.max(1, Number(r.weight || 1));
+      if (roll <= 0) {
+        wonReward = r;
+        break;
+      }
+    }
+    if (wonReward.stock_total >= 0) {
+      wonReward.stock_remaining = Math.max(0, Number(wonReward.stock_remaining || 0) - 1);
+    }
+
+    const rnd = Math.random().toString(36).slice(2, 8).toUpperCase();
+    let promoCode = '';
+    let claimCode = `PTS-${rnd}`;
+    let status: 'active' | 'fulfilled' = 'active';
+    const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+    const endDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+
+    if (wonReward.reward_type === 'points') {
+      me.points = (me.points ?? 0) + Number(wonReward.reward_value || 0);
+      status = 'fulfilled';
+    } else if (wonReward.reward_type !== 'product_gift') {
+      promoCode = `ROAR-GM-${rnd}`;
+      claimCode = promoCode;
+      const discountType =
+        wonReward.reward_type === 'voucher_percent'
+          ? 'percent'
+          : wonReward.reward_type === 'voucher_fixed'
+            ? 'fixed'
+            : 'free_shipping';
+      state.generatedPromos!.unshift({
+        id: Date.now(),
+        code: promoCode,
+        title_vi: `[Mini-Game] ${wonReward.label_vi}`,
+        title_en: `[Mini-Game] ${wonReward.label_en}`,
+        discount_type: discountType,
+        discount_value: wonReward.reward_value,
+        max_discount: wonReward.max_discount || 0,
+        min_order_value: wonReward.min_order_value || 0,
+        start_date: today,
+        end_date: endDate,
+        usage_limit: 1,
+        used_count: 0,
+        active: 1,
+      });
+    } else {
+      claimCode = `GIFT-ROAR-${rnd}`;
+    }
+
+    const claim = {
+      id: Date.now() + 1,
+      user_id: me.id,
+      user_name: me.fullName,
+      user_email: me.email,
+      member_code: me.memberCode,
+      game_key: gameKey,
+      reward_id: wonReward.id,
+      claim_code: claimCode,
+      reward_type: wonReward.reward_type,
+      reward_label_vi: wonReward.label_vi,
+      reward_label_en: wonReward.label_en,
+      reward_value: wonReward.reward_value,
+      promo_code: promoCode,
+      gift_product_id: wonReward.gift_product_id,
+      gift_product_slug: wonReward.gift_product_slug,
+      gift_product_name_vi: wonReward.gift_product_name_vi,
+      gift_product_name_en: wonReward.gift_product_name_en,
+      gift_product_variant: wonReward.gift_product_variant,
+      gift_image_key: wonReward.gift_image_key,
+      status,
+      expires_at: expiresAt,
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    state.gameClaims!.unshift(claim);
+    state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });
+    writeState(state);
+
+    return jsonResponse({
+      ok: true,
+      won: true,
+      score,
+      usedPoints,
+      reward: wonReward,
+      claim,
+      promoCode,
+      remainingFreeToday: Math.max(0, Number(cfg.daily_free_plays || 0) - (playsToday + 1)),
+      points: { available: me.points ?? 0, pending: 0, redeemed: 0 },
+    });
+  }
+
+  if (pathname.startsWith('/api/admin/games')) {
+    ensureStaticGamesSeeded();
+    const admin = resolveTokenUser(headers, state);
+    if (!admin || admin.role !== 'admin') return jsonResponse({ error: 'Forbidden' }, 403);
+
+    if (pathname === '/api/admin/games/analytics' && method === 'GET') {
+      const daysParam = searchParams.get('days') || '14';
+      const days = daysParam === 'all' || daysParam === '0' ? 0 : Math.min(90, Math.max(7, Number(daysParam) || 14));
+      const sinceDate =
+        days > 0 ? new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10) : '1970-01-01';
+      const plays = (state.gamePlays || []).filter((p: any) => String(p.play_date || '') >= sinceDate);
+      const claims = (state.gameClaims || []).filter((c: any) => String(c.created_at || '').slice(0, 10) >= sinceDate);
+      const isConverted = (c: any) =>
+        c.status === 'redeemed' || (c.status === 'fulfilled' && c.reward_type !== 'points') || Boolean(c.redeemed_order_id);
+      const getOrderTotal = (c: any) => {
+        const ord = (state.orders || []).find(
+          (o: any) =>
+            o.id === c.redeemed_order_id ||
+            (c.claim_code && String(o.voucher_code || '').toUpperCase() === String(c.claim_code).toUpperCase())
+        );
+        return ord && ord.order_status !== 'Cancelled' ? Number(ord.total || 0) : 0;
+      };
+      const redeemable = claims.filter((c: any) => c.reward_type !== 'points');
+      const converted = redeemable.filter(isConverted);
+      const totalPlays = plays.length;
+      const totalWins = claims.length;
+      const totalPointsSpent = plays.reduce((acc: number, p: any) => acc + Number(p.used_points || 0), 0);
+      const attributedRevenueVnd = converted.reduce((acc: number, c: any) => acc + getOrderTotal(c), 0);
+
+      const byGame = (state.gameConfigs || []).map((cfg: any) => {
+        const gp = plays.filter((p: any) => p.game_key === cfg.game_key);
+        const gc = claims.filter((c: any) => c.game_key === cfg.game_key);
+        const gRed = gc.filter((c: any) => c.reward_type !== 'points');
+        const gConv = gRed.filter(isConverted);
+        return {
+          game_key: cfg.game_key,
+          title_vi: cfg.title_vi,
+          title_en: cfg.title_en,
+          plays: gp.length,
+          uniquePlayers: new Set(gp.map((p: any) => p.user_id)).size,
+          wins: gc.length,
+          winRatePct: gp.length > 0 ? Math.round((gc.length / gp.length) * 1000) / 10 : 0,
+          pointsSpent: gp.reduce((acc: number, p: any) => acc + Number(p.used_points || 0), 0),
+          redeemableClaims: gRed.length,
+          redeemedOrders: gConv.length,
+          conversionRatePct: gRed.length > 0 ? Math.round((gConv.length / gRed.length) * 1000) / 10 : 0,
+          attributedRevenueVnd: gConv.reduce((acc: number, c: any) => acc + getOrderTotal(c), 0),
+        };
+      });
+
+      const winDays = days > 0 ? days : 30;
+      const dailyMap = new Map<string, { plays: number; wins: number; conversions: number }>();
+      for (let i = winDays - 1; i >= 0; i--) {
+        const dStr = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+        dailyMap.set(dStr, { plays: 0, wins: 0, conversions: 0 });
+      }
+      for (const p of plays) {
+        const cur = dailyMap.get(String(p.play_date || '').slice(0, 10));
+        if (cur) cur.plays += 1;
+      }
+      for (const c of claims) {
+        const cur = dailyMap.get(String(c.created_at || '').slice(0, 10));
+        if (cur) cur.wins += 1;
+        if (isConverted(c)) {
+          const cCur = dailyMap.get(String(c.redeemed_at || c.created_at || '').slice(0, 10));
+          if (cCur) cCur.conversions += 1;
+        }
+      }
+      const dailySeries = Array.from(dailyMap.entries()).map(([date, v]) => ({
+        date,
+        label: date.slice(5),
+        plays: v.plays,
+        wins: v.wins,
+        conversions: v.conversions,
+      }));
+      const byRewardType = [
+        { type: 'points', label: 'Điểm ROAR' },
+        { type: 'voucher_percent', label: 'Voucher %' },
+        { type: 'voucher_fixed', label: 'Voucher Tiền' },
+        { type: 'free_shipping', label: 'Freeship' },
+        { type: 'product_gift', label: 'Quà Sản Phẩm' },
+      ].map((rt) => {
+        const rows = claims.filter((c: any) => c.reward_type === rt.type);
+        const red = rows.filter((c: any) => (rt.type === 'points' ? c.status === 'fulfilled' : isConverted(c))).length;
+        return {
+          reward_type: rt.type,
+          label: rt.label,
+          issued: rows.length,
+          redeemed: red,
+          conversionPct: rows.length > 0 ? Math.round((red / rows.length) * 1000) / 10 : 0,
+        };
+      });
+
+      return jsonResponse({
+        days,
+        summary: {
+          totalPlays,
+          uniquePlayers: new Set(plays.map((p: any) => p.user_id)).size,
+          totalWins,
+          winRatePct: totalPlays > 0 ? Math.round((totalWins / totalPlays) * 1000) / 10 : 0,
+          totalPointsSpent,
+          totalRedeemableClaims: redeemable.length,
+          totalRedeemedOrders: converted.length,
+          conversionRatePct: redeemable.length > 0 ? Math.round((converted.length / redeemable.length) * 1000) / 10 : 0,
+          attributedRevenueVnd,
+          totalCheckins: Object.values(state.checkins || {}).reduce(
+            (acc: number, rec: any) =>
+              acc +
+              (Array.isArray(rec?.history)
+                ? rec.history.filter((h: any) => String(h?.date || h?.checkin_date || '') >= sinceDate).length
+                : 0),
+            0
+          ),
+        },
+        byGame,
+        dailySeries,
+        byRewardType,
+      });
+    }
+
+    if (pathname === '/api/admin/games' && method === 'GET') {
+      return jsonResponse({
+        configs: state.gameConfigs,
+        rewards: state.gameRewards,
+        claims: state.gameClaims,
+        checkinSchedule: resolveStaticCheckinSchedule(),
+      });
+    }
+    const cfgMatch = pathname.match(/^\/api\/admin\/games\/configs\/([^/]+)$/);
+    if (cfgMatch && method === 'PATCH') {
+      const gk = cfgMatch[1];
+      const idx = (state.gameConfigs || []).findIndex((c) => c.game_key === gk);
+      if (idx === -1) return jsonResponse({ error: 'Not found' }, 404);
+      state.gameConfigs![idx] = { ...state.gameConfigs![idx], ...body };
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/games/rewards' && method === 'POST') {
+      const nextId = Math.max(100, ...(state.gameRewards || []).map((r) => Number(r.id || 0))) + 1;
+      state.gameRewards!.push({
+        ...body,
+        id: nextId,
+        active: body.active !== undefined ? (body.active ? 1 : 0) : 1,
+      });
+      writeState(state);
+      return jsonResponse({ ok: true, id: nextId }, 201);
+    }
+    const rwMatch = pathname.match(/^\/api\/admin\/games\/rewards\/(\d+)$/);
+    if (rwMatch) {
+      const rwId = Number(rwMatch[1]);
+      const idx = (state.gameRewards || []).findIndex((r) => r.id === rwId);
+      if (idx === -1) return jsonResponse({ error: 'Not found' }, 404);
+      if (method === 'PUT') {
+        state.gameRewards![idx] = { ...state.gameRewards![idx], ...body, id: rwId };
+        writeState(state);
+        return jsonResponse({ ok: true });
+      }
+      if (method === 'DELETE') {
+        state.gameRewards!.splice(idx, 1);
+        writeState(state);
+        return jsonResponse({ ok: true });
+      }
+    }
+    const clMatch = pathname.match(/^\/api\/admin\/games\/claims\/(\d+)$/);
+    if (clMatch && method === 'PATCH') {
+      const clId = Number(clMatch[1]);
+      const idx = (state.gameClaims || []).findIndex((c) => c.id === clId);
+      if (idx === -1) return jsonResponse({ error: 'Not found' }, 404);
+      state.gameClaims![idx] = { ...state.gameClaims![idx], ...body };
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (pathname === '/api/admin/games/checkin-schedule' && method === 'PUT') {
+      if (Array.isArray(body.schedule) && body.schedule.length === 7) {
+        state.checkinSchedule = body.schedule;
+        writeState(state);
+        return jsonResponse({ ok: true, schedule: state.checkinSchedule });
+      }
+      return jsonResponse({ error: 'Invalid schedule' }, 400);
+    }
+  }
+
+  // Product Customer Reviews (Static Vercel Persistence)
+  const reviewMatch = pathname.match(/^\/api\/products\/([^/]+)\/reviews$/);
+  if (reviewMatch && method === 'POST') {
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập để gửi đánh giá.' }, 401);
+    const slug = decodeURIComponent(reviewMatch[1]);
+    const r = Number(body.rating);
+    const comment = String(body.comment || '').trim();
+    if (!Number.isInteger(r) || r < 1 || r > 5 || comment.length < 5) {
+      return jsonResponse({ error: 'Vui lòng chọn sao (1–5) và nhập nhận xét tối thiểu 5 ký tự.' }, 400);
+    }
+    const snap = await loadStaticSnapshot();
+    const matchedProduct = (snap?.tables?.products || []).find((p: any) => p.slug === slug);
+    const reviewsMap = state.productReviews || {};
+    const existingList = Array.isArray(reviewsMap[slug]) ? reviewsMap[slug] : [];
+    const hasPurchased = state.orders.some(
+      (o) =>
+        (o.user_id === me.id || String(o.customer_email || '').toLowerCase() === me.email.toLowerCase()) &&
+        o.order_status === 'Completed' &&
+        Array.isArray(o.items) &&
+        o.items.some(
+          (it: any) =>
+            (matchedProduct && (it.product_id === matchedProduct.id || it.sku === matchedProduct.sku)) ||
+            String(it.product_slug || '').toLowerCase() === slug.toLowerCase()
+        )
+    );
+    const entry = {
+      id: Date.now(),
+      product_slug: slug,
+      user_id: me.id,
+      author_name: me.fullName,
+      rating: r,
+      comment,
+      verified_purchase: hasPurchased ? 1 : 0,
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    reviewsMap[slug] = [entry, ...existingList];
+    state.productReviews = reviewsMap;
+    writeState(state);
+    return jsonResponse({ ok: true, review: entry }, 201);
+  }
+
+  // Smart Combos (Static Snapshot Parity)
+  if (pathname === '/api/combos' && method === 'GET') {
+    const rows = (snap?.tables?.combos || []).filter((r: any) => r.active === 1 || r.active === true);
+    const combos = rows.map((r: any) => ({
+      ...r,
+      productSlugs: (() => {
+        try {
+          const parsed = JSON.parse(r.product_slugs_json || '[]');
+          return Array.isArray(parsed) ? parsed.map(String) : [];
+        } catch {
+          return [];
+        }
+      })(),
+    }));
+    return jsonResponse({ combos });
+  }
+
+  // Roast Batch Traceability Lookup (Static Snapshot Parity)
+  const enrichBatch = (row: any) => {
+    if (!row) return null;
+    const roastDateMs = new Date(`${row.roast_date}T00:00:00Z`).getTime();
+    const ageDays = Number.isFinite(roastDateMs)
+      ? Math.max(0, Math.floor((Date.now() - roastDateMs) / 86400000))
+      : 5;
+    const bestFrom = Number(row.best_from_day || 4);
+    const bestTo = Number(row.best_to_day || 45);
+    let freshnessStatus: 'degassing' | 'peak' | 'good' | 'aged' = 'peak';
+    if (ageDays < bestFrom) freshnessStatus = 'degassing';
+    else if (ageDays <= bestTo) freshnessStatus = 'peak';
+    else if (ageDays <= bestTo + 30) freshnessStatus = 'good';
+    else freshnessStatus = 'aged';
+    let roastCurve: any[] = [];
+    try {
+      roastCurve = JSON.parse(row.roast_curve_json || '[]');
+    } catch {
+      roastCurve = [];
+    }
+    return { ...row, ageDays, freshnessStatus, roastCurve };
+  };
+  if (pathname === '/api/roast-batches' && method === 'GET') {
+    const rows = (snap?.tables?.roast_batches || []).filter((r: any) => r.active !== 0);
+    return jsonResponse({ batches: rows.map(enrichBatch) });
+  }
+  const batchByProdMatch = pathname.match(/^\/api\/roast-batches\/by-product\/([^/]+)$/);
+  if (batchByProdMatch && method === 'GET') {
+    const slug = decodeURIComponent(batchByProdMatch[1]);
+    const row = (snap?.tables?.roast_batches || []).find((r: any) => r.product_slug === slug && r.active !== 0);
+    return jsonResponse({ batch: enrichBatch(row) });
+  }
+  const batchCodeMatch = pathname.match(/^\/api\/roast-batches\/([^/]+)$/);
+  if (batchCodeMatch && method === 'GET') {
+    const q = decodeURIComponent(batchCodeMatch[1]).trim().toUpperCase();
+    const row = (snap?.tables?.roast_batches || []).find(
+      (r: any) => String(r.batch_code || '').toUpperCase() === q || String(r.product_slug || '').toUpperCase() === q
+    );
+    if (!row) return jsonResponse({ error: 'Không tìm thấy mã lô rang này trong hệ thống ROAR COFFEE.' }, 404);
+    return jsonResponse({ batch: enrichBatch(row) });
+  }
+
+  // Coffee Subscriptions (Static localStorage Parity)
+  if (pathname === '/api/subscriptions' && method === 'GET') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const list = (state.subscriptions || []).filter((s: any) => s.user_id === u.id);
+    return jsonResponse({ subscriptions: list });
+  }
+  if (pathname === '/api/subscriptions' && method === 'POST') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Vui lòng đăng nhập để đăng ký gói giao định kỳ.' }, 401);
+    const prod = (snap?.tables?.products || []).find((p: any) => p.slug === body.productSlug || p.id === Number(body.productId));
+    const discountPct = Number(body.frequencyDays) <= 14 ? 15 : Number(body.frequencyDays) <= 30 ? 12 : 10;
+    const basePrice = Number(body.unitPriceVnd || prod?.price_vnd || 195000);
+    const nextDelivery = new Date(Date.now() + Number(body.frequencyDays || 30) * 86400000).toISOString().slice(0, 10);
+    const created = {
+      id: Date.now(),
+      user_id: u.id,
+      product_id: prod?.id || 1,
+      product_slug: prod?.slug || String(body.productSlug || 'robusta-house-blend'),
+      product_name_vi: prod?.name_vi || String(body.productNameVi || 'ROAR Coffee Subscription'),
+      product_name_en: prod?.name_en || String(body.productNameEn || 'ROAR Coffee Subscription'),
+      image_key: prod?.image_key || 'product_robusta_house',
+      variant_label: String(body.variantLabel || '250g · Whole Bean'),
+      grind_preference: String(body.grindPreference || 'Whole Bean'),
+      quantity: Math.max(1, Number(body.quantity || 1)),
+      frequency_days: Number(body.frequencyDays || 30),
+      discount_pct: discountPct,
+      unit_price_vnd: Math.round(basePrice * (1 - discountPct / 100)),
+      shipping_address: String(body.shippingAddress || ''),
+      status: 'active',
+      next_delivery_date: nextDelivery,
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    state.subscriptions = [created, ...(state.subscriptions || [])];
+    u.points = (u.points ?? 50) + 25;
+    writeState(state);
+    return jsonResponse({ ok: true, subscription: created, bonusPoints: 25 }, 201);
+  }
+  const subPatchMatch = pathname.match(/^\/api\/subscriptions\/(\d+)$/);
+  if (subPatchMatch && method === 'PATCH') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const subId = Number(subPatchMatch[1]);
+    const idx = (state.subscriptions || []).findIndex((s: any) => s.id === subId && s.user_id === u.id);
+    if (idx === -1) return jsonResponse({ error: 'Not found' }, 404);
+    state.subscriptions![idx] = { ...state.subscriptions![idx], ...body };
+    writeState(state);
+    return jsonResponse({ ok: true, subscription: state.subscriptions![idx] });
+  }
+
+  // Referral Hub & Validation (Static Parity)
+  const refValMatch = pathname.match(/^\/api\/referrals\/validate\/([^/]+)$/);
+  if (refValMatch && method === 'GET') {
+    const code = decodeURIComponent(refValMatch[1]).trim().toUpperCase();
+    const matched = state.users.find((u) => u.memberCode.toUpperCase() === code) || { fullName: 'Thành viên ROAR', memberCode: code };
+    return jsonResponse({
+      valid: true,
+      referralCode: code,
+      referrerName: matched.fullName,
+      discountVnd: 50000,
+      voucherCode: 'ROARREF50K',
+    });
+  }
+  if (pathname === '/api/account/referral' && method === 'GET') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const code = u.memberCode || `ROAR-${u.id}`;
+    return jsonResponse({
+      referralCode: code,
+      sharePath: `/account?ref=${encodeURIComponent(code)}`,
+      rewardPerOrderVnd: 50000,
+      friendDiscountVnd: 50000,
+      totalInvited: 0,
+      rewardedCount: 0,
+      totalEarnedVnd: 0,
+      referrals: [],
+    });
+  }
+
+  // Personalized Picks & Exchange Rate (Static Parity)
+  if (pathname === '/api/recommendations/personalized' && method === 'GET') {
+    const picks = (snap?.tables?.products || [])
+      .filter((p: any) => p.status === 'active' && p.category !== 'green_bean')
+      .slice(0, 6)
+      .map((p: any) => ({
+        ...p,
+        variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
+        pricing_tiers: Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]'),
+      }));
+    return jsonResponse({ products: picks, source: 'snapshot' });
+  }
+  if (pathname === '/api/exchange-rate/vietcombank' && method === 'GET') {
+    return jsonResponse({
+      ok: true,
+      rate: 25450,
+      source: 'Vietcombank Reference (Snapshot)',
+      updatedAt: snap?.exportedAt || new Date().toISOString(),
+    });
+  }
+
+  return null;
+}

@@ -1,0 +1,651 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Check, Copy, Plus, Share2, ShoppingBag, Trash2, Users } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
+import { type Product, useStore } from '../context/StoreContext';
+import { formatVndNumber } from '../lib/currencyFormat';
+import { fetchProductsWithFallback } from '../lib/staticFallback';
+import { copyShareText } from '../lib/socialShare';
+
+interface GroupOrderEntry {
+  id: string;
+  memberName: string;
+  productId: number;
+  slug: string;
+  sku: string;
+  nameVi: string;
+  nameEn: string;
+  variantLabel: string;
+  unitPriceVnd: number;
+  unitPriceUsd: number;
+  quantity: number;
+  weightKg: number;
+  imageKey: string;
+  note?: string;
+}
+
+interface GroupOrderRoom {
+  code: string;
+  roomName: string;
+  hostName: string;
+  createdAt: string;
+  entries: GroupOrderEntry[];
+}
+
+const STORAGE_KEY = 'roar_group_order_rooms_v1';
+
+function estimateItemWeightKg(variantLabel: string, category: string): number {
+  const lower = (variantLabel || '').toLowerCase();
+  const kgMatch = lower.match(/(\d+(?:\.\d+)?)\s*kg/);
+  if (kgMatch) return Number(kgMatch[1]) || 1;
+  const gMatch = lower.match(/(\d+(?:\.\d+)?)\s*g/);
+  if (gMatch) return (Number(gMatch[1]) || 250) / 1000;
+  if (category === 'roasted_beans') return 1;
+  return 0.25;
+}
+
+function generateRoomCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = 'ROAR-';
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+function encodeRoomForShare(room: GroupOrderRoom): string {
+  try {
+    const compact = {
+      c: room.code,
+      n: room.roomName,
+      h: room.hostName,
+      e: room.entries.slice(0, 20).map((it) => ({
+        m: it.memberName,
+        s: it.slug,
+        v: it.variantLabel,
+        q: it.quantity,
+        nt: it.note || '',
+      })),
+    };
+    return btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
+  } catch {
+    return '';
+  }
+}
+
+export const GroupOrderHub: React.FC = () => {
+  const { lang, t, localePath } = useI18n();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { user, addToCart, formatPrice, showToast, setCartOpen } = useStore();
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [room, setRoom] = useState<GroupOrderRoom | null>(null);
+  const [newRoomName, setNewRoomName] = useState('Team Văn Phòng Sáng Nay');
+  const [newHostName, setNewHostName] = useState(user?.fullName || '');
+
+  // Member add-item form
+  const [memberName, setMemberName] = useState(user?.fullName || '');
+  const [selectedSlug, setSelectedSlug] = useState('');
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [itemNote, setItemNote] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    fetchProductsWithFallback()
+      .then((list) => {
+        const active = (Array.isArray(list) ? list : []).filter(
+          (p) => p.status === 'active' && p.category !== 'green_bean'
+        );
+        setProducts(active);
+        if (active.length > 0) setSelectedSlug(active[0].slug);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Load room from URL ?room= or ?gdata= or localStorage
+  useEffect(() => {
+    const gdata = searchParams.get('gdata');
+    const urlCode = searchParams.get('room');
+
+    if (gdata && products.length > 0) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(gdata))));
+        const rebuiltEntries: GroupOrderEntry[] = (Array.isArray(parsed.e) ? parsed.e : [])
+          .map((row: any, idx: number) => {
+            const p = products.find((x) => x.slug === row.s);
+            if (!p) return null;
+            const v =
+              (p.variants || []).find((vx) => vx.label === row.v) ||
+              (p.variants || [])[0] || {
+                label: 'Standard',
+                priceVnd: p.price_vnd,
+                priceUsd: p.price_usd,
+              };
+            return {
+              id: `shared-${idx}-${Date.now()}`,
+              memberName: String(row.m || 'Thành viên'),
+              productId: p.id,
+              slug: p.slug,
+              sku: p.sku,
+              nameVi: p.name_vi,
+              nameEn: p.name_en,
+              variantLabel: v.label,
+              unitPriceVnd: v.priceVnd,
+              unitPriceUsd: v.priceUsd,
+              quantity: Math.max(1, Number(row.q || 1)),
+              weightKg: estimateItemWeightKg(v.label, p.category),
+              imageKey: p.image_key,
+              note: String(row.nt || ''),
+            };
+          })
+          .filter(Boolean) as GroupOrderEntry[];
+
+        const imported: GroupOrderRoom = {
+          code: String(parsed.c || generateRoomCode()),
+          roomName: String(parsed.n || 'Nhóm Mua Chung ROAR'),
+          hostName: String(parsed.h || 'Trưởng nhóm'),
+          createdAt: new Date().toISOString(),
+          entries: rebuiltEntries,
+        };
+        setRoom(imported);
+        return;
+      } catch {
+        // fallback to localStorage
+      }
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.code && (!urlCode || saved.code === urlCode)) {
+        setRoom(saved);
+      }
+    } catch {
+      // ignore
+    }
+  }, [searchParams, products]);
+
+  const persistRoom = (next: GroupOrderRoom | null) => {
+    setRoom(next);
+    try {
+      if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const selectedProduct = useMemo(
+    () => products.find((p) => p.slug === selectedSlug) || products[0] || null,
+    [products, selectedSlug]
+  );
+
+  const selectedVariant = useMemo(() => {
+    if (!selectedProduct) return null;
+    return (
+      selectedProduct.variants?.[selectedVariantIdx] ||
+      selectedProduct.variants?.[0] || {
+        label: 'Standard',
+        priceVnd: selectedProduct.price_vnd,
+        priceUsd: selectedProduct.price_usd,
+      }
+    );
+  }, [selectedProduct, selectedVariantIdx]);
+
+  const handleCreateRoom = (e: React.FormEvent) => {
+    e.preventDefault();
+    const host = newHostName.trim() || user?.fullName || t('Trưởng nhóm', 'Host');
+    const created: GroupOrderRoom = {
+      code: generateRoomCode(),
+      roomName: newRoomName.trim() || t('Nhóm Cà Phê Văn Phòng', 'Office Coffee Group'),
+      hostName: host,
+      createdAt: new Date().toISOString(),
+      entries: [],
+    };
+    persistRoom(created);
+    if (!memberName) setMemberName(host);
+    showToast(t(`Đã tạo phòng gom đơn ${created.code}!`, `Created group order room ${created.code}!`));
+  };
+
+  const handleAddEntry = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!room || !selectedProduct || !selectedVariant) return;
+    const who = memberName.trim() || user?.fullName || t('Đồng nghiệp', 'Colleague');
+    const entry: GroupOrderEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      memberName: who,
+      productId: selectedProduct.id,
+      slug: selectedProduct.slug,
+      sku: selectedProduct.sku,
+      nameVi: selectedProduct.name_vi,
+      nameEn: selectedProduct.name_en,
+      variantLabel: selectedVariant.label,
+      unitPriceVnd: selectedVariant.priceVnd,
+      unitPriceUsd: selectedVariant.priceUsd,
+      quantity: Math.max(1, qty),
+      weightKg: estimateItemWeightKg(selectedVariant.label, selectedProduct.category),
+      imageKey: selectedProduct.image_key,
+      note: itemNote.trim(),
+    };
+    persistRoom({ ...room, entries: [...room.entries, entry] });
+    setItemNote('');
+    setQty(1);
+    showToast(t(`Đã thêm món của ${who} vào đơn nhóm!`, `Added ${who}'s item to group order!`));
+  };
+
+  const handleRemoveEntry = (id: string) => {
+    if (!room) return;
+    persistRoom({ ...room, entries: room.entries.filter((x) => x.id !== id) });
+  };
+
+  const stats = useMemo(() => {
+    const entries = room?.entries || [];
+    const totalVnd = entries.reduce((s, e) => s + e.unitPriceVnd * e.quantity, 0);
+    const totalKg = entries.reduce((s, e) => s + e.weightKg * e.quantity, 0);
+    const discountPct = totalKg >= 20 ? 12 : totalKg >= 5 ? 6 : 0;
+    const freeShipUnlocked = totalVnd >= 500000;
+    const savedVnd = Math.round((totalVnd * discountPct) / 100);
+    const finalTotalVnd = Math.max(0, totalVnd - savedVnd);
+
+    // Per-person bill split
+    const byPerson = new Map<string, { items: number; subtotalVnd: number; netVnd: number }>();
+    for (const e of entries) {
+      const prev = byPerson.get(e.memberName) || { items: 0, subtotalVnd: 0, netVnd: 0 };
+      const lineSub = e.unitPriceVnd * e.quantity;
+      prev.items += e.quantity;
+      prev.subtotalVnd += lineSub;
+      prev.netVnd += Math.round(lineSub * (1 - discountPct / 100));
+      byPerson.set(e.memberName, prev);
+    }
+
+    return {
+      totalVnd,
+      totalKg: Number(totalKg.toFixed(2)),
+      discountPct,
+      freeShipUnlocked,
+      savedVnd,
+      finalTotalVnd,
+      memberBreakdown: Array.from(byPerson.entries()),
+    };
+  }, [room]);
+
+  const handleCopyGroupLink = async () => {
+    if (!room) return;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://roarcoffee.vn';
+    const encoded = encodeRoomForShare(room);
+    const url = `${origin}${localePath('/community')}?tab=group&room=${encodeURIComponent(room.code)}${encoded ? `&gdata=${encodeURIComponent(encoded)}` : ''}`;
+    await copyShareText(url);
+    setCopiedLink(true);
+    showToast(t('Đã sao chép link mời đồng nghiệp gom đơn! Dán vào Zalo/Slack ngay.', 'Copied group invite link! Paste into Zalo/Slack.'));
+    window.setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const handlePushAllToCart = (goCheckout: boolean) => {
+    if (!room || room.entries.length === 0) return;
+    for (const e of room.entries) {
+      const discountedVnd = Math.round(e.unitPriceVnd * (1 - stats.discountPct / 100));
+      addToCart({
+        productId: e.productId,
+        slug: e.slug,
+        sku: e.sku,
+        nameVi: e.nameVi,
+        nameEn: e.nameEn,
+        variantLabel: `${e.variantLabel} · ${e.memberName}`,
+        unitPriceVnd: discountedVnd,
+        unitPriceUsd: e.unitPriceUsd,
+        quantity: e.quantity,
+        imageKey: e.imageKey,
+        unit: 'unit',
+      });
+    }
+    showToast(
+      t(
+        `Đã chuyển toàn bộ ${room.entries.length} món của nhóm "${room.roomName}" vào giỏ hàng!`,
+        `Transferred all ${room.entries.length} group items to cart!`
+      )
+    );
+    if (goCheckout) navigate(localePath('/checkout'));
+    else setCartOpen(true);
+  };
+
+  if (!room) {
+    return (
+      <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 max-w-3xl mx-auto space-y-6">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
+            {t('Mua chung văn phòng · Mở khóa Freeship & Giá sỉ 5kg–20kg', 'Office Group Order · Unlock Freeship & Wholesale Tiers')}
+          </p>
+          <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+            {t('Rủ Đồng Nghiệp Gom Đơn Cà Phê', 'Start an Office Coffee Group Order')}
+          </h3>
+          <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+            {t(
+              'Tạo phòng gom đơn và gửi link vào nhóm Zalo công ty. Mỗi người tự chọn gu & cỡ xay của mình, hệ thống tự chia tiền từng người và tự động giảm giá khi cả nhóm gom đủ mốc 5 kg (-6%) hoặc 20 kg (-12%).',
+              'Create a shared room and paste the link into your team chat. Everyone adds their preferred roast and grind while the system automatically splits each person’s bill and unlocks volume discounts.'
+            )}
+          </p>
+        </div>
+
+        <form onSubmit={handleCreateRoom} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t('Tên nhóm / Văn phòng', 'Team / Office Name')}</label>
+            <input
+              type="text"
+              required
+              value={newRoomName}
+              onChange={(e) => setNewRoomName(e.target.value)}
+              placeholder="VD: Team Marketing Tầng 8"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t('Tên trưởng nhóm', 'Host Name')}</label>
+            <input
+              type="text"
+              required
+              value={newHostName}
+              onChange={(e) => setNewHostName(e.target.value)}
+              placeholder="VD: Minh Anh"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm"
+            />
+          </div>
+          <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+            <span className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              {t('Mốc ưu đãi: ≥500.000₫ Freeship · ≥5 kg giảm thêm 6% · ≥20 kg giảm thêm 12%', 'Milestones: ≥500.000₫ Freeship · ≥5 kg -6% · ≥20 kg -12%')}
+            </span>
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            >
+              <Users className="w-4 h-4" />
+              <span>{t('Tạo phòng gom đơn ngay', 'Create Group Room')}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  const pctTo5Kg = Math.min(100, Math.round((stats.totalKg / 5) * 100));
+  const pctToFreeShip = Math.min(100, Math.round((stats.totalVnd / 500000) * 100));
+
+  return (
+    <div className="space-y-6">
+      {/* Room Header & Milestone Progress */}
+      <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#202020]/10 dark:border-white/10 pb-4">
+          <div>
+            <p className="text-xs font-mono text-[#00552B] dark:text-[#C6A667] font-semibold">
+              {t('Phòng mua chung', 'Group Room')} · {room.code} · {t('Trưởng nhóm:', 'Host:')} {room.hostName}
+            </p>
+            <h3 className="text-xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-0.5">{room.roomName}</h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyGroupLink}
+              className="px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? t('Đã sao chép link!', 'Copied Link!') : t('Gửi link rủ đồng nghiệp', 'Copy Invite Link')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => persistRoom(null)}
+              className="px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold hover:border-red-400 hover:text-red-600 cursor-pointer whitespace-nowrap"
+            >
+              {t('Đóng phòng', 'Close Room')}
+            </button>
+          </div>
+        </div>
+
+        {/* Dual Progress Meters: Freeship 500.000đ & Wholesale 5kg */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold">{t('Mốc 1: Freeship toàn quốc (500.000₫)', 'Goal 1: Free Shipping (500.000₫)')}</span>
+              <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                {stats.freeShipUnlocked ? t('Đã mở khóa ✓', 'Unlocked ✓') : `${formatVndNumber(stats.totalVnd)}₫ / 500.000₫`}
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+              <div className="h-full bg-[#00552B] dark:bg-[#C6A667] transition-all duration-300" style={{ width: `${pctToFreeShip}%` }} />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold">
+                {stats.totalKg >= 5
+                  ? t('Mốc 2: Đã mở giá sỉ -6% (20 kg giảm -12%)', 'Goal 2: -6% Wholesale Unlocked (20 kg = -12%)')
+                  : t('Mốc 2: Gom đủ 5 kg giảm thêm 6% toàn nhóm', 'Goal 2: Reach 5 kg for extra 6% off')}
+              </span>
+              <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                {stats.totalKg} kg / {stats.totalKg >= 5 ? '20 kg' : '5 kg'}
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+              <div
+                className="h-full bg-[#C6A667] transition-all duration-300"
+                style={{ width: `${stats.totalKg >= 5 ? Math.min(100, (stats.totalKg / 20) * 100) : pctTo5Kg}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Split: Add Member Item + Shared List & Bill Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form
+          onSubmit={handleAddEntry}
+          className="lg:col-span-5 bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 space-y-4"
+        >
+          <h4 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
+            {t('Thêm món của bạn vào đơn nhóm', 'Add Your Coffee to Group Order')}
+          </h4>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t('Tên của bạn', 'Your Name')}</label>
+            <input
+              type="text"
+              required
+              value={memberName}
+              onChange={(e) => setMemberName(e.target.value)}
+              placeholder={t('VD: Lan Anh / Quang Huy', 'e.g. Alex / Minh')}
+              className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">{t('Chọn sản phẩm ROAR', 'Select Coffee')}</label>
+            <select
+              value={selectedSlug}
+              onChange={(e) => {
+                setSelectedSlug(e.target.value);
+                setSelectedVariantIdx(0);
+              }}
+              className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm"
+            >
+              {products.map((p) => (
+                <option key={p.slug} value={p.slug}>
+                  {lang === 'en' ? p.name_en : p.name_vi} — {formatVndNumber(p.price_vnd)}₫
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedProduct && selectedProduct.variants?.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold mb-1">{t('Quy cách / Cỡ xay', 'Pack Size / Grind')}</label>
+              <select
+                value={selectedVariantIdx}
+                onChange={(e) => setSelectedVariantIdx(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm"
+              >
+                {selectedProduct.variants.map((v, i) => (
+                  <option key={i} value={i}>
+                    {v.label} ({formatVndNumber(v.priceVnd)}₫)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">{t('Số lượng', 'Qty')}</label>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                value={qty}
+                onChange={(e) => setQty(Math.max(1, Number(e.target.value || 1)))}
+                className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm font-mono font-bold tabular-nums"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold mb-1">{t('Ghi chú (tùy chọn)', 'Note (optional)')}</label>
+              <input
+                type="text"
+                value={itemNote}
+                onChange={(e) => setItemNote(e.target.value)}
+                placeholder={t('VD: Xay pha phin vừa', 'e.g. Medium phin grind')}
+                className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('Thêm vào giỏ chung', 'Add to Group Cart')}</span>
+          </button>
+        </form>
+
+        {/* Shared Cart Items + Automatic Bill Split */}
+        <div className="lg:col-span-7 bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 space-y-5">
+          <div className="flex items-center justify-between">
+            <h4 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t(`Danh sách đặt chung (${room.entries.length} dòng)`, `Group Items (${room.entries.length})`)}
+            </h4>
+            <span className="text-xs font-mono text-[#202020]/65 dark:text-[#F1EFEA]/65 tabular-nums">
+              {stats.memberBreakdown.length} {t('người tham gia', 'members')} · {stats.totalKg} kg
+            </span>
+          </div>
+
+          {room.entries.length === 0 ? (
+            <div className="p-8 text-center rounded-xl border border-dashed border-[#202020]/15 dark:border-white/15 text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60 space-y-2">
+              <p>{t('Chưa có món nào trong phòng gom đơn. Hãy thêm món đầu tiên bên trái hoặc gửi link cho đồng nghiệp!', 'No items yet. Add the first coffee on the left or share the invite link with teammates!')}</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#202020]/10 dark:divide-white/10">
+              {room.entries.map((entry) => (
+                <div key={entry.id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                      {entry.memberName} <span className="font-normal opacity-60">·</span>{' '}
+                      {lang === 'en' ? entry.nameEn : entry.nameVi}
+                    </p>
+                    <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      {entry.variantLabel} × {entry.quantity}
+                      {entry.note ? ` · ${entry.note}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-mono text-sm font-bold tabular-nums text-[#00552B] dark:text-[#C6A667]">
+                      {formatPrice(entry.unitPriceVnd * entry.quantity)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveEntry(entry.id)}
+                      aria-label="Remove item"
+                      className="p-1.5 rounded hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Per-person Bill Split Table */}
+          {stats.memberBreakdown.length > 0 && (
+            <div className="pt-4 border-t border-[#202020]/10 dark:border-white/10 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA]">
+                  {t('Bảng chia tiền tự động theo từng người', 'Automatic Per-Person Bill Split')}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const lines = stats.memberBreakdown.map(
+                      ([name, st]) => `• ${name} (${st.items} món): ${formatVndNumber(st.netVnd)}₫`
+                    );
+                    await copyShareText(
+                      `Đơn gom cà phê ${room.roomName} (${room.code}):\n${lines.join('\n')}\nTổng cộng: ${formatVndNumber(stats.finalTotalVnd)}₫`
+                    );
+                    showToast(t('Đã sao chép bảng chia tiền để gửi nhóm Zalo!', 'Copied bill split summary!'));
+                  }}
+                  className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{t('Chép bảng chia tiền', 'Copy Split')}</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {stats.memberBreakdown.map(([name, st]) => (
+                  <div
+                    key={name}
+                    className="px-3 py-2 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] flex items-center justify-between text-xs"
+                  >
+                    <span className="font-semibold truncate">
+                      {name} <span className="opacity-60 font-normal">({st.items})</span>
+                    </span>
+                    <span className="font-mono font-bold tabular-nums text-[#00552B] dark:text-[#C6A667]">
+                      {formatPrice(st.netVnd)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Checkout Summary Footer */}
+          {room.entries.length > 0 && (
+            <div className="pt-4 border-t border-[#202020]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                  {stats.savedVnd > 0
+                    ? t(`Đã giảm giá gom nhóm -${stats.discountPct}% (-${formatVndNumber(stats.savedVnd)}₫)`, `Group discount -${stats.discountPct}% (-${formatVndNumber(stats.savedVnd)}₫)`)
+                    : t('Tổng cộng đơn nhóm', 'Group Order Total')}
+                </p>
+                <p className="text-xl font-mono font-bold tabular-nums text-[#202020] dark:text-[#F1EFEA]">
+                  {formatPrice(stats.finalTotalVnd)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handlePushAllToCart(false)}
+                  className="px-4 py-2.5 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  {t('Đưa vào giỏ', 'Add All to Cart')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePushAllToCart(true)}
+                  className="px-5 py-2.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>{t('Chốt đơn nhóm ngay', 'Checkout Group Order')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

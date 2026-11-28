@@ -1,0 +1,2754 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Banknote,
+  Building2,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  FileText,
+  Gamepad2,
+  Gift,
+  Heart,
+  MapPin,
+  Minus,
+  Package,
+  Plus,
+  Printer,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  Sparkles,
+  Tag,
+  Trash2,
+  Truck,
+  Wallet,
+} from 'lucide-react';
+import { MediaImage } from '../components/MediaImage';
+import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
+import { useI18n } from '../i18n/I18nContext';
+import { type Product, useStore } from '../context/StoreContext';
+import { localizeOrderStatus, localizePaymentStatus, localizeVariantLabel } from '../lib/i18nHelpers';
+import { calculateShippingFee, resolveVolumeTier } from '../lib/pricing';
+import { printOrderInvoice } from '../lib/printDocuments';
+import { buildLiveShippingTracking, type LiveShippingTracking } from '../lib/shippingTracking';
+import { fetchProductsWithFallback, fetchPromotionsWithFallback } from '../lib/staticFallback';
+import {
+  markRoarCubeVoucherUsed,
+  readLocalVouchers,
+  validateRoarCubeVoucher,
+} from '../lib/roarCubeStore';
+
+interface PaymentMethodOption {
+  id: string;
+  labelVi: string;
+  labelEn: string;
+  subVi: string;
+  subEn: string;
+  accentColor: string;
+  badgeText: string;
+  accountName: string;
+  accountNumber: string;
+  bankOrWalletVi: string;
+  bankOrWalletEn: string;
+  isQR: boolean;
+}
+
+const PAYMENT_OPTIONS: PaymentMethodOption[] = [
+  {
+    id: 'vietqr',
+    labelVi: 'VietQR / Chuyển khoản 24/7',
+    labelEn: 'VietQR / 24/7 Bank Transfer',
+    subVi: 'Quét mã từ mọi ứng dụng ngân hàng Việt Nam',
+    subEn: 'Scan with any Vietnamese banking app',
+    accentColor: '#00552B',
+    badgeText: 'VIETQR NAPAS 24/7',
+    accountName: 'CONG TY ROAR COFFEE VIETNAM',
+    accountNumber: '1903 8868 9999 01',
+    bankOrWalletVi: 'Ngân hàng TMCP Kỹ Thương (Techcombank) · VietQR',
+    bankOrWalletEn: 'Techcombank Vietnam · VietQR Interbank',
+    isQR: true,
+  },
+  {
+    id: 'momo',
+    labelVi: 'Ví điện tử MoMo (QR)',
+    labelEn: 'MoMo E-Wallet (QR)',
+    subVi: 'Quét mã MoMo QR thanh toán tức thì',
+    subEn: 'Scan MoMo QR for instant payment',
+    accentColor: '#A50064',
+    badgeText: 'MOMO WALLET',
+    accountName: 'ROAR COFFEE OFFICIAL',
+    accountNumber: '0901 686 888',
+    bankOrWalletVi: 'Ví điện tử MoMo · Tài khoản doanh nghiệp đối soát',
+    bankOrWalletEn: 'MoMo E-Wallet · Merchant Verification',
+    isQR: true,
+  },
+  {
+    id: 'zalopay',
+    labelVi: 'Ví ZaloPay (QR / Zalo)',
+    labelEn: 'ZaloPay Wallet (QR / Zalo)',
+    subVi: 'Thanh toán nhanh qua ZaloPay hoặc Zalo',
+    subEn: 'Quick scan via ZaloPay or Zalo app',
+    accentColor: '#0068FF',
+    badgeText: 'ZALOPAY QR',
+    accountName: 'ROAR COFFEE OFFICIAL',
+    accountNumber: 'ZP-ROAR-202601',
+    bankOrWalletVi: 'Ví ZaloPay · Quét mã trong ứng dụng Zalo',
+    bankOrWalletEn: 'ZaloPay · Scan inside Zalo / ZaloPay',
+    isQR: true,
+  },
+  {
+    id: 'vnpay_qr',
+    labelVi: 'VNPAY-QR (40+ Ngân hàng)',
+    labelEn: 'VNPAY-QR (40+ Bank Apps)',
+    subVi: 'Quét VNPAY-QR trên Vietcombank, BIDV, MB, ACB...',
+    subEn: 'Scan VNPAY-QR on major Vietnamese bank apps',
+    accentColor: '#005BAA',
+    badgeText: 'VNPAY-QR',
+    accountName: 'ROAR COFFEE VIETNAM',
+    accountNumber: 'VNPAY-RC-8826',
+    bankOrWalletVi: 'Cổng quét VNPAY-QR đa ngân hàng Việt Nam',
+    bankOrWalletEn: 'VNPAY-QR Multi-Bank Network',
+    isQR: true,
+  },
+  {
+    id: 'shopeepay',
+    labelVi: 'Ví ShopeePay (QR)',
+    labelEn: 'ShopeePay Wallet (QR)',
+    subVi: 'Quét mã trực tiếp bằng ví ShopeePay',
+    subEn: 'Direct QR scan with ShopeePay app',
+    accentColor: '#EE4D2D',
+    badgeText: 'SHOPEEPAY',
+    accountName: 'ROAR COFFEE STORE',
+    accountNumber: 'SPP-ROAR-9901',
+    bankOrWalletVi: 'Ví điện tử ShopeePay',
+    bankOrWalletEn: 'ShopeePay E-Wallet',
+    isQR: true,
+  },
+  {
+    id: 'wallet',
+    labelVi: 'Ví Thành viên ROAR (Thanh toán bằng số dư Ví)',
+    labelEn: 'ROAR Member Wallet (Pay with Wallet Balance)',
+    subVi: 'Trừ trực tiếp từ số dư Ví ROAR đã nạp (+10% đến +30% thưởng) · Xác nhận tức thì',
+    subEn: 'Instant deduction from your ROAR Member Wallet (+10% to +30% top-up bonus)',
+    accentColor: '#00552B',
+    badgeText: 'ROAR WALLET',
+    accountName: 'ROAR REWARDS WALLET',
+    accountNumber: '',
+    bankOrWalletVi: 'Ví Thành viên ROAR COFFEE®',
+    bankOrWalletEn: 'ROAR COFFEE® Member Wallet',
+    isQR: false,
+  },
+  {
+    id: 'points',
+    labelVi: 'Mua hàng bằng Điểm thưởng ROAR (Quy đổi 100% Điểm)',
+    labelEn: 'Pay 100% with ROAR Reward Points',
+    subVi: 'Quy đổi trực tiếp điểm tích lũy (1 điểm = 100₫) để thanh toán toàn bộ đơn hàng',
+    subEn: 'Redeem your accumulated reward points (1 pt = 100 VND) to cover the full order',
+    accentColor: '#C6A667',
+    badgeText: 'ROAR POINTS',
+    accountName: 'ROAR REWARDS POINTS',
+    accountNumber: '',
+    bankOrWalletVi: 'Điểm thưởng Thành viên ROAR COFFEE®',
+    bankOrWalletEn: 'ROAR COFFEE® Reward Points',
+    isQR: false,
+  },
+  {
+    id: 'cod',
+    labelVi: 'Thanh toán khi nhận hàng (COD)',
+    labelEn: 'Cash on Delivery (COD)',
+    subVi: 'Kiểm tra niêm phong và thanh toán trực tiếp cho shipper',
+    subEn: 'Inspect package seal and pay courier upon delivery',
+    accentColor: '#202020',
+    badgeText: 'COD',
+    accountName: '',
+    accountNumber: '',
+    bankOrWalletVi: '',
+    bankOrWalletEn: '',
+    isQR: false,
+  },
+];
+
+function getPaymentOption(methodId?: string): PaymentMethodOption {
+  return PAYMENT_OPTIONS.find((m) => m.id === methodId) || PAYMENT_OPTIONS[0];
+}
+
+function buildDeterministicQRMatrix(seedText: string, size = 21): boolean[][] {
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const matrix: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+
+  const placeFinder = (top: number, left: number) => {
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 7; c++) {
+        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+        const isCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        matrix[top + r][left + c] = isBorder || isCore;
+      }
+    }
+  };
+
+  placeFinder(0, 0);
+  placeFinder(0, size - 7);
+  placeFinder(size - 7, 0);
+
+  let state = hash >>> 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const inTL = r < 8 && c < 8;
+      const inTR = r < 8 && c >= size - 8;
+      const inBL = r >= size - 8 && c < 8;
+      const inCenterBadge = r >= 8 && r <= 12 && c >= 8 && c <= 12;
+      if (inTL || inTR || inBL || inCenterBadge) continue;
+      if (r === 6 || c === 6) {
+        matrix[r][c] = (r + c) % 2 === 0;
+        continue;
+      }
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      matrix[r][c] = (state & 3) !== 0 && ((state >>> 4) & 1) === 1;
+    }
+  }
+  return matrix;
+}
+
+const PaymentQRPanel: React.FC<{
+  orderNumber: string;
+  customerEmail: string;
+  paymentMethod: string;
+  totalVnd: number;
+  initialPaymentStatus?: string;
+}> = ({ orderNumber, customerEmail, paymentMethod, totalVnd, initialPaymentStatus }) => {
+  const { lang, t } = useI18n();
+  const { formatPrice, showToast, apiFetch } = useStore();
+  const option = getPaymentOption(paymentMethod);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [txRef, setTxRef] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState(initialPaymentStatus || 'awaiting_payment');
+  const [confirming, setConfirming] = useState(false);
+
+  const transferMemo = `ROAR ${orderNumber}`;
+  const qrPayload = `${option.id.toUpperCase()}|${option.accountNumber}|${totalVnd}|${transferMemo}`;
+  const matrix = useMemo(() => buildDeterministicQRMatrix(qrPayload, 21), [qrPayload]);
+
+  if (!option.isQR) {
+    return (
+      <div className="bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 rounded-xl p-4 text-left text-xs space-y-1.5">
+        <div className="flex items-center gap-2 font-semibold text-[#202020] dark:text-[#F1EFEA]">
+          <Banknote className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+          <span>{t('Thanh toán tiền mặt khi nhận hàng (COD)', 'Cash on Delivery (COD)')}</span>
+        </div>
+        <p className="text-[#202020]/70 dark:text-[#F1EFEA]/70">
+          {t(
+            'Quý khách thanh toán đúng số tiền đơn hàng cho đơn vị vận chuyển sau khi kiểm tra ngoại quan hộp hàng.',
+            'Please pay the courier the exact order amount upon inspecting the sealed parcel.'
+          )}
+        </p>
+      </div>
+    );
+  }
+
+  const copyText = async (key: string, val: string) => {
+    try {
+      await navigator.clipboard.writeText(val);
+      setCopiedKey(key);
+      showToast(t('Đã sao chép vào khay nhớ tạm', 'Copied to clipboard'));
+      window.setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 2000);
+    } catch {
+      showToast(val);
+    }
+  };
+
+  const handleConfirmTransfer = async () => {
+    setConfirming(true);
+    try {
+      const res = await apiFetch(`/api/orders/${encodeURIComponent(orderNumber)}/confirm-payment-reference`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: customerEmail, transactionRef: txRef }),
+      });
+      if (res.ok) {
+        setPaymentStatus('pending_verification');
+        showToast(t('Đã ghi nhận thông báo chuyển khoản!', 'Transfer notification recorded!'));
+      } else {
+        showToast(t('Không thể gửi xác nhận. Vui lòng thử lại.', 'Unable to confirm. Please retry.'));
+      }
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <div className="bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#00552B]/20 dark:border-white/15 rounded-xl p-5 text-left space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#202020]/10 dark:border-white/10">
+        <div className="flex items-center gap-2">
+          <span
+            className="px-2.5 py-1 rounded text-[11px] font-bold text-white tracking-wider"
+            style={{ backgroundColor: option.accentColor }}
+          >
+            {option.badgeText}
+          </span>
+          <span className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">
+            {lang === 'vi' ? option.labelVi : option.labelEn}
+          </span>
+        </div>
+        <span
+          className={`text-[11px] font-semibold px-2.5 py-1 rounded ${
+            paymentStatus === 'pending_verification'
+              ? 'bg-[#C6A667]/25 text-[#694f15] dark:text-[#C6A667]'
+              : paymentStatus === 'paid'
+                ? 'bg-[#00552B]/15 text-[#00552B] dark:text-[#86EFAC]'
+                : 'bg-[#202020]/10 dark:bg-white/10 text-[#202020] dark:text-[#F1EFEA]'
+          }`}
+        >
+          {paymentStatus === 'pending_verification'
+            ? t('Đã gửi xác nhận · Chờ đối soát', 'Submitted · Pending Verification')
+            : paymentStatus === 'paid'
+              ? t('Đã thanh toán', 'Paid')
+              : t('Chờ quét mã / chuyển khoản', 'Awaiting QR / Transfer')}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+        <div className="sm:col-span-5 flex flex-col items-center">
+          <div className="bg-white p-3 rounded-xl border-2 shadow-sm" style={{ borderColor: option.accentColor }}>
+            <svg viewBox="0 0 21 21" className="w-40 h-40 block" aria-label={option.badgeText}>
+              <rect width="21" height="21" fill="#FFFFFF" />
+              {matrix.map((row, r) =>
+                row.map((on, c) =>
+                  on ? (
+                    <rect
+                      key={`${r}-${c}`}
+                      x={c}
+                      y={r}
+                      width="1"
+                      height="1"
+                      fill={r < 7 && c < 7 ? option.accentColor : '#111111'}
+                    />
+                  ) : null
+                )
+              )}
+              <rect x="8.3" y="8.3" width="4.4" height="4.4" rx="0.6" fill={option.accentColor} />
+              <text
+                x="10.5"
+                y="11.15"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="1.65"
+                fontWeight="700"
+                fontFamily="sans-serif"
+              >
+                ROAR
+              </text>
+            </svg>
+          </div>
+          <p className="text-[11px] text-[#202020]/65 mt-2 text-center">
+            {t('Mở ứng dụng ngân hàng hoặc ví để quét', 'Open bank or e-wallet app to scan')}
+          </p>
+        </div>
+
+        <div className="sm:col-span-7 space-y-2.5 text-xs">
+          <div className="bg-white dark:bg-[#16221C] rounded-lg p-3 border border-[#202020]/10 dark:border-white/10 space-y-1.5">
+            <p className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{lang === 'vi' ? option.bankOrWalletVi : option.bankOrWalletEn}</p>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Tài khoản:', 'Account:')}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-bold text-[#202020] dark:text-[#F1EFEA]">{option.accountNumber}</span>
+                <button
+                  type="button"
+                  onClick={() => copyText('acct', option.accountNumber)}
+                  className="p-1 rounded border border-[#202020]/15 dark:border-white/15 hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer"
+                  aria-label="Copy account number"
+                >
+                  {copiedKey === 'acct' ? <Check className="w-3 h-3 text-[#00552B] dark:text-[#C6A667]" /> : <Copy className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Chủ tài khoản:', 'Beneficiary:')}</span>
+              <span className="font-semibold text-[#202020] dark:text-[#F1EFEA]">{option.accountName}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Số tiền:', 'Amount:')}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">{formatPrice(totalVnd)}</span>
+                <button
+                  type="button"
+                  onClick={() => copyText('amt', String(totalVnd))}
+                  className="p-1 rounded border border-[#202020]/15 dark:border-white/15 hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer"
+                  aria-label="Copy amount"
+                >
+                  {copiedKey === 'amt' ? <Check className="w-3 h-3 text-[#00552B] dark:text-[#C6A667]" /> : <Copy className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#202020]/10 dark:border-white/10">
+              <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Nội dung CK:', 'Memo:')}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">{transferMemo}</span>
+                <button
+                  type="button"
+                  onClick={() => copyText('memo', transferMemo)}
+                  className="p-1 rounded border border-[#202020]/15 dark:border-white/15 hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer"
+                  aria-label="Copy memo"
+                >
+                  {copiedKey === 'memo' ? <Check className="w-3 h-3 text-[#00552B] dark:text-[#C6A667]" /> : <Copy className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {paymentStatus === 'awaiting_payment' && (
+            <div className="space-y-2 pt-1">
+              <input
+                type="text"
+                value={txRef}
+                onChange={(e) => setTxRef(e.target.value)}
+                placeholder={t('Nhập mã giao dịch ví / ngân hàng (tuỳ chọn)', 'Wallet / bank transaction reference (optional)')}
+                className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2 text-xs font-mono"
+              />
+              <button
+                type="button"
+                disabled={confirming}
+                onClick={handleConfirmTransfer}
+                className="w-full py-2.5 bg-[#00552B] text-white font-semibold rounded hover:bg-[#003D25] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {confirming
+                  ? t('Đang gửi xác nhận...', 'Submitting confirmation...')
+                  : t('Tôi đã quét mã / chuyển khoản xong', 'I Have Completed QR / Transfer')}
+              </button>
+            </div>
+          )}
+
+          <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 leading-relaxed">
+            {t(
+              'Mã QR hiển thị thông tin thanh toán trực tiếp theo mã đơn hàng để đối soát nhanh. Kết nối webhook gạch nợ tự động sẽ kích hoạt khi tích hợp khóa API đối tác chính thức.',
+              'This QR encodes direct order transfer details for reconciliation. Automated webhook settlement activates once live merchant gateway APIs are connected.'
+            )}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CART_TIER1_FREESHIP_VND = 500000;
+const CART_TIER2_GIFT_VND = 900000;
+
+export const CartPage: React.FC = () => {
+  const { lang, t, localePath } = useI18n();
+  const {
+    cart,
+    addToCart,
+    updateCartQty,
+    removeFromCart,
+    cartSubtotalVnd,
+    formatPrice,
+    currency,
+    setCurrency,
+    settings,
+    wishlist,
+    toggleWishlist,
+    activeGameClaims,
+    pendingVoucherCode,
+    setPendingVoucherCode,
+    apiFetch,
+    showToast,
+    user,
+  } = useStore();
+
+  const [upsellCatalog, setUpsellCatalog] = useState<Product[]>([]);
+  const [promoList, setPromoList] = useState<any[]>([]);
+  const [voucherInput, setVoucherInput] = useState(pendingVoucherCode || '');
+  const [previewDiscountVnd, setPreviewDiscountVnd] = useState(0);
+  const [previewVoucherType, setPreviewVoucherType] = useState('');
+  const [previewVoucherMsg, setPreviewVoucherMsg] = useState('');
+
+  useEffect(() => {
+    fetchProductsWithFallback(new URLSearchParams())
+      .then((list) => {
+        setUpsellCatalog((list || []).filter((p) => p.category !== 'green_bean' && p.status === 'active'));
+      })
+      .catch(() => {});
+    fetchPromotionsWithFallback()
+      .then((list) => setPromoList(list || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (pendingVoucherCode && !voucherInput) {
+      setVoucherInput(pendingVoucherCode);
+    }
+  }, [pendingVoucherCode, voucherInput]);
+
+  useEffect(() => {
+    if (!pendingVoucherCode || cartSubtotalVnd <= 0) {
+      setPreviewDiscountVnd(0);
+      setPreviewVoucherType('');
+      setPreviewVoucherMsg('');
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const cubeRes = await validateRoarCubeVoucher(pendingVoucherCode, cartSubtotalVnd);
+      if (cancelled) return;
+      if (cubeRes.found) {
+        if (cubeRes.valid && cubeRes.voucher) {
+          const dtype = cubeRes.voucher.discountType;
+          setPreviewVoucherType(dtype);
+          setPreviewDiscountVnd(cubeRes.discountAmount);
+          if (dtype === 'free_shipping') {
+            setPreviewVoucherMsg(t(`Đã áp dụng ${cubeRes.voucher.code} · Miễn phí vận chuyển`, `Applied ${cubeRes.voucher.code} · Free Shipping`));
+          } else {
+            setPreviewVoucherMsg(
+              t(
+                `Giảm ${formatPrice(cubeRes.discountAmount)} (${cubeRes.voucher.code} · ROAR Cube 3D)`,
+                `Saved ${formatPrice(cubeRes.discountAmount)} (${cubeRes.voucher.code} · ROAR Cube 3D)`
+              )
+            );
+          }
+        } else {
+          setPreviewVoucherType('');
+          setPreviewDiscountVnd(0);
+          setPreviewVoucherMsg(cubeRes.error || t('Mã ROAR Cube 3D chưa đủ điều kiện', 'ROAR Cube 3D voucher ineligible'));
+        }
+        return;
+      }
+
+      const r = await apiFetch('/api/promotions/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: pendingVoucherCode, subtotal: cartSubtotalVnd }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (cancelled) return;
+      if (r.ok && d?.valid) {
+        const dtype = String(d.promo?.discount_type || '');
+        setPreviewVoucherType(dtype);
+        setPreviewDiscountVnd(Number(d.discountAmount || 0));
+        if (dtype === 'free_shipping') {
+          setPreviewVoucherMsg(t(`Đã áp dụng ${d.promo.code} · Miễn phí vận chuyển`, `Applied ${d.promo.code} · Free Shipping`));
+        } else if (dtype === 'product_gift') {
+          setPreviewVoucherMsg(t(`Đã đính kèm quà tặng (${d.promo.code})`, `Gift included (${d.promo.code})`));
+        } else {
+          setPreviewVoucherMsg(t(`Giảm ${formatPrice(Number(d.discountAmount || 0))} (${d.promo.code})`, `Saved ${formatPrice(Number(d.discountAmount || 0))} (${d.promo.code})`));
+        }
+      } else {
+        setPreviewVoucherType('');
+        setPreviewDiscountVnd(0);
+        setPreviewVoucherMsg(d?.error || t('Mã chưa đủ điều kiện đơn tối thiểu', 'Minimum order requirement not met yet'));
+      }
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingVoucherCode, cartSubtotalVnd, apiFetch, formatPrice, t]);
+
+  const cartShipping = calculateShippingFee(cartSubtotalVnd, settings);
+  const effectiveShippingFee = previewVoucherType === 'free_shipping' ? 0 : cartShipping.feeVnd;
+  const effectiveDiscount =
+    previewVoucherType === 'free_shipping' || previewVoucherType === 'product_gift' ? 0 : previewDiscountVnd;
+  const estimatedGrandTotal = Math.max(0, cartSubtotalVnd - effectiveDiscount + effectiveShippingFee);
+
+  const freeShipRemaining = Math.max(0, CART_TIER1_FREESHIP_VND - cartSubtotalVnd);
+  const giftTierRemaining = Math.max(0, CART_TIER2_GIFT_VND - cartSubtotalVnd);
+  const progressPct = Math.min(100, Math.round((cartSubtotalVnd / CART_TIER2_GIFT_VND) * 100));
+  const totalUnitQty = cart.reduce((acc, item) => acc + item.quantity, 0);
+  const estEarnPoints = Math.floor(Math.max(0, cartSubtotalVnd - effectiveDiscount) / 10000);
+
+  const upsellPicks = useMemo(() => {
+    if (upsellCatalog.length === 0) return [];
+    const cartIds = new Set(cart.map((c) => c.productId));
+    const candidates = upsellCatalog.filter((p) => !cartIds.has(p.id) && p.sub_category !== 'Gift Voucher');
+    return [...candidates]
+      .sort((a, b) => {
+        const pa = a.variants?.[0]?.priceVnd || a.price_vnd;
+        const pb = b.variants?.[0]?.priceVnd || b.price_vnd;
+        if (freeShipRemaining > 0) {
+          return Math.abs(pa - freeShipRemaining) - Math.abs(pb - freeShipRemaining);
+        }
+        return (b.featured || 0) - (a.featured || 0) || pa - pb;
+      })
+      .slice(0, 4);
+  }, [upsellCatalog, cart, freeShipRemaining]);
+
+  const quickVoucherChips = useMemo(() => {
+    const items: Array<{ code: string; label: string; isGame: boolean }> = [];
+    const seen = new Set<string>();
+    const cubeVouchers = readLocalVouchers().filter(
+      (v) => v.status === 'active' && new Date(v.expiresAt).getTime() >= Date.now()
+    );
+    for (const v of cubeVouchers) {
+      if (!v.code || seen.has(v.code)) continue;
+      seen.add(v.code);
+      items.push({
+        code: v.code,
+        label: `${v.code} · ${lang === 'en' ? v.titleEn : v.titleVi}`,
+        isGame: true,
+      });
+    }
+    for (const c of activeGameClaims) {
+      if (!c.promo_code || seen.has(c.promo_code)) continue;
+      seen.add(c.promo_code);
+      items.push({
+        code: c.promo_code,
+        label: `${c.promo_code} · ${lang === 'en' ? c.reward_label_en : c.reward_label_vi}`,
+        isGame: true,
+      });
+    }
+    for (const p of promoList) {
+      if (!p.code || seen.has(p.code)) continue;
+      seen.add(p.code);
+      items.push({
+        code: p.code,
+        label: `${p.code} · ${lang === 'en' ? p.title_en : p.title_vi}`,
+        isGame: false,
+      });
+    }
+    return items.slice(0, 5);
+  }, [activeGameClaims, promoList, lang]);
+
+  const handleApplyCartVoucher = (codeOverride?: string) => {
+    const nextCode = (codeOverride ?? voucherInput).trim().toUpperCase();
+    if (!nextCode) {
+      setPendingVoucherCode('');
+      setVoucherInput('');
+      return;
+    }
+    setVoucherInput(nextCode);
+    setPendingVoucherCode(nextCode);
+    showToast(t(`Đang kiểm tra ưu đãi ${nextCode}`, `Checking offer ${nextCode}`));
+  };
+
+  return (
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-8">
+      {/* Header & Quick Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+            {t('Giỏ hàng & Ưu đãi Đơn hàng', 'Your ROAR Bag & Order Perks')}
+          </p>
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Giỏ hàng của bạn', 'Shopping Cart')}
+            </h1>
+            {cart.length > 0 && (
+              <span className="text-xs font-mono text-[#202020]/60 dark:text-[#F1EFEA]/60 tabular-nums">
+                {cart.length} {t('dòng sản phẩm', 'items')} · {totalUnitQty} {t('đơn vị/kg', 'units/kg')}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setCurrency(currency === 'VND' ? 'USD' : 'VND')}
+            className="px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-xs font-mono font-semibold text-[#202020] dark:text-[#F1EFEA] cursor-pointer"
+          >
+            {currency}
+          </button>
+          <Link
+            to={localePath('/shop')}
+            className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+          >
+            ← {t('Tiếp tục chọn cà phê', 'Continue Shopping')}
+          </Link>
+        </div>
+      </div>
+
+      {cart.length === 0 ? (
+        <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-10 sm:p-14 text-center space-y-5">
+          <ShoppingBag className="w-12 h-12 mx-auto text-[#00552B]/40 dark:text-[#C6A667]/50" />
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h2 className="text-xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Giỏ hàng đang chờ mẻ rang đầu tiên', 'Your cart is ready for fresh-roasted beans')}
+            </h2>
+            <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
+              {t(
+                'Khám phá các dòng rang mộc 7 Cá Tính, hạt rang 5 bậc giá kg hoặc ghé Tạp chí để tìm đúng gu thưởng thức của bạn.',
+                'Explore 7-Personality single-origin roasts, 5-tier volume beans, or visit our Journal to discover your brew style.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={localePath('/shop')}
+              className="px-5 py-2.5 bg-[#00552B] hover:bg-[#003D25] text-white text-sm font-semibold rounded-lg transition-colors"
+            >
+              {t('Khám phá Cửa hàng', 'Explore Coffee Shop')}
+            </Link>
+            <Link
+              to={localePath('/journal')}
+              className="px-5 py-2.5 border border-[#00552B]/35 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-sm font-semibold rounded-lg hover:bg-[#00552B]/5 transition-colors"
+            >
+              {t('Đọc Tạp Chí Cà Phê', 'Read Coffee Journal')}
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* 2-Tier Free Shipping & Gift Progress Strip */}
+          <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#00552B]/20 dark:border-[#C6A667]/25 p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm font-medium text-[#003D25] dark:text-[#C6A667]">
+              <span className="inline-flex items-center gap-2">
+                {freeShipRemaining > 0 ? <Truck className="w-4 h-4 shrink-0" /> : <Gift className="w-4 h-4 shrink-0" />}
+                <span>
+                  {freeShipRemaining > 0
+                    ? t(
+                        `Thêm ${formatPrice(freeShipRemaining)} nữa để mở khóa Miễn phí vận chuyển toàn quốc (từ 500.000₫)`,
+                        `Add ${formatPrice(freeShipRemaining)} more to unlock Free Nationwide Shipping (500,000 VND tier)`
+                      )
+                    : giftTierRemaining > 0
+                    ? t(
+                        `Đã đạt Freeship! Thêm ${formatPrice(giftTierRemaining)} để mở khóa Quà dùng thử & X2 điểm thưởng (900.000₫)`,
+                        `Free Shipping unlocked! Add ${formatPrice(giftTierRemaining)} more for Bonus Gift & 2x Points (900,000 VND tier)`
+                      )
+                    : t(
+                        'Tuyệt vời! Đơn hàng đã mở khóa Freeship + Quà dùng thử & +40 điểm ROAR Play (+2 lượt game)!',
+                        'Unlocked Free Shipping + Sample Gift + 40 instant ROAR Play Points (+2 game plays)!'
+                      )}
+                </span>
+              </span>
+              <span className="font-mono text-xs font-bold tabular-nums shrink-0">{progressPct}%</span>
+            </div>
+            <div className="h-2.5 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#00552B] to-[#C6A667] transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#202020]/60 dark:text-[#F1EFEA]/60 tabular-nums">
+              <span>0₫</span>
+              <span className={freeShipRemaining === 0 ? 'text-[#00552B] dark:text-[#C6A667] font-bold' : ''}>
+                500.000₫ · Freeship
+              </span>
+              <span className={giftTierRemaining === 0 ? 'text-[#00552B] dark:text-[#C6A667] font-bold' : ''}>
+                900.000₫ · {t('Quà + X2 Điểm', 'Gift + 2x Pts')}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left Column: Cart Items + Smart Bù Đơn Upsells */}
+            <div className="lg:col-span-8 space-y-6">
+              <div className="space-y-3">
+                {cart.map((item) => {
+                  const isBulkKg = item.unit === 'kg' || (item.pricingTiers?.length || 0) > 0;
+                  const isWished = wishlist.includes(item.slug);
+                  const sortedTiers = (item.pricingTiers || []).slice().sort((a, b) => a.minKg - b.minKg);
+                  const currentTier = isBulkKg ? resolveVolumeTier(sortedTiers, item.quantity) : null;
+                  const nextTier = isBulkKg ? sortedTiers.find((tr) => tr.minKg > item.quantity) || null : null;
+                  const addMoreForNext = nextTier ? Math.max(1, nextTier.minKg - item.quantity) : 0;
+
+                  return (
+                    <div
+                      key={`${item.productId}-${item.variantLabel}`}
+                      className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 sm:p-5 space-y-3"
+                    >
+                      <div className="flex gap-4 items-start sm:items-center">
+                        <Link
+                          to={localePath(`/product/${item.slug}`)}
+                          className="w-20 aspect-[4/5] rounded-lg overflow-hidden shrink-0 bg-[#F8F5EF] dark:bg-[#0E1512]"
+                        >
+                          <MediaImage
+                            imageKey={item.imageKey}
+                            alt={lang === 'vi' ? item.nameVi : item.nameEn}
+                            className="w-full h-full object-cover"
+                          />
+                        </Link>
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex items-start justify-between gap-3">
+                            <Link
+                              to={localePath(`/product/${item.slug}`)}
+                              className="font-bold text-sm sm:text-base text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] leading-snug"
+                            >
+                              {lang === 'vi' ? item.nameVi : item.nameEn}
+                            </Link>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => toggleWishlist(item.slug)}
+                                title={t('Lưu vào yêu thích', 'Save to wishlist')}
+                                className="p-1.5 rounded text-[#202020]/45 dark:text-[#F1EFEA]/45 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                              >
+                                <Heart className={`w-4 h-4 ${isWished ? 'fill-[#00552B] dark:fill-[#C6A667] text-[#00552B] dark:text-[#C6A667]' : ''}`} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeFromCart(item.productId, item.variantLabel)}
+                                aria-label={t('Xóa sản phẩm', 'Remove item')}
+                                className="p-1.5 rounded text-[#202020]/40 dark:text-[#F1EFEA]/40 hover:text-red-600 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <p className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                            {item.sku} · {localizeVariantLabel(item.variantLabel, lang)}
+                          </p>
+
+                          {isBulkKg && (
+                            <p className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                              {formatPrice(item.unitPriceVnd, item.unitPriceUsd)}/kg × {item.quantity} kg
+                              {currentTier ? ` · ${lang === 'vi' ? currentTier.labelVi : currentTier.labelEn}` : ''}
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                            <div className="inline-flex items-center border border-[#202020]/15 dark:border-white/15 rounded-lg bg-[#F8F5EF]/50 dark:bg-[#0E1512]">
+                              <button
+                                type="button"
+                                onClick={() => updateCartQty(item.productId, item.variantLabel, item.quantity - 1)}
+                                className="w-8 h-8 flex items-center justify-center hover:bg-[#202020]/5 dark:hover:bg-white/10 cursor-pointer"
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              {isBulkKg ? (
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={100000}
+                                  value={item.quantity}
+                                  onChange={(e) => {
+                                    const val = Math.floor(Number(e.target.value) || 0);
+                                    if (val >= 1) updateCartQty(item.productId, item.variantLabel, val);
+                                  }}
+                                  className="w-14 text-center text-xs font-semibold bg-transparent focus:outline-none tabular-nums"
+                                />
+                              ) : (
+                                <span className="px-3.5 text-xs font-semibold tabular-nums">{item.quantity}</span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => updateCartQty(item.productId, item.variantLabel, item.quantity + 1)}
+                                className="w-8 h-8 flex items-center justify-center hover:bg-[#202020]/5 dark:hover:bg-white/10 cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            <div className="text-right">
+                              <span className="text-sm sm:text-base font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                                {formatPrice(item.unitPriceVnd * item.quantity, item.unitPriceUsd * item.quantity)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Smart Volume Tier Upgrade Nudge for Roasted Beans */}
+                      {nextTier && addMoreForNext > 0 && addMoreForNext <= 15 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#202020]/8 dark:border-white/10 text-xs">
+                          <span className="text-[#202020]/75 dark:text-[#F1EFEA]/75">
+                            {t(
+                              `Thêm ${addMoreForNext} kg để đạt mốc ${nextTier.labelVi}: giá giảm còn ${formatPrice(nextTier.priceVnd, nextTier.priceUsd)}/kg`,
+                              `Add ${addMoreForNext} kg to unlock ${nextTier.labelEn} tier at ${formatPrice(nextTier.priceVnd, nextTier.priceUsd)}/kg`
+                            )}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateCartQty(item.productId, item.variantLabel, nextTier.minKg)}
+                            className="px-2.5 py-1 rounded bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] font-semibold hover:bg-[#00552B] hover:text-white dark:hover:bg-[#C6A667] dark:hover:text-[#111111] transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            {t(`Nâng lên ${nextTier.minKg} kg`, `Upgrade to ${nextTier.minKg} kg`)}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Smart Bù Đơn Đủ Freeship / Mua Kèm Upsell Grid */}
+              {upsellPicks.length > 0 && (
+                <section className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <h2 className="text-sm sm:text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
+                        {freeShipRemaining > 0
+                          ? t('Gợi ý bù đơn đủ Freeship 500k', 'Smart Add-Ons to Reach 500k Free Shipping')
+                          : t('Thường được mua kèm cùng mẻ rang mới', 'Popular Pairings With Fresh Roasts')}
+                      </h2>
+                      <p className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                        {t(
+                          'Thêm nhanh 1 chạm từ danh mục đang có sẵn trong kho ROAR.',
+                          'One-click add-ons curated from live in-stock ROAR selections.'
+                        )}
+                      </p>
+                    </div>
+                    <Link
+                      to={localePath('/shop')}
+                      className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+                    >
+                      {t('Xem tất cả →', 'View All →')}
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {upsellPicks.map((p) => {
+                      const v = p.variants?.[0];
+                      const unitVnd = v?.priceVnd || p.price_vnd;
+                      const unitUsd = v?.priceUsd || p.price_usd;
+                      const variantLabel = v?.label || p.packaging_options?.[0] || 'Standard';
+                      const isKgUnit = p.category === 'roasted_beans';
+                      return (
+                        <div
+                          key={p.id}
+                          className="flex items-center gap-3 p-3 rounded-xl bg-[#F8F5EF]/70 dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10"
+                        >
+                          <Link
+                            to={localePath(`/product/${p.slug}`)}
+                            className="w-12 aspect-[4/5] rounded overflow-hidden shrink-0 bg-white dark:bg-[#16221C]"
+                          >
+                            <MediaImage
+                              imageKey={p.image_key}
+                              alt={lang === 'vi' ? p.name_vi : p.name_en}
+                              className="w-full h-full object-cover"
+                            />
+                          </Link>
+                          <div className="flex-1 min-w-0">
+                            <Link
+                              to={localePath(`/product/${p.slug}`)}
+                              className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] line-clamp-1"
+                            >
+                              {lang === 'vi' ? p.name_vi : p.name_en}
+                            </Link>
+                            <p className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums mt-0.5">
+                              {formatPrice(unitVnd, unitUsd)}
+                              {isKgUnit ? '/kg' : ''}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              addToCart({
+                                productId: p.id,
+                                slug: p.slug,
+                                sku: p.sku,
+                                nameVi: p.name_vi,
+                                nameEn: p.name_en,
+                                variantLabel,
+                                unitPriceVnd: unitVnd,
+                                unitPriceUsd: unitUsd,
+                                quantity: 1,
+                                imageKey: p.image_key,
+                                unit: isKgUnit ? 'kg' : 'unit',
+                                pricingTiers: isKgUnit ? p.pricing_tiers : undefined,
+                              });
+                              showToast(t('Đã thêm vào giỏ hàng', 'Added to cart'));
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold shrink-0 whitespace-nowrap cursor-pointer"
+                          >
+                            {t('+ Thêm', '+ Add')}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </div>
+
+            {/* Right Column: Order Summary + Voucher Selector + Points Preview */}
+            <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+              <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-5">
+                <h2 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA]">
+                  {t('Tóm tắt đơn hàng', 'Order Summary')}
+                </h2>
+
+                {/* Voucher & Game Reward Input */}
+                <div className="space-y-2.5 pt-1 border-t border-[#202020]/8 dark:border-white/10">
+                  <label className="text-xs font-semibold text-[#202020]/75 dark:text-[#F1EFEA]/75 flex items-center gap-1.5 pt-2">
+                    <Tag className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                    {t('Mã giảm giá & Quà Mini-Game', 'Voucher & Mini-Game Rewards')}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={voucherInput}
+                      onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                      placeholder={t('Nhập mã (vd: ROARCOMBO12)', 'Enter code (e.g. ROARCOMBO12)')}
+                      className="flex-1 min-w-0 bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded-lg px-3 py-2 text-xs font-mono uppercase text-[#202020] dark:text-[#F1EFEA]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleApplyCartVoucher()}
+                      className="px-3.5 py-2 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold hover:bg-[#00552B]/8 cursor-pointer whitespace-nowrap"
+                    >
+                      {t('Áp dụng', 'Apply')}
+                    </button>
+                  </div>
+
+                  {previewVoucherMsg && (
+                    <p
+                      className={`text-xs font-medium ${
+                        previewDiscountVnd > 0 || previewVoucherType === 'free_shipping' || previewVoucherType === 'product_gift'
+                          ? 'text-[#00552B] dark:text-[#C6A667]'
+                          : 'text-amber-700 dark:text-amber-400'
+                      }`}
+                    >
+                      {previewVoucherMsg}
+                    </p>
+                  )}
+
+                  {quickVoucherChips.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[11px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                        {t('Chọn nhanh ưu đãi hiện có:', 'Quick-apply available offers:')}
+                      </p>
+                      <div className="flex flex-col gap-1.5">
+                        {quickVoucherChips.map((chip) => {
+                          const isSelected = pendingVoucherCode === chip.code;
+                          return (
+                            <button
+                              key={chip.code}
+                              type="button"
+                              onClick={() => handleApplyCartVoucher(isSelected ? '' : chip.code)}
+                              className={`text-left px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#003D25] dark:text-[#C6A667] font-semibold'
+                                  : 'border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]/40 text-[#202020]/80 dark:text-[#F1EFEA]/80'
+                              }`}
+                            >
+                              <span className="truncate flex items-center gap-1.5">
+                                {chip.isGame && <Gamepad2 className="w-3 h-3 shrink-0 text-[#C6A667]" />}
+                                <span className="truncate">{chip.label}</span>
+                              </span>
+                              <span className="shrink-0 font-mono text-[10px]">
+                                {isSelected ? '✓' : t('Dùng', 'Use')}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Price Breakdown */}
+                <div className="space-y-2.5 pt-3 border-t border-[#202020]/10 dark:border-white/10 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Tạm tính', 'Subtotal')}</span>
+                    <span className="font-semibold tabular-nums">{formatPrice(cartSubtotalVnd)}</span>
+                  </div>
+                  {effectiveDiscount > 0 && (
+                    <div className="flex justify-between text-[#00552B] dark:text-[#C6A667]">
+                      <span>{t('Giảm giá voucher', 'Voucher Savings')}</span>
+                      <span className="font-semibold tabular-nums">-{formatPrice(effectiveDiscount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Phí vận chuyển ước tính', 'Est. Shipping')}</span>
+                    <span className="font-medium tabular-nums">
+                      {effectiveShippingFee === 0 ? (
+                        <span className="text-[#00552B] dark:text-[#C6A667] font-semibold">{t('Miễn phí', 'Free')}</span>
+                      ) : (
+                        formatPrice(effectiveShippingFee)
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-baseline pt-2.5 border-t border-[#202020]/10 dark:border-white/10">
+                    <span className="font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Tổng dự kiến', 'Estimated Total')}</span>
+                    <span className="text-xl font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                      {formatPrice(estimatedGrandTotal)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Loyalty & Game Points Preview */}
+                <div className="rounded-xl bg-[#00552B]/6 dark:bg-[#00552B]/25 border border-[#00552B]/15 dark:border-[#C6A667]/25 p-3 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-[#003D25] dark:text-[#C6A667] font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {t('Đặc quyền đơn hàng', 'Order Perks')}
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      +{estEarnPoints} {t('điểm Club', 'Club pts')}
+                    </span>
+                  </div>
+                  {cartSubtotalVnd >= 100000 && (
+                    <p className="text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75 flex items-center gap-1.5">
+                      <Gamepad2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                      <span>
+                        {t(
+                          'Tặng ngay +40 điểm ROAR Play (+2 lượt săn quà) khi hoàn tất đơn.',
+                          'Includes +40 instant ROAR Play Points (+2 mini-game plays) after checkout.'
+                        )}
+                      </span>
+                    </p>
+                  )}
+                  {!user && (
+                    <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      {t('Tạo đơn sẽ tự kích hoạt thẻ Thành viên ROAR CLUB miễn phí.', 'Checkout automatically activates your free ROAR CLUB membership.')}
+                    </p>
+                  )}
+                </div>
+
+                <Link
+                  to={localePath('/checkout')}
+                  className="block text-center w-full py-3.5 bg-[#00552B] hover:bg-[#003D25] text-white text-sm font-semibold rounded-xl transition-colors"
+                >
+                  {t('Tiến hành Thanh toán →', 'Proceed to Checkout →')}
+                </Link>
+
+                <div className="flex items-center justify-center gap-2 text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 pt-1">
+                  <ShieldCheck className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                  <span>{t('100% Rang mộc · Đóng túi van 1 chiều · Hỗ trợ đổi trả', '100% Pure Roast · One-Way Valve Bag · Easy Support')}</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </>
+      )}
+
+      <RecentlyViewedStrip />
+    </div>
+  );
+};
+
+export const CheckoutPage: React.FC = () => {
+  const { lang, t, localePath } = useI18n();
+  const {
+    cart,
+    cartSubtotalVnd,
+    formatPrice,
+    currency,
+    user,
+    clearCart,
+    refreshUser,
+    refreshGameClaims,
+    setAuthSession,
+    showToast,
+    apiFetch,
+    settings,
+    pendingVoucherCode,
+    setPendingVoucherCode,
+  } = useStore();
+
+  const defaultAddr = user?.addresses?.find((a: any) => a.isDefault) || user?.addresses?.[0];
+  const [customerName, setCustomerName] = useState(defaultAddr?.recipient || user?.fullName || '');
+  const [customerEmail, setCustomerEmail] = useState(user?.email || '');
+  const [customerPhone, setCustomerPhone] = useState(defaultAddr?.phone || user?.phone || '');
+  const [shippingAddress, setShippingAddress] = useState(defaultAddr?.addressLine || '');
+  const [paymentMethod, setPaymentMethod] = useState('vietqr');
+  const [notes, setNotes] = useState('');
+  const [requireInvoice, setRequireInvoice] = useState(false);
+  const [invoiceCompanyName, setInvoiceCompanyName] = useState(user?.companyName || '');
+  const [invoiceTaxId, setInvoiceTaxId] = useState('');
+  const [invoiceCompanyAddress, setInvoiceCompanyAddress] = useState('');
+  const [invoiceEmail, setInvoiceEmail] = useState(user?.email || '');
+
+  const [voucherCode, setVoucherCode] = useState('');
+  const [voucherDiscount, setVoucherDiscount] = useState(0);
+  const [appliedVoucherType, setAppliedVoucherType] = useState<string>('');
+  const [appliedPromoMeta, setAppliedPromoMeta] = useState<any>(null);
+  const [voucherMsg, setVoucherMsg] = useState('');
+  const [availablePromos, setAvailablePromos] = useState<any[]>([]);
+  const [myGameClaims, setMyGameClaims] = useState<any[]>([]);
+  const [pointsToRedeem, setPointsToRedeem] = useState(0);
+  const [pointsTouched, setPointsTouched] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<any>(null);
+  const [confirmedItems, setConfirmedItems] = useState<any[]>([]);
+  const [confirmedMembership, setConfirmedMembership] = useState<any>(null);
+
+  useEffect(() => {
+    try {
+      const savedBoxNote = window.sessionStorage.getItem('roar_gift_box_note');
+      const savedCardNote = window.sessionStorage.getItem('roar_gift_card_note');
+      const mergedNote = [
+        savedBoxNote ? savedBoxNote.trim() : '',
+        savedCardNote ? `[Thiệp Quà ROAR]: ${savedCardNote.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      if (mergedNote) {
+        setNotes((prev) => (prev.trim() ? prev : mergedNote));
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPromotionsWithFallback()
+      .then((list) => setAvailablePromos(list || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setMyGameClaims([]);
+      return;
+    }
+    apiFetch('/api/games')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const claims = Array.isArray(d?.myClaims)
+          ? d.myClaims.filter(
+              (c: any) =>
+                c.status === 'active' &&
+                (c.reward_type === 'product_gift' ||
+                  c.reward_type === 'voucher_percent' ||
+                  c.reward_type === 'voucher_fixed' ||
+                  c.reward_type === 'free_shipping')
+            )
+          : [];
+        setMyGameClaims(claims);
+      })
+      .catch(() => {});
+  }, [user, apiFetch]);
+
+  const availablePoints = user?.points?.available || 0;
+  const maxRedeemPoints = Math.min(availablePoints, Math.floor((cartSubtotalVnd * 0.3) / 100));
+
+  useEffect(() => {
+    if (pointsTouched || maxRedeemPoints <= 0) return;
+    try {
+      if (window.sessionStorage.getItem('roar_use_points_discount') === '1') {
+        setPointsToRedeem(maxRedeemPoints);
+      }
+    } catch {
+      // ignore
+    }
+  }, [maxRedeemPoints, pointsTouched]);
+
+  const pointsDiscount = pointsToRedeem * 100;
+  const shippingCalc = calculateShippingFee(cartSubtotalVnd, settings);
+  const shippingFee = appliedVoucherType === 'free_shipping' ? 0 : shippingCalc.feeVnd;
+  const effectiveVoucherDiscount =
+    appliedVoucherType === 'free_shipping' || appliedVoucherType === 'product_gift' ? 0 : voucherDiscount;
+  const grandTotal = Math.max(0, cartSubtotalVnd - effectiveVoucherDiscount - pointsDiscount + shippingFee);
+  const selectedPaymentOption = getPaymentOption(paymentMethod);
+
+  const applyVoucher = useCallback(async (overrideCode?: string) => {
+    const codeToUse = (overrideCode ?? voucherCode).trim().toUpperCase();
+    if (!codeToUse) return;
+    if (overrideCode !== undefined) setVoucherCode(codeToUse);
+
+    // 1. Validate against ROAR Cube 3D Gift Wallet (Firestore + local)
+    const cubeRes = await validateRoarCubeVoucher(codeToUse, cartSubtotalVnd);
+    if (cubeRes.found) {
+      if (cubeRes.valid && cubeRes.voucher) {
+        const v = cubeRes.voucher;
+        setVoucherDiscount(cubeRes.discountAmount);
+        setAppliedVoucherType(v.discountType);
+        setAppliedPromoMeta({
+          code: v.code,
+          discount_type: v.discountType,
+          discount_value: v.discountValue,
+          title_vi: v.titleVi,
+          title_en: v.titleEn,
+          isRoarCubeVoucher: true,
+        });
+        if (v.discountType === 'free_shipping') {
+          setVoucherMsg(t(`Đã áp dụng ${v.code} (Miễn phí vận chuyển · ROAR Cube 3D)`, `Applied ${v.code} (Free Shipping · ROAR Cube 3D)`));
+        } else {
+          setVoucherMsg(
+            t(
+              `Đã áp dụng ${v.code} (-${formatPrice(cubeRes.discountAmount)} · ROAR Cube 3D)`,
+              `Applied ${v.code} (-${formatPrice(cubeRes.discountAmount)} · ROAR Cube 3D)`
+            )
+          );
+        }
+      } else {
+        setVoucherDiscount(0);
+        setAppliedVoucherType('');
+        setAppliedPromoMeta(null);
+        setVoucherMsg(cubeRes.error || t('Mã ROAR Cube 3D không hợp lệ', 'Invalid ROAR Cube 3D voucher'));
+      }
+      return;
+    }
+
+    // 2. Fallback to standard ROAR Coffee server promotions
+    const res = await apiFetch('/api/promotions/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: codeToUse, subtotal: cartSubtotalVnd }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok && d.valid) {
+      setVoucherDiscount(d.discountAmount || 0);
+      const dtype = d.promo?.discount_type || '';
+      setAppliedVoucherType(dtype);
+      setAppliedPromoMeta(d.promo || null);
+      if (dtype === 'free_shipping') {
+        setVoucherMsg(t(`Đã áp dụng mã ${d.promo.code} (Miễn phí vận chuyển)`, `Applied ${d.promo.code} (Free Shipping)`));
+      } else if (dtype === 'product_gift') {
+        const giftTitle = lang === 'vi' ? d.promo.gift_product_name_vi || d.promo.title_vi : d.promo.gift_product_name_en || d.promo.title_en;
+        setVoucherMsg(t(`Đã đính kèm Quà tặng miễn phí: ${giftTitle}`, `Attached Free Gift: ${giftTitle}`));
+      } else {
+        setVoucherMsg(
+          t(`Đã áp dụng mã ${d.promo.code} (-${formatPrice(d.discountAmount)})`, `Applied ${d.promo.code} (-${formatPrice(d.discountAmount)})`)
+        );
+      }
+    } else {
+      setVoucherDiscount(0);
+      setAppliedVoucherType('');
+      setAppliedPromoMeta(null);
+      setVoucherMsg(d.error || t('Mã không hợp lệ', 'Invalid code'));
+    }
+  }, [apiFetch, cartSubtotalVnd, formatPrice, lang, t, voucherCode]);
+
+  useEffect(() => {
+    if (cartSubtotalVnd <= 0) return;
+    try {
+      const pending = pendingVoucherCode || window.sessionStorage.getItem('roar_pending_promo');
+      if (pending) {
+        window.sessionStorage.removeItem('roar_pending_promo');
+        applyVoucher(pending);
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, [cartSubtotalVnd, applyVoucher, pendingVoucherCode]);
+
+  const handleCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cart.length === 0) return;
+    setSubmitting(true);
+    try {
+      const res = await apiFetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName,
+          customerEmail,
+          customerPhone,
+          shippingAddress,
+          currency,
+          items: cart.map((c) => ({ productId: c.productId, variantLabel: c.variantLabel, quantity: c.quantity })),
+          voucherCode:
+            voucherDiscount > 0 || appliedVoucherType === 'free_shipping' || appliedVoucherType === 'product_gift'
+              ? voucherCode.trim()
+              : '',
+          pointsToRedeem,
+          paymentMethod,
+          notes,
+          invoiceInfo: requireInvoice
+            ? {
+                required: true,
+                companyName: invoiceCompanyName.trim(),
+                taxId: invoiceTaxId.trim(),
+                companyAddress: invoiceCompanyAddress.trim(),
+                invoiceEmail: (invoiceEmail || customerEmail).trim(),
+              }
+            : { required: false },
+        }),
+      });
+      const snapshotItems = cart.map((c) => ({
+        sku: c.sku,
+        product_name_vi: c.nameVi,
+        product_name_en: c.nameEn,
+        variant_label: c.variantLabel,
+        quantity: c.quantity,
+        unit_price_vnd: c.unitPriceVnd,
+        line_total_vnd: c.unitPriceVnd * c.quantity,
+      }));
+      const d = await res.json();
+      if (res.ok) {
+        if (voucherCode.trim()) {
+          markRoarCubeVoucherUsed(voucherCode.trim(), d.order?.orderNumber || '').catch(() => {});
+        }
+        setConfirmedItems(snapshotItems);
+        setConfirmedOrder(d.order);
+        setConfirmedMembership(d.membership || null);
+        setPendingVoucherCode('');
+        clearCart();
+        try {
+          window.sessionStorage.removeItem('roar_gift_box_note');
+          window.sessionStorage.removeItem('roar_gift_card_note');
+          window.sessionStorage.removeItem('roar_use_points_discount');
+        } catch {
+          // ignore
+        }
+        if (!user && d.auth?.token && d.auth?.user) {
+          setAuthSession(d.auth.user, d.auth.token);
+        } else {
+          refreshUser();
+          refreshGameClaims();
+        }
+        showToast(
+          d.membership?.isNewMember
+            ? t('Đặt hàng thành công & đã kích hoạt thẻ Thành viên mới ROAR!', 'Order placed & your new ROAR Member profile is active!')
+            : t('Đơn hàng đã được tạo thành công!', 'Order placed successfully!')
+        );
+      } else {
+        showToast(d.error || t('Không thể tạo đơn hàng.', 'Unable to place order.'));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (confirmedOrder) {
+    return (
+      <div className="max-w-[760px] mx-auto px-6 py-12">
+        <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#00552B]/20 dark:border-white/10 p-6 sm:p-8 text-center space-y-5">
+          <CheckCircle2 className="w-12 h-12 text-[#00552B] dark:text-[#C6A667] mx-auto" />
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Đã Ghi Nhận Đơn Hàng', 'Order Recorded')}
+            </h1>
+            <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">{confirmedOrder.orderNumber}</p>
+          </div>
+          {confirmedMembership?.memberCode && (
+            <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-700/40 px-4 py-3 text-xs text-left flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-bold text-[#00552B] dark:text-emerald-300">
+                  {confirmedMembership.isNewMember
+                    ? t('Chúc mừng Thành viên mới ROAR CLUB!', 'Welcome New ROAR CLUB Member!')
+                    : t('Đã ghi nhận vào hồ sơ Khách hàng ROAR', 'Recorded in ROAR Customer Profile')}
+                </p>
+                <p className="text-[#202020]/70 dark:text-[#F1EFEA]/70 mt-0.5">
+                  {confirmedMembership.fullName} · {t('Mã thành viên:', 'Member ID:')}{' '}
+                  <span className="font-mono font-bold">{confirmedMembership.memberCode}</span>
+                </p>
+              </div>
+              {confirmedMembership.isNewMember && Number(confirmedMembership.welcomePoints || 0) > 0 && (
+                <span className="px-2.5 py-1 rounded bg-[#00552B] text-white font-mono font-bold">
+                  +{confirmedMembership.welcomePoints} pts
+                </span>
+              )}
+            </div>
+          )}
+          {Number(confirmedOrder.orderBonusPoints || 0) > 0 && (
+            <div className="rounded-lg bg-[#003D25] text-[#F8F5EF] border border-[#C6A667]/40 px-4 py-3 text-xs text-left flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Gamepad2 className="w-5 h-5 text-[#C6A667] shrink-0" />
+                <div>
+                  <p className="font-bold text-[#C6A667]">
+                    {t(
+                      `Tặng ngay +${confirmedOrder.orderBonusPoints} điểm ROAR Play (+2 lượt chơi 22 Mini-Game)!`,
+                      `Unlocked +${confirmedOrder.orderBonusPoints} Instant ROAR Play Points (+2 Mini-Game Plays)!`
+                    )}
+                  </p>
+                  <p className="text-[11px] text-[#F8F5EF]/75 mt-0.5">
+                    {t(
+                      'Điểm đã cộng sẵn sàng — vào sảnh game thử vận may & săn thêm quà ngay.',
+                      'Credited immediately — jump into ROAR Play for extra chances to win gifts.'
+                    )}
+                  </p>
+                </div>
+              </div>
+              <Link
+                to={localePath('/play')}
+                className="px-3.5 py-1.5 rounded bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] font-bold whitespace-nowrap shrink-0"
+              >
+                {t('Chơi ngay →', 'Play Now →')}
+              </Link>
+            </div>
+          )}
+          <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-4 rounded-lg text-sm space-y-1 text-left">
+            <div className="flex justify-between">
+              <span>{t('Tổng thanh toán:', 'Total Due:')}</span>
+              <span className="font-bold tabular-nums text-[#00552B] dark:text-[#C6A667]">{formatPrice(confirmedOrder.total)}</span>
+            </div>
+            <div className="flex justify-between text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
+              <span>{t('Phương thức:', 'Method:')}</span>
+              <span className="font-semibold">
+                {lang === 'vi'
+                  ? getPaymentOption(confirmedOrder.paymentMethod).labelVi
+                  : getPaymentOption(confirmedOrder.paymentMethod).labelEn}
+              </span>
+            </div>
+            {confirmedOrder.invoiceInfo?.required && (
+              <div className="mt-2 pt-2 border-t border-[#202020]/10 dark:border-white/10 text-xs space-y-0.5">
+                <p className="font-bold text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>{t('Thông tin xuất Hóa đơn VAT Công ty:', 'Company VAT Invoice Requested:')}</span>
+                </p>
+                <p>{confirmedOrder.invoiceInfo.companyName} · MST: <span className="font-mono font-bold">{confirmedOrder.invoiceInfo.taxId}</span></p>
+                <p className="text-[#202020]/75 dark:text-[#F1EFEA]/75">{confirmedOrder.invoiceInfo.companyAddress}</p>
+                <p className="text-[#202020]/75 dark:text-[#F1EFEA]/75">Email e-Invoice: {confirmedOrder.invoiceInfo.invoiceEmail}</p>
+              </div>
+            )}
+          </div>
+
+          <PaymentQRPanel
+            orderNumber={confirmedOrder.orderNumber}
+            customerEmail={confirmedOrder.customerEmail || customerEmail}
+            paymentMethod={confirmedOrder.paymentMethod || paymentMethod}
+            totalVnd={confirmedOrder.total}
+          />
+
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() =>
+                printOrderInvoice(
+                  {
+                    orderNumber: confirmedOrder.orderNumber,
+                    customerName,
+                    customerEmail: confirmedOrder.customerEmail || customerEmail,
+                    customerPhone,
+                    shippingAddress,
+                    paymentMethod: confirmedOrder.paymentMethod || paymentMethod,
+                    subtotal: confirmedOrder.subtotal ?? cartSubtotalVnd,
+                    discountAmount: confirmedOrder.discountAmount ?? 0,
+                    pointsDiscount: confirmedOrder.pointsDiscount ?? 0,
+                    shippingFee: confirmedOrder.shippingFee ?? 0,
+                    total: confirmedOrder.total,
+                    items: confirmedItems,
+                    invoiceInfo: confirmedOrder.invoiceInfo,
+                  },
+                  lang,
+                  formatPrice,
+                  settings
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:bg-[#00552B]/5 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>{t('In hóa đơn / Lưu PDF', 'Print Receipt / Save PDF')}</span>
+            </button>
+            <Link to={localePath('/orders/track')} className="px-5 py-2.5 bg-[#00552B] text-white text-xs font-semibold rounded">
+              {t('Tra cứu đơn hàng', 'Track Order')}
+            </Link>
+            <Link to={localePath('/shop')} className="px-5 py-2.5 border border-[#202020]/20 dark:border-white/20 text-xs font-medium rounded">
+              {t('Tiếp tục khám phá', 'Continue Browsing')}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-[1160px] mx-auto px-6 py-12 space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Thanh toán đơn hàng', 'Checkout')}</h1>
+        <span className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+          {user ? t(`Đăng nhập: ${user.memberCode}`, `Member: ${user.memberCode}`) : t('Thanh toán không cần tài khoản (Khách vãng lai)', 'Guest Checkout')}
+        </span>
+      </div>
+
+      <form onSubmit={handleCheckout} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-5">
+            <h2 className="text-lg font-bold">{t('Thông tin Giao hàng', 'Shipping Information')}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">{t('Họ và tên *', 'Full Name *')}</label>
+                <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">Email *</label>
+                <input type="email" required value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">{t('Số điện thoại *', 'Phone *')}</label>
+                <input type="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2" />
+              </div>
+            </div>
+            <div className="text-sm">
+              <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">{t('Địa chỉ nhận hàng chi tiết *', 'Full Delivery Address *')}</label>
+              <input type="text" required value={shippingAddress} onChange={(e) => setShippingAddress(e.target.value)} className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2" />
+            </div>
+            <div className="text-sm">
+              <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">{t('Ghi chú đơn hàng', 'Order Notes')}</label>
+              <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2" />
+            </div>
+          </div>
+
+          {/* Company VAT Invoice Card */}
+          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] flex items-center justify-center shrink-0 mt-0.5">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
+                    {t('Xuất hóa đơn công ty (VAT)', 'Company VAT E-Invoice')}
+                  </h2>
+                  <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                    {t(
+                      'Hóa đơn điện tử GTGT được phát hành và gửi qua email sau khi đơn hàng được xác nhận.',
+                      'Electronic VAT invoice will be issued and emailed once your order is confirmed.'
+                    )}
+                  </p>
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none shrink-0 pt-0.5">
+                <input
+                  type="checkbox"
+                  checked={requireInvoice}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setRequireInvoice(checked);
+                    if (checked && !invoiceEmail && customerEmail) {
+                      setInvoiceEmail(customerEmail);
+                    }
+                  }}
+                  className="w-4 h-4 accent-[#00552B] rounded cursor-pointer"
+                />
+                <span className="text-xs font-bold text-[#00552B] dark:text-[#C6A667]">
+                  {t('Xuất hóa đơn', 'Request VAT')}
+                </span>
+              </label>
+            </div>
+
+            {requireInvoice && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#202020]/10 dark:border-white/10 text-sm">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">
+                    {t('Tên công ty / Đơn vị xuất hóa đơn *', 'Company / Organization Name *')}
+                  </label>
+                  <input
+                    type="text"
+                    required={requireInvoice}
+                    value={invoiceCompanyName}
+                    onChange={(e) => setInvoiceCompanyName(e.target.value)}
+                    placeholder={t('Ví dụ: Công ty TNHH Cà Phê Bản Lĩnh ROAR', 'e.g. ROAR Coffee Co., Ltd.')}
+                    className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">
+                    {t('Mã số thuế (MST) *', 'Tax Identification Number (MST) *')}
+                  </label>
+                  <input
+                    type="text"
+                    required={requireInvoice}
+                    value={invoiceTaxId}
+                    onChange={(e) => setInvoiceTaxId(e.target.value)}
+                    placeholder={t('vd: 0312345678 hoặc 0312345678-001', 'e.g. 0312345678')}
+                    className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">
+                    {t('Email nhận hóa đơn điện tử *', 'E-Invoice Recipient Email *')}
+                  </label>
+                  <input
+                    type="email"
+                    required={requireInvoice}
+                    value={invoiceEmail || customerEmail}
+                    onChange={(e) => setInvoiceEmail(e.target.value)}
+                    placeholder="ketoan@congty.vn"
+                    className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">
+                    {t('Địa chỉ công ty (theo Giấy phép kinh doanh) *', 'Registered Business Address *')}
+                  </label>
+                  <input
+                    type="text"
+                    required={requireInvoice}
+                    value={invoiceCompanyAddress}
+                    onChange={(e) => setInvoiceCompanyAddress(e.target.value)}
+                    placeholder={t('Số nhà, Đường, Phường/Xã, Quận/Huyện, Tỉnh/TP', 'Street, Ward, District, City')}
+                    className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">{t('Phương thức Thanh toán', 'Payment Method')}</h2>
+              <span className="text-xs text-[#00552B] dark:text-[#C6A667] font-medium flex items-center gap-1">
+                <QrCode className="w-3.5 h-3.5" />
+                <span>{t('VietQR · Ví ROAR · Điểm · COD', 'VietQR · ROAR Wallet · Points · COD')}</span>
+              </span>
+            </div>
+
+            {user && (
+              <div className="rounded-xl bg-[#003D25] text-white p-3.5 sm:p-4 border border-[#C6A667]/35 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex flex-wrap items-center gap-4">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-[#C6A667] font-semibold">
+                      {t('Số dư Ví ROAR hiện còn', 'ROAR Wallet Balance')}
+                    </p>
+                    <p className="text-base font-mono font-bold tabular-nums">
+                      {formatPrice(user.walletBalanceVnd || 0)}
+                    </p>
+                  </div>
+                  <div className="h-7 w-px bg-white/15 hidden sm:block" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-[#C6A667] font-semibold">
+                      {t('Điểm thưởng hiện còn', 'Available Reward Points')}
+                    </p>
+                    <p className="text-base font-mono font-bold tabular-nums">
+                      {(user.points?.available || 0).toLocaleString('vi-VN')} {t('điểm', 'pts')}{' '}
+                      <span className="text-[11px] font-normal text-[#F8F5EF]/75">
+                        (≈ {formatPrice((user.points?.available || 0) * 100)})
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to={localePath('/account?tab=wallet')}
+                  className="px-3 py-1.5 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] font-bold text-[11px] shrink-0"
+                >
+                  {t('+ Nạp Ví (+10%–30%)', '+ Top Up Wallet')}
+                </Link>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {PAYMENT_OPTIONS.map((opt) => {
+                const selected = paymentMethod === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPaymentMethod(opt.id)}
+                    className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                      selected
+                        ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B]/5 dark:bg-[#00552B]/25 ring-1 ring-[#00552B] dark:ring-[#C6A667]'
+                        : 'border-[#202020]/12 dark:border-white/15 hover:border-[#00552B]/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="px-2 py-0.5 rounded text-[10px] font-bold text-white tracking-wide"
+                        style={{ backgroundColor: opt.accentColor }}
+                      >
+                        {opt.badgeText}
+                      </span>
+                      {opt.isQR ? (
+                        <Smartphone className="w-4 h-4 text-[#202020]/50 dark:text-[#F1EFEA]/50" />
+                      ) : (
+                        <Wallet className="w-4 h-4 text-[#202020]/50 dark:text-[#F1EFEA]/50" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? opt.labelVi : opt.labelEn}</p>
+                      <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5 leading-snug">
+                        {lang === 'vi' ? opt.subVi : opt.subEn}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedPaymentOption.isQR && (
+              <div className="p-3.5 bg-[#F8F5EF] dark:bg-[#0E1512] rounded-lg border border-[#00552B]/15 dark:border-white/10 text-xs text-[#202020]/80 dark:text-[#F1EFEA]/80 flex items-start gap-2.5">
+                <QrCode className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0 mt-0.5" />
+                <span>
+                  {t(
+                    `Sau khi nhấn "Xác nhận Đặt hàng", mã ${selectedPaymentOption.badgeText} kèm số tiền và nội dung chuyển khoản theo mã đơn sẽ hiển thị ngay để bạn quét trực tiếp.`,
+                    `After placing your order, your ${selectedPaymentOption.badgeText} QR code with exact VND amount and order memo appears immediately for direct scanning.`
+                  )}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-5 lg:sticky lg:top-24">
+          <h2 className="text-lg font-bold">{t('Tóm tắt & Ưu đãi', 'Summary & Vouchers')}</h2>
+          <div className="space-y-2 max-h-48 overflow-y-auto text-xs border-b border-[#202020]/10 dark:border-white/10 pb-3">
+            {cart.map((c) => (
+              <div key={`${c.productId}-${c.variantLabel}`} className="flex justify-between gap-2">
+                <span>{lang === 'vi' ? c.nameVi : c.nameEn} ({localizeVariantLabel(c.variantLabel, lang)}) × {c.quantity}</span>
+                <span className="font-mono font-semibold tabular-nums">{formatPrice(c.unitPriceVnd * c.quantity)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2.5">
+            {/* Dynamic Upsell & Discount Milestone Status Bar */}
+            {availablePromos.length > 0 && (() => {
+              const milestones = [...availablePromos]
+                .filter((p) => Number(p.min_order_value || 0) > 0)
+                .sort((a, b) => Number(a.min_order_value || 0) - Number(b.min_order_value || 0));
+              if (milestones.length === 0) return null;
+
+              const formatBenefit = (p: any) => {
+                if (p.discount_type === 'percent') return t(`Giảm ${p.discount_value}%`, `${p.discount_value}% OFF`);
+                if (p.discount_type === 'free_shipping') return t('Miễn phí vận chuyển', 'Free Shipping');
+                return t(`Giảm ${formatPrice(Number(p.discount_value || 0))}`, `Save ${formatPrice(Number(p.discount_value || 0))}`);
+              };
+
+              const nextPromo = milestones.find((p) => cartSubtotalVnd < Number(p.min_order_value || 0));
+              const bestUnlocked = [...milestones].reverse().find((p) => cartSubtotalVnd >= Number(p.min_order_value || 0));
+              const targetVal = nextPromo ? Number(nextPromo.min_order_value) : Number(milestones[milestones.length - 1].min_order_value);
+              const pct = Math.min(100, Math.max(4, Math.round((cartSubtotalVnd / Math.max(1, targetVal)) * 100)));
+              const remaining = nextPromo ? Math.max(0, Number(nextPromo.min_order_value) - cartSubtotalVnd) : 0;
+
+              return (
+                <div className="rounded-xl bg-gradient-to-r from-[#00552B]/10 via-[#C6A667]/12 to-[#00552B]/10 dark:from-[#00552B]/30 dark:via-[#C6A667]/15 dark:to-[#00552B]/30 border border-[#00552B]/20 dark:border-[#C6A667]/30 p-3 space-y-2">
+                  <div className="flex items-start justify-between gap-2 text-xs">
+                    {nextPromo ? (
+                      <p className="text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                        {t('Mua thêm ', 'Add ')}
+                        <strong className="font-mono text-[#00552B] dark:text-[#C6A667]">{formatPrice(remaining)}</strong>
+                        {t(' để mở khóa ưu đãi ', ' to unlock ')}
+                        <strong className="text-[#00552B] dark:text-[#C6A667]">{formatBenefit(nextPromo)}</strong>
+                        <span className="text-[11px] opacity-75"> ({nextPromo.code})</span>
+                      </p>
+                    ) : (
+                      <p className="text-[#00552B] dark:text-[#C6A667] font-semibold leading-snug">
+                        {t(
+                          `Chúc mừng! Bạn đã đạt mốc ưu đãi cao nhất (${formatBenefit(bestUnlocked)})`,
+                          `Unlocked! Your order qualifies for our highest offer (${formatBenefit(bestUnlocked)})`
+                        )}
+                      </p>
+                    )}
+                    {nextPromo ? (
+                      <Link
+                        to={localePath('/shop')}
+                        className="px-2 py-1 rounded bg-[#00552B] text-white text-[10px] font-bold whitespace-nowrap shrink-0 hover:bg-[#003D25]"
+                      >
+                        {t('+ Mua thêm', '+ Add More')}
+                      </Link>
+                    ) : bestUnlocked ? (
+                      <button
+                        type="button"
+                        onClick={() => applyVoucher(bestUnlocked.code)}
+                        className="px-2 py-1 rounded bg-[#C6A667] text-[#111111] text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {t('Áp dụng ngay', 'Apply Now')}
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {/* Progress Track */}
+                  <div className="space-y-1">
+                    <div className="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#00552B] via-[#007a3d] to-[#C6A667] transition-all duration-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {milestones.slice(0, 4).map((m) => {
+                        const unlocked = cartSubtotalVnd >= Number(m.min_order_value || 0);
+                        return (
+                          <button
+                            key={m.code}
+                            type="button"
+                            disabled={!unlocked}
+                            onClick={() => unlocked && applyVoucher(m.code)}
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                              unlocked
+                                ? 'bg-[#00552B] text-white font-semibold cursor-pointer hover:bg-[#003D25]'
+                                : 'bg-white/70 dark:bg-black/25 text-[#202020]/60 dark:text-[#F1EFEA]/60 border border-[#202020]/10 dark:border-white/10'
+                            }`}
+                          >
+                            {unlocked ? '✓ ' : ''}
+                            {formatPrice(Number(m.min_order_value))} · {formatBenefit(m)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={voucherCode}
+                onChange={(e) => setVoucherCode(e.target.value)}
+                placeholder={t('Nhập mã voucher (vd: ROARWELCOME10)', 'Promo code (e.g. ROARWELCOME10)')}
+                className="flex-1 bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2 text-xs font-mono uppercase"
+              />
+              <button
+                type="button"
+                onClick={() => applyVoucher()}
+                className="px-4 py-2 bg-[#00552B] text-white text-xs font-medium rounded cursor-pointer"
+              >
+                {t('Áp dụng', 'Apply')}
+              </button>
+            </div>
+            {voucherMsg && <p className="text-xs text-[#00552B] dark:text-[#C6A667] font-medium">{voucherMsg}</p>}
+
+            {appliedVoucherType === 'product_gift' && appliedPromoMeta && (
+              <div className="rounded-xl border border-[#C6A667]/50 bg-[#C6A667]/12 dark:bg-[#C6A667]/15 p-3 flex items-center gap-3 text-xs">
+                {appliedPromoMeta.gift_image_key ? (
+                  <MediaImage
+                    imageKey={appliedPromoMeta.gift_image_key}
+                    alt={appliedPromoMeta.gift_product_name_vi || appliedPromoMeta.title_vi}
+                    className="w-11 h-11 rounded-lg object-cover shrink-0 border border-[#C6A667]/40"
+                  />
+                ) : (
+                  <div className="w-11 h-11 rounded-lg bg-[#00552B] text-[#C6A667] flex items-center justify-center shrink-0">
+                    <Gift className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-[#00552B] dark:text-[#C6A667]">
+                    {lang === 'vi' ? appliedPromoMeta.gift_product_name_vi || appliedPromoMeta.title_vi : appliedPromoMeta.gift_product_name_en || appliedPromoMeta.title_en}
+                    {appliedPromoMeta.gift_product_variant ? ` (${appliedPromoMeta.gift_product_variant})` : ''}
+                  </p>
+                  <p className="text-[11px] text-[#202020]/70 dark:text-[#F1EFEA]/70">
+                    {lang === 'vi' ? appliedPromoMeta.terms_vi : appliedPromoMeta.terms_en}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Mini-Game Rewards Quick Picker */}
+            {myGameClaims.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                  <Gamepad2 className="w-3.5 h-3.5" />
+                  <span>{t('Quà tặng & Mã thưởng Mini-Game của bạn:', 'Your Mini-Game Gifts & Vouchers:')}</span>
+                </p>
+                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
+                  {myGameClaims.map((cl) => {
+                    const isApplied =
+                      voucherCode.trim().toUpperCase() === String(cl.claim_code || '').toUpperCase() &&
+                      (voucherDiscount > 0 || appliedVoucherType === 'free_shipping' || appliedVoucherType === 'product_gift');
+                    return (
+                      <div
+                        key={cl.id}
+                        className={`flex items-center justify-between gap-2 p-2 rounded-lg border text-[11px] ${
+                          isApplied
+                            ? 'border-[#00552B] bg-[#00552B]/10 dark:border-[#C6A667] dark:bg-[#C6A667]/10'
+                            : 'border-[#C6A667]/35 bg-[#F8F5EF]/80 dark:bg-[#0E1512]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">{cl.claim_code}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-[#00552B] text-white text-[10px] font-semibold">
+                              {cl.reward_type === 'product_gift' ? t('Quà tặng', 'Gift') : t('Game', 'Game')}
+                            </span>
+                          </div>
+                          <p className="text-[#202020]/75 dark:text-[#F1EFEA]/75 truncate mt-0.5">
+                            {lang === 'vi'
+                              ? cl.gift_product_name_vi || cl.reward_label_vi
+                              : cl.gift_product_name_en || cl.reward_label_en}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => applyVoucher(cl.claim_code)}
+                          className={`px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer ${
+                            isApplied
+                              ? 'bg-[#00552B] text-white'
+                              : 'border border-[#00552B] text-[#00552B] dark:border-[#C6A667] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white'
+                          }`}
+                        >
+                          {isApplied ? t('Đang dùng', 'Applied') : t('Áp dụng', 'Apply')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Available & Suggested Vouchers Picker */}
+            {availablePromos.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[11px] font-semibold text-[#202020]/70 dark:text-[#F1EFEA]/70 flex items-center gap-1.5">
+                  <Tag className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                  <span>{t('Voucher khuyến mãi gợi ý cho bạn:', 'Suggested Vouchers for You:')}</span>
+                </p>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                  {availablePromos.map((promo) => {
+                    const minVal = Number(promo.min_order_value || 0);
+                    const needsMember = Boolean(promo.member_only) && !user;
+                    const meetsMin = cartSubtotalVnd >= minVal;
+                    const eligible = meetsMin && !needsMember;
+                    const isApplied =
+                      voucherCode.trim().toUpperCase() === String(promo.code || '').toUpperCase() &&
+                      (voucherDiscount > 0 || appliedVoucherType === 'free_shipping');
+
+                    const badgeText =
+                      promo.discount_type === 'percent'
+                        ? `-${promo.discount_value}%`
+                        : promo.discount_type === 'free_shipping'
+                          ? t('Freeship', 'Free Ship')
+                          : `-${formatPrice(promo.discount_value)}`;
+
+                    return (
+                      <div
+                        key={promo.id || promo.code}
+                        className={`flex items-center justify-between gap-2 p-2 rounded-lg border text-[11px] transition-colors ${
+                          isApplied
+                            ? 'border-[#00552B] bg-[#00552B]/10 dark:border-[#C6A667] dark:bg-[#C6A667]/10'
+                            : eligible
+                              ? 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF]/70 dark:bg-[#0E1512]'
+                              : 'border-[#202020]/8 dark:border-white/8 bg-[#F8F5EF]/40 dark:bg-[#0E1512]/40 opacity-65'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">{promo.code}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-[#C6A667]/25 text-[#694f15] dark:text-[#C6A667] font-semibold text-[10px]">
+                              {badgeText}
+                            </span>
+                            {promo.member_only ? (
+                              <span className="text-[10px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                                ({t('Thành viên', 'Member')})
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-[#202020]/70 dark:text-[#F1EFEA]/70 truncate mt-0.5">
+                            {lang === 'vi' ? promo.title_vi : promo.title_en}
+                            {minVal > 0 ? ` · ${t('Đơn từ', 'Min')} ${formatPrice(minVal)}` : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!eligible}
+                          onClick={() => applyVoucher(promo.code)}
+                          className={`px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+                            isApplied
+                              ? 'bg-[#00552B] text-white'
+                              : eligible
+                                ? 'border border-[#00552B] text-[#00552B] dark:border-[#C6A667] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white'
+                                : 'bg-slate-200 dark:bg-white/10 text-slate-500'
+                          }`}
+                        >
+                          {isApplied
+                            ? t('Đang dùng', 'Applied')
+                            : needsMember
+                              ? t('Cần ĐN', 'Login')
+                              : !meetsMin
+                                ? t('Chưa đủ', 'Min')
+                                : t('Chọn', 'Use')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {user && maxRedeemPoints > 0 && (
+            <div className="p-3 bg-[#F8F5EF] dark:bg-[#0E1512] rounded-lg space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span>{t(`Đổi điểm thưởng (Có ${availablePoints} điểm)`, `Redeem ROAR Points (${availablePoints} avail.)`)}</span>
+                <span className="font-mono font-semibold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                  -{formatPrice(pointsDiscount)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="range"
+                  min={0}
+                  max={maxRedeemPoints}
+                  value={pointsToRedeem}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setPointsTouched(true);
+                    setPointsToRedeem(val);
+                    try {
+                      window.sessionStorage.setItem('roar_use_points_discount', val > 0 ? '1' : '0');
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="flex-1 accent-[#00552B]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPointsTouched(true);
+                    const nextVal = pointsToRedeem === maxRedeemPoints ? 0 : maxRedeemPoints;
+                    setPointsToRedeem(nextVal);
+                    try {
+                      window.sessionStorage.setItem('roar_use_points_discount', nextVal > 0 ? '1' : '0');
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer transition-colors ${
+                    pointsToRedeem === maxRedeemPoints
+                      ? 'bg-[#00552B] text-white'
+                      : 'border border-[#00552B] text-[#00552B] dark:border-[#C6A667] dark:text-[#C6A667]'
+                  }`}
+                >
+                  {pointsToRedeem === maxRedeemPoints
+                    ? t('Bỏ dùng', 'Clear')
+                    : t(`Dùng tối đa (${maxRedeemPoints})`, `Max (${maxRedeemPoints})`)}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-2 text-sm border-t border-[#202020]/10 dark:border-white/10 pt-3">
+            <div className="flex justify-between">
+              <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Tạm tính', 'Subtotal')}</span>
+              <span className="tabular-nums">{formatPrice(cartSubtotalVnd)}</span>
+            </div>
+            {voucherDiscount > 0 && (
+              <div className="flex justify-between text-[#00552B] dark:text-[#C6A667]">
+                <span>{t('Giảm giá voucher', 'Voucher Discount')}</span>
+                <span className="tabular-nums">-{formatPrice(voucherDiscount)}</span>
+              </div>
+            )}
+            {appliedVoucherType === 'product_gift' && appliedPromoMeta && (
+              <div className="flex justify-between text-[#00552B] dark:text-[#C6A667] gap-2">
+                <span>{t('Quà tặng kèm đơn', 'Attached Free Gift')}</span>
+                <span className="font-semibold text-right truncate max-w-[60%]">
+                  {lang === 'vi'
+                    ? appliedPromoMeta.gift_product_name_vi || appliedPromoMeta.title_vi
+                    : appliedPromoMeta.gift_product_name_en || appliedPromoMeta.title_en}{' '}
+                  ({t('Miễn phí', 'Free')})
+                </span>
+              </div>
+            )}
+            {pointsDiscount > 0 && (
+              <div className="flex justify-between text-[#00552B] dark:text-[#C6A667]">
+                <span>{t('Quy đổi điểm thưởng', 'Points Redeemed')}</span>
+                <span className="tabular-nums">-{formatPrice(pointsDiscount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Vận chuyển', 'Shipping')}</span>
+              <span className="tabular-nums">{shippingFee === 0 ? t('Miễn phí', 'Free') : formatPrice(shippingFee)}</span>
+            </div>
+            <div className="flex justify-between text-base font-bold pt-2 border-t border-[#202020]/10 dark:border-white/10">
+              <span>{t('Tổng cộng', 'Total')}</span>
+              <span className="text-[#00552B] dark:text-[#C6A667] tabular-nums">{formatPrice(grandTotal)}</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting || cart.length === 0}
+            className="w-full py-3 bg-[#00552B] text-white text-sm font-semibold rounded hover:bg-[#003D25] cursor-pointer disabled:opacity-50"
+          >
+            {submitting
+              ? t('Đang xử lý...', 'Placing Order...')
+              : selectedPaymentOption.isQR
+                ? t(`Đặt hàng & Lấy mã ${selectedPaymentOption.badgeText}`, `Place Order & Show ${selectedPaymentOption.badgeText}`)
+                : t('Xác nhận Đặt hàng (COD)', 'Place Order (COD)')}
+          </button>
+
+          <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 flex items-start gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+            <span>
+              {t(
+                'Đơn hàng lưu trực tiếp trên hệ thống với tính điểm thưởng minh bạch. Đối soát tự động qua API ví điện tử / ngân hàng kích hoạt khi kết nối khóa cổng thanh toán chính thức.',
+                'Orders are persisted server-side with full ledger integrity. Automated settlement activates once live payment gateway API keys are configured.'
+              )}
+            </span>
+          </p>
+        </div>
+      </form>
+      <RecentlyViewedStrip />
+    </div>
+  );
+};
+
+export const OrderTrackPage: React.FC = () => {
+  const { t, lang } = useI18n();
+  const { formatPrice, apiFetch, user, settings } = useStore();
+  const [searchParams] = useSearchParams();
+
+  // Dedicated Section State: Real-Time Shipping Status & Estimated Arrival (Order ID + Email)
+  const [shippingOrderId, setShippingOrderId] = useState(() => searchParams.get('orderId') || searchParams.get('orderNumber') || '');
+  const [shippingEmail, setShippingEmail] = useState(() => searchParams.get('email') || user?.email || '');
+  const [liveShipping, setLiveShipping] = useState<LiveShippingTracking | null>(null);
+  const [liveOrderSummary, setLiveOrderSummary] = useState<any>(null);
+  const [shippingLoading, setShippingLoading] = useState(false);
+  const [shippingError, setShippingError] = useState('');
+
+  // General Invoice & Payment Lookup State
+  const [lookupMode, setLookupMode] = useState<'orderNumber' | 'phone' | 'email'>('orderNumber');
+  const [queryValue, setQueryValue] = useState('');
+  const [orders, setOrders] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (user?.email && !shippingEmail) {
+      setShippingEmail(user.email);
+    }
+  }, [user?.email, shippingEmail]);
+
+  const fetchLiveShipping = useCallback(
+    async (orderIdInput: string, emailInput: string) => {
+      const cleanId = orderIdInput.trim().toUpperCase();
+      const cleanEmail = emailInput.trim().toLowerCase();
+      if (!cleanId || !cleanEmail) {
+        setShippingError(
+          t(
+            'Vui lòng nhập đầy đủ cả Mã đơn hàng (Order ID) và Email đặt hàng.',
+            'Please enter both your Order ID and order email address.'
+          )
+        );
+        return;
+      }
+      setShippingError('');
+      setShippingLoading(true);
+      try {
+        const res = await apiFetch(
+          `/api/orders/shipping-status?orderId=${encodeURIComponent(cleanId)}&email=${encodeURIComponent(cleanEmail)}`
+        );
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && (d.shipping || d.order)) {
+          const shippingData: LiveShippingTracking =
+            d.shipping || d.order?.shipping_tracking || buildLiveShippingTracking(d.order);
+          setLiveShipping(shippingData);
+          setLiveOrderSummary(d.order || null);
+        } else {
+          setLiveShipping(null);
+          setLiveOrderSummary(null);
+          setShippingError(
+            d.error ||
+              t(
+                'Không tìm thấy đơn hàng khớp với Mã đơn hàng và Email đã nhập.',
+                'No matching shipment found for this Order ID and email address.'
+              )
+          );
+        }
+      } catch {
+        setLiveShipping(null);
+        setLiveOrderSummary(null);
+        setShippingError(t('Không thể kết nối máy chủ để cập nhật vận chuyển.', 'Unable to connect to shipping service.'));
+      } finally {
+        setShippingLoading(false);
+      }
+    },
+    [apiFetch, t]
+  );
+
+  const handleShippingSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchLiveShipping(shippingOrderId, shippingEmail);
+  };
+
+  // Optional auto-refresh every 30s while an active (in-progress) shipment is displayed
+  useEffect(() => {
+    if (!liveShipping) return;
+    if (
+      liveShipping.shippingStatusCode === 'delivered' ||
+      liveShipping.shippingStatusCode === 'cancelled' ||
+      liveShipping.shippingStatusCode === 'returned'
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (shippingOrderId.trim() && shippingEmail.trim()) {
+        fetchLiveShipping(shippingOrderId, shippingEmail);
+      }
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [liveShipping, shippingOrderId, shippingEmail, fetchLiveShipping]);
+
+  const handleTrack = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = queryValue.trim();
+    if (!trimmed) {
+      setError(t('Vui lòng nhập thông tin tra cứu.', 'Please enter a lookup value.'));
+      return;
+    }
+    setError('');
+    setSearching(true);
+    try {
+      const paramKey =
+        lookupMode === 'orderNumber' ? 'orderNumber' : lookupMode === 'phone' ? 'phone' : 'email';
+      const res = await apiFetch(`/api/orders/track?${paramKey}=${encodeURIComponent(trimmed)}`);
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const list = Array.isArray(d.orders) ? d.orders : d.order ? [d.order] : [];
+        setOrders(list);
+        if (list.length === 0) {
+          setError(t('Không tìm thấy đơn hàng.', 'No matching orders found.'));
+        }
+      } else {
+        setOrders([]);
+        setError(d.error || t('Không tìm thấy đơn hàng.', 'Order not found.'));
+      }
+    } catch {
+      setOrders([]);
+      setError(t('Lỗi kết nối máy chủ.', 'Server connection error.'));
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  return (
+    <div className="max-w-[920px] mx-auto px-6 py-12 space-y-10">
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+          {t('Cổng Vận chuyển & Đơn hàng ROAR COFFEE', 'ROAR COFFEE Order & Logistics Center')}
+        </p>
+        <h1 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+          {t('Tra cứu Đơn hàng & Vận chuyển', 'Track Order & Shipping Status')}
+        </h1>
+      </div>
+
+      {/* DEDICATED SECTION: REAL-TIME SHIPPING STATUS & ESTIMATED ARRIVAL (ORDER ID + EMAIL) */}
+      <section
+        aria-labelledby="live-shipping-heading"
+        className="rounded-2xl border border-[#00552B]/25 dark:border-[#C6A667]/30 bg-white dark:bg-[#16221C] overflow-hidden shadow-xs"
+      >
+        <div className="bg-[#003D25] text-[#F8F5EF] px-6 py-5 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-[#C6A667]">
+              <Truck className="w-3.5 h-3.5" />
+              <span>{t('Kiểm tra Vận chuyển Trực tiếp', 'Real-Time Shipping & ETA Tracker')}</span>
+            </div>
+            <h2 id="live-shipping-heading" className="text-xl font-bold text-white">
+              {t('Trạng thái Giao hàng & Ngày nhận Dự kiến', 'Live Shipping Status & Estimated Arrival Date')}
+            </h2>
+            <p className="text-xs text-[#F8F5EF]/80">
+              {t(
+                'Nhập Mã đơn hàng (Order ID) và Email đặt hàng để xem tiến độ vận chuyển theo thời gian thực và ngày giao dự kiến.',
+                'Enter your Order ID and order email address to fetch live shipping status and estimated arrival date.'
+              )}
+            </p>
+          </div>
+          {liveShipping && (
+            <button
+              type="button"
+              onClick={() => fetchLiveShipping(shippingOrderId, shippingEmail)}
+              disabled={shippingLoading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d4b67a] text-[#111111] text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${shippingLoading ? 'animate-spin' : ''}`} />
+              <span>{t('Cập nhật trạng thái', 'Refresh Status')}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="p-6 space-y-6">
+          <form onSubmit={handleShippingSubmit} className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div className="md:col-span-5">
+                <label htmlFor="live-order-id" className="block text-xs font-semibold text-[#202020]/75 dark:text-[#F1EFEA]/75 mb-1.5">
+                  {t('Mã đơn hàng (Order ID) *', 'Order ID *')}
+                </label>
+                <input
+                  id="live-order-id"
+                  type="text"
+                  required
+                  value={shippingOrderId}
+                  onChange={(e) => setShippingOrderId(e.target.value)}
+                  placeholder="RC-20261114-1892"
+                  className="w-full bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded-lg px-3.5 py-2.5 text-sm font-mono text-[#202020] dark:text-[#F1EFEA] focus:outline-none focus:border-[#00552B] dark:focus:border-[#C6A667]"
+                />
+              </div>
+
+              <div className="md:col-span-5">
+                <label htmlFor="live-order-email" className="block text-xs font-semibold text-[#202020]/75 dark:text-[#F1EFEA]/75 mb-1.5">
+                  {t('Email đặt hàng *', 'Order Email *')}
+                </label>
+                <input
+                  id="live-order-email"
+                  type="email"
+                  required
+                  value={shippingEmail}
+                  onChange={(e) => setShippingEmail(e.target.value)}
+                  placeholder="member@roarcoffee.vn"
+                  className="w-full bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-[#202020] dark:text-[#F1EFEA] focus:outline-none focus:border-[#00552B] dark:focus:border-[#C6A667]"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <button
+                  type="submit"
+                  disabled={shippingLoading}
+                  className="w-full py-2.5 px-4 bg-[#00552B] hover:bg-[#003D25] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {shippingLoading ? t('Đang tải...', 'Fetching...') : t('Kiểm tra', 'Check ETA')}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+              <span>{t('Mã mẫu tra cứu nhanh:', 'Quick sample orders:')}</span>
+              {[
+                { id: 'RC-20261114-1892', email: 'member@roarcoffee.vn', tagVi: 'Đang giao', tagEn: 'Shipping' },
+                { id: 'RC-20261115-2048', email: 'member@roarcoffee.vn', tagVi: 'Chờ xác nhận', tagEn: 'Pending' },
+                { id: 'RC-20261101-1001', email: 'member@roarcoffee.vn', tagVi: 'Đã giao', tagEn: 'Completed' },
+              ].map((sample) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => {
+                    setShippingOrderId(sample.id);
+                    setShippingEmail(sample.email);
+                    fetchLiveShipping(sample.id, sample.email);
+                  }}
+                  className="px-2 py-0.5 rounded bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] font-mono text-[#00552B] dark:text-[#C6A667] cursor-pointer transition-colors"
+                >
+                  {sample.id} ({t(sample.tagVi, sample.tagEn)})
+                </button>
+              ))}
+            </div>
+          </form>
+
+          {shippingError && (
+            <div role="alert" className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs font-medium text-red-700 dark:text-red-300">
+              {shippingError}
+            </div>
+          )}
+
+          {liveShipping && (
+            <div className="space-y-6 pt-2 border-t border-[#202020]/10 dark:border-white/10">
+              {/* Top 3 Live Shipping Summary Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* 1. Live Shipping Status */}
+                <div className="rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                      {t('Trạng thái giao vận', 'Shipping Status')}
+                    </span>
+                    <span className="font-mono text-[#00552B] dark:text-[#C6A667]">
+                      {localizeOrderStatus(liveShipping.orderStatus, lang)}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">
+                    {lang === 'vi' ? liveShipping.shippingStatusVi : liveShipping.shippingStatusEn}
+                  </p>
+                  <p className="text-[11px] font-mono text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                    {liveShipping.carrierName} · {liveShipping.trackingCode}
+                  </p>
+                </div>
+
+                {/* 2. Estimated Arrival Date */}
+                <div className="rounded-xl bg-[#00552B]/8 dark:bg-[#C6A667]/12 border border-[#00552B]/25 dark:border-[#C6A667]/35 p-4 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>{t('Ngày nhận dự kiến', 'Estimated Arrival Date')}</span>
+                  </div>
+                  <p className="text-lg font-bold font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                    {liveShipping.estimatedArrivalDate || t('Không áp dụng', 'N/A')}
+                  </p>
+                  <p className="text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75">
+                    {lang === 'vi' ? liveShipping.estimatedArrivalDisplayVi : liveShipping.estimatedArrivalDisplayEn}
+                  </p>
+                </div>
+
+                {/* 3. Current Hub / Checkpoint */}
+                <div className="rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 p-4 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                    <MapPin className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                    <span>{t('Vị trí & Cập nhật', 'Current Checkpoint')}</span>
+                  </div>
+                  <p className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] line-clamp-2">
+                    {lang === 'vi' ? liveShipping.currentLocationVi : liveShipping.currentLocationEn}
+                  </p>
+                  <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    <span>
+                      {t('Đồng bộ lúc:', 'Synced:')} {new Date(liveShipping.syncedAt).toLocaleTimeString(lang === 'vi' ? 'vi-VN' : 'en-US')}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Progress Bar & Fulfillment Timeline */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#202020] dark:text-[#F1EFEA]">
+                    {t('Tiến trình xử lý & vận chuyển', 'Fulfillment & Transit Progress')}
+                  </span>
+                  <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                    {liveShipping.progressPercent}%
+                  </span>
+                </div>
+
+                <div className="w-full h-2.5 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      liveShipping.shippingStatusCode === 'cancelled' || liveShipping.shippingStatusCode === 'returned'
+                        ? 'bg-red-500'
+                        : 'bg-gradient-to-r from-[#00552B] to-[#C6A667]'
+                    }`}
+                    style={{ width: `${liveShipping.progressPercent}%` }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
+                  {liveShipping.timeline.map((step) => (
+                    <div
+                      key={step.key}
+                      className={`rounded-xl border p-3.5 space-y-1.5 transition-colors ${
+                        step.active
+                          ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B]/6 dark:bg-[#C6A667]/12'
+                          : step.completed
+                            ? 'border-[#00552B]/25 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512]'
+                            : 'border-[#202020]/10 dark:border-white/10 opacity-55'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                            step.completed || step.active
+                              ? 'bg-[#00552B] text-white dark:bg-[#C6A667] dark:text-[#111111]'
+                              : 'bg-[#202020]/15 dark:bg-white/15 text-[#202020]/70 dark:text-[#F1EFEA]/70'
+                          }`}
+                        >
+                          {step.completed ? <Check className="w-3 h-3" /> : '·'}
+                        </span>
+                        {step.timestamp && (
+                          <span className="text-[10px] font-mono text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                            {step.timestamp}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA]">
+                        {lang === 'vi' ? step.labelVi : step.labelEn}
+                      </p>
+                      <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-snug">
+                        {lang === 'vi' ? step.descVi : step.descEn}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Order Recipient & Summary Line */}
+              {liveOrderSummary && (
+                <div className="rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="space-y-0.5">
+                    <p className="font-semibold text-[#202020] dark:text-[#F1EFEA]">
+                      {liveOrderSummary.order_number} · {liveOrderSummary.customer_name} ({liveOrderSummary.customer_email})
+                    </p>
+                    <p className="text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      {t('Địa chỉ giao:', 'Destination:')} {liveOrderSummary.shipping_address}
+                    </p>
+                  </div>
+                  <div className="text-right font-mono">
+                    <span className="font-bold text-[#00552B] dark:text-[#C6A667] block tabular-nums">
+                      {formatPrice(liveOrderSummary.total)}
+                    </span>
+                    {Array.isArray(liveOrderSummary.items) && (
+                      <span className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                        {liveOrderSummary.items.length} {t('dòng sản phẩm', 'item(s)')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* EXISTING GENERAL ORDER & PAYMENT LOOKUP */}
+      <section className="space-y-6">
+        <div className="space-y-1">
+          <h2 className="text-xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+            {t('Tra cứu Chi tiết Hóa đơn & Thanh toán', 'Full Order & Payment Lookup')}
+          </h2>
+          <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
+            {t(
+              'Hoặc chọn 1 trong 3 điều kiện bên dưới để tra cứu nhanh hóa đơn và mã thanh toán QR của đơn hàng.',
+              'Or choose any 1 of 3 conditions below to view full order items and QR payment details.'
+            )}
+          </p>
+        </div>
+
+        <form onSubmit={handleTrack} className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4 text-sm">
+          <div className="grid grid-cols-3 gap-2 p-1 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+            {[
+              { id: 'orderNumber', vi: '1. Mã đơn hàng', en: '1. Order Number' },
+              { id: 'phone', vi: '2. Số điện thoại', en: '2. Phone Number' },
+              { id: 'email', vi: '3. Email đặt hàng', en: '3. Email Address' },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setLookupMode(m.id as 'orderNumber' | 'phone' | 'email');
+                  setError('');
+                }}
+                className={`py-2 px-2.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  lookupMode === m.id
+                    ? 'bg-[#00552B] text-white'
+                    : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#202020] dark:hover:text-white'
+                }`}
+              >
+                {t(m.vi, m.en)}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type={lookupMode === 'email' ? 'email' : lookupMode === 'phone' ? 'tel' : 'text'}
+              required
+              value={queryValue}
+              onChange={(e) => setQueryValue(e.target.value)}
+              placeholder={
+                lookupMode === 'orderNumber'
+                  ? t('Nhập mã đơn hàng (vd: RC-20261101-1001)', 'Enter Order Number (e.g. RC-20261101-1001)')
+                  : lookupMode === 'phone'
+                    ? t('Nhập số điện thoại đặt hàng (vd: 0901234567)', 'Enter Phone Number (e.g. +84 901 234 567)')
+                    : t('Nhập email đặt hàng (vd: member@roarcoffee.vn)', 'Enter Email Address (e.g. member@roarcoffee.vn)')
+              }
+              className="flex-1 bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3.5 py-2.5 font-mono"
+            />
+            <button
+              type="submit"
+              disabled={searching}
+              className="bg-[#00552B] text-white font-semibold rounded px-6 py-2.5 hover:bg-[#003D25] cursor-pointer disabled:opacity-50"
+            >
+              {searching ? t('Đang tra cứu...', 'Searching...') : t('Tra cứu đơn', 'Track Order')}
+            </button>
+          </div>
+        </form>
+
+        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+
+        {orders.length > 0 && (
+          <div className="space-y-6">
+            <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
+              {t(`Tìm thấy ${orders.length} đơn hàng phù hợp:`, `Found ${orders.length} matching order(s):`)}
+            </p>
+            {orders.map((order) => {
+              const shipInfo: LiveShippingTracking | null = order.shipping_tracking || null;
+              return (
+                <div key={order.id || order.order_number} className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#202020]/10 dark:border-white/10">
+                    <div>
+                      <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">{order.order_number}</span>
+                      <p className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                        {order.customer_name} · {order.customer_phone} · {order.created_at}
+                      </p>
+                    </div>
+                    <div className="text-right text-xs">
+                      <span className="font-semibold text-[#202020] dark:text-[#F1EFEA] block">
+                        {t('Trạng thái:', 'Status:')} {localizeOrderStatus(order.order_status, lang)}
+                      </span>
+                      {order.tracking_code && (
+                        <span className="font-mono text-[#00552B] dark:text-[#C6A667] block">
+                          {t('Mã vận đơn:', 'Tracking:')} {order.tracking_code}
+                        </span>
+                      )}
+                      {shipInfo?.estimatedArrivalDate && (
+                        <span className="text-[11px] text-[#00552B] dark:text-[#C6A667] font-mono block">
+                          {lang === 'vi' ? shipInfo.estimatedArrivalDisplayVi : shipInfo.estimatedArrivalDisplayEn}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="space-y-2 text-sm">
+                    {(order.items || []).map((it: any) => (
+                      <div key={it.id} className="flex justify-between gap-3">
+                        <span>
+                          {lang === 'vi' ? it.product_name_vi : it.product_name_en} ({localizeVariantLabel(it.variant_label, lang)}) × {it.quantity}
+                        </span>
+                        <span className="font-mono tabular-nums shrink-0">{formatPrice(it.line_total_vnd)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {Boolean(order.require_invoice) && (
+                    <div className="rounded-lg bg-[#FFFBF2] dark:bg-[#0E1512] border border-[#C6A667]/40 p-3 text-xs space-y-0.5">
+                      <p className="font-bold text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{t('Yêu cầu Hóa đơn VAT Công ty', 'Company VAT Invoice Requested')}</span>
+                      </p>
+                      <p>
+                        {order.invoice_company_name} · MST:{' '}
+                        <span className="font-mono font-bold">{order.invoice_tax_id}</span>
+                      </p>
+                      <p className="text-[#202020]/70 dark:text-[#F1EFEA]/70">
+                        {order.invoice_company_address}
+                        {order.invoice_email ? ` · ${order.invoice_email}` : ''}
+                      </p>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-3 font-bold pt-3 border-t border-[#202020]/10 dark:border-white/10">
+                    <div className="flex items-center gap-3">
+                      <span>{t('Tổng đơn', 'Total')}:</span>
+                      <span className="tabular-nums text-[#00552B] dark:text-[#C6A667]">{formatPrice(order.total)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printOrderInvoice(
+                          {
+                            orderNumber: order.order_number,
+                            createdAt: order.created_at,
+                            customerName: order.customer_name,
+                            customerEmail: order.customer_email,
+                            customerPhone: order.customer_phone,
+                            shippingAddress: order.shipping_address,
+                            paymentMethod: order.payment_method,
+                            paymentStatus: localizePaymentStatus(order.payment_status, lang),
+                            orderStatus: localizeOrderStatus(order.order_status, lang),
+                            subtotal: order.subtotal,
+                            discountAmount: order.discount_amount,
+                            pointsDiscount: order.points_discount,
+                            shippingFee: order.shipping_fee,
+                            total: order.total,
+                            items: order.items || [],
+                            invoiceInfo: order.require_invoice
+                              ? {
+                                  required: true,
+                                  companyName: order.invoice_company_name,
+                                  taxId: order.invoice_tax_id,
+                                  companyAddress: order.invoice_company_address,
+                                  invoiceEmail: order.invoice_email,
+                                }
+                              : { required: false },
+                          },
+                          lang,
+                          formatPrice,
+                          settings
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-xs font-semibold hover:bg-[#00552B]/5 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>{t('In hóa đơn', 'Print Receipt')}</span>
+                    </button>
+                  </div>
+
+                  {Array.isArray(order.gift_dispatches) && order.gift_dispatches.length > 0 && (
+                    <div className="rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#00552B]/20 dark:border-[#C6A667]/30 p-4 space-y-2.5 text-xs">
+                      <p className="font-bold text-[#00552B] dark:text-[#C6A667]">
+                        {t(`Danh sách E-Voucher Quà Tặng (${order.gift_dispatches.length})`, `Gift E-Vouchers (${order.gift_dispatches.length})`)}
+                      </p>
+                      <div className="space-y-2">
+                        {order.gift_dispatches.map((gd: any) => (
+                          <div key={gd.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b last:border-b-0 border-[#202020]/10 dark:border-white/10">
+                            <div>
+                              <span className="font-semibold block">
+                                {gd.recipient_name} ({gd.recipient_contact}) · {formatPrice(gd.face_value_vnd)}
+                              </span>
+                              <span className="text-[11px] opacity-70">
+                                {gd.delivery_channel === 'email' ? 'Email' : 'SMS / Zalo'} · {t('HSD', 'Exp')}: {String(gd.expires_at).slice(0, 10)}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <code className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">{gd.voucher_code}</code>
+                              <span className="px-2 py-0.5 rounded bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[11px] font-semibold">
+                                {gd.status === 'active'
+                                  ? t('Đã kích hoạt', 'Active')
+                                  : gd.status === 'redeemed'
+                                    ? t('Đã dùng', 'Redeemed')
+                                    : t('Đợi nhận Code', 'Pending Code')}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <PaymentQRPanel
+                    orderNumber={order.order_number}
+                    customerEmail={order.customer_email}
+                    paymentMethod={order.payment_method}
+                    totalVnd={order.total}
+                    initialPaymentStatus={order.payment_status}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

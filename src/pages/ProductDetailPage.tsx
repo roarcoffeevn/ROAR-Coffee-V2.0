@@ -1,0 +1,1829 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, BookOpen, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Expand, Flame, Gamepad2, Gift, Heart, HelpCircle, Link2, RefreshCw, Share2, ShieldAlert, ShoppingBag, Star, Tag, X } from 'lucide-react';
+import { B2BInquiryModal } from '../components/B2BInquiryModal';
+import { CafeMarginCalculator } from '../components/CafeMarginCalculator';
+import { CoffeeCompareButton } from '../components/CoffeeCompareBar';
+import { GiftVoucherModal } from '../components/GiftVoucherModal';
+import { RecentlyViewedStrip, recordRecentlyViewed } from '../components/RecentlyViewedStrip';
+import { MediaImage } from '../components/MediaImage';
+import { ScrollReveal } from '../components/ScrollReveal';
+import { useI18n } from '../i18n/I18nContext';
+import { type Product, useStore } from '../context/StoreContext';
+import { getProductGallery } from '../lib/media';
+import { localizeBrewingMethod, localizeCoffeeType, localizeJournalCategory, localizeVariantLabel } from '../lib/i18nHelpers';
+import { resolveVolumeTier } from '../lib/pricing';
+import { updateCustomSeoHead, upsertJsonLd } from '../lib/routeSeo';
+import { fetchJournalWithFallback, fetchProductBySlugWithFallback, fetchProductsWithFallback } from '../lib/staticFallback';
+import { getArticlesForProduct } from '../lib/journalEcosystem';
+import {
+  buildCanonicalShareUrl,
+  buildFacebookShareHref,
+  buildInstagramCaption,
+  canUseNativeShare,
+  copyShareText,
+} from '../lib/socialShare';
+
+export const ProductDetailPage: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const { lang, t, localePath } = useI18n();
+  const {
+    formatPrice,
+    addToCart,
+    wishlist,
+    toggleWishlist,
+    trackRecentlyViewed,
+    user,
+    apiFetch,
+    showToast,
+    setCustomBreadcrumb,
+    activeGameClaims,
+    pendingVoucherCode,
+    setPendingVoucherCode,
+    cartOpen,
+    refreshUser,
+  } = useStore();
+
+  const [product, setProduct] = useState<Product | null>(null);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [related, setRelated] = useState<Product[]>([]);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewBrewMethod, setReviewBrewMethod] = useState('Phin Truyền Thống');
+  const [scoreBody, setScoreBody] = useState(4);
+  const [scoreAcidity, setScoreAcidity] = useState(3);
+  const [scoreAroma, setScoreAroma] = useState(5);
+  const [scoreSweetness, setScoreSweetness] = useState(4);
+  const [reviewPhotoDataUrl, setReviewPhotoDataUrl] = useState<string>('');
+  const [reviewPhotoPreview, setReviewPhotoPreview] = useState<string>('');
+  const [reviewLightboxImg, setReviewLightboxImg] = useState<string | null>(null);
+  const [latestBatch, setLatestBatch] = useState<any | null>(null);
+  const [b2bOpen, setB2bOpen] = useState(false);
+  const [b2bType, setB2bType] = useState<'sample_request' | 'green_quotation' | 'wholesale_partner'>('wholesale_partner');
+  const [giftModalOpen, setGiftModalOpen] = useState(false);
+  const [giftModalMode, setGiftModalMode] = useState<'self' | 'gift'>('gift');
+  const [voucherCatalog, setVoucherCatalog] = useState<Product[]>([]);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [showStickyBuy, setShowStickyBuy] = useState(false);
+  const buyBoxRef = useRef<HTMLDivElement | null>(null);
+  const [journalArticles, setJournalArticles] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetchJournalWithFallback()
+      .then((list) => setJournalArticles(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, []);
+
+  const matchedJournalArticles = useMemo(
+    () => (product ? getArticlesForProduct(product, journalArticles) : []),
+    [product, journalArticles]
+  );
+
+  const fetchProduct = () => {
+    if (!slug) return;
+    setLoading(true);
+    fetchProductBySlugWithFallback(slug)
+      .then((d) => {
+        if (!d) {
+          setProduct(null);
+          return;
+        }
+        setProduct(d.product);
+        recordRecentlyViewed(d.product);
+        setReviews(d.reviews || []);
+        setRelated(d.related || []);
+        setSelectedVariantIdx(0);
+        setActiveImageIdx(0);
+        trackRecentlyViewed(d.product.slug);
+        try {
+          const prevSlugs: string[] = JSON.parse(localStorage.getItem('roar_recent_viewed_slugs') || '[]');
+          const nextSlugs = [d.product.slug, ...(Array.isArray(prevSlugs) ? prevSlugs : []).filter((s) => s !== d.product.slug)].slice(0, 8);
+          localStorage.setItem('roar_recent_viewed_slugs', JSON.stringify(nextSlugs));
+        } catch {
+          // ignore storage quota errors
+        }
+        document.title = `${lang === 'vi' ? d.product.name_vi : d.product.name_en} | ROAR COFFEE®`;
+      })
+      .catch(() => setProduct(null))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    const checkSticky = () => {
+      if (buyBoxRef.current) {
+        const rect = buyBoxRef.current.getBoundingClientRect();
+        // Show floating purchase bar once hero buy box bottom passes near top or user scrolls down into details
+        setShowStickyBuy(rect.bottom < 120 || window.scrollY > 420);
+      } else {
+        setShowStickyBuy(window.scrollY > 360);
+      }
+    };
+    window.addEventListener('scroll', checkSticky, { passive: true });
+    window.addEventListener('resize', checkSticky, { passive: true });
+    checkSticky();
+    return () => {
+      window.removeEventListener('scroll', checkSticky);
+      window.removeEventListener('resize', checkSticky);
+    };
+  }, [product?.id]);
+
+  useEffect(() => {
+    fetchProduct();
+    setLatestBatch(null);
+    if (slug) {
+      apiFetch(`/api/roast-batches/by-product/${encodeURIComponent(slug)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.batch) setLatestBatch(d.batch);
+        })
+        .catch(() => {});
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    if (!product) return;
+    const catNode =
+      product.category === 'green_bean'
+        ? { labelVi: 'Cà phê Nhân xanh B2B', labelEn: 'Green Coffee Matrix', to: '/coffee/green-beans' }
+        : product.category === 'roasted_beans'
+          ? { labelVi: 'Cà phê Hạt rang', labelEn: 'Roasted Coffee Beans', to: '/coffee/roasted-beans' }
+          : product.category === 'instant'
+            ? { labelVi: 'Cà phê Hòa tan', labelEn: 'Instant Coffee', to: '/coffee/instant' }
+            : product.category === 'pepper'
+              ? { labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', to: '/coffee/pepper' }
+              : { labelVi: 'Cà phê Rang xay', labelEn: 'Roasted Coffee', to: '/coffee/roasted' };
+    setCustomBreadcrumb([
+      { labelVi: 'Cửa hàng', labelEn: 'Shop', to: '/shop' },
+      catNode,
+      { labelVi: product.name_vi, labelEn: product.name_en },
+    ]);
+
+    const pTitle = `${lang === 'vi' ? product.name_vi : product.name_en} (${product.sku}) | ROAR COFFEE®`;
+    const pDesc =
+      (lang === 'vi' ? product.description_vi : product.description_en)?.slice(0, 155) ||
+      (lang === 'vi'
+        ? `${product.name_vi} chính hãng ROAR COFFEE® — rang mộc chuẩn COA, giao hàng toàn quốc.`
+        : `${product.name_en} by ROAR COFFEE® — fresh Vietnamese roast & verified COA standards.`);
+    updateCustomSeoHead({
+      title: pTitle,
+      description: pDesc,
+      pathname: typeof window !== 'undefined' ? window.location.pathname : `/product/${product.slug}`,
+      type: 'product',
+    });
+
+    const isGreenItem = product.category === 'green_bean';
+    const isVoucherItem = product.sub_category === 'Gift Voucher' || product.slug.startsWith('gift-voucher-');
+    const faqItems = isGreenItem
+      ? [
+          {
+            q: t('Ký hiệu CBU và Culi trong thông số lô hàng có nghĩa là gì?', 'What do CBU and Culi mean in lot specifications?'),
+            a: t(
+              'CBU là ký hiệu thương mại chính thức của ROAR COFFEE cho phương pháp chế biến ướt (Washed Process). Culi dùng để chỉ phân loại hình thái học hạt tròn đơn nhân (Peaberry), không phải loài thực vật riêng.',
+              'CBU is ROAR COFFEE’s official commercial designation for Washed Process. Culi denotes single-seed peaberry morphology rather than a separate botanical species.'
+            ),
+          },
+          {
+            q: t('ROAR COFFEE có hỗ trợ gửi mẫu thử và cung cấp COA theo lô không?', 'Do you provide green sample lots and COA reports?'),
+            a: t(
+              'Có. Đối tác rang xay có thể nhấn "Yêu cầu mẫu thử" ngay trên trang để nhận mẫu test ẩm (≤12.5%), tỷ trọng, cỡ sàng và phiếu COA theo mùa vụ.',
+              'Yes. Roasters may click Request Sample on this page to evaluate moisture (≤12.5%), screen distribution, density and verified COA paperwork.'
+            ),
+          },
+          {
+            q: t('Quy cách đóng bao thương mại và điều kiện xuất khẩu áp dụng thế nào?', 'What packaging weights and commercial Incoterms are supported?'),
+            a: t(
+              'Chúng tôi đóng bao đay / GrainPro 30kg, 60kg, 69kg hoặc bao jumbo 1,000kg theo điều kiện EXW, FOB hoặc CIF thỏa thuận trong hợp đồng.',
+              'Standard commercial lots ship in 30kg, 60kg, 69kg jute/GrainPro bags or 1,000kg jumbo totes under EXW, FOB or CIF Incoterms.'
+            ),
+          },
+        ]
+      : isVoucherItem
+        ? [
+            {
+              q: t('Gift E-Voucher ROAR được gửi tới người nhận bằng cách nào?', 'How is a ROAR Gift E-Voucher delivered?'),
+              a: t(
+                'Sau khi thanh toán xác nhận, mã ROAR-GIFT-... được kích hoạt ngay để gửi qua Email hoặc SMS/Zalo kèm lời chúc riêng của bạn.',
+                'Once payment settles, the unique ROAR-GIFT-... voucher code activates for instant delivery via Email or SMS/Zalo.'
+              ),
+            },
+            {
+              q: t('Cách sử dụng mã Gift E-Voucher khi mua hàng?', 'How do recipients redeem their Gift E-Voucher?'),
+              a: t(
+                'Người nhận chỉ cần nhập mã ROAR-GIFT-... vào ô "Áp dụng Voucher" tại bước Thanh toán để trừ trực tiếp đúng mệnh giá vào đơn hàng.',
+                'Enter the ROAR-GIFT-... code in the Checkout Promo Code field to deduct its full face value directly from the order.'
+              ),
+            },
+          ]
+        : product.category === 'pepper'
+          ? [
+              {
+                q: t('Tiêu Đen và Tiêu Sọ Tây Nguyên có nguyên chất 100% không?', 'Are ROAR Central Highlands Black & White Peppers 100% pure?'),
+                a: t(
+                  'Cam kết 100% hạt tiêu thu hái chín chọn lọc từ Đắk Lắk – Gia Lai, không pha tạp, không phẩm màu, giữ trọn vị cay nồng và tinh dầu tự nhiên.',
+                  '100% pure selected peppercorns harvested from Dak Lak and Gia Lai with zero fillers or artificial colors, preserving natural piperine heat and aroma.'
+                ),
+              },
+              {
+                q: t('Hạn sử dụng và cách bảo quản hũ tiêu & cối xay 70g?', 'How should glass pepper jars and 70g grinders be stored?'),
+                a: t(
+                  'Đóng nắp kín ngay sau khi sử dụng, đặt ở nơi khô ráo, thoáng mát, tránh hơi ẩm trực tiếp từ bếp đun. Hạn sử dụng 24 tháng.',
+                  'Keep the lid tightly sealed in a cool, dry pantry away from cooking steam. Best aroma within 24 months.'
+                ),
+              },
+            ]
+        : [
+            {
+              q: t('Nên chọn Cà phê Nguyên hạt (Whole Bean) hay Xay sẵn cho Phin / Espresso?', 'Should I choose Whole Bean or pre-ground for Phin / Espresso?'),
+              a: t(
+                'Nếu có máy xay tại nhà hoặc quán, hãy chọn Nguyên hạt để giữ tối đa hương thơm lâu hơn. Nếu pha ngay, bạn có thể chọn sẵn cỡ xay Phin (vừa-thô) hoặc Espresso (mịn) ngay trong tùy chọn.',
+                'Choose Whole Bean if you grind fresh on demand. Otherwise, select our calibrated Phin (medium-coarse) or Espresso (fine) grind option above.'
+              ),
+            },
+            {
+              q: t('Cà phê ROAR rang mộc bảo quản được bao lâu để giữ trọn hương vị?', 'How should ROAR fresh-roasted coffee be stored and what is its shelf life?'),
+              a: t(
+                'Cà phê được đóng túi van một chiều chống oxy hóa, hạn sử dụng 12 tháng kể từ ngày rang. Hương vị đạt đỉnh trong 1–8 tuần đầu ở nơi khô ráo, tránh ánh nắng trực tiếp.',
+                'Packed in one-way degassing valve bags with a 12-month shelf life. Peak aromatics shine within weeks 1–8 when kept sealed in a cool, dark cupboard.'
+              ),
+            },
+            {
+              q: t('Mua số lượng lớn theo kg cho quán/văn phòng có được chiết khấu tự động không?', 'Do bulk kg orders for cafes and offices receive automatic tier discounts?'),
+              a: t(
+                'Với dòng Cà phê Hạt rang theo kg, hệ thống tự động áp dụng bảng giá 5 nấc sản lượng (1kg, 5–19kg, 20–49kg, 50–99kg và ≥100kg) ngay khi tăng số lượng hoặc trong giỏ hàng.',
+                'Yes. All roasted-bean kg SKUs automatically calculate 5 volume pricing tiers (1kg, 5–19kg, 20–49kg, 50–99kg and ≥100kg) in real time.'
+              ),
+            },
+          ];
+
+    const avgRating =
+      reviews.length > 0
+        ? Number((reviews.reduce((sum, r) => sum + Number(r.rating || 5), 0) / reviews.length).toFixed(1))
+        : null;
+
+    upsertJsonLd('roar-product-jsonld', {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: lang === 'vi' ? product.name_vi : product.name_en,
+      sku: product.sku,
+      description: pDesc,
+      brand: { '@type': 'Brand', name: 'ROAR COFFEE' },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'VND',
+        price: String(product.price_vnd || 0),
+        availability: 'https://schema.org/InStock',
+      },
+      ...(avgRating
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: String(avgRating),
+              reviewCount: String(reviews.length),
+            },
+          }
+        : {}),
+    });
+
+    upsertJsonLd('roar-faq-jsonld', {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqItems.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    });
+
+    return () => {
+      setCustomBreadcrumb(null);
+      upsertJsonLd('roar-product-jsonld', null);
+      upsertJsonLd('roar-faq-jsonld', null);
+    };
+  }, [product, lang, reviews, setCustomBreadcrumb, t]);
+
+  if (loading) {
+    return <div className="max-w-[1280px] mx-auto px-6 py-20 text-center text-sm">{t('Đang tải sản phẩm...', 'Loading product...')}</div>;
+  }
+
+  if (!product) {
+    return (
+      <div className="max-w-[1280px] mx-auto px-6 py-20 text-center space-y-4">
+        <p className="text-lg font-semibold">{t('Không tìm thấy sản phẩm.', 'Product not found.')}</p>
+        <Link to={localePath('/shop')} className="inline-block px-5 py-2.5 bg-[#00552B] text-white text-sm rounded">
+          {t('Quay lại cửa hàng', 'Back to Catalog')}
+        </Link>
+      </div>
+    );
+  }
+
+  const hasVolumeTiers =
+    Array.isArray(product.pricing_tiers) && product.pricing_tiers.length > 0;
+  const activeTier = hasVolumeTiers ? resolveVolumeTier(product.pricing_tiers, quantity) : null;
+
+  const activeVariant = product.variants[selectedVariantIdx] || {
+    label: 'Standard',
+    priceVnd: product.price_vnd,
+    priceUsd: product.price_usd,
+  };
+  const effectiveUnitVnd = activeTier ? activeTier.priceVnd : activeVariant.priceVnd;
+  const effectiveUnitUsd = activeTier ? activeTier.priceUsd : activeVariant.priceUsd;
+  const wished = wishlist.includes(product.slug);
+  const isGreen = product.category === 'green_bean';
+  const isGiftVoucher = product.sub_category === 'Gift Voucher' || product.slug.startsWith('gift-voucher-');
+
+  const handleAdd = (goCheckout = false) => {
+    addToCart({
+      productId: product.id,
+      slug: product.slug,
+      sku: product.sku,
+      nameVi: product.name_vi,
+      nameEn: product.name_en,
+      variantLabel: hasVolumeTiers
+        ? `${quantity} kg · ${activeTier ? activeTier.labelVi : '1 kg'}`
+        : activeVariant.label,
+      unitPriceVnd: effectiveUnitVnd,
+      unitPriceUsd: effectiveUnitUsd,
+      quantity,
+      imageKey: product.image_key,
+      unit: hasVolumeTiers ? 'kg' : 'unit',
+      pricingTiers: hasVolumeTiers ? product.pricing_tiers : undefined,
+    });
+    showToast(t('Đã thêm sản phẩm vào giỏ hàng', 'Added to shopping bag'));
+    if (goCheckout) navigate(localePath('/checkout'));
+  };
+
+  const handleReviewPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showToast(t('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.', 'Only JPG, PNG, or WebP images are supported.'));
+      return;
+    }
+    if (file.size > 2.4 * 1024 * 1024) {
+      showToast(t('Ảnh đánh giá tối đa 2.4MB.', 'Review photo must be under 2.4MB.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      setReviewPhotoDataUrl(dataUrl);
+      setReviewPhotoPreview(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const submitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await apiFetch(`/api/products/${product.slug}/reviews`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rating: reviewRating,
+        comment: reviewComment,
+        brewMethod: reviewBrewMethod,
+        scoreBody,
+        scoreAcidity,
+        scoreAroma,
+        scoreSweetness,
+        photoDataUrl: reviewPhotoDataUrl || undefined,
+      }),
+    });
+    const d = await res.json().catch(() => null);
+    if (res.ok) {
+      setReviewComment('');
+      setReviewPhotoDataUrl('');
+      setReviewPhotoPreview('');
+      const pts = Number(d?.pointsAwarded || 0);
+      showToast(
+        pts > 0
+          ? t(`Cảm ơn đánh giá kèm ảnh thực tế! Bạn nhận ngay +${pts} điểm ROAR.`, `Thank you for your photo review! You earned +${pts} ROAR points.`)
+          : t('Cảm ơn đánh giá của bạn!', 'Thank you for your review!')
+      );
+      fetchProduct();
+      if (pts > 0) refreshUser();
+    } else {
+      showToast(d?.error || t('Vui lòng đăng nhập để gửi đánh giá.', 'Please sign in to submit a review.'));
+    }
+  };
+
+  return (
+    <div className="max-w-[1280px] mx-auto px-6 pt-10 pb-28 space-y-14">
+      <Link
+        to={localePath(
+          isGreen
+            ? '/coffee/green-beans'
+            : product.category === 'roasted_beans'
+              ? '/coffee/roasted-beans'
+              : product.category === 'pepper'
+                ? '/coffee/pepper'
+                : '/shop'
+        )}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        <span>
+          {isGreen
+            ? t('Quay lại Ma trận Nhân xanh', 'Back to Green Coffee Matrix')
+            : product.category === 'roasted_beans'
+              ? t('Quay lại Cà phê Hạt rang', 'Back to Roasted Coffee Beans')
+              : product.category === 'pepper'
+                ? t('Quay lại Tiêu Tây Nguyên', 'Back to Highland Pepper')
+                : t('Quay lại danh mục', 'Back to Shop')}
+        </span>
+      </Link>
+
+      {/* Main Contiguous Purchase / Spec Module with Multi-Image Gallery */}
+      {(() => {
+        const gallery = getProductGallery(product);
+        const safeIdx = activeImageIdx < gallery.length ? activeImageIdx : 0;
+        const currentSlide = gallery[safeIdx];
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-6 space-y-3 max-w-[520px] w-full mx-auto">
+              <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 group">
+                <MediaImage
+                  imageKey={currentSlide.imageKey}
+                  alt={lang === 'vi' ? `${product.name_vi} — ${currentSlide.captionVi}` : `${product.name_en} — ${currentSlide.captionEn}`}
+                  brandMark="top-left"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 py-3 flex items-end justify-between gap-3">
+                  <p className="text-xs text-white/95 font-medium">
+                    {lang === 'vi' ? currentSlide.captionVi : currentSlide.captionEn}
+                  </p>
+                  <span className="font-mono text-[11px] text-[#C6A667] shrink-0 tabular-nums">
+                    {safeIdx + 1} / {gallery.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveImageIdx((i) => (i - 1 + gallery.length) % gallery.length)}
+                  aria-label="Previous product image"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveImageIdx((i) => (i + 1) % gallery.length)}
+                  aria-label="Next product image"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label="Expand gallery image"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-lg bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Expand className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Thumbnail Strip */}
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+                {gallery.map((slide, idx) => (
+                  <button
+                    key={`${slide.imageKey}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImageIdx(idx)}
+                    className={`aspect-[4/5] rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                      idx === safeIdx
+                        ? 'border-[#00552B] ring-2 ring-[#00552B]/20'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <MediaImage
+                      imageKey={slide.imageKey}
+                      alt={lang === 'vi' ? slide.captionVi : slide.captionEn}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {product.is_demo_data === 1 && (
+                <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75">
+                  <ShieldAlert className="w-4 h-4 text-[#C6A667] shrink-0 mt-0.5" />
+                  <span>
+                    {t(
+                      'Lưu ý minh bạch dữ liệu: Giá bán và tồn kho hiển thị là dữ liệu cấu hình phát triển; thông số kiểm định lô hàng (độ ẩm, tỷ trọng, lỗi, niên vụ) chỉ được công bố chính thức khi có chứng thư COA xác thực.',
+                      'Data transparency notice: Pricing and stock reflect configurable development values; technical lot data (moisture, density, defects, harvest year) is published strictly upon verified COA.'
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {lightboxOpen && (
+                <div
+                  className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 sm:p-8"
+                  onClick={() => setLightboxOpen(false)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(false)}
+                    aria-label="Close lightbox"
+                    className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                  <div className="max-w-lg w-full space-y-3 mx-auto" onClick={(e) => e.stopPropagation()}>
+                    <div className="aspect-[4/5] rounded-xl overflow-hidden bg-black">
+                      <MediaImage
+                        imageKey={currentSlide.imageKey}
+                        alt={lang === 'vi' ? currentSlide.captionVi : currentSlide.captionEn}
+                        brandMark="top-left"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-white/85">
+                      <span>{lang === 'vi' ? currentSlide.captionVi : currentSlide.captionEn}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveImageIdx((i) => (i - 1 + gallery.length) % gallery.length)}
+                          className="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 cursor-pointer"
+                        >
+                          ← {t('Trước', 'Prev')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveImageIdx((i) => (i + 1) % gallery.length)}
+                          className="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 cursor-pointer"
+                        >
+                          {t('Tiếp', 'Next')} →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+        <div
+          ref={buyBoxRef}
+          className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6"
+        >
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#00552B] dark:text-[#C6A667] font-mono">
+              <span>
+                {t('Mã SP:', 'SKU:')} {product.sku}
+                {product.sub_category && hasVolumeTiers ? ` (${product.sub_category})` : ''}
+                {product.barcode ? ` · Barcode: ${product.barcode}` : ''}
+                {' · '}
+                {localizeCoffeeType(product.coffee_type, lang)}
+              </span>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <CoffeeCompareButton product={product} compact />
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product.slug)}
+                  className="inline-flex items-center gap-1 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                >
+                  <Heart className={`w-4 h-4 ${wished ? 'fill-[#00552B] dark:fill-[#C6A667] text-[#00552B] dark:text-[#C6A667]' : ''}`} />
+                  <span>{wished ? t('Đã lưu', 'Saved') : t('Lưu lại', 'Wishlist')}</span>
+                </button>
+              </div>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {lang === 'vi' ? product.name_vi : product.name_en}
+            </h1>
+            <p className="text-sm text-[#00552B] dark:text-[#C6A667] font-medium">
+              {lang === 'vi' ? product.subtitle_vi : product.subtitle_en}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-y border-[#202020]/10 dark:border-white/10 py-4">
+            <div>
+              <span className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums">
+                {formatPrice(effectiveUnitVnd, effectiveUnitUsd)}
+                {hasVolumeTiers && <span className="text-sm font-medium opacity-75"> / kg</span>}
+              </span>
+              {activeTier && (
+                <span className="block text-xs font-semibold text-[#00552B] dark:text-[#C6A667] mt-0.5">
+                  {t('Mức áp dụng:', 'Active Tier:')} {lang === 'vi' ? activeTier.labelVi : activeTier.labelEn}
+                </span>
+              )}
+              {!isGreen && !isGiftVoucher && product.category !== 'pepper' && (() => {
+                let estCups = 0;
+                if (hasVolumeTiers) {
+                  estCups = 50; // 1kg / 20g
+                } else if (product.category === 'instant') {
+                  const m = activeVariant.label.match(/(\d+)\s*(gói|stick|sachet|hộp|túi|x)/i);
+                  estCups = m ? Math.max(1, Number(m[1])) : 10;
+                } else {
+                  const kgMatch = activeVariant.label.match(/(\d+(?:\.\d+)?)\s*kg/i);
+                  const gMatch = activeVariant.label.match(/(\d+(?:\.\d+)?)\s*g/i);
+                  const grams = kgMatch ? Number(kgMatch[1]) * 1000 : gMatch ? Number(gMatch[1]) : 250;
+                  estCups = Math.max(1, Math.round(grams / 20));
+                }
+                const perCupVnd = Math.round(effectiveUnitVnd / estCups);
+                const perCupUsd = Number((effectiveUnitUsd / estCups).toFixed(2));
+                return (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-[#00552B] dark:text-[#C6A667] font-medium mt-1 tabular-nums">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {t(
+                        `Chi phí thực tế: ~${estCups} ly chuẩn · ${formatPrice(perCupVnd, perCupUsd)}/ly`,
+                        `Est. Yield: ~${estCups} cups · ${formatPrice(perCupVnd, perCupUsd)}/cup`
+                      )}
+                    </span>
+                  </span>
+                );
+              })()}
+            </div>
+            <span className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 tabular-nums">
+              {product.inventory > 0
+                ? t(`Tồn kho tham chiếu: ${product.inventory}${hasVolumeTiers ? ' kg' : ''}`, `Ref. Stock: ${product.inventory}${hasVolumeTiers ? ' kg' : ''}`)
+                : t('Cấu hình theo đơn đặt hàng', 'Configurable on Request')}
+            </span>
+          </div>
+
+          <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
+            {lang === 'vi' ? product.description_vi : product.description_en}
+          </p>
+
+          {/* 5-Tier Kg Volume Pricing Table OR Standard Variants */}
+          {hasVolumeTiers && product.pricing_tiers ? (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#202020]/70 dark:text-[#F1EFEA]/70">
+                  {t('Bảng Giá 5 Mức Theo Số Lượng (kg)', '5-Tier Volume Pricing (per kg)')}
+                </label>
+                <span className="text-[11px] text-[#00552B] dark:text-[#C6A667]">
+                  {t('Nhấp để chọn nhanh mức kg', 'Click any tier to apply')}
+                </span>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-[#202020]/12 dark:border-white/15">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/70 dark:text-[#F1EFEA]/70 uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="py-2.5 px-3 font-semibold">{t('Mức số lượng', 'Quantity Tier')}</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">{t('Đơn giá / kg', 'Price / kg')}</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">{t('Trạng thái', 'Status')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#202020]/8 dark:divide-white/10">
+                    {product.pricing_tiers.map((tier) => {
+                      const isCurrent = activeTier?.minKg === tier.minKg;
+                      return (
+                        <tr
+                          key={tier.minKg}
+                          onClick={() => setQuantity(tier.minKg)}
+                          className={`cursor-pointer transition-colors ${
+                            isCurrent
+                              ? 'bg-[#00552B]/10 dark:bg-[#00552B]/35 text-[#003D25] dark:text-[#C6A667] font-semibold'
+                              : 'hover:bg-[#F8F5EF]/70 dark:hover:bg-white/5 text-[#202020]/85 dark:text-[#F1EFEA]/85'
+                          }`}
+                        >
+                          <td className="py-2.5 px-3 font-mono">{lang === 'vi' ? tier.labelVi : tier.labelEn}</td>
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold">
+                            {formatPrice(tier.priceVnd, tier.priceUsd)}/kg
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            {isCurrent ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#00552B] text-white text-[10px] font-semibold">
+                                <Check className="w-3 h-3" /> {t('Đang áp dụng', 'Active')}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] opacity-60">{t('Chọn mức này', 'Select')}</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            product.variants.length > 0 && (
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#202020]/70 dark:text-[#F1EFEA]/70 block">
+                  {t('Quy cách & Biến thể', 'Select Packaging / Variant')}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {product.variants.map((v, idx) => (
+                    <button
+                      key={v.label}
+                      type="button"
+                      onClick={() => setSelectedVariantIdx(idx)}
+                      className={`px-3.5 py-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
+                        idx === selectedVariantIdx
+                          ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B]/6 dark:bg-[#00552B]/30 text-[#003D25] dark:text-[#C6A667] font-semibold'
+                          : 'border-[#202020]/15 dark:border-white/15 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/40'
+                      }`}
+                    >
+                      <span className="block">{localizeVariantLabel(v.label, lang)}</span>
+                      <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                        {formatPrice(v.priceVnd, v.priceUsd)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          )}
+
+          {/* Purchase / B2B Actions */}
+          {isGreen ? (
+            <div className="space-y-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setB2bType('sample_request');
+                    setB2bOpen(true);
+                  }}
+                  className="py-3 px-4 bg-[#00552B] text-white text-sm font-semibold rounded hover:bg-[#003D25] cursor-pointer"
+                >
+                  {t('YÊU CẦU MẪU THỬ', 'REQUEST A SAMPLE')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setB2bType('green_quotation');
+                    setB2bOpen(true);
+                  }}
+                  className="py-3 px-4 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-sm font-semibold rounded hover:bg-[#00552B]/5 cursor-pointer"
+                >
+                  {t('YÊU CẦU BÁO GIÁ', 'REQUEST A QUOTATION')}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleAdd(false)}
+                className="w-full py-2.5 bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 text-xs font-medium text-[#202020] dark:text-[#F1EFEA] rounded hover:bg-[#ece7dd] dark:hover:bg-white/10 cursor-pointer"
+              >
+                {t('Thêm mẫu / quy cách đã chọn vào giỏ B2B', 'Add Selected Variant to Order Cart')}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3 pt-2">
+              {hasVolumeTiers && (
+                <div className="p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#00552B]/15 dark:border-white/10 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#202020] dark:text-[#F1EFEA]">
+                      {t('Chọn nhanh số lượng kg:', 'Quick select kg:')}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[1, 5, 20, 50, 100].map((presetKg) => (
+                        <button
+                          key={presetKg}
+                          type="button"
+                          onClick={() => setQuantity(presetKg)}
+                          className={`px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer transition-colors ${
+                            quantity === presetKg
+                              ? 'bg-[#00552B] text-white border-[#00552B]'
+                              : 'bg-white dark:bg-[#16221C] border-[#202020]/15 dark:border-white/15 hover:border-[#00552B]'
+                          }`}
+                        >
+                          {presetKg} kg
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#202020]/10 dark:border-white/10 text-xs">
+                    <div>
+                      <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 block">
+                        {t('Đơn giá áp dụng', 'Applied Unit Price')} ({activeTier ? (lang === 'vi' ? activeTier.labelVi : activeTier.labelEn) : '1 kg'})
+                      </span>
+                      <span className="font-mono font-bold text-sm text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                        {formatPrice(effectiveUnitVnd, effectiveUnitUsd)}/kg
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 block">
+                        {t(`Tổng giá trị (${quantity} kg)`, `Order Total (${quantity} kg)`)}
+                      </span>
+                      <span className="font-mono font-bold text-base text-[#202020] dark:text-[#F1EFEA] tabular-nums">
+                        {formatPrice(effectiveUnitVnd * quantity, effectiveUnitUsd * quantity)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {isGiftVoucher && (
+                <div className="p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#00552B]/25 dark:border-[#C6A667]/35 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                      <Gift className="w-4 h-4" />
+                      {t('Tặng Voucher điện tử qua SMS / Zalo / Email', 'Instant E-Voucher Gifting via SMS / Zalo / Email')}
+                    </span>
+                    <span className="text-[11px] font-mono text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                      {t('Phí dịch vụ: Miễn phí', 'Service Fee: Free')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGiftModalMode('gift');
+                        setGiftModalOpen(true);
+                        if (voucherCatalog.length === 0) {
+                          const p = new URLSearchParams({ category: 'gift_voucher' });
+                          fetchProductsWithFallback(p).then(setVoucherCatalog).catch(() => {});
+                        }
+                      }}
+                      className="py-3 px-4 bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Gift className="w-4 h-4" />
+                      <span>{t('Tặng Voucher cho bạn bè', 'Send as a Gift')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGiftModalMode('self');
+                        setGiftModalOpen(true);
+                        if (voucherCatalog.length === 0) {
+                          const p = new URLSearchParams({ category: 'gift_voucher' });
+                          fetchProductsWithFallback(p).then(setVoucherCatalog).catch(() => {});
+                        }
+                      }}
+                      className="py-3 px-4 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs sm:text-sm font-semibold rounded-lg hover:bg-[#00552B]/8 cursor-pointer transition-colors"
+                    >
+                      {t('Mua E-Voucher cho tôi', 'Buy E-Voucher for Myself')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-3">
+                <div className="flex items-center border border-[#202020]/15 dark:border-white/15 rounded bg-white dark:bg-[#0E1512]">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="w-10 h-10 text-sm font-medium cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                    aria-label={t('Số lượng', 'Quantity')}
+                    className="w-16 h-10 text-center text-sm font-semibold bg-transparent focus:outline-none tabular-nums"
+                  />
+                  {hasVolumeTiers && <span className="pr-2.5 text-xs font-mono opacity-60">kg</span>}
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="w-10 h-10 text-sm font-medium cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleAdd(false)}
+                  className="flex-1 py-3 bg-[#00552B] text-white text-sm font-semibold rounded hover:bg-[#003D25] transition-colors cursor-pointer"
+                >
+                  {hasVolumeTiers
+                    ? t(`Thêm ${quantity} kg vào giỏ`, `Add ${quantity} kg to Cart`)
+                    : t('Thêm vào giỏ hàng', 'Add to Cart')}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleAdd(true)}
+                  className="py-2.5 bg-[#202020] dark:bg-[#C6A667] text-white dark:text-[#111111] text-xs font-semibold rounded hover:bg-black dark:hover:bg-[#d4b67a] cursor-pointer"
+                >
+                  {t('Mua ngay', 'Buy Now')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setB2bType('wholesale_partner');
+                    setB2bOpen(true);
+                  }}
+                  className="py-2.5 border border-[#202020]/20 dark:border-white/20 text-[#202020] dark:text-[#F1EFEA] text-xs font-medium rounded hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer"
+                >
+                  {t('Yêu cầu giá sỉ / HORECA', 'Wholesale Inquiry')}
+                </button>
+              </div>
+
+              {/* Subscription & Live Roast Batch Traceability Cards */}
+              {!isGreen && !isGiftVoucher && (
+                <div className="space-y-2.5">
+                  <Link
+                    to={localePath(`/subscriptions?product=${product.slug}`)}
+                    className="w-full py-2.5 px-3.5 rounded-xl border border-[#00552B]/35 dark:border-[#C6A667]/40 bg-[#00552B]/5 dark:bg-[#C6A667]/10 flex items-center justify-between gap-2 text-xs hover:bg-[#00552B]/10 transition"
+                  >
+                    <span className="flex items-center gap-2 font-semibold text-[#00552B] dark:text-[#C6A667]">
+                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                      {t('Giao định kỳ 14–45 ngày · Giảm ngay đến 15% + Freeship', 'Subscribe every 14–45 days · Save up to 15% + Free Shipping')}
+                    </span>
+                    <span className="font-mono text-[11px] shrink-0 text-[#00552B] dark:text-[#C6A667]">→</span>
+                  </Link>
+
+                  {latestBatch && (
+                    <Link
+                      to={localePath(`/trace/${latestBatch.batch_code}`)}
+                      className="w-full py-2.5 px-3.5 rounded-xl border border-[#202020]/12 dark:border-white/12 bg-white dark:bg-[#131D19] flex items-center justify-between gap-2 text-xs hover:border-[#00552B] transition"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-mono font-semibold text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
+                          <Flame className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {t('Mẻ rang mới nhất:', 'Latest Roast Lot:')} #{latestBatch.batch_code} ({latestBatch.roast_date})
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-[#202020]/70 dark:text-white/70 truncate mt-0.5">
+                          {lang === 'vi' ? latestBatch.freshnessLabelVi : latestBatch.freshnessLabelEn} · SCA {Number(latestBatch.cupping_score || 85).toFixed(1)}
+                        </p>
+                      </div>
+                      <span className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] shrink-0">
+                        {t('Xem biểu đồ →', 'Roast curve →')}
+                      </span>
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              {/* Game-to-Order Voucher & Bonus Play Perk */}
+              {(() => {
+                const claim = activeGameClaims.find((c) => c.promo_code);
+                return (
+                  <div className="rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#00552B]/15 dark:border-[#C6A667]/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    {claim ? (
+                      <>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Tag className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                          <span className="truncate text-[#202020] dark:text-[#F1EFEA]">
+                            {t('Có sẵn mã Game:', 'Game Voucher:')}{' '}
+                            <strong className="font-mono text-[#00552B] dark:text-[#C6A667]">{claim.promo_code}</strong>{' '}
+                            <span className="opacity-70">({lang === 'en' ? claim.reward_label_en : claim.reward_label_vi})</span>
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPendingVoucherCode(claim.promo_code);
+                            showToast(t(`Đã gắn mã ${claim.promo_code} vào giỏ hàng`, `Queued ${claim.promo_code} for cart`));
+                          }}
+                          className={`px-2.5 py-1 rounded font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                            pendingVoucherCode === claim.promo_code
+                              ? 'bg-[#00552B] text-white'
+                              : 'bg-[#00552B]/12 dark:bg-[#C6A667]/20 text-[#00552B] dark:text-[#C6A667]'
+                          }`}
+                        >
+                          {pendingVoucherCode === claim.promo_code ? t('Đã gắn mã', 'Applied') : t('Dùng mã này', 'Use Code')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 text-[#202020]/75 dark:text-[#F1EFEA]/75 min-w-0 truncate">
+                          <Gamepad2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                          <span className="truncate">
+                            {t('Đặt đơn từ 100k nhận +40 điểm ROAR (+2 lượt chơi Mini-Game)', 'Orders 100k+ earn +40 Play Points (+2 Mini-Game plays)')}
+                          </span>
+                        </span>
+                        <Link
+                          to={localePath('/play')}
+                          className="font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0"
+                        >
+                          {t('Săn mã →', 'Win Code →')}
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* Share Product Links */}
+          {(() => {
+            const productUrl = buildCanonicalShareUrl(localePath(`/product/${product.slug}`));
+            const productName = lang === 'vi' ? product.name_vi : product.name_en;
+            const productPriceLabel = formatPrice(effectiveUnitVnd, effectiveUnitUsd);
+            const sharePayload = {
+              url: productUrl,
+              title: `${productName} — ROAR COFFEE®`,
+              text:
+                lang === 'vi'
+                  ? `Khám phá ${productName} (${productPriceLabel}) tại ROAR COFFEE®`
+                  : `Discover ${productName} (${productPriceLabel}) at ROAR COFFEE®`,
+              hashtags: ['ROARCOFFEE', 'CaPheVietNam', 'SpecialtyCoffee'],
+            };
+            const fbHref = buildFacebookShareHref(sharePayload);
+            const igCaption = buildInstagramCaption(sharePayload);
+
+            return (
+              <div className="pt-3 border-t border-[#202020]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#202020]/70 dark:text-[#F1EFEA]/70 whitespace-nowrap shrink-0">
+                  <Share2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                  <span>{t('Chia sẻ sản phẩm', 'Share Product')}</span>
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await copyShareText(productUrl);
+                      setLinkCopied(true);
+                      showToast(t('Đã sao chép liên kết sản phẩm!', 'Product link copied!'));
+                      window.setTimeout(() => setLinkCopied(false), 2500);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[#202020] dark:text-[#F1EFEA] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  >
+                    {linkCopied ? (
+                      <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                    ) : (
+                      <Link2 className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{linkCopied ? t('Đã chép link', 'Copied') : t('Chép link', 'Copy Link')}</span>
+                  </button>
+
+                  <a
+                    href={fbHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#1877F2]/30 bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] dark:text-[#60A5FA] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <svg className="w-3.5 h-3.5 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 4v2.2H8v3h2.5V21h3z" />
+                    </svg>
+                    <span>Facebook</span>
+                  </a>
+
+                  <a
+                    href="https://www.instagram.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={async () => {
+                      await copyShareText(igCaption);
+                      showToast(
+                        t(
+                          'Đã sao chép thông tin & link sản phẩm! Dán lên Instagram nhé.',
+                          'Product details & link copied! Ready to paste on Instagram.'
+                        )
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#E1306C]/30 bg-[#E1306C]/10 hover:bg-[#E1306C]/20 text-[#C13584] dark:text-[#F472B6] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <svg className="w-3.5 h-3.5 shrink-0 fill-none stroke-current" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="5" />
+                      <circle cx="12" cy="12" r="4" />
+                      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                    </svg>
+                    <span>Instagram</span>
+                  </a>
+
+                  {canUseNativeShare() && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.share({
+                            title: sharePayload.title,
+                            text: sharePayload.text,
+                            url: sharePayload.url,
+                          });
+                        } catch {
+                          // Ignore cancelled native share
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#00552B]/30 dark:border-[#C6A667]/30 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/10 dark:hover:bg-[#C6A667]/10 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      <Share2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t('Khác', 'More')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Technical / Spec Details */}
+          <div className="pt-4 border-t border-[#202020]/10 dark:border-white/10 space-y-2.5 text-xs">
+            {product.barcode && (
+              <div className="flex justify-between gap-4">
+                <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Mã vạch (Barcode EAN-13)', 'Barcode (EAN-13)')}</span>
+                <span className="font-mono font-semibold text-right text-[#00552B] dark:text-[#C6A667]">{product.barcode}</span>
+              </div>
+            )}
+            <div className="flex justify-between gap-4">
+              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Thông tin phối trộn', 'Blend Information')}</span>
+              <span className="font-medium text-right">{lang === 'vi' ? product.blend_summary_vi : product.blend_summary_en}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Hồ sơ rang / Chế biến', 'Roast / Process')}</span>
+              <span className="font-medium text-right">{lang === 'vi' ? product.roast_profile_vi : product.roast_profile_en}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Ghi chú thử nếm', 'Tasting Notes')}</span>
+              <span className="font-medium text-right">{lang === 'vi' ? product.tasting_notes_vi : product.tasting_notes_en}</span>
+            </div>
+            <div className="flex justify-between gap-4 items-center">
+              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Phương pháp pha gợi ý', 'Recommended Brewing')}</span>
+              <span className="font-medium text-right flex flex-wrap items-center justify-end gap-2">
+                <span>{product.brewing_methods.map((m) => localizeBrewingMethod(m, lang)).join(' · ')}</span>
+                {!isGreen && !isGiftVoucher && product.category !== 'pepper' && (
+                  <Link
+                    to={localePath('/brewing-handbook')}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
+                  >
+                    <Clock className="w-3 h-3" />
+                    <span>{t('Mở đồng hồ pha', 'Brew Timer →')}</span>
+                  </Link>
+                )}
+              </span>
+            </div>
+            {(isGreen || hasVolumeTiers) && (
+              <>
+                {product.screen_size && (
+                  <div className="flex justify-between gap-4">
+                    <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Kích thước sàng / Phẩm cấp', 'Screen Size / Grade')}</span>
+                    <span className="font-medium text-right">{product.screen_size}{product.sub_category ? ` · ${product.sub_category}` : ''}</span>
+                  </div>
+                )}
+                {product.origin_region && (
+                  <div className="flex justify-between gap-4">
+                    <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Vùng trồng', 'Origin Region')}</span>
+                    <span className="font-medium text-right">{product.origin_region}</span>
+                  </div>
+                )}
+                {isGreen && (
+                  <>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Niên vụ', 'Harvest Year')}</span>
+                      <span className="font-medium text-right">{product.harvest_year}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Độ ẩm / Tỷ trọng / Lỗi', 'Moisture / Density / Defects')}</span>
+                      <span className="font-medium text-right">{product.moisture_content} · {product.density}</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex justify-between gap-4">
+                  <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Số lượng đặt tối thiểu (MOQ)', 'Minimum Order Quantity')}</span>
+                  <span className="font-medium text-right">{product.moq}</span>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+        );
+      })()}
+
+      {(product.category === 'roasted_beans' || product.slug.includes('espresso') || hasVolumeTiers) && (
+        <CafeMarginCalculator product={product} />
+      )}
+
+      {/* Customer Reviews with Real Photos & 4-Axis Sensory Profile */}
+      <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
+        <ScrollReveal variant="header" className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+              {t('Đánh giá thực tế & Cảm quan 4 trục từ Khách hàng', 'Verified Photo Reviews & 4-Axis Sensory Profile')}
+            </h2>
+            <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-1">
+              {t(
+                'Đính kèm ảnh tách cà phê thật bạn tự pha để nhận ngay +30 điểm ROAR vào tài khoản thành viên.',
+                'Attach a real photo of your brew to earn +30 ROAR Loyalty Points instantly.'
+              )}
+            </p>
+          </div>
+          {reviews.length > 0 && (
+            <div className="text-right font-mono tabular-nums">
+              <p className="text-2xl font-bold text-[#00552B] dark:text-[#C6A667]">
+                {(reviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviews.length).toFixed(1)} ★
+              </p>
+              <p className="text-[11px] text-[#202020]/60 dark:text-white/60">
+                {reviews.length} {t('đánh giá xác thực', 'reviews')}
+              </p>
+            </div>
+          )}
+        </ScrollReveal>
+
+        {/* Aggregate Community 4-Axis Sensory Bars & Photo Strip */}
+        {reviews.length > 0 && (() => {
+          const avg = (key: string) =>
+            reviews.reduce((sum, r) => sum + Number(r[key] || 4), 0) / reviews.length;
+          const photos = reviews.filter((r) => typeof r.photo_url === 'string' && r.photo_url.length > 0);
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10">
+              <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { label: t('Độ đậm (Body)', 'Body'), val: avg('score_body') },
+                  { label: t('Chua thanh', 'Acidity'), val: avg('score_acidity') },
+                  { label: t('Hương thơm', 'Aroma'), val: avg('score_aroma') },
+                  { label: t('Hậu ngọt', 'Sweetness'), val: avg('score_sweetness') },
+                ].map((axis) => (
+                  <div key={axis.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-[#202020]/80 dark:text-white/80">{axis.label}</span>
+                      <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                        {axis.val.toFixed(1)}/5
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-[#00552B] dark:bg-[#C6A667] rounded-full"
+                        style={{ width: `${Math.min(100, Math.round((axis.val / 5) * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {photos.length > 0 && (
+                <div className="md:col-span-5 flex items-center gap-2 overflow-x-auto">
+                  {photos.slice(0, 6).map((rev) => (
+                    <button
+                      type="button"
+                      key={`thumb-${rev.id}`}
+                      onClick={() => setReviewLightboxImg(rev.photo_url)}
+                      className="w-14 h-14 rounded-lg overflow-hidden border border-[#202020]/15 dark:border-white/15 shrink-0 cursor-pointer hover:opacity-90"
+                    >
+                      <img src={rev.photo_url} alt={rev.author_name} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-7 space-y-4">
+            {reviews.length === 0 ? (
+              <p className="text-sm text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                {t(
+                  'Chưa có đánh giá nào được gửi cho sản phẩm này. Hãy là người đầu tiên chia sẻ ảnh tách cà phê & nhận +30 điểm ROAR!',
+                  'No customer reviews submitted yet for this item. Be the first to share a brew photo & earn +30 ROAR points!'
+                )}
+              </p>
+            ) : (
+              reviews.map((rev) => (
+                <div key={rev.id} className="pb-4 border-b border-[#202020]/8 dark:border-white/10 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[#202020] dark:text-[#F1EFEA]">{rev.author_name}</span>
+                      {rev.brew_method && (
+                        <span className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667]">
+                          · {rev.brew_method}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs text-[#202020]/50 dark:text-[#F1EFEA]/50 font-mono tabular-nums">
+                      {String(rev.created_at || '').slice(0, 10)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 text-[#C6A667]">
+                    {Array.from({ length: Number(rev.rating || 5) }).map((_, idx) => (
+                      <Star key={idx} className="w-3.5 h-3.5 fill-[#C6A667]" />
+                    ))}
+                    {rev.verified_purchase === 1 && (
+                      <span className="ml-2 inline-flex items-center gap-1 text-[11px] text-[#00552B] dark:text-[#C6A667] font-medium">
+                        <Check className="w-3 h-3" /> {t('Đã mua hàng', 'Verified Purchase')}
+                      </span>
+                    )}
+                    {Number(rev.points_awarded || 0) > 0 && (
+                      <span className="ml-2 text-[11px] font-mono text-[#00552B] dark:text-[#7CE0A8]">
+                        +{rev.points_awarded} ROAR pts
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80">{rev.comment}</p>
+                  {(rev.score_body || rev.score_aroma) && (
+                    <div className="flex flex-wrap gap-3 text-[11px] font-mono text-[#202020]/60 dark:text-white/60 tabular-nums">
+                      <span>{t('Đậm', 'Body')}: {rev.score_body || 4}/5</span>
+                      <span>{t('Chua', 'Acid')}: {rev.score_acidity || 3}/5</span>
+                      <span>{t('Thơm', 'Aroma')}: {rev.score_aroma || 4}/5</span>
+                      <span>{t('Hậu ngọt', 'Sweet')}: {rev.score_sweetness || 4}/5</span>
+                    </div>
+                  )}
+                  {rev.photo_url && (
+                    <button
+                      type="button"
+                      onClick={() => setReviewLightboxImg(rev.photo_url)}
+                      className="mt-1.5 block w-28 h-28 rounded-lg overflow-hidden border border-[#202020]/15 dark:border-white/15 cursor-pointer"
+                    >
+                      <img src={rev.photo_url} alt="Customer coffee brew" className="w-full h-full object-cover" />
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <form onSubmit={submitReview} className="lg:col-span-5 bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-xl space-y-3.5 border border-[#202020]/10 dark:border-white/10">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Viết đánh giá của bạn', 'Write a Review')}</h3>
+              <span className="text-[11px] font-mono font-semibold text-[#00552B] dark:text-[#C6A667]">
+                +30 pts {t('kèm ảnh', 'with photo')}
+              </span>
+            </div>
+            {!user && (
+              <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
+                {t('Vui lòng ', 'Please ')}
+                <Link to={localePath('/account')} className="text-[#00552B] dark:text-[#C6A667] underline font-medium">
+                  {t('đăng nhập tài khoản thành viên', 'sign in')}
+                </Link>
+                {t(' để gửi đánh giá & nhận +30 điểm.', ' to submit a review & earn +30 pts.')}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <label className="space-y-1">
+                <span className="text-[#202020]/70 dark:text-white/70 block">{t('Điểm đánh giá', 'Rating')}</span>
+                <select
+                  value={reviewRating}
+                  onChange={(e) => setReviewRating(Number(e.target.value))}
+                  className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5"
+                >
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option key={n} value={n}>{n} ★</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-[#202020]/70 dark:text-white/70 block">{t('Cách pha của bạn', 'Brew Method')}</span>
+                <select
+                  value={reviewBrewMethod}
+                  onChange={(e) => setReviewBrewMethod(e.target.value)}
+                  className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5"
+                >
+                  <option value="Phin Truyền Thống">Phin Truyền Thống</option>
+                  <option value="Espresso Máy">Espresso Máy</option>
+                  <option value="Pour-Over / V60">Pour-Over / V60</option>
+                  <option value="Cold Brew">Cold Brew</option>
+                  <option value="Moka Pot / Pha Sữa">Moka Pot / Pha Sữa</option>
+                </select>
+              </label>
+            </div>
+
+            {/* 4-Axis Sensory Sliders */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1 text-[11px]">
+              {[
+                { label: t('Độ đậm (Body)', 'Body'), value: scoreBody, set: setScoreBody },
+                { label: t('Chua thanh', 'Acidity'), value: scoreAcidity, set: setScoreAcidity },
+                { label: t('Hương thơm', 'Aroma'), value: scoreAroma, set: setScoreAroma },
+                { label: t('Hậu ngọt', 'Sweetness'), value: scoreSweetness, set: setScoreSweetness },
+              ].map((s) => (
+                <label key={s.label} className="space-y-0.5">
+                  <div className="flex justify-between">
+                    <span className="text-[#202020]/75 dark:text-white/75">{s.label}</span>
+                    <span className="font-mono font-semibold text-[#00552B] dark:text-[#C6A667] tabular-nums">{s.value}/5</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={s.value}
+                    onChange={(e) => s.set(Number(e.target.value))}
+                    className="w-full accent-[#00552B]"
+                  />
+                </label>
+              ))}
+            </div>
+
+            <textarea
+              required
+              rows={3}
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder={t('Chia sẻ cảm nhận hương vị, độ tươi hạt và tỷ lệ pha của bạn...', 'Share your tasting notes, bean freshness, and brew ratio...')}
+              className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-3 py-2 text-sm"
+            />
+
+            {/* Photo Upload */}
+            <div className="space-y-2">
+              <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-dashed border-[#00552B]/35 dark:border-[#C6A667]/40 bg-white dark:bg-[#16221C] text-xs cursor-pointer hover:border-[#00552B]">
+                <span className="flex items-center gap-2 text-[#00552B] dark:text-[#C6A667] font-medium">
+                  <Camera className="w-4 h-4" />
+                  {reviewPhotoPreview
+                    ? t('Đổi ảnh tách cà phê (Đã chọn)', 'Change brew photo (Selected)')
+                    : t('Đính kèm ảnh tách cà phê thật (+30 điểm)', 'Attach real brew photo (+30 pts)')}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleReviewPhotoChange}
+                  className="hidden"
+                />
+              </label>
+              {reviewPhotoPreview && (
+                <div className="relative inline-block">
+                  <img
+                    src={reviewPhotoPreview}
+                    alt="Preview"
+                    className="w-20 h-20 rounded-lg object-cover border border-[#202020]/15 dark:border-white/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReviewPhotoDataUrl('');
+                      setReviewPhotoPreview('');
+                    }}
+                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={!user}
+              className="w-full px-4 py-2.5 bg-[#00552B] text-white text-xs font-semibold rounded-lg hover:bg-[#003D25] disabled:opacity-50 cursor-pointer"
+            >
+              {t('Gửi đánh giá xác thực', 'Submit Verified Review')}
+            </button>
+          </form>
+        </div>
+
+        {reviewLightboxImg && (
+          <div
+            className="fixed inset-0 z-[85] bg-black/80 flex items-center justify-center p-4"
+            onClick={() => setReviewLightboxImg(null)}
+          >
+            <img
+              src={reviewLightboxImg}
+              alt="Customer review photo"
+              className="max-w-full max-h-[85vh] rounded-xl shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* Product & Coffee Knowledge FAQ Accordion */}
+      {(() => {
+        const isGreenItem = product.category === 'green_bean';
+        const isVoucherItem = product.sub_category === 'Gift Voucher' || product.slug.startsWith('gift-voucher-');
+        const faqList = isGreenItem
+          ? [
+              {
+                q: t('Ký hiệu CBU và Culi trong thông số lô hàng có nghĩa là gì?', 'What do CBU and Culi mean in lot specifications?'),
+                a: t(
+                  'CBU là ký hiệu thương mại chính thức của ROAR COFFEE cho phương pháp chế biến ướt (Washed Process). Culi dùng để chỉ phân loại hình thái học hạt tròn đơn nhân (Peaberry), không phải loài thực vật riêng.',
+                  'CBU is ROAR COFFEE’s official commercial designation for Washed Process. Culi denotes single-seed peaberry morphology rather than a separate botanical species.'
+                ),
+              },
+              {
+                q: t('ROAR COFFEE có hỗ trợ gửi mẫu thử và cung cấp COA theo lô không?', 'Do you provide green sample lots and COA reports?'),
+                a: t(
+                  'Có. Đối tác rang xay có thể nhấn "Yêu cầu mẫu thử" ngay trên trang để nhận mẫu test ẩm (≤12.5%), tỷ trọng, cỡ sàng và phiếu COA theo mùa vụ.',
+                  'Yes. Roasters may click Request Sample on this page to evaluate moisture (≤12.5%), screen distribution, density and verified COA paperwork.'
+                ),
+              },
+              {
+                q: t('Quy cách đóng bao thương mại và điều kiện xuất khẩu áp dụng thế nào?', 'What packaging weights and commercial Incoterms are supported?'),
+                a: t(
+                  'Chúng tôi đóng bao đay / GrainPro 30kg, 60kg, 69kg hoặc bao jumbo 1,000kg theo điều kiện EXW, FOB hoặc CIF thỏa thuận trong hợp đồng.',
+                  'Standard commercial lots ship in 30kg, 60kg, 69kg jute/GrainPro bags or 1,000kg jumbo totes under EXW, FOB or CIF Incoterms.'
+                ),
+              },
+            ]
+          : isVoucherItem
+            ? [
+                {
+                  q: t('Gift E-Voucher ROAR được gửi tới người nhận bằng cách nào?', 'How is a ROAR Gift E-Voucher delivered?'),
+                  a: t(
+                    'Sau khi thanh toán xác nhận, mã ROAR-GIFT-... được kích hoạt ngay để gửi qua Email hoặc SMS/Zalo kèm lời chúc riêng của bạn.',
+                    'Once payment settles, the unique ROAR-GIFT-... voucher code activates for instant delivery via Email or SMS/Zalo.'
+                  ),
+                },
+                {
+                  q: t('Cách sử dụng mã Gift E-Voucher khi mua hàng?', 'How do recipients redeem their Gift E-Voucher?'),
+                  a: t(
+                    'Người nhận chỉ cần nhập mã ROAR-GIFT-... vào ô "Áp dụng Voucher" tại bước Thanh toán để trừ trực tiếp đúng mệnh giá vào đơn hàng.',
+                    'Enter the ROAR-GIFT-... code in the Checkout Promo Code field to deduct its full face value directly from the order.'
+                  ),
+                },
+              ]
+            : product.category === 'pepper'
+              ? [
+                  {
+                    q: t('Tiêu Đen và Tiêu Sọ Tây Nguyên có nguyên chất 100% không?', 'Are ROAR Central Highlands Black & White Peppers 100% pure?'),
+                    a: t(
+                      'Cam kết 100% hạt tiêu thu hái chín chọn lọc từ Đắk Lắk – Gia Lai, không pha tạp, không phẩm màu, giữ trọn vị cay nồng và tinh dầu tự nhiên.',
+                      '100% pure selected peppercorns harvested from Dak Lak and Gia Lai with zero fillers or artificial colors, preserving natural piperine heat and aroma.'
+                    ),
+                  },
+                  {
+                    q: t('Hạn sử dụng và cách bảo quản hũ tiêu & cối xay 70g?', 'How should glass pepper jars and 70g grinders be stored?'),
+                    a: t(
+                      'Đóng nắp kín ngay sau khi sử dụng, đặt ở nơi khô ráo, thoáng mát, tránh hơi ẩm trực tiếp từ bếp đun. Hạn sử dụng 24 tháng.',
+                      'Keep the lid tightly sealed in a cool, dry pantry away from cooking steam. Best aroma within 24 months.'
+                    ),
+                  },
+                ]
+            : [
+                {
+                  q: t('Nên chọn Cà phê Nguyên hạt (Whole Bean) hay Xay sẵn cho Phin / Espresso?', 'Should I choose Whole Bean or pre-ground for Phin / Espresso?'),
+                  a: t(
+                    'Nếu có máy xay tại nhà hoặc quán, hãy chọn Nguyên hạt để giữ tối đa hương thơm lâu hơn. Nếu pha ngay, bạn có thể chọn sẵn cỡ xay Phin (vừa-thô) hoặc Espresso (mịn) ngay trong tùy chọn.',
+                    'Choose Whole Bean if you grind fresh on demand. Otherwise, select our calibrated Phin (medium-coarse) or Espresso (fine) grind option above.'
+                  ),
+                },
+                {
+                  q: t('Cà phê ROAR rang mộc bảo quản được bao lâu để giữ trọn hương vị?', 'How should ROAR fresh-roasted coffee be stored and what is its shelf life?'),
+                  a: t(
+                    'Cà phê được đóng túi van một chiều chống oxy hóa, hạn sử dụng 12 tháng kể từ ngày rang. Hương vị đạt đỉnh trong 1–8 tuần đầu ở nơi khô ráo, tránh ánh nắng trực tiếp.',
+                    'Packed in one-way degassing valve bags with a 12-month shelf life. Peak aromatics shine within weeks 1–8 when kept sealed in a cool, dark cupboard.'
+                  ),
+                },
+                {
+                  q: t('Mua số lượng lớn theo kg cho quán/văn phòng có được chiết khấu tự động không?', 'Do bulk kg orders for cafes and offices receive automatic tier discounts?'),
+                  a: t(
+                    'Với dòng Cà phê Hạt rang theo kg, hệ thống tự động áp dụng bảng giá 5 nấc sản lượng (1kg, 5–19kg, 20–49kg, 50–99kg và ≥100kg) ngay khi tăng số lượng hoặc trong giỏ hàng.',
+                    'Yes. All roasted-bean kg SKUs automatically calculate 5 volume pricing tiers (1kg, 5–19kg, 20–49kg, 50–99kg and ≥100kg) in real time.'
+                  ),
+                },
+              ];
+
+        return (
+          <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-5">
+            <ScrollReveal variant="header" className="flex items-center gap-2">
+              <HelpCircle className="w-5 h-5 text-[#00552B] dark:text-[#C6A667]" />
+              <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+                {t('Câu hỏi Thường gặp Về Sản phẩm', 'Product & Brewing FAQ')}
+              </h2>
+            </ScrollReveal>
+            <div className="divide-y divide-[#202020]/10 dark:divide-white/10">
+              {faqList.map((item, idx) => {
+                const isOpen = openFaqIdx === idx;
+                return (
+                  <div key={idx} className="py-3.5 first:pt-1 last:pb-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 text-left text-sm font-semibold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#00552B] dark:text-[#C6A667]' : ''}`} />
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2 text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Deepen Your Knowledge — Bidirectional Journal Discovery */}
+      {matchedJournalArticles.length > 0 && (
+        <section className="space-y-5">
+          <ScrollReveal variant="header" className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#00552B] dark:text-[#C6A667] font-semibold flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5" />
+                ROAR COFFEE JOURNAL
+              </p>
+              <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+                {t('Tìm hiểu thêm về cà phê này', 'Deepen Your Knowledge')}
+              </h2>
+            </div>
+            <Link
+              to={localePath('/journal')}
+              className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+            >
+              {t('Khám phá thư viện kiến thức B001–B050 →', 'Explore B001–B050 Journal →')}
+            </Link>
+          </ScrollReveal>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {matchedJournalArticles.map((art, idx) => (
+              <ScrollReveal key={art.slug} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(`/journal/${art.slug}`)}
+                  className="group h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 flex flex-col justify-between gap-3 hover:border-[#00552B]/40 dark:hover:border-[#C6A667]/40 hover:-translate-y-0.5 transition-all"
+                >
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-medium text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                      <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667]">
+                        {art.nodeMeta?.code || 'JOURNAL'}
+                      </span>
+                      {' · '}
+                      <span>{localizeJournalCategory(art.category, lang)}</span>
+                      {art.reading_time ? ` · ${art.reading_time}` : ''}
+                    </p>
+                    <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug line-clamp-2 group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] transition-colors">
+                      {lang === 'vi' ? art.title_vi : art.title_en}
+                    </h3>
+                    <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-relaxed line-clamp-3">
+                      {lang === 'vi' ? art.excerpt_vi : art.excerpt_en}
+                    </p>
+                  </div>
+                  <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1 pt-1">
+                    {t('Đọc bài phân tích', 'Read Analysis')} →
+                  </span>
+                </Link>
+              </ScrollReveal>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Related Products */}
+      {related.length > 0 && (
+        <section className="space-y-6">
+          <ScrollReveal variant="header">
+            <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Sản phẩm liên quan', 'Related Products')}</h2>
+          </ScrollReveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {related.map((r, idx) => (
+              <ScrollReveal key={r.id} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <Link
+                  to={localePath(`/product/${r.slug}`)}
+                  className="block h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden hover:-translate-y-0.5 transition-transform"
+                >
+                  <div className="aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512]">
+                    <MediaImage imageKey={r.image_key} alt={lang === 'vi' ? r.name_vi : r.name_en} brandMark="bottom-left" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="p-4 space-y-1">
+                    <span className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667]">{r.sku}</span>
+                    <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] line-clamp-1">{lang === 'vi' ? r.name_vi : r.name_en}</h3>
+                    <span className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] tabular-nums block">
+                      {formatPrice(r.price_vnd, r.price_usd)}
+                    </span>
+                  </div>
+                </Link>
+              </ScrollReveal>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <RecentlyViewedStrip excludeSlug={product.slug} />
+
+      <B2BInquiryModal
+        open={b2bOpen}
+        onClose={() => setB2bOpen(false)}
+        defaultType={b2bType}
+        productSku={product.sku}
+        productTitle={lang === 'vi' ? product.name_vi : product.name_en}
+      />
+
+      <GiftVoucherModal
+        isOpen={giftModalOpen}
+        initialProduct={product}
+        allVoucherProducts={voucherCatalog.length > 0 ? voucherCatalog : [product, ...related.filter((r) => r.sub_category === 'Gift Voucher' || r.slug.startsWith('gift-voucher-'))]}
+        initialMode={giftModalMode}
+        onClose={() => setGiftModalOpen(false)}
+      />
+
+      {/* Floating Sticky Bottom Buy Bar — Desktop & Mobile (stimulates purchase while scrolling details) */}
+      {showStickyBuy && !cartOpen && !giftModalOpen && !b2bOpen && !lightboxOpen && (
+        <div
+          role="region"
+          aria-label={t('Thanh mua nhanh sản phẩm', 'Quick purchase bar')}
+          className="fixed bottom-[56px] lg:bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border-t border-[#00552B]/20 dark:border-[#C6A667]/30 shadow-[0_-8px_28px_rgba(0,0,0,0.12)]"
+        >
+          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-[58px] lg:h-[68px] flex items-center justify-between gap-2.5 sm:gap-4">
+            {/* Product Summary */}
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <div className="hidden sm:block w-11 h-11 rounded-lg overflow-hidden border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] shrink-0">
+                <MediaImage
+                  imageKey={product.image_key}
+                  alt={lang === 'vi' ? product.name_vi : product.name_en}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] sm:text-sm font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                  {lang === 'vi' ? product.name_vi : product.name_en}
+                </p>
+                <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm truncate">
+                  <span className="font-mono font-extrabold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                    {isGreen
+                      ? t('Giá sỉ theo lô B2B', 'B2B Lot Pricing')
+                      : formatPrice(effectiveUnitVnd * quantity, effectiveUnitUsd * quantity)}
+                  </span>
+                  {!isGreen && (
+                    <span className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
+                      · {hasVolumeTiers ? `${quantity} kg` : localizeVariantLabel(activeVariant.label, lang)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Controls: Stepper (Desktop) + Conversion CTAs */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              {!isGreen && !isGiftVoucher && (
+                <div className="hidden md:flex items-center border border-[#202020]/15 dark:border-white/15 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label={t('Giảm số lượng', 'Decrease quantity')}
+                    className="px-2.5 py-1.5 text-sm font-bold hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <span className="w-8 text-center text-xs font-mono font-bold tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    aria-label={t('Tăng số lượng', 'Increase quantity')}
+                    className="px-2.5 py-1.5 text-sm font-bold hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+              )}
+
+              {isGreen ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setB2bType('sample_request');
+                      setB2bOpen(true);
+                    }}
+                    className="px-3 sm:px-4 py-2 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold cursor-pointer whitespace-nowrap hover:bg-[#00552B]/5"
+                  >
+                    {t('Mẫu thử', 'Sample')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setB2bType('green_quotation');
+                      setB2bOpen(true);
+                    }}
+                    className="px-3.5 sm:px-5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-sm"
+                  >
+                    {t('Nhận báo giá sỉ', 'Request Quote')}
+                  </button>
+                </>
+              ) : isGiftVoucher ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGiftModalMode('self');
+                      setGiftModalOpen(true);
+                    }}
+                    className="px-3 sm:px-4 py-2 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold cursor-pointer whitespace-nowrap hover:bg-[#00552B]/5"
+                  >
+                    {t('Mua dùng', 'For Me')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGiftModalMode('gift');
+                      setGiftModalOpen(true);
+                    }}
+                    className="px-3.5 sm:px-5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>{t('Gửi tặng ngay', 'Send Gift Now')}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleAdd(false)}
+                    className="px-3 sm:px-4 py-2 rounded-lg border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap hover:bg-[#00552B]/5 transition-colors"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span className="sm:hidden">{t('+ Giỏ', '+ Cart')}</span>
+                    <span className="hidden sm:inline">{t('Thêm vào giỏ', 'Add to Cart')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAdd(true)}
+                    className="px-4 sm:px-6 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-sm transition-colors"
+                  >
+                    {t('Mua ngay', 'Buy Now')}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,105 @@
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Coffee, Gift, Sparkles, Users } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
+import { useStore } from '../context/StoreContext';
+import { BrewCommunityFeed } from '../components/BrewCommunityFeed';
+import { GroupOrderHub } from '../components/GroupOrderHub';
+import { ReferralMilestonePanel } from '../components/ReferralMilestonePanel';
+import { StoryCardGenerator } from '../components/StoryCardGeneratorModal';
+
+type HubTab = 'feed' | 'group' | 'referral' | 'story';
+
+export const CommunityViralPage: React.FC<{ defaultTab?: HubTab }> = ({ defaultTab = 'feed' }) => {
+  const { t } = useI18n();
+  const { setCustomBreadcrumb } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const resolveTab = (): HubTab => {
+    const param = searchParams.get('tab');
+    if (param === 'feed' || param === 'group' || param === 'referral' || param === 'story') return param;
+    if (searchParams.get('boost')) return 'referral';
+    if (searchParams.get('room') || searchParams.get('gdata')) return 'group';
+    if (searchParams.get('gu')) return 'story';
+    return defaultTab;
+  };
+
+  const [activeTab, setActiveTab] = useState<HubTab>(resolveTab);
+
+  useEffect(() => {
+    setActiveTab(resolveTab());
+  }, [searchParams, defaultTab]);
+
+  useEffect(() => {
+    setCustomBreadcrumb([{ labelVi: 'Cộng Đồng & Lan Tỏa ROAR', labelEn: 'ROAR Community & Viral Hub' }]);
+    return () => setCustomBreadcrumb(null);
+  }, [setCustomBreadcrumb]);
+
+  const switchTab = (next: HubTab) => {
+    setActiveTab(next);
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  };
+
+  const tabs: Array<{ id: HubTab; vi: string; en: string; icon: React.ReactNode }> = [
+    { id: 'feed', vi: 'Khoe Ly Sáng & Công Thức', en: 'Morning Brew Feed', icon: <Coffee className="w-4 h-4" /> },
+    { id: 'group', vi: 'Mua Chung Văn Phòng', en: 'Office Group Order', icon: <Users className="w-4 h-4" /> },
+    { id: 'referral', vi: 'Mời Bạn & Tiếp Sức', en: 'Referral & Co-op Boost', icon: <Gift className="w-4 h-4" /> },
+    { id: 'story', vi: 'Thẻ Gu Story 9:16', en: '9:16 Story Card', icon: <Sparkles className="w-4 h-4" /> },
+  ];
+
+  return (
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 space-y-8">
+      {/* Editorial Header */}
+      <header className="space-y-4 border-b border-[#202020]/10 dark:border-white/10 pb-6">
+        <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
+          {t('ROAR COFFEE® · Hệ sinh thái cộng đồng & chia sẻ ưu đãi', 'ROAR COFFEE® · Community & Shared Rewards Hub')}
+        </p>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <h1 className="text-2xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
+              {t('Cộng Đồng Yêu Cà Phê & Lan Tỏa Bản Lĩnh ROAR', 'Coffee Community, Group Orders & Story Studio')}
+            </h1>
+            <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+              {t(
+                'Khoe ly cà phê sáng nhận điểm thưởng, rủ đồng nghiệp gom đơn mở khóa giá sỉ, nhờ bạn bấm tiếp sức mở Voucher 100.000₫ hoặc tự thiết kế Thẻ Gu Cà Phê 9:16 đăng Story.',
+                'Share morning brews for points, organize team group orders for wholesale discounts, unlock co-op gift chests, and craft 9:16 Coffee Identity Story cards.'
+              )}
+            </p>
+          </div>
+
+          {/* Segmented Navigation */}
+          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#16221C] p-1.5 rounded-xl border border-[#202020]/10 dark:border-white/10">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => switchTab(tab.id)}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'bg-[#00552B] text-white'
+                    : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                }`}
+              >
+                {tab.icon}
+                <span>{t(tab.vi, tab.en)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Active Feature Panel */}
+      {activeTab === 'feed' && <BrewCommunityFeed />}
+      {activeTab === 'group' && <GroupOrderHub />}
+      {activeTab === 'referral' && <ReferralMilestonePanel />}
+      {activeTab === 'story' && (
+        <StoryCardGenerator
+          mode="inline"
+          initialArchetypeSlug={searchParams.get('gu') || 'tiger'}
+        />
+      )}
+    </div>
+  );
+};
