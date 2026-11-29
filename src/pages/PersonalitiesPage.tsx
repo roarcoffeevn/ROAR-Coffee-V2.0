@@ -265,15 +265,15 @@ export const PersonalitiesPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-3xl space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-            {t('7 CÁ TÍNH – 7 DẤU ẤN RIÊNG', 'SEVEN PERSONALITIES. SEVEN DISTINCT CHARACTERS.')}
+            {t('8 CÁ TÍNH – 8 DẤU ẤN RIÊNG', 'EIGHT PERSONALITIES. EIGHT DISTINCT CHARACTERS.')}
           </p>
           <h1 className="text-3xl sm:text-5xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
-            {t('Bảy Biểu Tượng Cá Tính Của ROAR COFFEE', 'The Seven Archetypes of ROAR COFFEE')}
+            {t('Tám Biểu Tượng Cá Tính Của ROAR COFFEE', 'The Eight Archetypes of ROAR COFFEE')}
           </h1>
           <p className="text-base text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
             {t(
-              'Mỗi tách cà phê phản chiếu một bản lĩnh riêng: từ sự quyết đoán của Hổ, khí chất Sư Tử, nét linh hoạt của Cáo, tầm nhìn Đại Bàng, sự kiên định của Sói, chiều sâu trí tuệ của Cú Mèo đến vẻ quý hiếm của Báo Đen.',
-              'Every cup reflects a distinct character — uniting the boldness of the Tiger, the authority of the Lion, the agility of the Fox, the vision of the Eagle, the resilience of the Wolf, the quiet wisdom of the Owl, and the exclusivity of the Black Panther.'
+              'Mỗi tách cà phê phản chiếu một bản lĩnh riêng: từ sự quyết đoán của Hổ, khí chất Sư Tử, nét linh hoạt của Cáo, tầm nhìn Đại Bàng, sự kiên định của Sói, chiều sâu trí tuệ của Cú Mèo, vẻ quý hiếm của Báo Đen đến khí phách bứt phá của Rồng Thăng Long.',
+              'Every cup reflects a distinct character — uniting the boldness of the Tiger, authority of the Lion, agility of the Fox, vision of the Eagle, resilience of the Wolf, quiet wisdom of the Owl, exclusivity of the Black Panther, and soaring spirit of the Imperial Dragon.'
             )}
           </p>
         </div>

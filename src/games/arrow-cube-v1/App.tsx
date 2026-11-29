@@ -18,7 +18,9 @@ import {
 } from './game/levelGenerator';
 import {
   DAILY_INCOME_MILESTONES,
+  formatBeanMultiplier,
   getCurrentWeekKey,
+  getDailyStreakBeanMultiplier,
   LOGIN_STREAK_REWARDS,
   LuckySpinSlice,
   REFERRAL_REWARD_COINS,
@@ -169,6 +171,8 @@ export default function App({
   const [cmsFeaturedCubes, setCmsFeaturedCubes] = useState<CmsFeaturedCube[]>([]);
   const [cmsVouchers, setCmsVouchers] = useState<CmsVoucherOffer[]>([]);
   const [syncing, setSyncing] = useState(false);
+  const [authHydrated, setAuthHydrated] = useState(false);
+  const [dailyStreakPopupOpen, setDailyStreakPopupOpen] = useState(false);
 
   // Active Gameplay State
   const [mode, setMode] = useState<GameMode>(() =>
@@ -242,6 +246,7 @@ export default function App({
   const loadPuzzleRef = useRef<
     ((puzzle: PuzzleLevel, targetMode: GameMode, remainingIdsFilter: string[] | null) => void) | null
   >(null);
+  const dailyPopupCheckedRef = useRef<string>('');
 
   const t = TRANSLATIONS[player.language] || TRANSLATIONS.vi;
   const tRef = useRef(t);
@@ -508,6 +513,7 @@ export default function App({
       if (!user) {
         setIsAdmin(false);
         setAccountBanInfo(null);
+        setAuthHydrated(true);
         return;
       }
       setSyncing(true);
@@ -770,10 +776,59 @@ export default function App({
         console.error('Cloud merge failed:', err);
       } finally {
         setSyncing(false);
+        setAuthHydrated(true);
       }
     });
-    return () => unsub();
+    const fallbackTimer = window.setTimeout(() => setAuthHydrated(true), 2000);
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsub();
+    };
   }, [showToast]);
+
+  const markDailyStreakPopupSeen = useCallback((uid: string, dateKey: string) => {
+    try {
+      window.localStorage.setItem(`roar_cube_daily_streak_popup_seen_${uid}`, dateKey);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, []);
+
+  // Show the BottomDock Daily Streak Bonus popup strictly once on the first login of each day
+  useEffect(() => {
+    const today = getTodayDateKey();
+    if (player.lastLoginClaimDate === today) {
+      setDailyStreakPopupOpen(false);
+      markDailyStreakPopupSeen(player.uid, today);
+      return;
+    }
+    if (!authHydrated || syncing || overlay || activeModal) return;
+
+    const checkKey = `${player.uid}:${today}`;
+    if (dailyPopupCheckedRef.current === checkKey) return;
+    dailyPopupCheckedRef.current = checkKey;
+
+    let seenToday = false;
+    try {
+      seenToday =
+        window.localStorage.getItem(`roar_cube_daily_streak_popup_seen_${player.uid}`) === today;
+    } catch {
+      seenToday = false;
+    }
+
+    if (!seenToday) {
+      markDailyStreakPopupSeen(player.uid, today);
+      setDailyStreakPopupOpen(true);
+    }
+  }, [
+    authHydrated,
+    syncing,
+    player.uid,
+    player.lastLoginClaimDate,
+    overlay,
+    activeModal,
+    markDailyStreakPopupSeen,
+  ]);
 
   // Passive heart regeneration ticker (every 1s) + Heart-Full Notification
   useEffect(() => {
@@ -1117,10 +1172,15 @@ export default function App({
 
             const activeWeekKey = getCurrentWeekKey();
             const prevWeeklyScore = prev.weeklyKey === activeWeekKey ? prev.weeklyScore || 0 : 0;
+            const todayIncomeKey = getTodayDateKey();
+            const dailyStreakMult = getDailyStreakBeanMultiplier(
+              prev.loginStreakDay,
+              prev.lastLoginClaimDate === todayIncomeKey
+            );
 
             if (modeRef.current === 'pvp') {
               if (!activePvPRef.current && ghostProgressRef.current !== null) {
-                const reward = activeArenaTierRef.current.rewardCoins;
+                const reward = Math.round(activeArenaTierRef.current.rewardCoins * dailyStreakMult);
                 const pvpWonState: PlayerState = {
                   ...nextState,
                   coins: nextState.coins + reward,
@@ -1146,7 +1206,7 @@ export default function App({
             }
 
             const liveCoinMult = Math.max(1, Math.min(10, cmsConfigRef.current.coinRewardMultiplier || 1));
-            const todayIncomeKey = getTodayDateKey();
+            const totalCoinMult = liveCoinMult * dailyStreakMult;
             const prevDailyCleared =
               prev.dailyIncomeDate === todayIncomeKey ? prev.dailyLevelsClearedToday || 0 : 0;
             const nextDailyCleared = prevDailyCleared + 1;
@@ -1161,7 +1221,7 @@ export default function App({
               const cmsDailyBonus = isFirstClearToday
                 ? Math.max(0, cmsConfigRef.current.dailyRewardBonusCoins || 0)
                 : 0;
-              const rewardCoins = Math.round((baseDailyCoins + perfectBonus) * liveCoinMult) + cmsDailyBonus;
+              const rewardCoins = Math.round((baseDailyCoins + perfectBonus) * totalCoinMult) + cmsDailyBonus;
               const rewardWands = isFirstClearToday ? 1 : 0;
               const clearTimeSec = Math.max(1, elapsedSecRef.current);
               const nextBestTime =
@@ -1210,7 +1270,7 @@ export default function App({
             if (puzzleRef.current.level === 0) {
               const baseCustomCoins = 120;
               const perfectBonus = starsEarned === 3 ? 60 : 0;
-              const rewardCoins = Math.round((baseCustomCoins + perfectBonus) * liveCoinMult);
+              const rewardCoins = Math.round((baseCustomCoins + perfectBonus) * totalCoinMult);
               const customCompletedState: PlayerState = {
                 ...nextState,
                 coins: nextState.coins + rewardCoins,
@@ -1243,7 +1303,7 @@ export default function App({
             const streakMultiplier = Math.min(1.0, Math.max(0, nextWinStreak - 1) * 0.15);
             const streakBonus = Math.round(baseCoins * streakMultiplier);
             const perfectBonus = starsEarned === 3 ? Math.round(baseCoins * 0.5) : 0;
-            const rewardCoins = Math.round((baseCoins + streakBonus + perfectBonus) * liveCoinMult);
+            const rewardCoins = Math.round((baseCoins + streakBonus + perfectBonus) * totalCoinMult);
             const clearedLv = puzzleRef.current.level;
             const nextLevelNum = clearedLv + 1;
             const nextCompleted = prev.completedLevels.includes(clearedLv)
@@ -1886,13 +1946,19 @@ export default function App({
   };
 
   const handleClaimMission = (missionId: string) => {
+    const today = getTodayDateKey();
     setPlayer((prev) => {
       const target = prev.dailyMissions.find((m) => m.id === missionId);
       if (!target || target.claimed || target.progress < target.target) return prev;
       soundEngine.playRewardClaim();
+      const dailyStreakMult = getDailyStreakBeanMultiplier(
+        prev.loginStreakDay,
+        prev.lastLoginClaimDate === today
+      );
+      const boostedCoins = Math.round(target.rewardCoins * dailyStreakMult);
       const next: PlayerState = {
         ...prev,
-        coins: prev.coins + target.rewardCoins,
+        coins: prev.coins + boostedCoins,
         hints: prev.hints + target.rewardHints,
         dailyMissions: prev.dailyMissions.map((m) =>
           m.id === missionId ? { ...m, claimed: true } : m
@@ -1903,8 +1969,16 @@ export default function App({
     });
   };
 
+  const handleDismissDailyStreakPopup = useCallback(() => {
+    soundEngine.playClick();
+    markDailyStreakPopupSeen(playerRef.current.uid, getTodayDateKey());
+    setDailyStreakPopupOpen(false);
+  }, [markDailyStreakPopupSeen]);
+
   const handleClaimLoginStreak = () => {
     const today = getTodayDateKey();
+    setDailyStreakPopupOpen(false);
+    markDailyStreakPopupSeen(playerRef.current.uid, today);
     setPlayer((prev) => {
       if (prev.lastLoginClaimDate === today) return prev;
       const nextDay = prev.loginStreakDay >= 7 ? 1 : prev.loginStreakDay + 1;
@@ -1933,10 +2007,11 @@ export default function App({
         totalCheckInDays: (prev.totalCheckInDays || 0) + 1,
         totalCheckInCoins: (prev.totalCheckInCoins || 0) + reward.coins,
       };
+      const multLabel = formatBeanMultiplier(reward.beanMultiplier);
       showToast(
         isDay7
-          ? `Rương Huyền Thoại Ngày 7! +${reward.coins} Xu & Skin 3D Thái Dương độc quyền!`
-          : `Điểm danh Ngày ${nextDay} thành công! +${reward.coins} Xu`
+          ? `Rương Huyền Thoại Ngày 7! +${reward.coins} ROAR Beans · ${multLabel} hệ số hôm nay!`
+          : `Điểm danh Ngày ${nextDay}! +${reward.coins} ROAR Beans · Kích hoạt ${multLabel} hôm nay`
       );
       scheduleCloudSync(next);
       return next;
@@ -1977,17 +2052,26 @@ export default function App({
       const claimedToday = prev.dailyIncomeDate === today ? prev.claimedIncomeMilestones || [] : [];
       if (clearedToday < levelsRequired || claimedToday.includes(levelsRequired)) return prev;
       soundEngine.playRewardClaim();
+      const dailyStreakMult = getDailyStreakBeanMultiplier(
+        prev.loginStreakDay,
+        prev.lastLoginClaimDate === today
+      );
+      const boostedCoins = Math.round(spec.coins * dailyStreakMult);
       const next: PlayerState = {
         ...prev,
-        coins: prev.coins + spec.coins,
+        coins: prev.coins + boostedCoins,
         hints: prev.hints + (spec.hints ?? 0),
         wands: prev.wands + (spec.wands ?? 0),
-        totalCheckInCoins: (prev.totalCheckInCoins || 0) + spec.coins,
+        totalCheckInCoins: (prev.totalCheckInCoins || 0) + boostedCoins,
         dailyIncomeDate: today,
         dailyLevelsClearedToday: clearedToday,
         claimedIncomeMilestones: [...claimedToday, levelsRequired].sort((a, b) => a - b),
       };
-      showToast(`Nhận mốc thu nhập hôm nay! +${spec.coins} Xu`);
+      showToast(
+        dailyStreakMult > 1
+          ? `Nhận mốc thu nhập hôm nay! +${boostedCoins} ROAR Beans (${formatBeanMultiplier(dailyStreakMult)})`
+          : `Nhận mốc thu nhập hôm nay! +${boostedCoins} ROAR Beans`
+      );
       scheduleCloudSync(next);
       return next;
     });
@@ -2465,6 +2549,10 @@ export default function App({
 
   const todayKey = getTodayDateKey();
   const canClaimLoginToday = player.lastLoginClaimDate !== todayKey;
+  const activeDailyBeanMultiplier = getDailyStreakBeanMultiplier(
+    player.loginStreakDay,
+    !canClaimLoginToday
+  );
   const canFreeSpinToday = player.lastLuckySpinDate !== todayKey;
   const dailyClearedToday =
     player.dailyIncomeDate === todayKey ? player.dailyLevelsClearedToday || 0 : 0;
@@ -2732,6 +2820,13 @@ export default function App({
             soundEngine.playClick();
             engineRef.current?.resetCamera();
           }}
+          showDailyStreakPopup={
+            dailyStreakPopupOpen && canClaimLoginToday && !overlay && !activeModal
+          }
+          loginStreakDay={player.loginStreakDay}
+          activeDailyBeanMultiplier={activeDailyBeanMultiplier}
+          onClaimDailyStreak={handleClaimLoginStreak}
+          onDismissDailyStreak={handleDismissDailyStreakPopup}
         />
 
         {/* Level Briefing / Complete / Out of Hearts / Time's Up / PvP Result Overlays */}

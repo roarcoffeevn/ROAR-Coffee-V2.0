@@ -1694,6 +1694,49 @@ function seedInitialData(): void {
         p.sort_order
       );
     }
+  } else {
+    const dragonSeed = DEEP_PERSONALITY_SEEDS.find((p) => p.slug === 'dragon');
+    if (dragonSeed) {
+      db.prepare(`
+        INSERT OR IGNORE INTO personalities (
+          slug, animal_en, animal_vi, traits_vi, traits_en, story_vi, story_en,
+          product_association_vi, product_association_en, associated_product_slug,
+          is_future_collection, image_key, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        dragonSeed.slug,
+        dragonSeed.animal_en,
+        dragonSeed.animal_vi,
+        dragonSeed.traits_vi,
+        dragonSeed.traits_en,
+        dragonSeed.story_vi,
+        dragonSeed.story_en,
+        dragonSeed.product_association_vi,
+        dragonSeed.product_association_en,
+        dragonSeed.associated_product_slug,
+        dragonSeed.is_future_collection,
+        dragonSeed.image_key,
+        dragonSeed.sort_order
+      );
+    }
+  }
+
+  // Ensure Wolf, Owl & Dragon personalities are linked to their dedicated roasted coffee lines
+  const syncMascotProductLinks: Array<[string, string, string, string]> = [
+    ['wolf', 'ROAR SÓI BỀN BỈ (RANG XAY 500G)', 'ROAR STEADFAST WOLF (GROUND 500G)', 'roar-soi-ben-bi'],
+    ['owl', 'ROAR CÚ MÈO THANH TAO (POUR-OVER & COLD BREW)', 'ROAR SCHOLAR OWL (FILTER & COLD BREW)', 'roar-cu-meo-thanh-tao'],
+    ['dragon', 'ROAR RỒNG THĂNG LONG (TUYỂN CHỌN 500G)', 'ROAR IMPERIAL DRAGON (HERITAGE 500G)', 'roar-rong-thang-long'],
+  ];
+  const updatePersLink = db.prepare(`
+    UPDATE personalities
+    SET product_association_vi = ?,
+        product_association_en = ?,
+        associated_product_slug = ?,
+        is_future_collection = 0
+    WHERE slug = ?
+  `);
+  for (const [slug, vi, en, prodSlug] of syncMascotProductLinks) {
+    updatePersLink.run(vi, en, prodSlug, slug);
   }
 
   const promoCount = (db.prepare('SELECT COUNT(*) as c FROM promotions').get() as { c: number }).c;
@@ -5347,10 +5390,10 @@ const DEEP_PERSONALITY_SEEDS = [
       'Sói đại diện cho sức bền âm thầm nhưng không thể khuất phục trên những hành trình dài hơi. Trong bầy đàn, Sói tôn trọng kỷ luật và sự gắn kết; khi bước đi một mình giữa sương núi, Sói tin tưởng tuyệt đối vào bản năng được tôi luyện qua năm tháng.\n\nTrong vũ trụ cá tính ROAR COFFEE®, hình tượng Sói được dành riêng cho bộ sưu tập thử nghiệm tương lai — nơi các dòng hạt đơn nguồn (Single Origin) thu hái muộn ở độ cao 1.500m+ đang được ủ men và rang thử nghiệm để đạt cấu trúc vị trầm ấm, hậu vị dài bền bỉ.\n\nKhi bộ sưu tập Sói chính thức ra mắt, đó sẽ là người bạn đồng hành dành cho những nhà thám hiểm, người chạy đường dài và những tâm hồn bền gan giữ vững lý tưởng của mình.',
     story_en:
       'The Wolf embodies quiet, unbreakable endurance across demanding horizons. Within its pack, the Wolf honors loyalty and shared discipline; alone under misty mountain skies, it relies on instincts forged through patience and grit.\n\nWithin the ROAR COFFEE® personality universe, the Wolf is reserved for an upcoming experimental collection—spotlighting high-altitude (1,500m+) late-harvest single-origin lots currently undergoing small-batch fermentation and roast R&D.\n\nDesigned for long-haul builders, backcountry travelers, and independent thinkers, the Wolf edition will celebrate steadfast character from first bloom to final sip.',
-    product_association_vi: 'Bộ sưu tập tương lai (Sắp ra mắt)',
-    product_association_en: 'Future Collection (Coming Soon)',
-    associated_product_slug: '',
-    is_future_collection: 1,
+    product_association_vi: 'ROAR SÓI BỀN BỈ (RANG XAY 500G)',
+    product_association_en: 'ROAR STEADFAST WOLF (GROUND 500G)',
+    associated_product_slug: 'roar-soi-ben-bi',
+    is_future_collection: 0,
     image_key: 'mascot_wolf',
     sort_order: 5,
   },
@@ -5361,13 +5404,13 @@ const DEEP_PERSONALITY_SEEDS = [
     traits_vi: 'Trí tuệ · Sâu sắc · Tinh tế · Chiêm nghiệm',
     traits_en: 'Wisdom · Insight · Refinement · Contemplation',
     story_vi:
-      'Khi màn đêm buông xuống và thế giới lắng lại, Cú Mèo mở rộng tầm nhìn để lắng nghe những chuyển động tinh vi mà ban ngày thường bỏ lỡ. Đó là biểu tượng của sự chiêm nghiệm sâu sắc, tri thức tĩnh tại và gu thưởng thức đặt trọng tâm vào tầng hương phức hợp thay vì cường độ mạnh bạo.\n\nDành cho bộ sưu tập tương lai hướng tới phương pháp Pour-over (V60, Kalita) và Cold Brew ủ lạnh 18 giờ, cá tính Cú Mèo tôn vinh mức rang sáng-vừa (Light-Medium) giúp từng lớp hương trà xanh, cam chanh chín và thảo mộc núi rừng hiện lên trong trẻo.\n\nBiểu tượng này dành tặng những giờ đọc sách yên ả, các phiên làm việc đêm khuya đầy minh mẫn và những cuộc trò chuyện tri âm bên tách cà phê thơm nhẹ.',
+      'Khi màn đêm buông xuống và thế giới lắng lại, Cú Mèo mở rộng tầm nhìn để lắng nghe những chuyển động tinh vi mà ban ngày thường bỏ lỡ. Đó là biểu tượng của sự chiêm nghiệm sâu sắc, tri thức tĩnh tại và gu thưởng thức đặt trọng tâm vào tầng hương phức hợp thay vì cường độ mạnh bạo.\n\nDòng ROAR Cú Mèo Thanh Tao 100% Arabica Cầu Đất 1.500m rang sáng-vừa (Light-Medium) được tạo tác cho Pour-over (V60, Kalita) và Cold Brew ủ lạnh 18 giờ, giúp từng lớp hương hoa nhài, vỏ cam chanh chín và trà ô long hiện lên trong trẻo.\n\nBiểu tượng này dành tặng những giờ đọc sách yên ả, các phiên làm việc đêm khuya đầy minh mẫn và những cuộc trò chuyện tri âm bên tách cà phê thơm nhẹ.',
     story_en:
-      'When evening settles and noise fades away, the Owl perceives subtle harmonies others overlook in daylight. It represents contemplative intelligence, unhurried wisdom, and a palate tuned toward aromatic clarity over sheer roast intensity.\n\nEnvisioned for an upcoming filter and 18-hour Cold Brew release, the Owl collection focuses on Light-Medium roast curves that elevate jasmine tea florals, candied citrus peel, and clean mountain-herb finish in V60 and Chemex pours.\n\nCrafted for quiet studio nights, reflective reading hours, and thoughtful dialogue shared over crystalline cups.',
-    product_association_vi: 'Bộ sưu tập tương lai (Sắp ra mắt)',
-    product_association_en: 'Future Collection (Coming Soon)',
-    associated_product_slug: '',
-    is_future_collection: 1,
+      'When evening settles and noise fades away, the Owl perceives subtle harmonies others overlook in daylight. It represents contemplative intelligence, unhurried wisdom, and a palate tuned toward aromatic clarity over sheer roast intensity.\n\nROAR Scholar Owl 100% Cau Dat 1,500m Arabica is roasted Light-Medium for V60 Pour-Over and 18-hour Cold Brew, lifting jasmine florals, sweet citrus peel, and oolong tea finish in crystalline clarity.\n\nCrafted for quiet studio nights, reflective reading hours, and thoughtful dialogue shared over crystalline cups.',
+    product_association_vi: 'ROAR CÚ MÈO THANH TAO (POUR-OVER & COLD BREW)',
+    product_association_en: 'ROAR SCHOLAR OWL (FILTER & COLD BREW)',
+    associated_product_slug: 'roar-cu-meo-thanh-tao',
+    is_future_collection: 0,
     image_key: 'mascot_owl',
     sort_order: 6,
   },
@@ -5387,6 +5430,23 @@ const DEEP_PERSONALITY_SEEDS = [
     is_future_collection: 0,
     image_key: 'mascot_panther',
     sort_order: 7,
+  },
+  {
+    slug: 'dragon',
+    animal_en: 'Imperial Dragon',
+    animal_vi: 'Rồng Thăng Long',
+    traits_vi: 'Khí phách · Bứt phá · Vươn tầm · Hào khí Việt',
+    traits_en: 'Breakthrough · Sovereignty · Elevation · Vietnamese Heritage',
+    story_vi:
+      'Rồng Thăng Long là biểu tượng thứ 8 mang hào khí Á Đông và khát vọng đưa cà phê Việt Nam vươn tầm thế giới. Nơi mây núi cao nguyên gặp đất đỏ bazan ngàn năm, Rồng đại diện cho sức mạnh bứt phá, tầm vóc tiên phong và tinh thần không ngừng vươn lên.\n\nHương vị của ROAR Rồng Thăng Long hội tụ độ dày nội lực từ 50% Robusta Honey S18 Đắk Lắk, 30% Arabica Cầu Đất CBU và 20% Culi S18 Tuyển Chọn — kết hợp nốt mật ong rừng, cacao nguyên chất, gia vị ấm và hậu vị kéo dài đầy uy lực.\n\nDành cho những nhà tiên phong, người dám nghĩ lớn và những khoảnh khắc khai mở hành trình mới cùng tách cà phê ROAR COFFEE®.',
+    story_en:
+      'The Imperial Dragon stands as ROAR COFFEE®’s eighth archetype—channeling Vietnamese heritage, upward momentum, and the ambition to elevate highland beans onto the world stage.\n\nROAR Imperial Dragon unites 50% Dak Lak Robusta Honey S18, 30% Cau Dat CBU Arabica, and 20% Selected Culi Peaberry—delivering wild highland honey, pure cacao, warm spice, and a long resonant finish.\n\nCrafted for pioneers, visionary builders, and milestone mornings that demand fearless energy.',
+    product_association_vi: 'ROAR RỒNG THĂNG LONG (TUYỂN CHỌN 500G)',
+    product_association_en: 'ROAR IMPERIAL DRAGON (HERITAGE 500G)',
+    associated_product_slug: 'roar-rong-thang-long',
+    is_future_collection: 0,
+    image_key: 'mascot_dragon',
+    sort_order: 8,
   },
 ];
 
@@ -5781,6 +5841,117 @@ const RETAIL_NEW_LINES_SEEDS: Array<{
     moisture_content: '≤ 5.0% (Rang xay)',
     grading_spec: 'Gói 500g xay chuẩn Espresso áp suất 9 bar',
     image_key: '/assets/roasted-ground/roar-espresso.jpg',
+    featured: 1,
+  },
+  {
+    slug: 'roar-soi-ben-bi',
+    sku: 'RC-RX-WOLF-500G',
+    barcode: generateEan13Barcode(9291),
+    category: 'roasted',
+    sub_category: 'Rang xay Linh Vật 500g',
+    name_vi: 'ROAR Sói Bền Bỉ — Cà Phê Rang Xay Chịu Đá 500 G',
+    name_en: 'ROAR Steadfast Wolf — Endurance Ground Coffee 500g',
+    subtitle_vi: 'Gói 500g · 70% Robusta Honey S18 & 30% Culi Natural · Đậm êm bền bỉ, chịu đá cực tốt',
+    subtitle_en: '500g Pack · 70% Robusta Honey S18 & 30% Culi Natural · Smooth endurance, built for iced phin',
+    description_vi:
+      'Mang biểu tượng Linh Vật Sói Kiên Định, ROAR Sói Bền Bỉ phối trộn 70% Robusta Honey Đắk Lắk sàng S18 cùng 30% Culi Natural Lâm Đồng rang mộc vừa-đậm. Chất cà phê dày sánh, ít chua, tan đá vẫn giữ trọn vị sô-cô-la đắng 75%, gỗ tuyết tùng ấm và hậu ngọt bền bỉ cho ngày dài làm việc.',
+    description_en:
+      'Inspired by the Steadfast Wolf archetype, this 500g ground blend unites 70% Dak Lak Robusta Honey S18 with 30% Lam Dong Culi Natural. Medium-dark clean roasted for low-acid body, 75% dark chocolate depth, cedarwood warmth, and relentless iced-coffee endurance.',
+    coffee_type: '500g Mascot Ground Roast',
+    blend_summary_vi: '70% Robusta Honey S18 Đắk Lắk · 30% Culi Natural Lâm Đồng',
+    blend_summary_en: '70% Dak Lak Robusta Honey S18 · 30% Lam Dong Culi Natural',
+    roast_profile_vi: 'Rang Vừa-Đậm (Medium-Dark · Agtron #46)',
+    roast_profile_en: 'Medium-Dark Clean Roast (Agtron #46)',
+    tasting_notes_vi: 'Sô-cô-la đắng 75% · Gỗ tuyết tùng · Hạnh nhân rang · Chịu đá bền vị',
+    tasting_notes_en: '75% dark chocolate · Cedarwood · Roasted almond · Iced endurance',
+    brewing_methods: ['Vietnamese Phin', 'Iced Milk Coffee', 'Cold Brew'],
+    variant_label: 'Gói 500g (Xay chuẩn Phin)',
+    unit_pack_label: 'Gói 500g',
+    price_vnd: 169000,
+    inventory: 150,
+    moq: '1 gói',
+    mascot_slug: 'wolf',
+    screen_size: 'S18 Selected',
+    processing_method: 'Honey & Natural',
+    origin_region: 'Đắk Lắk & Lâm Đồng',
+    harvest_year: 'Vụ mùa mới nhất',
+    moisture_content: '≤ 5.0% (Rang xay)',
+    grading_spec: 'Gói 500g van 1 chiều · Bản Linh Vật Sói',
+    image_key: 'product_wolf_roast',
+    featured: 1,
+  },
+  {
+    slug: 'roar-cu-meo-thanh-tao',
+    sku: 'RC-RX-OWL-500G',
+    barcode: generateEan13Barcode(9292),
+    category: 'roasted',
+    sub_category: 'Rang xay Linh Vật 500g',
+    name_vi: 'ROAR Cú Mèo Thanh Tao — Rang Xay Pour-Over & Cold Brew 500 G',
+    name_en: 'ROAR Scholar Owl — Pour-Over & Cold Brew Ground 500g',
+    subtitle_vi: 'Gói 500g · 100% Arabica Cầu Đất 1.500m · Hương hoa nhài, cam chanh & trà ô long trong trẻo',
+    subtitle_en: '500g Pack · 100% Cau Dat 1,500m Arabica · Jasmine blossom, citrus zest & crisp oolong finish',
+    description_vi:
+      'Mang biểu tượng Linh Vật Cú Mèo Tri Thức, ROAR Cú Mèo Thanh Tao tuyển chọn 100% Arabica Cầu Đất độ cao 1.500m (80% CBU Washed + 20% Honey) rang sáng-vừa chuẩn thủ công. Lý tưởng cho Pour-Over V60, Kalita và Cold Brew ủ lạnh 18 giờ với tầng hương hoa trắng, cam quýt chín và hậu ngọt mật ong tinh tế.',
+    description_en:
+      'Embodying the Scholar Owl archetype, ROAR Scholar Owl is 100% high-altitude Cau Dat Arabica (80% CBU Washed + 20% Honey) roasted Light-Medium for crystalline V60 Pour-Over and 18-hour Cold Brew with jasmine, candied citrus, and wild honey finish.',
+    coffee_type: '500g Mascot Filter Roast',
+    blend_summary_vi: '100% Arabica Cầu Đất 1.500m (80% CBU Washed · 20% Honey)',
+    blend_summary_en: '100% Cau Dat 1,500m Arabica (80% CBU Washed · 20% Honey)',
+    roast_profile_vi: 'Rang Sáng-Vừa (Light-Medium · Agtron #62)',
+    roast_profile_en: 'Light-Medium Filter Roast (Agtron #62)',
+    tasting_notes_vi: 'Hoa nhài trắng · Vỏ cam chanh · Trà ô long · Hậu mật ong thanh',
+    tasting_notes_en: 'White jasmine · Citrus zest · Oolong tea · Silky honey finish',
+    brewing_methods: ['Pour-over', 'Cold Brew', 'French Press'],
+    variant_label: 'Gói 500g (Xay vừa Pour-Over/Cold Brew)',
+    unit_pack_label: 'Gói 500g',
+    price_vnd: 219000,
+    inventory: 120,
+    moq: '1 gói',
+    mascot_slug: 'owl',
+    screen_size: 'S18 Selected',
+    processing_method: 'CBU Washed & Honey',
+    origin_region: 'Cầu Đất – Đà Lạt (1.500m)',
+    harvest_year: 'Vụ mùa mới nhất',
+    moisture_content: '≤ 5.0% (Rang xay)',
+    grading_spec: 'Gói 500g van 1 chiều · Bản Linh Vật Cú Mèo',
+    image_key: 'product_owl_roast',
+    featured: 1,
+  },
+  {
+    slug: 'roar-rong-thang-long',
+    sku: 'RC-RX-DRG-500G',
+    barcode: generateEan13Barcode(9293),
+    category: 'roasted',
+    sub_category: 'Rang xay Linh Vật 500g',
+    name_vi: 'ROAR Rồng Thăng Long — Rang Xay Khí Phách Tuyển Chọn 500 G',
+    name_en: 'ROAR Imperial Dragon — Heritage Highland Ground 500g',
+    subtitle_vi: 'Gói 500g · 50% Robusta Honey S18 · 30% Arabica CBU · 20% Culi S18 · Đậm uy lực, hậu mật ong & cacao',
+    subtitle_en: '500g Pack · 50% Robusta Honey S18 · 30% Cau Dat Arabica · 20% Culi · Regal depth & honey-cacao finish',
+    description_vi:
+      'Phiên bản Rang Xay Linh Vật thứ 8 — ROAR Rồng Thăng Long hội tụ tam giác vàng cà phê Việt Nam: 50% Robusta Honey S18 Đắk Lắk đầy nội lực, 30% Arabica Cầu Đất CBU bung tỏa hương hoa quả chín và 20% Culi S18 tròn vị. Tách cà phê dày mượt, quyện mật ong rừng, cacao nguyên chất và chút gia vị ấm đầy khí phách.',
+    description_en:
+      'ROAR’s eighth flagship mascot roast—Imperial Dragon unites Vietnam’s golden triad: 50% Dak Lak Robusta Honey S18, 30% Cau Dat CBU Arabica, and 20% Selected Culi Peaberry for regal body, pure cacao, wild honey, and warm spice aromatics.',
+    coffee_type: '500g Flagship Mascot Roast',
+    blend_summary_vi: '50% Robusta Honey S18 · 30% Arabica Cầu Đất CBU · 20% Culi S18',
+    blend_summary_en: '50% Robusta Honey S18 · 30% Cau Dat CBU Arabica · 20% Culi S18',
+    roast_profile_vi: 'Rang Tinh Chỉnh Cao Cấp (Medium-Dark Artisanal · Agtron #50)',
+    roast_profile_en: 'Artisanal Medium-Dark Roast (Agtron #50)',
+    tasting_notes_vi: 'Mật ong rừng · Cacao nguyên chất · Gia vị quế ấm · Trái cây chín · Hậu uy lực',
+    tasting_notes_en: 'Wild honey · Pure cacao · Warm cinnamon spice · Ripe fruit · Regal finish',
+    brewing_methods: ['Vietnamese Phin', 'Espresso', 'Moka Pot', 'Iced Milk Coffee'],
+    variant_label: 'Gói 500g (Tuyển Chọn Bản Rồng)',
+    unit_pack_label: 'Gói 500g',
+    price_vnd: 249000,
+    inventory: 110,
+    moq: '1 gói',
+    mascot_slug: 'dragon',
+    screen_size: 'S18 Selected',
+    processing_method: 'Honey & CBU Washed',
+    origin_region: 'Đắk Lắk & Cầu Đất – Lâm Đồng',
+    harvest_year: 'Vụ mùa tuyển chọn mới nhất',
+    moisture_content: '≤ 5.0% (Rang xay)',
+    grading_spec: 'Gói 500g van 1 chiều · Phiên bản Linh Vật Rồng Thăng Long',
+    image_key: 'product_dragon_roast',
     featured: 1,
   },
   {

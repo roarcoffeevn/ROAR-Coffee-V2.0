@@ -61,6 +61,7 @@ import {
 } from '../lib/gamesCatalog';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
 import { DailyChillRitualBar } from '../components/DailyChillRitualBar';
+import { DailyCoffeePollCard } from '../components/DailyCoffeePollCard';
 import { FlashComboSection } from '../components/FlashComboSection';
 import { MediaImage } from '../components/MediaImage';
 import { PersonalizedPicksSection } from '../components/PersonalizedPicksSection';
@@ -1162,26 +1163,27 @@ export const HomePage: React.FC = () => {
 
         return (
           <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-3 pb-1">
-            <div className="rounded-xl border border-[#00552B]/15 dark:border-[#C6A667]/25 bg-white dark:bg-[#14201A] px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shadow-xs">
+            <div className="rounded-xl border border-[#00552B]/15 dark:border-[#C6A667]/25 bg-white dark:bg-[#14201A] px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-2 shrink-0">
-                <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667]">
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] shrink-0">
                   <TrendingUp className="w-3.5 h-3.5" />
                 </span>
                 <div className="leading-tight">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] whitespace-nowrap">
                     {t('Giá thị trường hôm nay', 'Today’s Market Prices')}
                   </p>
-                  <p className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                  <p className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 whitespace-nowrap">
                     {t('Tham khảo nông sản · Độc lập với /shop', 'Commodity reference · Separate from /shop')}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 flex-1 lg:justify-center">
+              <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar py-0.5">
+                <div className="flex items-center gap-2 w-max lg:mx-auto">
                 {vnAvg?.priceVndPerKg && (
                   <Link
                     to={localePath('/gia-thi-truong?tab=vietnam')}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
                   >
                     <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">{t('Tây Nguyên', 'Vietnam')}:</span>
                     <span className="font-mono font-bold tabular-nums">{formatMarketNumber(vnAvg.priceVndPerKg, lang, 0)}₫/kg</span>
@@ -1195,7 +1197,7 @@ export const HomePage: React.FC = () => {
                 {robustaTop?.price && (
                   <Link
                     to={localePath('/gia-thi-truong?tab=futures')}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
                   >
                     <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">Robusta ({robustaTop.maturityLabel}):</span>
                     <span className="font-mono font-bold tabular-nums">${formatMarketNumber(robustaTop.price, lang, 0)}</span>
@@ -1209,7 +1211,7 @@ export const HomePage: React.FC = () => {
                 {arabicaTop?.price && (
                   <Link
                     to={localePath('/gia-thi-truong?tab=futures')}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
                   >
                     <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">Arabica ({arabicaTop.maturityLabel}):</span>
                     <span className="font-mono font-bold tabular-nums">{formatMarketNumber(arabicaTop.price, lang, 2)}¢</span>
@@ -1223,7 +1225,7 @@ export const HomePage: React.FC = () => {
                 {pepperDom?.priceVndPerKg && (
                   <Link
                     to={localePath('/gia-thi-truong?tab=pepper')}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
                   >
                     <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">{t('Hồ tiêu', 'Pepper')}:</span>
                     <span className="font-mono font-bold tabular-nums">{formatMarketNumber(pepperDom.priceVndPerKg, lang, 0)}₫/kg</span>
@@ -1237,12 +1239,13 @@ export const HomePage: React.FC = () => {
                 {fxSell && (
                   <Link
                     to={localePath('/gia-thi-truong?tab=vietnam')}
-                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
                   >
                     <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">USD/VND:</span>
                     <span className="font-mono font-bold tabular-nums">{formatMarketNumber(fxSell, lang, 0)}</span>
                   </Link>
                 )}
+                </div>
               </div>
 
               <Link
@@ -3161,10 +3164,26 @@ export const HomePage: React.FC = () => {
             );
           })}
         </div>
+        <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
+          <span className="text-[#202020]/55 dark:text-[#F1EFEA]/60 font-medium">
+            {t('Công cụ mới trong Lab:', 'New in Coffee Lab:')}
+          </span>
+          <Link to={localePath('/coffee-lab?tab=blend')} className="hover:underline inline-flex items-center gap-1 whitespace-nowrap">
+            <span>{t('Xưởng Tự Phối Trộn & In Nhãn Riêng →', 'Custom Blend & Bag Label Studio →')}</span>
+          </Link>
+          <span aria-hidden="true" className="text-[#202020]/20 dark:text-white/20">·</span>
+          <Link to={localePath('/coffee-lab?tab=troubleshoot')} className="hover:underline inline-flex items-center gap-1 whitespace-nowrap">
+            <span>{t('Bác Sĩ Pha Chế (Chỉnh vị 1 chạm) →', 'Barista Brew Troubleshooter →')}</span>
+          </Link>
+          <span aria-hidden="true" className="text-[#202020]/20 dark:text-white/20">·</span>
+          <Link to={localePath('/coffee-lab?tab=caffeine')} className="hover:underline inline-flex items-center gap-1 whitespace-nowrap">
+            <span>{t('Lịch Uống Caffeine & Giấc Ngủ →', 'Daily Caffeine & Sleep Planner →')}</span>
+          </Link>
+        </div>
       </section>
 
       {/* 13.5. COMMUNITY, GROUP ORDER, STORY CARD & REFERRAL VIRAL HUB */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6 pb-1 space-y-3.5">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6 pb-1 space-y-4">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -3178,6 +3197,8 @@ export const HomePage: React.FC = () => {
             {t('Mở Trung Tâm Cộng Đồng →', 'Open Community Hub →')}
           </Link>
         </ScrollReveal>
+
+        <DailyCoffeePollCard compact />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[

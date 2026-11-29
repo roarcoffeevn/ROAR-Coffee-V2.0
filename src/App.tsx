@@ -220,6 +220,22 @@ function renderPublicRoutes() {
     <Route path="gift/:token" element={<GiftUnboxingPage />} />
     <Route path="community" element={<CommunityViralPage defaultTab="feed" />} />
     <Route path="cong-dong" element={<CommunityViralPage defaultTab="feed" />} />
+    <Route path="hop-gu-ca-phe" element={<CommunityViralPage defaultTab="match" />} />
+    <Route path="coffee-match" element={<CommunityViralPage defaultTab="match" />} />
+    <Route path="dai-chien-bo-lac" element={<CommunityViralPage defaultTab="clan" />} />
+    <Route path="clan-war" element={<CommunityViralPage defaultTab="clan" />} />
+    <Route path="ca-phe-treo" element={<CommunityViralPage defaultTab="suspended" />} />
+    <Route path="suspended-coffee" element={<CommunityViralPage defaultTab="suspended" />} />
+    <Route path="thu-thach-7-ngay" element={<CommunityViralPage defaultTab="habit7" />} />
+    <Route path="7-day-challenge" element={<CommunityViralPage defaultTab="habit7" />} />
+    <Route path="phong-thu-nem" element={<CommunityViralPage defaultTab="cupping" />} />
+    <Route path="cupping-room" element={<CommunityViralPage defaultTab="cupping" />} />
+    <Route path="binh-chon-gu" element={<CommunityViralPage defaultTab="poll" />} />
+    <Route path="daily-poll" element={<CommunityViralPage defaultTab="poll" />} />
+    <Route path="the-gu-story" element={<CommunityViralPage defaultTab="story" />} />
+    <Route path="story-card" element={<CommunityViralPage defaultTab="story" />} />
+    <Route path="moi-ban" element={<CommunityViralPage defaultTab="referral" />} />
+    <Route path="referral" element={<CommunityViralPage defaultTab="referral" />} />
     <Route path="tarot" element={<CommunityViralPage defaultTab="tarot" />} />
     <Route path="rut-que-ca-phe" element={<CommunityViralPage defaultTab="tarot" />} />
     <Route path="passport" element={<CommunityViralPage defaultTab="passport" />} />
@@ -239,6 +255,12 @@ function renderPublicRoutes() {
     <Route path="huy-hieu" element={<CommunityViralPage defaultTab="badges" />} />
     <Route path="coffee-lab" element={<CoffeeLabPage defaultTab="quiz" />} />
     <Route path="tim-gu-ca-phe" element={<CoffeeLabPage defaultTab="quiz" />} />
+    <Route path="tu-phoi-tron" element={<CoffeeLabPage defaultTab="blend" />} />
+    <Route path="custom-blend" element={<CoffeeLabPage defaultTab="blend" />} />
+    <Route path="bac-si-pha-che" element={<CoffeeLabPage defaultTab="troubleshoot" />} />
+    <Route path="barista-doctor" element={<CoffeeLabPage defaultTab="troubleshoot" />} />
+    <Route path="lich-caffeine" element={<CoffeeLabPage defaultTab="caffeine" />} />
+    <Route path="caffeine-planner" element={<CoffeeLabPage defaultTab="caffeine" />} />
     <Route path="banh-xe-huong-vi" element={<CoffeeLabPage defaultTab="wheel" />} />
     <Route path="hop-qua-tang" element={<CoffeeLabPage defaultTab="giftbox" />} />
     <Route path="dong-ho-pha-che" element={<CoffeeLabPage defaultTab="timer" />} />

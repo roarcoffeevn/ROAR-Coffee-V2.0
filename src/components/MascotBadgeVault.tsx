@@ -145,6 +145,20 @@ const MASCOT_BADGES: MascotBadgeSpec[] = [
     goal: 4,
     getCurrent: (m) => (m.points >= 300 ? 4 : Math.min(4, m.gamesPlayed + m.passportStamps + m.recipesVoted + m.checkinsCount)),
   },
+  {
+    id: 'dragon',
+    nameVi: 'Rồng Thăng Long',
+    nameEn: 'Imperial Dragon',
+    titleVi: 'Chí Tôn Khí Phách ROAR',
+    titleEn: 'Grand ROAR Sovereign',
+    imageKey: 'mascot_dragon',
+    ringClass: 'ring-4 ring-amber-400 shadow-[0_0_30px_rgba(245,158,11,0.55)]',
+    accentHex: '#F59E0B',
+    missionVi: 'Tham gia Bộ Lạc Linh Vật, thử nếm cộng đồng hoặc đạt 500 điểm ROAR',
+    missionEn: 'Join Clan War, submit cupping notes, or reach 500 ROAR points',
+    goal: 5,
+    getCurrent: (m) => (m.points >= 500 ? 5 : Math.min(5, m.gamesPlayed + m.passportStamps + m.recipesVoted + m.checkinsCount + (m.articlesRead > 0 ? 1 : 0))),
+  },
 ];
 
 function readLocalArrayCount(key: string): number {

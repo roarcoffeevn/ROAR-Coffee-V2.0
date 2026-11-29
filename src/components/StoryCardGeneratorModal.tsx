@@ -3,6 +3,7 @@ import { Check, Copy, Download, Share2, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { copyShareText } from '../lib/socialShare';
+import { OFFICIAL_LOGOS } from '../lib/media';
 
 export interface StoryArchetypePreset {
   slug: string;
@@ -102,6 +103,18 @@ const ARCHETYPE_PRESETS: StoryArchetypePreset[] = [
     coffeeEn: 'ROAR Black Panther Reserve Micro-Lot',
     metrics: { body: 90, aroma: 97, acidity: 76, sweetness: 92 },
   },
+  {
+    slug: 'dragon',
+    nameVi: 'Gu Rồng — Khí Phách Bứt Phá',
+    nameEn: 'Dragon — Imperial Mastery',
+    taglineVi: 'Hào khí Á Đông · Hậu vị sô-cô-la mật ong & gia vị ấm',
+    taglineEn: 'Imperial character · Dark cacao, highland honey & warm spice',
+    quoteVi: 'Vươn tầm cao nguyên, đánh thức khí phách dẫn đầu.',
+    quoteEn: 'Rise above the highlands, awaken relentless vision.',
+    coffeeVi: 'ROAR Imperial Dragon Highland Blend',
+    coffeeEn: 'ROAR Imperial Dragon Highland Blend',
+    metrics: { body: 94, aroma: 96, acidity: 68, sweetness: 91 },
+  },
 ];
 
 type ThemeStyle = 'forest' | 'obsidian' | 'ivory';
@@ -120,43 +133,55 @@ const THEMES: Record<
     mutedText: string;
     accent: string;
     barBg: string;
+    glowColor: string;
+    watermarkTint: string;
+    isDark: boolean;
   }
 > = {
   forest: {
     labelVi: 'Xanh Rừng ROAR',
     labelEn: 'ROAR Forest',
     bgTop: '#003D25',
-    bgBottom: '#081711',
-    cardBg: 'rgba(255, 255, 255, 0.06)',
+    bgBottom: '#06150F',
+    cardBg: 'rgba(255, 255, 255, 0.055)',
     border: 'rgba(198, 166, 103, 0.45)',
     primaryText: '#F8F5EF',
-    mutedText: 'rgba(248, 245, 239, 0.72)',
+    mutedText: 'rgba(248, 245, 239, 0.74)',
     accent: '#C6A667',
     barBg: 'rgba(255, 255, 255, 0.14)',
+    glowColor: 'rgba(198, 166, 103, 0.14)',
+    watermarkTint: '#D8BA7A',
+    isDark: true,
   },
   obsidian: {
     labelVi: 'Đen Reserve',
     labelEn: 'Reserve Obsidian',
-    bgTop: '#161616',
+    bgTop: '#171717',
     bgBottom: '#050505',
-    cardBg: 'rgba(198, 166, 103, 0.07)',
+    cardBg: 'rgba(198, 166, 103, 0.065)',
     border: 'rgba(198, 166, 103, 0.55)',
     primaryText: '#F8F5EF',
-    mutedText: 'rgba(248, 245, 239, 0.7)',
+    mutedText: 'rgba(248, 245, 239, 0.72)',
     accent: '#D4B574',
     barBg: 'rgba(255, 255, 255, 0.14)',
+    glowColor: 'rgba(212, 181, 116, 0.13)',
+    watermarkTint: '#D4B574',
+    isDark: true,
   },
   ivory: {
     labelVi: 'Kem Editorial',
     labelEn: 'Warm Ivory',
     bgTop: '#FAF6EE',
-    bgBottom: '#EFE7D6',
-    cardBg: 'rgba(0, 85, 43, 0.05)',
-    border: 'rgba(0, 85, 43, 0.25)',
+    bgBottom: '#EDE4D1',
+    cardBg: 'rgba(0, 85, 43, 0.048)',
+    border: 'rgba(0, 85, 43, 0.28)',
     primaryText: '#1A241E',
-    mutedText: 'rgba(26, 36, 30, 0.68)',
+    mutedText: 'rgba(26, 36, 30, 0.7)',
     accent: '#00552B',
     barBg: 'rgba(0, 85, 43, 0.12)',
+    glowColor: 'rgba(0, 85, 43, 0.075)',
+    watermarkTint: '#00552B',
+    isDark: false,
   },
 };
 
@@ -209,6 +234,56 @@ function drawStylizedQr(
   }
 }
 
+function createTintedLogoCanvas(img: HTMLImageElement, tintColor: string): HTMLCanvasElement | null {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return null;
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext('2d');
+  if (!octx) return null;
+  octx.drawImage(img, 0, 0, w, h);
+  octx.globalCompositeOperation = 'source-in';
+  octx.fillStyle = tintColor;
+  octx.fillRect(0, 0, w, h);
+  octx.globalCompositeOperation = 'source-over';
+  return off;
+}
+
+function drawCornerFlourishes(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  len: number,
+  color: string
+) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(x, y + len);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + len, y);
+  // Top-right
+  ctx.moveTo(x + w - len, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + len);
+  // Bottom-left
+  ctx.moveTo(x, y + h - len);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x + len, y + h);
+  // Bottom-right
+  ctx.moveTo(x + w - len, y + h);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x + w, y + h - len);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function wrapCanvasText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -230,6 +305,26 @@ function wrapCanvasText(
   return lines;
 }
 
+function drawFittedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  fontWeight: string,
+  baseSize: number,
+  minSize: number,
+  fontFamily: string
+) {
+  let size = baseSize;
+  ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+  while (size > minSize && ctx.measureText(text).width > maxWidth) {
+    size -= 1;
+    ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+  }
+  ctx.fillText(text, x, y, maxWidth);
+}
+
 export interface StoryCardGeneratorProps {
   initialArchetypeSlug?: string;
   initialAchievement?: string;
@@ -249,12 +344,36 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
   const { user, showToast } = useStore();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const verticalLogoRef = useRef<HTMLImageElement | null>(null);
+  const horizontalLogoRef = useRef<HTMLImageElement | null>(null);
+  const [logosVersion, setLogosVersion] = useState(0);
+
   const [archetypeSlug, setArchetypeSlug] = useState(initialArchetypeSlug);
   const [themeKey, setThemeKey] = useState<ThemeStyle>('forest');
   const [aspect, setAspect] = useState<AspectFormat>('9:16');
   const [displayName, setDisplayName] = useState(user?.fullName || 'ROAR Coffee Lover');
   const [customQuote, setCustomQuote] = useState(initialAchievement);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  // Preload official ROAR COFFEE monochrome logos for authentic watermark & crest art
+  useEffect(() => {
+    let active = true;
+    const loadImg = (src: string, target: React.MutableRefObject<HTMLImageElement | null>) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (!active) return;
+        target.current = img;
+        setLogosVersion((v) => v + 1);
+      };
+      img.src = src;
+    };
+    loadImg(OFFICIAL_LOGOS.vertical, verticalLogoRef);
+    loadImg(OFFICIAL_LOGOS.horizontal, horizontalLogoRef);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (initialArchetypeSlug) setArchetypeSlug(initialArchetypeSlug);
@@ -299,6 +418,10 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
 
     const th = THEMES[themeKey];
     const isStory = aspect === '9:16';
+    // Vietnamese-complete typography stack (no Georgia fallback that breaks Vietnamese diacritics)
+    const sansFont = '"Be Vietnam Pro", "Plus Jakarta Sans", system-ui, sans-serif';
+    const serifFont = '"Playfair Display", "Be Vietnam Pro", "Plus Jakarta Sans", sans-serif';
+    const monoFont = '"JetBrains Mono", monospace';
 
     // 1. Background gradient
     const grad = ctx.createLinearGradient(0, 0, W, H);
@@ -307,8 +430,78 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Subtle architectural double frame
+    // 1b. Studio Ambient Radial Glows & Geometric Rings
+    const topGlow = ctx.createRadialGradient(W * 0.5, H * 0.24, 40, W * 0.5, H * 0.24, W * 0.72);
+    topGlow.addColorStop(0, th.glowColor);
+    topGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    const centerGlow = ctx.createRadialGradient(W * 0.5, H * 0.54, 20, W * 0.5, H * 0.54, W * 0.55);
+    centerGlow.addColorStop(0, th.glowColor);
+    centerGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = centerGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 1c. Authentic ROAR COFFEE Logo Watermark Background Art
     const pad = isStory ? 64 : 48;
+    const innerFramePad = pad + 14;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(innerFramePad, innerFramePad, W - innerFramePad * 2, H - innerFramePad * 2);
+    ctx.clip();
+
+    // Subtle concentric heritage rings behind the central crest
+    const crestCenterY = isStory ? H * 0.52 : H * 0.5;
+    ctx.strokeStyle = th.watermarkTint;
+    ctx.globalAlpha = th.isDark ? 0.08 : 0.07;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(W / 2, crestCenterY, isStory ? 395 : 310, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = th.isDark ? 0.05 : 0.045;
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath();
+    ctx.arc(W / 2, crestCenterY, isStory ? 445 : 352, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw tinted ROAR COFFEE vertical logo watermark pattern + hero center crest
+    const vLogoImg = verticalLogoRef.current;
+    if (vLogoImg) {
+      const tintedVertical = createTintedLogoCanvas(vLogoImg, th.watermarkTint);
+      if (tintedVertical) {
+        const aspectRatio = tintedVertical.width / tintedVertical.height;
+
+        // Subtle diagonal repeating background monogram pattern
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        ctx.rotate(-Math.PI / 11);
+        ctx.globalAlpha = th.isDark ? 0.032 : 0.028;
+        const tileH = isStory ? 210 : 165;
+        const tileW = tileH * aspectRatio;
+        const stepX = tileW + 150;
+        const stepY = tileH + 135;
+        for (let ty = -H; ty <= H; ty += stepY) {
+          const rowShift = Math.round(ty / stepY) % 2 === 0 ? 0 : stepX * 0.5;
+          for (let tx = -W; tx <= W; tx += stepX) {
+            ctx.drawImage(tintedVertical, tx + rowShift - tileW / 2, ty - tileH / 2, tileW, tileH);
+          }
+        }
+        ctx.restore();
+
+        // Large central collector crest watermark
+        const crestH = isStory ? 680 : 480;
+        const crestW = crestH * aspectRatio;
+        ctx.globalAlpha = th.isDark ? 0.075 : 0.06;
+        ctx.drawImage(tintedVertical, (W - crestW) / 2, crestCenterY - crestH / 2, crestW, crestH);
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // 2. Subtle architectural double frame + gold corner brackets
     ctx.strokeStyle = th.border;
     ctx.lineWidth = 2;
     ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
@@ -316,45 +509,95 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
     ctx.strokeStyle = th.border;
     ctx.globalAlpha = 0.35;
     ctx.lineWidth = 1;
-    ctx.strokeRect(pad + 14, pad + 14, W - (pad + 14) * 2, H - (pad + 14) * 2);
+    ctx.strokeRect(innerFramePad, innerFramePad, W - innerFramePad * 2, H - innerFramePad * 2);
     ctx.globalAlpha = 1;
 
-    // 3. Brand Header
-    let cursorY = pad + (isStory ? 96 : 64);
-    ctx.fillStyle = th.accent;
-    ctx.font = '700 26px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('ROAR COFFEE®  ·  THẺ GU CÀ PHÊ CHÍNH HÃNG', W / 2, cursorY);
+    drawCornerFlourishes(ctx, pad, pad, W - pad * 2, H - pad * 2, isStory ? 34 : 26, th.accent);
 
-    cursorY += isStory ? 68 : 46;
+    const innerSafeW = W - innerFramePad * 2 - 56;
+    const boxX = pad + 64;
+    const boxW = W - (pad + 64) * 2;
+    const footerH = isStory ? 268 : 182;
+    const footerY = H - pad - footerH - (isStory ? 36 : 26);
+
+    // 3. Brand Header with Official ROAR Logo Crest
+    let cursorY = pad + (isStory ? 66 : 42);
+    const hLogoImg = horizontalLogoRef.current;
+    if (hLogoImg) {
+      const tintedHoriz = createTintedLogoCanvas(hLogoImg, th.accent);
+      if (tintedHoriz) {
+        const logoH = isStory ? 54 : 38;
+        const logoW = logoH * (tintedHoriz.width / tintedHoriz.height);
+        ctx.drawImage(tintedHoriz, (W - logoW) / 2, cursorY, logoW, logoH);
+        cursorY += logoH + (isStory ? 34 : 24);
+      } else {
+        cursorY += isStory ? 30 : 18;
+      }
+    } else {
+      cursorY += isStory ? 30 : 18;
+    }
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = th.accent;
+    drawFittedText(
+      ctx,
+      lang === 'en' ? 'OFFICIAL COFFEE IDENTITY CARD' : 'THẺ GU CÀ PHÊ CHÍNH HÃNG',
+      W / 2,
+      cursorY,
+      innerSafeW,
+      '700',
+      isStory ? 23 : 19,
+      14,
+      sansFont
+    );
+
+    cursorY += isStory ? 52 : 34;
     ctx.fillStyle = th.mutedText;
-    ctx.font = '500 26px "Plus Jakarta Sans", system-ui, sans-serif';
     const ownerLabel =
       lang === 'en'
         ? `COFFEE IDENTITY OF ${(displayName || 'GUEST').toUpperCase()}`
         : `CHÂN DUNG GU CÀ PHÊ CỦA ${(displayName || 'BẠN').toUpperCase()}`;
-    ctx.fillText(ownerLabel, W / 2, cursorY);
+    drawFittedText(ctx, ownerLabel, W / 2, cursorY, innerSafeW, '500', isStory ? 24 : 19, 14, sansFont);
 
-    // 4. Main Headline (Archetype Name)
-    cursorY += isStory ? 110 : 76;
+    // Subtle ornamental hairline divider under owner label
+    cursorY += isStory ? 26 : 16;
+    ctx.strokeStyle = th.border;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 90, cursorY);
+    ctx.lineTo(W / 2 + 90, cursorY);
+    ctx.stroke();
+
+    // 4. Main Headline (Archetype Name — Playfair Display + Be Vietnam Pro)
+    cursorY += isStory ? 84 : 54;
     ctx.fillStyle = th.primaryText;
-    ctx.font = `700 ${isStory ? 68 : 52}px "Playfair Display", Georgia, serif`;
-    const titleLines = wrapCanvasText(ctx, lang === 'en' ? preset.nameEn : preset.nameVi, W - pad * 2 - 110);
-    for (const ln of titleLines) {
-      ctx.fillText(ln, W / 2, cursorY);
-      cursorY += isStory ? 82 : 62;
+    ctx.font = `700 ${isStory ? 64 : 46}px ${serifFont}`;
+    const titleMaxW = W - pad * 2 - 120;
+    const titleLines = wrapCanvasText(ctx, lang === 'en' ? preset.nameEn : preset.nameVi, titleMaxW);
+    for (const ln of titleLines.slice(0, 2)) {
+      ctx.fillText(ln, W / 2, cursorY, titleMaxW);
+      cursorY += isStory ? 78 : 54;
     }
 
     // Tagline
     ctx.fillStyle = th.accent;
-    ctx.font = `600 ${isStory ? 30 : 24}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillText(lang === 'en' ? preset.taglineEn : preset.taglineVi, W / 2, cursorY + 8);
-    cursorY += isStory ? 92 : 60;
+    drawFittedText(
+      ctx,
+      lang === 'en' ? preset.taglineEn : preset.taglineVi,
+      W / 2,
+      cursorY + 6,
+      innerSafeW,
+      '600',
+      isStory ? 27 : 21,
+      15,
+      sansFont
+    );
+    cursorY += isStory ? 78 : 42;
 
     // 5. Sensory Profile Bars Box
-    const boxX = pad + 64;
-    const boxW = W - (pad + 64) * 2;
-    const boxH = isStory ? 440 : 280;
+    const compactSquare = !isStory && titleLines.length > 1;
+    const boxH = isStory ? 430 : compactSquare ? 236 : 258;
     ctx.fillStyle = th.cardBg;
     ctx.fillRect(boxX, cursorY, boxW, boxH);
     ctx.strokeStyle = th.border;
@@ -368,90 +611,147 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
       { label: lang === 'en' ? 'Sweet Aftertaste' : 'Hậu ngọt kéo dài (Sweetness)', value: preset.metrics.sweetness },
     ];
 
-    const barTop = cursorY + (isStory ? 54 : 34);
-    const barGap = isStory ? 96 : 60;
-    const innerPad = 48;
+    const barTop = cursorY + (isStory ? 54 : compactSquare ? 30 : 34);
+    const barGap = isStory ? 95 : compactSquare ? 51 : 55;
+    const innerPad = 44;
     const trackW = boxW - innerPad * 2;
+    const barLabelMaxW = trackW - 120;
 
     bars.forEach((b, idx) => {
       const by = barTop + idx * barGap;
       ctx.textAlign = 'left';
       ctx.fillStyle = th.primaryText;
-      ctx.font = `600 ${isStory ? 26 : 20}px "Plus Jakarta Sans", system-ui, sans-serif`;
-      ctx.fillText(b.label, boxX + innerPad, by);
+      drawFittedText(ctx, b.label, boxX + innerPad, by, barLabelMaxW, '600', isStory ? 25 : 18, 14, sansFont);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = th.accent;
-      ctx.font = `700 ${isStory ? 26 : 20}px "JetBrains Mono", monospace`;
+      ctx.font = `700 ${isStory ? 25 : 18}px ${monoFont}`;
       ctx.fillText(`${b.value}/100`, boxX + boxW - innerPad, by);
 
       // Track
-      const trackY = by + (isStory ? 18 : 12);
-      const trackH = isStory ? 16 : 11;
+      const trackY = by + (isStory ? 18 : 10);
+      const trackH = isStory ? 15 : 9;
       ctx.fillStyle = th.barBg;
       ctx.fillRect(boxX + innerPad, trackY, trackW, trackH);
       ctx.fillStyle = th.accent;
       ctx.fillRect(boxX + innerPad, trackY, (trackW * b.value) / 100, trackH);
     });
 
-    cursorY += boxH + (isStory ? 84 : 44);
+    cursorY += boxH + (isStory ? 74 : 34);
 
-    // 6. Quote + Recommended Coffee
+    // 6. Quote + Recommended Coffee (clamped safely above footerY)
     const quoteText = (customQuote.trim() || (lang === 'en' ? preset.quoteEn : preset.quoteVi)).replace(/^"|"$/g, '');
     ctx.textAlign = 'center';
     ctx.fillStyle = th.primaryText;
-    ctx.font = `italic 500 ${isStory ? 38 : 26}px "Playfair Display", Georgia, serif`;
-    const quoteLines = wrapCanvasText(ctx, `“${quoteText}”`, W - pad * 2 - 140);
-    for (const qln of quoteLines.slice(0, 3)) {
-      ctx.fillText(qln, W / 2, cursorY);
-      cursorY += isStory ? 54 : 36;
+    ctx.font = `italic 500 ${isStory ? 35 : 23}px ${serifFont}`;
+    const quoteMaxW = W - pad * 2 - 140;
+    const quoteLineHeight = isStory ? 50 : 31;
+    const maxQuoteLines = isStory ? 3 : 2;
+    const quoteLines = wrapCanvasText(ctx, `“${quoteText}”`, quoteMaxW).slice(0, maxQuoteLines);
+
+    const matchLineReserve = isStory ? 70 : 40;
+    const maxQuoteBottomY = footerY - matchLineReserve;
+    for (const qln of quoteLines) {
+      if (cursorY > maxQuoteBottomY) break;
+      ctx.fillText(qln, W / 2, cursorY, quoteMaxW);
+      cursorY += quoteLineHeight;
     }
 
-    cursorY += isStory ? 36 : 14;
+    const matchY = Math.min(cursorY + (isStory ? 28 : 10), footerY - (isStory ? 32 : 20));
     ctx.fillStyle = th.mutedText;
-    ctx.font = `600 ${isStory ? 24 : 19}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillText(
+    drawFittedText(
+      ctx,
       `${lang === 'en' ? 'SIGNATURE MATCH:' : 'GỢI Ý HẠT RANG CHUẨN GU:'}  ${lang === 'en' ? preset.coffeeEn : preset.coffeeVi}`,
       W / 2,
-      cursorY
+      matchY,
+      boxW,
+      '600',
+      isStory ? 22 : 17,
+      13,
+      sansFont
     );
 
     // 7. Bottom Referral + QR Footer Panel
-    const footerH = isStory ? 270 : 185;
-    const footerY = H - pad - footerH - 36;
     ctx.fillStyle = th.cardBg;
     ctx.fillRect(boxX, footerY, boxW, footerH);
     ctx.strokeStyle = th.border;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(boxX, footerY, boxW, footerH);
 
-    const qrSize = isStory ? 196 : 136;
-    const qrX = boxX + 36;
+    const footerPadX = isStory ? 32 : 24;
+    const qrSize = isStory ? 184 : 130;
+    const qrGap = isStory ? 30 : 24;
+    const qrX = boxX + footerPadX;
     const qrY = footerY + (footerH - qrSize) / 2;
     drawStylizedQr(ctx, shareUrl, qrX, qrY, qrSize, '#111111', '#FFFFFF');
 
-    const textX = qrX + qrSize + 40;
+    const textX = qrX + qrSize + qrGap;
+    const textMaxW = boxX + boxW - footerPadX - textX;
+    const footerCenterY = footerY + footerH / 2;
+
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
     ctx.fillStyle = th.accent;
-    ctx.font = `700 ${isStory ? 24 : 19}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillText(
+    drawFittedText(
+      ctx,
       lang === 'en' ? 'SCAN OR USE INVITE CODE · GET 50.000₫ OFF' : 'QUÉT MÃ HOẶC NHẬP MÃ · NHẬN NGAY 50.000₫',
       textX,
-      footerY + (isStory ? 84 : 58)
+      footerCenterY - (isStory ? 54 : 38),
+      textMaxW,
+      '700',
+      isStory ? 21 : 18,
+      13,
+      sansFont
     );
 
     ctx.fillStyle = th.primaryText;
-    ctx.font = `700 ${isStory ? 44 : 32}px "JetBrains Mono", monospace`;
-    ctx.fillText(referralCode, textX, footerY + (isStory ? 148 : 106));
+    drawFittedText(
+      ctx,
+      referralCode,
+      textX,
+      footerCenterY + (isStory ? 2 : 1),
+      textMaxW,
+      '700',
+      isStory ? 44 : 32,
+      20,
+      monoFont
+    );
 
     ctx.fillStyle = th.mutedText;
-    ctx.font = `500 ${isStory ? 22 : 17}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.fillText('roarcoffee.vn · Igniting Courage. Defining Character.', textX, footerY + (isStory ? 202 : 146));
-  }, [aspect, themeKey, preset, displayName, customQuote, lang, referralCode, shareUrl]);
+    drawFittedText(
+      ctx,
+      'roarcoffee.vn · Igniting Courage. Defining Character.',
+      textX,
+      footerCenterY + (isStory ? 56 : 40),
+      textMaxW,
+      '500',
+      isStory ? 20 : 16,
+      12,
+      sansFont
+    );
+
+    ctx.textBaseline = 'alphabetic';
+  }, [aspect, themeKey, preset, displayName, customQuote, lang, referralCode, shareUrl, logosVersion]);
 
   useEffect(() => {
     if (mode === 'modal' && !open) return;
     drawPoster();
+    let active = true;
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      Promise.allSettled([
+        document.fonts.load('700 64px "Playfair Display"', 'Gu Hổ Bản Lĩnh Quyết Đoán'),
+        document.fonts.load('italic 500 35px "Playfair Display"', 'Một ngụm đậm sâu'),
+        document.fonts.load('700 24px "Be Vietnam Pro"', 'CHÂN DUNG GU CÀ PHÊ'),
+        document.fonts.load('700 44px "JetBrains Mono"', 'ROAR-000001'),
+        document.fonts.ready,
+      ]).then(() => {
+        if (active) drawPoster();
+      });
+    }
+    return () => {
+      active = false;
+    };
   }, [drawPoster, mode, open]);
 
   if (mode === 'modal' && !open) return null;

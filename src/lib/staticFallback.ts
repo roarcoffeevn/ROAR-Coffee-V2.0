@@ -85,6 +85,61 @@ function mapProductRow(p: any): Product {
   };
 }
 
+const DRAGON_PERSONALITY_FALLBACK: Personality = {
+  id: 8,
+  slug: 'dragon',
+  animal_en: 'Imperial Dragon',
+  animal_vi: 'Rồng Thăng Long',
+  traits_vi: 'Khí phách · Bứt phá · Vươn tầm · Hào khí Việt',
+  traits_en: 'Breakthrough · Sovereignty · Elevation · Vietnamese Heritage',
+  story_vi:
+    'Rồng Thăng Long là biểu tượng thứ 8 mang hào khí Á Đông và khát vọng đưa cà phê Việt Nam vươn tầm thế giới. Hương vị hội tụ độ dày nội lực từ Robusta Honey S18 Đắk Lắk kết hợp nốt mật ong rừng, gia vị ấm và hương hoa thanh thoát từ Arabica Cầu Đất.',
+  story_en:
+    'The Imperial Dragon stands as ROAR COFFEE®’s eighth archetype—channeling Vietnamese heritage, upward momentum, and the ambition to elevate highland beans onto the world stage.',
+  product_association_vi: 'ROAR RỒNG THĂNG LONG (TUYỂN CHỌN 500G)',
+  product_association_en: 'ROAR IMPERIAL DRAGON (HERITAGE 500G)',
+  associated_product_slug: 'roar-rong-thang-long',
+  is_future_collection: 0,
+  image_key: 'mascot_dragon',
+  custom_image_url: '',
+};
+
+function ensureDragonPersonality(list: Personality[]): Personality[] {
+  if (!Array.isArray(list)) return [DRAGON_PERSONALITY_FALLBACK];
+  const patched = list.map((p) => {
+    if (p.slug === 'wolf') {
+      return {
+        ...p,
+        product_association_vi: 'ROAR SÓI BỀN BỈ (RANG XAY 500G)',
+        product_association_en: 'ROAR STEADFAST WOLF (GROUND 500G)',
+        associated_product_slug: 'roar-soi-ben-bi',
+        is_future_collection: 0,
+      };
+    }
+    if (p.slug === 'owl') {
+      return {
+        ...p,
+        product_association_vi: 'ROAR CÚ MÈO THANH TAO (POUR-OVER & COLD BREW)',
+        product_association_en: 'ROAR SCHOLAR OWL (FILTER & COLD BREW)',
+        associated_product_slug: 'roar-cu-meo-thanh-tao',
+        is_future_collection: 0,
+      };
+    }
+    if (p.slug === 'dragon') {
+      return {
+        ...p,
+        product_association_vi: 'ROAR RỒNG THĂNG LONG (TUYỂN CHỌN 500G)',
+        product_association_en: 'ROAR IMPERIAL DRAGON (HERITAGE 500G)',
+        associated_product_slug: 'roar-rong-thang-long',
+        is_future_collection: 0,
+      };
+    }
+    return p;
+  });
+  if (patched.some((p) => p.slug === 'dragon')) return patched;
+  return [...patched, DRAGON_PERSONALITY_FALLBACK];
+}
+
 export async function fetchBootstrapWithFallback(): Promise<{
   settings: Record<string, string>;
   personalities: Personality[];
@@ -95,7 +150,10 @@ export async function fetchBootstrapWithFallback(): Promise<{
 } | null> {
   const live = await fetchJsonSafe('/api/site-bootstrap');
   if (live && (live.origins?.length || live.personalities?.length || Object.keys(live.cmsPages || {}).length)) {
-    return live;
+    return {
+      ...live,
+      personalities: ensureDragonPersonality(live.personalities || []),
+    };
   }
 
   const snap = await loadStaticSnapshot();
@@ -138,13 +196,154 @@ export async function fetchBootstrapWithFallback(): Promise<{
 
   return {
     settings,
-    personalities: snap.tables.personalities || [],
+    personalities: ensureDragonPersonality(snap.tables.personalities || []),
     origins,
     tiers: snap.tables.membership_tiers || [],
     loyaltySettings: (snap.tables.loyalty_settings || [])[0] || null,
     cmsPages,
   };
 }
+
+const MASCOT_TRIO_FALLBACK_PRODUCTS: any[] = [
+  {
+    id: 9291,
+    slug: 'roar-soi-ben-bi',
+    sku: 'RC-RX-WOLF-500G',
+    barcode: '8936192092911',
+    category: 'roasted',
+    sub_category: 'Rang xay Linh Vật 500g',
+    name_vi: 'ROAR Sói Bền Bỉ — Cà Phê Rang Xay Chịu Đá 500 G',
+    name_en: 'ROAR Steadfast Wolf — Endurance Ground Coffee 500g',
+    subtitle_vi: 'Gói 500g · 70% Robusta Honey S18 & 30% Culi Natural · Đậm êm bền bỉ, chịu đá cực tốt',
+    subtitle_en: '500g Pack · 70% Robusta Honey S18 & 30% Culi Natural · Smooth endurance, built for iced phin',
+    description_vi:
+      'Mang biểu tượng Linh Vật Sói Kiên Định, ROAR Sói Bền Bỉ phối trộn 70% Robusta Honey Đắk Lắk sàng S18 cùng 30% Culi Natural Lâm Đồng rang mộc vừa-đậm.',
+    description_en:
+      'Inspired by the Steadfast Wolf archetype, uniting 70% Dak Lak Robusta Honey S18 with 30% Lam Dong Culi Natural.',
+    coffee_type: '500g Mascot Ground Roast',
+    blend_summary_vi: '70% Robusta Honey S18 Đắk Lắk · 30% Culi Natural Lâm Đồng',
+    blend_summary_en: '70% Dak Lak Robusta Honey S18 · 30% Lam Dong Culi Natural',
+    blend_public: 1,
+    roast_profile_vi: 'Rang Vừa-Đậm (Medium-Dark · Agtron #46)',
+    roast_profile_en: 'Medium-Dark Clean Roast (Agtron #46)',
+    tasting_notes_vi: 'Sô-cô-la đắng 75% · Gỗ tuyết tùng · Hạnh nhân rang · Chịu đá bền vị',
+    tasting_notes_en: '75% dark chocolate · Cedarwood · Roasted almond · Iced endurance',
+    brewing_methods_json: JSON.stringify(['Vietnamese Phin', 'Iced Milk Coffee', 'Cold Brew']),
+    variants_json: JSON.stringify([{ label: 'Gói 500g (Xay chuẩn Phin)', priceVnd: 169000, priceUsd: 6.6 }]),
+    packaging_options_json: JSON.stringify(['Gói 500g']),
+    pricing_tiers_json: '[]',
+    price_vnd: 169000,
+    price_usd: 6.6,
+    inventory: 150,
+    moq: '1 gói',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: 'wolf',
+    screen_size: 'S18 Selected',
+    processing_method: 'Honey & Natural',
+    origin_region: 'Đắk Lắk & Lâm Đồng',
+    harvest_year: 'Vụ mùa mới nhất',
+    moisture_content: '≤ 5.0% (Rang xay)',
+    density: 'N/A',
+    defect_info: 'Kiểm soát sạch tạp chất',
+    grading_spec: 'Gói 500g van 1 chiều · Bản Linh Vật Sói',
+    image_key: 'product_wolf_roast',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+  {
+    id: 9292,
+    slug: 'roar-cu-meo-thanh-tao',
+    sku: 'RC-RX-OWL-500G',
+    barcode: '8936192092928',
+    category: 'roasted',
+    sub_category: 'Rang xay Linh Vật 500g',
+    name_vi: 'ROAR Cú Mèo Thanh Tao — Rang Xay Pour-Over & Cold Brew 500 G',
+    name_en: 'ROAR Scholar Owl — Pour-Over & Cold Brew Ground 500g',
+    subtitle_vi: 'Gói 500g · 100% Arabica Cầu Đất 1.500m · Hương hoa nhài, cam chanh & trà ô long trong trẻo',
+    subtitle_en: '500g Pack · 100% Cau Dat 1,500m Arabica · Jasmine blossom, citrus zest & crisp oolong finish',
+    description_vi:
+      'Mang biểu tượng Linh Vật Cú Mèo Tri Thức, ROAR Cú Mèo Thanh Tao tuyển chọn 100% Arabica Cầu Đất độ cao 1.500m rang sáng-vừa cho Pour-Over V60 và Cold Brew 18 giờ.',
+    description_en:
+      'Embodying the Scholar Owl archetype, 100% Cau Dat 1,500m Arabica roasted Light-Medium for V60 Pour-Over and 18h Cold Brew.',
+    coffee_type: '500g Mascot Filter Roast',
+    blend_summary_vi: '100% Arabica Cầu Đất 1.500m (80% CBU Washed · 20% Honey)',
+    blend_summary_en: '100% Cau Dat 1,500m Arabica (80% CBU Washed · 20% Honey)',
+    blend_public: 1,
+    roast_profile_vi: 'Rang Sáng-Vừa (Light-Medium · Agtron #62)',
+    roast_profile_en: 'Light-Medium Filter Roast (Agtron #62)',
+    tasting_notes_vi: 'Hoa nhài trắng · Vỏ cam chanh · Trà ô long · Hậu mật ong thanh',
+    tasting_notes_en: 'White jasmine · Citrus zest · Oolong tea · Silky honey finish',
+    brewing_methods_json: JSON.stringify(['Pour-over', 'Cold Brew', 'French Press']),
+    variants_json: JSON.stringify([{ label: 'Gói 500g (Xay vừa Pour-Over/Cold Brew)', priceVnd: 219000, priceUsd: 8.6 }]),
+    packaging_options_json: JSON.stringify(['Gói 500g']),
+    pricing_tiers_json: '[]',
+    price_vnd: 219000,
+    price_usd: 8.6,
+    inventory: 120,
+    moq: '1 gói',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: 'owl',
+    screen_size: 'S18 Selected',
+    processing_method: 'CBU Washed & Honey',
+    origin_region: 'Cầu Đất – Đà Lạt (1.500m)',
+    harvest_year: 'Vụ mùa mới nhất',
+    moisture_content: '≤ 5.0% (Rang xay)',
+    density: 'N/A',
+    defect_info: 'Kiểm soát sạch tạp chất',
+    grading_spec: 'Gói 500g van 1 chiều · Bản Linh Vật Cú Mèo',
+    image_key: 'product_owl_roast',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+  {
+    id: 9293,
+    slug: 'roar-rong-thang-long',
+    sku: 'RC-RX-DRG-500G',
+    barcode: '8936192092935',
+    category: 'roasted',
+    sub_category: 'Rang xay Linh Vật 500g',
+    name_vi: 'ROAR Rồng Thăng Long — Rang Xay Khí Phách Tuyển Chọn 500 G',
+    name_en: 'ROAR Imperial Dragon — Heritage Highland Ground 500g',
+    subtitle_vi: 'Gói 500g · 50% Robusta Honey S18 · 30% Arabica CBU · 20% Culi S18 · Đậm uy lực, hậu mật ong & cacao',
+    subtitle_en: '500g Pack · 50% Robusta Honey S18 · 30% Cau Dat Arabica · 20% Culi · Regal depth & honey-cacao finish',
+    description_vi:
+      'Phiên bản Rang Xay Linh Vật thứ 8 — ROAR Rồng Thăng Long hội tụ 50% Robusta Honey S18 Đắk Lắk, 30% Arabica Cầu Đất CBU và 20% Culi S18 Tuyển Chọn.',
+    description_en:
+      'ROAR’s eighth flagship mascot roast uniting 50% Dak Lak Robusta Honey S18, 30% Cau Dat CBU Arabica, and 20% Selected Culi Peaberry.',
+    coffee_type: '500g Flagship Mascot Roast',
+    blend_summary_vi: '50% Robusta Honey S18 · 30% Arabica Cầu Đất CBU · 20% Culi S18',
+    blend_summary_en: '50% Robusta Honey S18 · 30% Cau Dat CBU Arabica · 20% Culi S18',
+    blend_public: 1,
+    roast_profile_vi: 'Rang Tinh Chỉnh Cao Cấp (Medium-Dark Artisanal · Agtron #50)',
+    roast_profile_en: 'Artisanal Medium-Dark Roast (Agtron #50)',
+    tasting_notes_vi: 'Mật ong rừng · Cacao nguyên chất · Gia vị quế ấm · Trái cây chín · Hậu uy lực',
+    tasting_notes_en: 'Wild honey · Pure cacao · Warm cinnamon spice · Ripe fruit · Regal finish',
+    brewing_methods_json: JSON.stringify(['Vietnamese Phin', 'Espresso', 'Moka Pot', 'Iced Milk Coffee']),
+    variants_json: JSON.stringify([{ label: 'Gói 500g (Tuyển Chọn Bản Rồng)', priceVnd: 249000, priceUsd: 9.8 }]),
+    packaging_options_json: JSON.stringify(['Gói 500g']),
+    pricing_tiers_json: '[]',
+    price_vnd: 249000,
+    price_usd: 9.8,
+    inventory: 110,
+    moq: '1 gói',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: 'dragon',
+    screen_size: 'S18 Selected',
+    processing_method: 'Honey & CBU Washed',
+    origin_region: 'Đắk Lắk & Cầu Đất – Lâm Đồng',
+    harvest_year: 'Vụ mùa tuyển chọn mới nhất',
+    moisture_content: '≤ 5.0% (Rang xay)',
+    density: 'N/A',
+    defect_info: 'Kiểm soát sạch tạp chất',
+    grading_spec: 'Gói 500g van 1 chiều · Phiên bản Linh Vật Rồng Thăng Long',
+    image_key: 'product_dragon_roast',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+];
 
 export async function fetchProductsWithFallback(queryParams?: URLSearchParams): Promise<Product[]> {
   const qs = queryParams ? queryParams.toString() : '';
@@ -155,6 +354,13 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
 
   const snap = await loadStaticSnapshot();
   if (!snap?.tables?.products) return [];
+
+  const mergedRawProducts = [...snap.tables.products];
+  for (const extra of MASCOT_TRIO_FALLBACK_PRODUCTS) {
+    if (!mergedRawProducts.some((p) => p.slug === extra.slug)) {
+      mergedRawProducts.push(extra);
+    }
+  }
 
   const category = queryParams?.get('category');
   const screen = queryParams?.get('screen');
@@ -172,7 +378,7 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
     'phin-giay-vi-thanh': 3,
   };
 
-  return snap.tables.products
+  return mergedRawProducts
     .filter((p) => p.status !== 'draft')
     .filter((p) => {
       if (!normalizedCategory || normalizedCategory === 'all') return true;
@@ -223,12 +429,18 @@ export async function fetchProductBySlugWithFallback(
   }
 
   const snap = await loadStaticSnapshot();
-  if (!snap?.tables?.products) return null;
+  const baseProducts = snap?.tables?.products ? [...snap.tables.products] : [];
+  for (const extra of MASCOT_TRIO_FALLBACK_PRODUCTS) {
+    if (!baseProducts.some((p) => p.slug === extra.slug)) {
+      baseProducts.push(extra);
+    }
+  }
+  if (baseProducts.length === 0) return null;
 
-  const found = snap.tables.products.find((p) => p.slug === slug && p.status !== 'draft');
+  const found = baseProducts.find((p) => p.slug === slug && p.status !== 'draft');
   if (!found) return null;
 
-  const related = snap.tables.products
+  const related = baseProducts
     .filter((p) => p.category === found.category && p.id !== found.id && p.status !== 'draft')
     .slice(0, 4)
     .map(mapProductRow);

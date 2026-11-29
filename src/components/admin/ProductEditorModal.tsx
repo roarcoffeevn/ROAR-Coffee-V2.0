@@ -1123,8 +1123,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     <option value="fox">{t('Cáo · Linh hoạt Espresso', 'Fox')}</option>
                     <option value="eagle">{t('Đại Bàng · Bứt phá Espresso Gold', 'Eagle')}</option>
                     <option value="black-panther">{t('Báo Đen · Phiên bản Signature Reserve', 'Black Panther')}</option>
-                    <option value="wolf">{t('Sói · Bộ sưu tập tương lai', 'Wolf')}</option>
-                    <option value="owl">{t('Cú Mèo · Bộ sưu tập tương lai', 'Owl')}</option>
+                    <option value="wolf">{t('Sói · ROAR Sói Bền Bỉ', 'Wolf · Enduring Wolf')}</option>
+                    <option value="owl">{t('Cú Mèo · ROAR Cú Mèo Thanh Tao', 'Owl · Scholar Owl')}</option>
+                    <option value="dragon">{t('Rồng · ROAR Rồng Thăng Long', 'Dragon · Imperial Dragon')}</option>
                   </select>
                 </div>
 

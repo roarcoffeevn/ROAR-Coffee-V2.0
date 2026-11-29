@@ -4,6 +4,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Eye, Gamepad2, G
 import { GiftVoucherModal } from '../components/GiftVoucherModal';
 import { MediaImage } from '../components/MediaImage';
 import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
+import { RoastedCatalogGuideSection } from '../components/RoastedCatalogGuideSection';
 import { RoarCubePromoSection } from '../components/roarcube/RoarCubePromoSection';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useI18n } from '../i18n/I18nContext';
@@ -247,12 +248,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
               aria-label={t('Lọc theo cá tính', 'Filter by personality')}
               className="bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] xl:text-xs text-[#202020] dark:text-[#F1EFEA] w-[134px] xl:w-[144px] shrink-0"
             >
-              <option value="">{t('Tất cả Cá tính', 'All Personalities')}</option>
+              <option value="">{t('Tất cả Cá tính (8 Linh Vật)', 'All 8 Personalities')}</option>
               <option value="tiger">{t('Hổ (Vị đậm bản lĩnh)', 'Tiger (Bold)')}</option>
               <option value="lion">{t('Sư tử (Chuẩn Phin)', 'Lion (Phin)')}</option>
               <option value="fox">{t('Cáo (Espresso)', 'Fox (Espresso)')}</option>
               <option value="eagle">{t('Đại bàng (Espresso Gold)', 'Eagle (Espresso Gold)')}</option>
+              <option value="wolf">{t('Sói (Rang xay Bền bỉ)', 'Wolf (Endurance)')}</option>
+              <option value="owl">{t('Cú Mèo (Pour-Over & Cold Brew)', 'Owl (Filter & Cold Brew)')}</option>
               <option value="black-panther">{t('Báo đen (Signature Reserve)', 'Black Panther (Reserve)')}</option>
+              <option value="dragon">{t('Rồng Thăng Long (Tuyển Chọn)', 'Imperial Dragon (Heritage)')}</option>
             </select>
           )}
 
@@ -1023,6 +1027,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
           </div>
         );
       })()}
+      {(category === 'roasted' || category === 'roasted_beans') && (
+        <RoastedCatalogGuideSection />
+      )}
       <RecentlyViewedStrip />
 
       {/* Quick View Modal */}

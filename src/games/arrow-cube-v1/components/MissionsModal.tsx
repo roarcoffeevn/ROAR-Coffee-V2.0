@@ -27,6 +27,7 @@ import { Translations } from '../i18n/translations';
 import { CubeSkinId, DailyMission } from '../types/game';
 import {
   DAILY_INCOME_MILESTONES,
+  formatBeanMultiplier,
   LOGIN_STREAK_REWARDS,
   LUCKY_SPIN_SLICES,
   LuckySpinSlice,
@@ -378,6 +379,9 @@ export const MissionsModal: React.FC<MissionsModalProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono-tabular text-[11px] font-bold text-slate-600 dark:text-slate-400">
                             {t.dayLabel.replace('{day}', String(reward.day))}
+                            <span className="ml-1 text-amber-600 dark:text-amber-400">
+                              {formatBeanMultiplier(reward.beanMultiplier)}
+                            </span>
                             {reward.isGrand ? ' · Quà lớn' : ''}
                           </span>
                           {isClaimed ? (

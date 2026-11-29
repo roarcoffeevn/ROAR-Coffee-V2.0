@@ -19,6 +19,7 @@ import { getArticlesForProduct } from '../lib/journalEcosystem';
 import { buildCanonicalShareUrl } from '../lib/socialShare';
 import { SocialShareBar } from '../components/SocialShareBar';
 import { ProductRichDetailSection } from '../components/ProductRichDetailSection';
+import { RoastedGuidelineTastingCard } from '../components/RoastedGuidelineTastingCard';
 import { getProductRichDossier } from '../lib/productRichDetails';
 
 export const ProductDetailPage: React.FC = () => {
@@ -1173,6 +1174,9 @@ export const ProductDetailPage: React.FC = () => {
       {(product.category === 'roasted_beans' || product.slug.includes('espresso') || hasVolumeTiers) && (
         <CafeMarginCalculator product={product} />
       )}
+
+      {/* Dedicated Brewing Guideline & Tasting Notes for Roasted Coffee Lines */}
+      <RoastedGuidelineTastingCard product={product} />
 
       {/* Rich Brand-Grade Product Dossier (Story, Sensory Profile, Ingredients, Nutrition, Brewing & Specs) */}
       <ProductRichDetailSection product={product} />

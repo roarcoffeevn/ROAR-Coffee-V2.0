@@ -279,6 +279,11 @@ export interface Translations {
   densityHigh: string;
   customLoadedToast: string;
   customCubeLabel: string;
+  dailyStreakBonusTitle: string;
+  dailyStreakBonusSub: string;
+  dailyStreakClaimCta: string;
+  dailyStreakActiveLabel: string;
+  roarBeansUnit: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -561,6 +566,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     densityHigh: 'Nhiều',
     customLoadedToast: 'Đã tải khối Rubik tự tạo thành công!',
     customCubeLabel: 'Khối tự tạo',
+    dailyStreakBonusTitle: 'Thưởng Chuỗi Ngày',
+    dailyStreakBonusSub: 'Điểm danh đầu ngày để kích hoạt hệ số ROAR Beans hôm nay',
+    dailyStreakClaimCta: 'Nhận & Kích hoạt',
+    dailyStreakActiveLabel: 'Hệ số ROAR Beans hôm nay',
+    roarBeansUnit: 'ROAR Beans',
   },
   en: {
     appName: 'Arrow Puzzle 3D',
@@ -841,6 +851,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     densityHigh: 'High',
     customLoadedToast: 'Custom 3D Cube loaded — enjoy!',
     customCubeLabel: 'Custom Cube',
+    dailyStreakBonusTitle: 'Daily Streak Bonus',
+    dailyStreakBonusSub: 'First login today unlocks your ROAR Bean multiplier',
+    dailyStreakClaimCta: 'Claim & Activate',
+    dailyStreakActiveLabel: 'Active ROAR Bean boost',
+    roarBeansUnit: 'ROAR Beans',
   },
   ja: {
     appName: 'Arrow Puzzle 3D',
@@ -1121,6 +1136,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     densityHigh: '多',
     customLoadedToast: 'カスタム3Dキューブを読み込みました！',
     customCubeLabel: 'カスタム',
+    dailyStreakBonusTitle: 'デイリー連続ボーナス',
+    dailyStreakBonusSub: '本日の初回ログインでROAR Beans倍率を有効化',
+    dailyStreakClaimCta: '受け取って有効化',
+    dailyStreakActiveLabel: '本日のROAR Beans倍率',
+    roarBeansUnit: 'ROAR Beans',
   },
   ko: {
     appName: 'Arrow Puzzle 3D',
@@ -1401,5 +1421,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     densityHigh: '많음',
     customLoadedToast: '커스텀 3D 큐브가 로드되었습니다!',
     customCubeLabel: '커스텀',
+    dailyStreakBonusTitle: '일일 출석 보너스',
+    dailyStreakBonusSub: '오늘 첫 로그인으로 ROAR Beans 배율을 활성화하세요',
+    dailyStreakClaimCta: '받기 및 활성화',
+    dailyStreakActiveLabel: '오늘 ROAR Beans 배율',
+    roarBeansUnit: 'ROAR Beans',
   },
 };

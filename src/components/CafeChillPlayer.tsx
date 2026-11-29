@@ -1,15 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CloudRain, Coffee, Dices, Headphones, Moon, Music2, Pause, Play, RotateCcw, SlidersHorizontal, Timer, X } from 'lucide-react';
+import {
+  CloudRain,
+  Coffee,
+  Dices,
+  Headphones,
+  Moon,
+  Music2,
+  Pause,
+  Play,
+  RotateCcw,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  SlidersHorizontal,
+  Timer,
+  X,
+} from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
-import { roarCafeAudio, type CafeTrackId } from './RoarCafeAudioEngine';
-
-const TRACK_PRESETS: Array<{ id: CafeTrackId; labelVi: string; labelEn: string; moodVi: string; moodEn: string }> = [
-  { id: 'highland_dawn', labelVi: 'Bình Minh', labelEn: 'Dawn', moodVi: 'Rhodes 72 BPM', moodEn: 'Rhodes 72 BPM' },
-  { id: 'dalat_rain', labelVi: 'Mưa Đà Lạt', labelEn: 'Da Lat Rain', moodVi: 'Lo-Fi 68 BPM', moodEn: 'Lo-Fi 68 BPM' },
-  { id: 'reserve_night', labelVi: 'Đêm Reserve', labelEn: 'Reserve', moodVi: 'Jazz 64 BPM', moodEn: 'Jazz 64 BPM' },
-  { id: 'midnight_vinyl', labelVi: 'Đĩa Than', labelEn: 'Vinyl 60', moodVi: 'Warm Vinyl 60 BPM', moodEn: 'Warm Vinyl 60 BPM' },
-];
+import {
+  CAFE_GENRES,
+  CAFE_TRACK_LIST,
+  roarCafeAudio,
+  type CafeGenreId,
+  type CafeTrackId,
+} from './RoarCafeAudioEngine';
 
 const MOOD_DRINK_CARDS = [
   {
@@ -62,7 +77,9 @@ const MOOD_DRINK_CARDS = [
 function playFocusChime() {
   try {
     if (typeof window === 'undefined') return;
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     [523.25, 659.25, 783.99].forEach((freq, idx) => {
@@ -89,6 +106,7 @@ export const CafeChillPlayer: React.FC = () => {
   const { pathname } = useLocation();
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<'mixer' | 'focus'>('mixer');
+  const [genreFilter, setGenreFilter] = useState<CafeGenreId>('all');
   const [playing, setPlaying] = useState(false);
   const [track, setTrack] = useState<CafeTrackId>('highland_dawn');
   const [lofi, setLofi] = useState(65);
@@ -156,6 +174,19 @@ export const CafeChillPlayer: React.FC = () => {
     };
   }, []);
 
+  const filteredTracks = useMemo(
+    () =>
+      genreFilter === 'all'
+        ? CAFE_TRACK_LIST
+        : CAFE_TRACK_LIST.filter((tr) => tr.genre === genreFilter),
+    [genreFilter]
+  );
+
+  const activeTrackMeta = useMemo(
+    () => CAFE_TRACK_LIST.find((tr) => tr.id === track) || CAFE_TRACK_LIST[0],
+    [track]
+  );
+
   if (pathname.includes('/admin')) return null;
   const isGameRoute =
     pathname.includes('/play') ||
@@ -203,19 +234,19 @@ export const CafeChillPlayer: React.FC = () => {
         <div
           role="region"
           aria-label={t('Trình phát ROAR Café Chill', 'ROAR Café Chill Studio')}
-          className="mb-2.5 w-[295px] sm:w-[320px] rounded-2xl bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/25 shadow-xl overflow-hidden text-[#202020] dark:text-[#F1EFEA]"
+          className="mb-2.5 w-[310px] sm:w-[350px] rounded-2xl bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/25 shadow-xl overflow-hidden text-[#202020] dark:text-[#F1EFEA]"
         >
           <div className="px-4 py-3 bg-[#003D25] text-[#F8F5EF] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Headphones className="w-4 h-4 text-[#C6A667] shrink-0" />
               <div className="min-w-0">
-                <p className="text-xs font-bold truncate">ROAR Café Chill & Focus</p>
+                <p className="text-xs font-bold truncate">ROAR Café Chill · 14 Tracks</p>
                 <p className="text-[10px] text-[#C6A667] truncate tabular-nums">
                   {focusRunning
                     ? `${focusMode === 'work' ? 'Focus' : 'Break'} · ${focusMm}:${focusSs}`
                     : playing
-                    ? t('Đang phát nhạc quán & ASMR', 'Playing café ambiance')
-                    : t('Nhạc Lo-Fi · Pomodoro · Gợi ý đồ uống', 'Lo-Fi · Focus Timer · Drink Pick')}
+                    ? `${lang === 'vi' ? activeTrackMeta.labelVi : activeTrackMeta.labelEn} · ${lang === 'vi' ? activeTrackMeta.moodVi : activeTrackMeta.moodEn}`
+                    : t('Jazz · Pop · Ballad · Lo-Fi · Bossa', 'Jazz · Pop · Ballad · Lo-Fi · Bossa')}
                 </p>
               </div>
             </div>
@@ -241,7 +272,7 @@ export const CafeChillPlayer: React.FC = () => {
               }`}
             >
               <Music2 className="w-3.5 h-3.5" />
-              <span>{t('Âm thanh Quán', 'Sound Mixer')}</span>
+              <span>{t('Playlist & Âm Quán', 'Playlist & Mixer')}</span>
             </button>
             <button
               type="button"
@@ -258,48 +289,111 @@ export const CafeChillPlayer: React.FC = () => {
           </div>
 
           {tab === 'mixer' ? (
-            <div className="p-3.5 space-y-3.5">
-              {/* Play / Track Controls */}
-              <div className="flex items-center gap-2">
+            <div className="p-3.5 space-y-3">
+              {/* Transport Controls: Prev / Play-Pause / Next / Shuffle */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => roarCafeAudio.prevTrack(genreFilter)}
+                    aria-label={t('Bài trước', 'Previous track')}
+                    className="p-2 rounded-lg border border-[#202020]/10 dark:border-white/10 hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer transition-colors"
+                  >
+                    <SkipBack className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>{playing ? t('Tạm dừng', 'Pause') : t('Bật Chill', 'Play Chill')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => roarCafeAudio.nextTrack(genreFilter)}
+                    aria-label={t('Bài tiếp theo', 'Next track')}
+                    className="p-2 rounded-lg border border-[#202020]/10 dark:border-white/10 hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer transition-colors"
+                  >
+                    <SkipForward className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={togglePlay}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  onClick={() => roarCafeAudio.randomTrack(genreFilter)}
+                  title={t('Chọn ngẫu nhiên 1 bài chill', 'Shuffle a chill track')}
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-[#202020]/10 dark:border-white/10 hover:border-[#00552B] dark:hover:border-[#C6A667] text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                  <span>{playing ? t('Tạm dừng', 'Pause') : t('Bật Chill', 'Play Chill')}</span>
+                  <Shuffle className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                  <span>{t('Ngẫu nhiên', 'Mix')}</span>
                 </button>
-                <span className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
-                  {TRACK_PRESETS.find((p) => p.id === track)?.[playing ? 'moodVi' : 'labelVi']}
-                </span>
               </div>
 
-              {/* Mood Presets (4 Ambient Tracks) */}
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10">
-                {TRACK_PRESETS.map((preset) => (
+              {/* Genre Tabs */}
+              <div className="flex flex-wrap gap-1">
+                {CAFE_GENRES.map((g) => (
                   <button
-                    key={preset.id}
+                    key={g.id}
                     type="button"
-                    onClick={() => handleSelectTrack(preset.id)}
-                    className={`px-2 py-1.5 rounded-md text-[10px] font-semibold truncate cursor-pointer transition-colors ${
-                      track === preset.id
-                        ? 'bg-[#00552B] text-white'
-                        : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#202020] dark:hover:text-white'
+                    onClick={() => setGenreFilter(g.id)}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                      genreFilter === g.id
+                        ? 'bg-[#00552B] text-white dark:bg-[#C6A667] dark:text-[#111111]'
+                        : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]'
                     }`}
-                    title={t(preset.labelVi, preset.labelEn)}
                   >
-                    {t(preset.labelVi, preset.labelEn)}
+                    {lang === 'vi' ? g.labelVi : g.labelEn}
                   </button>
                 ))}
               </div>
 
+              {/* Scrollable Multi-Genre Playlist */}
+              <div className="max-h-[156px] overflow-y-auto pr-0.5 space-y-1 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] p-1.5 border border-[#202020]/8 dark:border-white/10">
+                {filteredTracks.map((preset) => {
+                  const isSelected = track === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleSelectTrack(preset.id)}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-[#00552B] text-white'
+                          : 'text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:bg-white dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold truncate">
+                          {lang === 'vi' ? preset.labelVi : preset.labelEn}
+                        </p>
+                        <p
+                          className={`text-[10px] truncate ${
+                            isSelected ? 'text-[#C6A667]' : 'text-[#202020]/55 dark:text-[#F1EFEA]/55'
+                          }`}
+                        >
+                          {lang === 'vi' ? preset.moodVi : preset.moodEn}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono tabular-nums shrink-0 ${
+                          isSelected ? 'text-[#C6A667] font-bold' : 'opacity-50'
+                        }`}
+                      >
+                        {isSelected && playing ? 'ON' : `${preset.bpm}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* 3 Independent Ambient Channels */}
-              <div className="space-y-2.5 text-xs">
+              <div className="space-y-2 text-xs">
                 <label className="block space-y-1">
                   <span className="flex items-center justify-between text-[11px] font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       <Music2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
-                      <span>{t('Nhạc Lo-Fi Coffee', 'Lo-Fi Rhodes')}</span>
+                      <span>{t('Nhạc Nền Quán (Jazz/Pop/Ballad)', 'Music Channel')}</span>
                     </span>
                     <span className="font-mono text-[10px] opacity-65 tabular-nums">{lofi}%</span>
                   </span>
@@ -398,7 +492,9 @@ export const CafeChillPlayer: React.FC = () => {
                       type="button"
                       onClick={() => switchFocusPhase('work')}
                       className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                        focusMode === 'work' ? 'bg-[#00552B] text-white' : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'
+                        focusMode === 'work'
+                          ? 'bg-[#00552B] text-white'
+                          : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'
                       }`}
                     >
                       25m Focus
@@ -407,7 +503,9 @@ export const CafeChillPlayer: React.FC = () => {
                       type="button"
                       onClick={() => switchFocusPhase('break')}
                       className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
-                        focusMode === 'break' ? 'bg-[#C6A667] text-[#111111]' : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'
+                        focusMode === 'break'
+                          ? 'bg-[#C6A667] text-[#111111]'
+                          : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'
                       }`}
                     >
                       5m Break
@@ -460,8 +558,12 @@ export const CafeChillPlayer: React.FC = () => {
                   </button>
                 </div>
                 <div>
-                  <p className="text-[11px] text-white/70">{lang === 'vi' ? activeMood.moodVi : activeMood.moodEn}</p>
-                  <p className="text-xs font-bold text-white">{lang === 'vi' ? activeMood.drinkVi : activeMood.drinkEn}</p>
+                  <p className="text-[11px] text-white/70">
+                    {lang === 'vi' ? activeMood.moodVi : activeMood.moodEn}
+                  </p>
+                  <p className="text-xs font-bold text-white">
+                    {lang === 'vi' ? activeMood.drinkVi : activeMood.drinkEn}
+                  </p>
                 </div>
                 <Link
                   to={localePath(`/product/${activeMood.productSlug}`)}
@@ -476,28 +578,40 @@ export const CafeChillPlayer: React.FC = () => {
         </div>
       )}
 
-      {/* Compact Launcher Pill-Free Button */}
+      {/* Compact Launcher Button */}
       <div className="inline-flex items-center rounded-xl bg-white/90 dark:bg-[#16221C]/90 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 shadow-md overflow-hidden">
         <button
           type="button"
           onClick={togglePlay}
-          aria-label={playing ? t('Tắt nhạc chill', 'Pause chill audio') : t('Bật nhạc ROAR Café Chill', 'Play ROAR Café Chill')}
+          aria-label={
+            playing ? t('Tắt nhạc chill', 'Pause chill audio') : t('Bật nhạc ROAR Café Chill', 'Play ROAR Café Chill')
+          }
           className={`px-3 py-2.5 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
             playing
               ? 'bg-[#00552B] text-white'
               : 'text-[#202020] dark:text-[#F1EFEA] hover:bg-[#F8F5EF] dark:hover:bg-white/10'
           }`}
         >
-          {playing ? <Pause className="w-3.5 h-3.5 text-[#C6A667] shrink-0" /> : <Headphones className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />}
-          <span className="hidden sm:inline tabular-nums">
-            {focusRunning ? `${focusMm}:${focusSs}` : playing ? t('Đang Chill', 'Chilling') : 'ROAR Chill'}
+          {playing ? (
+            <Pause className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+          ) : (
+            <Headphones className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+          )}
+          <span className="hidden sm:inline tabular-nums max-w-[120px] truncate">
+            {focusRunning
+              ? `${focusMm}:${focusSs}`
+              : playing
+              ? lang === 'vi'
+                ? activeTrackMeta.labelVi
+                : activeTrackMeta.labelEn
+              : 'ROAR Chill'}
           </span>
         </button>
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          aria-label={t('Chỉnh âm thanh & Focus Timer', 'Open sound mixer & focus timer')}
-          title={t('Chỉnh Lo-Fi, Pomodoro & Gợi ý đồ uống', 'Mix Lo-Fi, Focus Timer & Mood Drink')}
+          aria-label={t('Chỉnh âm thanh & Chọn playlist', 'Open sound mixer & playlists')}
+          title={t('14 bản nhạc Jazz · Pop · Ballad · Lo-Fi · Bossa', '14 tracks: Jazz · Pop · Ballad · Lo-Fi · Bossa')}
           className="px-2.5 py-2.5 border-l border-[#202020]/10 dark:border-white/10 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer transition-colors"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />

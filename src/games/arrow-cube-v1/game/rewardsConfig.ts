@@ -1,6 +1,7 @@
 export interface LoginStreakReward {
   day: number;
   coins: number;
+  beanMultiplier: number;
   hints?: number;
   wands?: number;
   bombs?: number;
@@ -32,14 +33,33 @@ export interface ShopBundleSpec {
 }
 
 export const LOGIN_STREAK_REWARDS: LoginStreakReward[] = [
-  { day: 1, coins: 150 },
-  { day: 2, coins: 120, hints: 1 },
-  { day: 3, coins: 220, scans: 1 },
-  { day: 4, coins: 250, wands: 1 },
-  { day: 5, coins: 350, bombs: 2 },
-  { day: 6, coins: 480, wands: 2 },
-  { day: 7, coins: 1000, wands: 3, hints: 3, isGrand: true },
+  { day: 1, coins: 150, beanMultiplier: 1.15 },
+  { day: 2, coins: 120, beanMultiplier: 1.25, hints: 1 },
+  { day: 3, coins: 220, beanMultiplier: 1.35, scans: 1 },
+  { day: 4, coins: 250, beanMultiplier: 1.5, wands: 1 },
+  { day: 5, coins: 350, beanMultiplier: 1.65, bombs: 2 },
+  { day: 6, coins: 480, beanMultiplier: 1.8, wands: 2 },
+  { day: 7, coins: 1000, beanMultiplier: 2.0, wands: 3, hints: 3, isGrand: true },
 ];
+
+export function getNextStreakDay(loginStreakDay: number): number {
+  if (!Number.isFinite(loginStreakDay) || loginStreakDay < 0 || loginStreakDay >= 7) return 1;
+  return Math.floor(loginStreakDay) + 1;
+}
+
+export function getDailyStreakBeanMultiplier(
+  loginStreakDay: number,
+  claimedToday: boolean
+): number {
+  if (!claimedToday) return 1;
+  const idx = Math.max(0, Math.min(LOGIN_STREAK_REWARDS.length - 1, Math.floor(loginStreakDay) - 1));
+  return LOGIN_STREAK_REWARDS[idx]?.beanMultiplier ?? 1;
+}
+
+export function formatBeanMultiplier(mult: number): string {
+  const fixed = mult % 1 === 0 ? mult.toFixed(1) : Number(mult.toFixed(2)).toString();
+  return `×${fixed}`;
+}
 
 export const SEASON_PASS_TIERS: SeasonPassTier[] = [
   { tier: 1, starsRequired: 5, coins: 180, hints: 1 },

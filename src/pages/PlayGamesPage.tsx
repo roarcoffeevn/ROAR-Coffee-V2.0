@@ -89,6 +89,7 @@ import { HighlandHarvestGame } from '../components/games/HighlandHarvestGame';
 import { MysteryBoxGame } from '../components/games/MysteryBoxGame';
 import { BlockBlastGame } from '../components/games/BlockBlastGame';
 import { DailyCheckinGame } from '../components/DailyCheckinGame';
+import { GameDuelChallengeBanner, type IncomingDuel } from '../components/GameDuelChallengeBanner';
 import { CommunityReferralHub } from '../components/games/CommunityReferralHub';
 import { gameSound } from '../components/games/RoarGamesSound';
 import { subscribeFirebaseAuth } from '../lib/firebaseClient';
@@ -400,6 +401,23 @@ export const PlayGamesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [copiedCode, setCopiedCode] = useState<string>('');
   const [shareCopied, setShareCopied] = useState(false);
+  const [duelComposerOpen, setDuelComposerOpen] = useState(false);
+  const [duelDismissed, setDuelDismissed] = useState(false);
+
+  const incomingDuel = useMemo<IncomingDuel | null>(() => {
+    if (duelDismissed) return null;
+    if (searchParams.get('duel') !== '1') return null;
+    const challenger = (searchParams.get('challenger') || 'ROAR Player').slice(0, 28);
+    const targetScore = Math.max(100, Number(searchParams.get('target') || 1000) || 1000);
+    const duelId = searchParams.get('did') || `${activeGame}-${targetScore}`;
+    return {
+      challenger,
+      targetScore,
+      gameKey: activeGame,
+      duelId,
+    };
+  }, [searchParams, activeGame, duelDismissed]);
+
   const [resultModal, setResultModal] = useState<{
     isDemo: boolean;
     reward: GameRewardRecord;
@@ -1496,6 +1514,19 @@ export const PlayGamesPage: React.FC = () => {
 
                   <button
                     type="button"
+                    onClick={() => setDuelComposerOpen((open) => !open)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      duelComposerOpen
+                        ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
+                        : 'border-[#C6A667]/50 bg-[#C6A667]/12 text-[#8C6D32] dark:text-[#FDE68A] hover:bg-[#C6A667]/22'
+                    }`}
+                  >
+                    <Swords className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t('Thách đấu 1v1', '1v1 Duel')}</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() =>
                       handleShareGameLink(
                         activeGame,
@@ -1525,6 +1556,16 @@ export const PlayGamesPage: React.FC = () => {
                 {lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
               </p>
             </div>
+
+            <GameDuelChallengeBanner
+              activeGame={activeGame}
+              gameTitle={lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
+              myBestScore={gameProgressMap[activeGame]?.best_score || 0}
+              incomingDuel={incomingDuel}
+              onDismissDuel={() => setDuelDismissed(true)}
+              composerOpen={duelComposerOpen}
+              onCloseComposer={() => setDuelComposerOpen(false)}
+            />
 
             {currentConfig.active === 0 ? (
               <div className="py-12 text-center text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">

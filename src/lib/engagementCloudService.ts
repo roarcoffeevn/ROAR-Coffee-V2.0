@@ -827,7 +827,7 @@ export async function submitVietnamCheckin(input: {
 // 4. BỘ SƯU TẬP HUY HIỆU & KHUNG AVATAR 7 LINH VẬT (7-MASCOT BADGE VAULT)
 // ============================================================================
 
-export type MascotFrameId = 'none' | 'tiger' | 'lion' | 'fox' | 'eagle' | 'wolf' | 'owl' | 'panther';
+export type MascotFrameId = 'none' | 'tiger' | 'lion' | 'fox' | 'eagle' | 'wolf' | 'owl' | 'panther' | 'dragon';
 
 export interface UserBadgeVaultState {
   equippedFrame: MascotFrameId;

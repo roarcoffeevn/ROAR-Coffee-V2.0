@@ -5,9 +5,11 @@ import { AboutBrandContent } from '../components/AboutBrandContent';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
 import { AdminPageEditLink } from '../components/AdminPageEditBar';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
+import { BaristaTroubleshooter } from '../components/BaristaTroubleshooter';
 import { BrewTimerCalculator } from '../components/BrewTimerCalculator';
 import { FarmToCupExperience } from '../components/FarmToCupExperience';
 import { MediaImage } from '../components/MediaImage';
+import { RoastedCatalogGuideSection } from '../components/RoastedCatalogGuideSection';
 import { VietnamOriginMap } from '../components/VietnamOriginMap';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
@@ -294,6 +296,10 @@ export const BrewingGuidePage: React.FC = () => {
       </div>
 
       <BrewTimerCalculator />
+
+      <RoastedCatalogGuideSection />
+
+      <BaristaTroubleshooter />
 
       {page?.sections && page.sections.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

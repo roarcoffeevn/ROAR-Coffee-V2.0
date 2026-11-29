@@ -8,6 +8,9 @@ import productInstantSilverGold from '../assets/images/product_instant_silver_go
 import productGreenCoffeeBeans from '../assets/images/product_green_coffee_beans_1794800574134.jpg';
 import productRoastingDrumClean from '../assets/images/product_roasting_drum_clean_1794802751194.jpg';
 import productBrewingRitual from '../assets/images/product_brewing_ritual_1794802753460.jpg';
+import productWolfRoast from '../assets/images/product_wolf_roast_1795963415753.jpg';
+import productOwlRoast from '../assets/images/product_owl_roast_1795963415949.jpg';
+import productDragonRoast from '../assets/images/product_dragon_roast_1795963416577.jpg';
 import originCentralHighlands from '../assets/images/origin_central_highlands_1794800574387.jpg';
 import mascotTiger from '../assets/images/mascot_tiger_1794800573783.jpg';
 import mascotLion from '../assets/images/mascot_lion_head_1795846056798.jpg';
@@ -16,6 +19,7 @@ import mascotEagle from '../assets/images/mascot_eagle_1794800576333.jpg';
 import mascotWolf from '../assets/images/mascot_wolf_1794800576147.jpg';
 import mascotOwl from '../assets/images/mascot_owl_1794800576592.jpg';
 import mascotPanther from '../assets/images/mascot_panther_1794800577200.jpg';
+import mascotDragon from '../assets/images/mascot_dragon_roar_1795962590732.jpg';
 import journalCbuWashed from '../assets/images/journal_cbu_washed_1795239116964.jpg';
 import journalCuliPeaberry from '../assets/images/journal_culi_peaberry_1795239118032.jpg';
 import journalPhinEspresso from '../assets/images/journal_phin_espresso_1795239117549.jpg';
@@ -74,6 +78,9 @@ export const MEDIA_ASSETS: Record<string, string> = {
   product_green_coffee_beans: productGreenCoffeeBeans,
   product_roasting_drum_clean: productRoastingDrumClean,
   product_brewing_ritual: productBrewingRitual,
+  product_wolf_roast: productWolfRoast,
+  product_owl_roast: productOwlRoast,
+  product_dragon_roast: productDragonRoast,
   origin_central_highlands: originCentralHighlands,
   mascot_tiger: mascotTiger,
   mascot_lion: mascotLion,
@@ -83,6 +90,7 @@ export const MEDIA_ASSETS: Record<string, string> = {
   mascot_owl: mascotOwl,
   mascot_panther: mascotPanther,
   mascot_black_panther: mascotPanther,
+  mascot_dragon: mascotDragon,
   journal_cbu_washed: journalCbuWashed,
   journal_culi_peaberry: journalCuliPeaberry,
   journal_phin_espresso: journalPhinEspresso,
@@ -147,6 +155,9 @@ export const BUILTIN_MEDIA_ITEMS: BuiltinMediaItem[] = [
   { key: 'product_robusta_house', labelVi: 'Sản phẩm Robusta House Blend', labelEn: 'Robusta House Blend Product', category: 'Sản phẩm', url: productRobustaHouse },
   { key: 'product_arabica_selection', labelVi: 'Sản phẩm Arabica Selection', labelEn: 'Arabica Selection Product', category: 'Sản phẩm', url: productArabicaSelection },
   { key: 'product_signature_reserve', labelVi: 'Sản phẩm Signature Reserve', labelEn: 'Signature Reserve Product', category: 'Sản phẩm', url: productSignatureReserve },
+  { key: 'product_wolf_roast', labelVi: 'ROAR Sói Bền Bỉ — Rang Xay 500g', labelEn: 'ROAR Steadfast Wolf Roast 500g', category: 'Sản phẩm', url: productWolfRoast },
+  { key: 'product_owl_roast', labelVi: 'ROAR Cú Mèo Thanh Tao — Rang Xay 500g', labelEn: 'ROAR Scholar Owl Filter Roast 500g', category: 'Sản phẩm', url: productOwlRoast },
+  { key: 'product_dragon_roast', labelVi: 'ROAR Rồng Thăng Long — Rang Xay 500g', labelEn: 'ROAR Imperial Dragon Roast 500g', category: 'Sản phẩm', url: productDragonRoast },
   { key: 'product_instant_silver_gold', labelVi: 'Sản phẩm Hòa tan Silver & Gold', labelEn: 'Instant Silver & Gold Product', category: 'Sản phẩm', url: productInstantSilverGold },
   { key: 'product_green_coffee_beans', labelVi: 'Khay Cà phê Nhân xanh B2B', labelEn: 'Green Coffee Beans Trays', category: 'Sản phẩm', url: productGreenCoffeeBeans },
   { key: 'product_roasting_drum_clean', labelVi: 'Trống rang & Hạt rang mới', labelEn: 'Roasting Drum & Roasted Beans', category: 'Sản xuất', url: productRoastingDrumClean },
@@ -159,6 +170,7 @@ export const BUILTIN_MEDIA_ITEMS: BuiltinMediaItem[] = [
   { key: 'mascot_wolf', labelVi: 'Linh vật Sói (Tương lai)', labelEn: 'Mascot Wolf', category: 'Linh vật', url: mascotWolf },
   { key: 'mascot_owl', labelVi: 'Linh vật Cú Mèo (Tương lai)', labelEn: 'Mascot Owl', category: 'Linh vật', url: mascotOwl },
   { key: 'mascot_panther', labelVi: 'Linh vật Báo Đen (Reserve)', labelEn: 'Mascot Black Panther', category: 'Linh vật', url: mascotPanther },
+  { key: 'mascot_dragon', labelVi: 'Linh vật Rồng (Khí Phách Bứt Phá)', labelEn: 'Mascot Imperial Dragon', category: 'Linh vật', url: mascotDragon },
   { key: 'instant_silver_chill', labelVi: 'Cà phê Hòa tan Silver Collection (Chill)', labelEn: 'Instant Silver Collection (Chill)', category: 'Sản phẩm', url: instantSilverChill },
   { key: 'instant_gold_chill', labelVi: 'Cà phê Hòa tan Gold Collection (Chill)', labelEn: 'Instant Gold Collection (Chill)', category: 'Sản phẩm', url: instantGoldChill },
   { key: 'instant_3in1_box_chill', labelVi: 'Cà phê Hòa tan 3in1 Hộp 10 gói (Chill)', labelEn: '3in1 Instant Box 10 Sticks (Chill)', category: 'Sản phẩm', url: instant3in1BoxChill },
