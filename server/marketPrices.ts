@@ -1319,14 +1319,23 @@ export function registerMarketPricesRoutes(
     );
   }, 5 * 60 * 1000).unref();
 
+  let lastPublicManualRefreshMs = 0;
+
   app.get('/api/market-prices', async (req, res) => {
     try {
       const rawScenario = typeof req.query.scenario === 'string' ? req.query.scenario.trim().toLowerCase() : null;
+      const wantsRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+      const now = Date.now();
+      const allowForce = wantsRefresh && now - lastPublicManualRefreshMs >= 30 * 1000;
+      if (allowForce) {
+        lastPublicManualRefreshMs = now;
+      }
       const payload = await getMarketPricesPayload(db, {
-        forceSync: false,
+        forceSync: allowForce,
         devScenario: opts.isProd ? null : rawScenario,
         isProd: opts.isProd,
       });
+      res.setHeader('Cache-Control', 'no-cache');
       res.json(payload);
     } catch {
       res.status(500).json({ error: 'Unable to load market prices data' });

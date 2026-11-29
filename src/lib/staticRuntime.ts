@@ -3743,5 +3743,49 @@ export async function handleStaticApiFallback(
     });
   }
 
+  // Fallback for purely static hosts without serverless functions
+  if (pathname === '/api/market-prices' && method === 'GET') {
+    try {
+      const snapRes = await fetch('/roar-market-snapshot.json', { cache: 'no-store' });
+      const ct = snapRes.headers.get('content-type') || '';
+      if (snapRes.ok && ct.includes('application/json')) {
+        const marketSnap = await snapRes.json();
+        if (marketSnap && marketSnap.futures && marketSnap.vietnam) {
+          return jsonResponse(marketSnap);
+        }
+      }
+    } catch {
+      // ignore snapshot fetch errors
+    }
+  }
+
+  if (pathname === '/api/exchange-rate/vietcombank' && method === 'GET') {
+    try {
+      const snapRes = await fetch('/roar-market-snapshot.json', { cache: 'no-store' });
+      const ct = snapRes.headers.get('content-type') || '';
+      if (snapRes.ok && ct.includes('application/json')) {
+        const marketSnap = await snapRes.json();
+        const fx = marketSnap?.exchangeRate;
+        if (fx && fx.activeRate) {
+          return jsonResponse({
+            rate: {
+              buy: fx.buy || fx.activeRate,
+              transfer: fx.transfer || fx.activeRate,
+              sell: fx.sell || fx.activeRate,
+              rateMode: fx.rateMode || 'sell',
+              activeRate: fx.activeRate,
+              bankDateTime: fx.dataTimestamp || '',
+              fetchedAt: fx.syncedAt || '',
+              source: fx.sourceName || 'Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)',
+              isLive: false,
+            },
+          });
+        }
+      }
+    } catch {
+      // ignore snapshot fetch errors
+    }
+  }
+
   return null;
 }

@@ -19,22 +19,22 @@ export const RoarCubePromoSection: React.FC<{ compact?: boolean }> = ({ compact 
 
   if (compact) {
     return (
-      <section className="rounded-2xl bg-gradient-to-r from-[#072617] via-[#0B3521] to-[#1A261E] border border-[#C6A667]/35 px-4 sm:px-6 py-4 text-[#F8F5EF] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-[#C6A667]/15 border border-[#C6A667]/40 flex items-center justify-center shrink-0">
-            <Box className="w-5 h-5 text-[#C6A667]" />
+      <section className="rounded-xl bg-gradient-to-r from-[#072617] via-[#0B3521] to-[#1A261E] border border-[#C6A667]/35 px-3.5 sm:px-5 py-2.5 sm:py-3 text-[#F8F5EF] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-[#C6A667]/15 border border-[#C6A667]/40 flex items-center justify-center shrink-0">
+            <Box className="w-4 h-4 text-[#C6A667]" />
           </div>
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#C6A667]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#C6A667]">
                 ROAR Cube 3D · {weekKey}
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-300 tabular-nums">
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-300 tabular-nums">
                 <Clock className="w-3 h-3" />
                 {countdown.formatted}
               </span>
             </div>
-            <h2 className="text-sm sm:text-base font-bold text-white leading-snug">
+            <h2 className="text-xs sm:text-sm font-bold text-white leading-snug">
               {t(
                 'Chơi ROAR Cube 3D – Săn Voucher Miễn Phí Mỗi Ngày (-10%, -25K, Freeship)',
                 'Play ROAR Cube 3D – Win Free Coffee Vouchers Daily (-10%, -25K, Freeship)'
@@ -43,8 +43,8 @@ export const RoarCubePromoSection: React.FC<{ compact?: boolean }> = ({ compact 
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="hidden xl:flex items-center gap-2 text-xs text-[#F8F5EF]/80 bg-black/25 px-3 py-1.5 rounded-lg border border-white/10">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="hidden xl:flex items-center gap-2 text-xs text-[#F8F5EF]/80 bg-black/25 px-2.5 py-1 rounded-lg border border-white/10">
             <Trophy className="w-3.5 h-3.5 text-amber-300" />
             <span>
               Top 1: <strong className="text-[#C6A667]">{top3[0]?.displayName || 'Minh Khôi'}</strong> ({(top3[0]?.score || 4820).toLocaleString('vi-VN')} pts)
@@ -52,7 +52,7 @@ export const RoarCubePromoSection: React.FC<{ compact?: boolean }> = ({ compact 
           </div>
           <Link
             to={localePath('/game')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C6A667] hover:bg-[#D4B77C] text-[#0E1512] text-xs font-extrabold transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#C6A667] hover:bg-[#D4B77C] text-[#0E1512] text-xs font-extrabold transition-colors whitespace-nowrap"
           >
             <span>{t('Chơi ngay nhận ưu đãi', 'Play & Claim Vouchers')}</span>
             <ArrowRight className="w-3.5 h-3.5" />

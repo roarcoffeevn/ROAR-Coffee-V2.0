@@ -251,8 +251,13 @@ export const MarketPricesPage: React.FC = () => {
       else setLoading(true);
       setFetchError(null);
       try {
-        const qs = devScenario ? `?scenario=${encodeURIComponent(devScenario)}` : '';
-        const res = await apiFetch(`/api/market-prices${qs}`);
+        const params = new URLSearchParams();
+        if (devScenario) params.set('scenario', devScenario);
+        if (isManual) params.set('refresh', '1');
+        const qs = params.toString() ? `?${params.toString()}` : '';
+        const res = await apiFetch(`/api/market-prices${qs}`, {
+          cache: isManual ? 'no-store' : 'no-cache',
+        });
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
         }

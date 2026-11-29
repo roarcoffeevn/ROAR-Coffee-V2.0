@@ -107,109 +107,112 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
   }, [category, search, mascotFilter, gcTypeFilter, gcScreenFilter, gcProcFilter]);
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-3.5 sm:space-y-7">
-      <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-3.5 sm:pb-6">
-        <div className="space-y-0.5 sm:space-y-1">
-          <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
-            {t('Danh mục Sản phẩm Chính thức', 'Official ROAR COFFEE Catalog')}
-          </p>
-          <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight text-balance">
-            {category === 'roasted'
-              ? t('Cà Phê Rang Xay', 'Roasted Coffee Collections')
-              : category === 'roasted_beans'
-              ? t('Cà Phê Hạt Rang (Giá Theo Kg)', 'Roasted Coffee Beans (Volume Tiers)')
-              : category === 'drip_bag'
-              ? t('Cà phê phin giấy', 'Drip Bag Coffee')
-              : category === 'instant'
-              ? t('Cà Phê Hòa Tan Silver & Gold', 'Instant Coffee — Silver & Gold')
-              : category === 'pepper'
-              ? t('Tiêu Đen & Tiêu Sọ Tây Nguyên', 'Highland Black & White Pepper')
-              : category === 'green_bean'
-              ? t('Cà Phê Nhân Xanh (Giá Theo Kg)', 'Green Coffee Beans (Per Kg Catalog)')
-              : category === 'gift_voucher'
-              ? t('Thẻ Quà Tặng ROAR Gift Voucher', 'ROAR Gift Vouchers')
-              : t('Tất Cả Sản Phẩm Cà Phê', 'All Coffee Products')}
-          </h1>
-          {category === 'drip_bag' && (
-            <p className="text-xs sm:text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 max-w-2xl leading-relaxed pt-1">
-              {t(
-                'Cà phê rang xay trong phin giấy có quai gài miệng ly. Mỗi phin được bọc kín riêng. Chọn hộp 10 phin để thử gu hoặc túi zip 30 phin để pha hằng ngày.',
-                'Ground coffee in a paper filter that hooks onto your cup. Each drip bag is individually sealed. Choose a box of 10 to find your favorite or a zip pouch of 30 for everyday brewing.'
-              )}
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 sm:py-5 space-y-2.5 sm:space-y-3.5">
+      <ScrollReveal variant="header" className="border-b border-[#202020]/10 dark:border-white/10 pb-2.5 sm:pb-3.5 space-y-2">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+              {t('Danh mục Sản phẩm Chính thức', 'Official ROAR COFFEE Catalog')}
             </p>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between md:justify-end gap-2 sm:gap-3">
-          <div className="flex items-center border border-[#202020]/15 dark:border-white/15 rounded-md overflow-hidden text-[11px] sm:text-xs font-mono shrink-0">
-            <button
-              type="button"
-              onClick={() => setCurrency('VND')}
-              className={`px-2.5 sm:px-3 py-1 sm:py-1.5 cursor-pointer ${currency === 'VND' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
-            >
-              VND (₫)
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrency('USD')}
-              className={`px-2.5 sm:px-3 py-1 sm:py-1.5 cursor-pointer ${currency === 'USD' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
-            >
-              USD ($)
-            </button>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight text-balance">
+              {category === 'roasted'
+                ? t('Cà Phê Rang Xay', 'Roasted Coffee Collections')
+                : category === 'roasted_beans'
+                ? t('Cà Phê Hạt Rang (Giá Theo Kg)', 'Roasted Coffee Beans (Volume Tiers)')
+                : category === 'drip_bag'
+                ? t('Cà phê phin giấy', 'Drip Bag Coffee')
+                : category === 'instant'
+                ? t('Cà Phê Hòa Tan Silver & Gold', 'Instant Coffee — Silver & Gold')
+                : category === 'pepper'
+                ? t('Tiêu Đen & Tiêu Sọ Tây Nguyên', 'Highland Black & White Pepper')
+                : category === 'green_bean'
+                ? t('Cà Phê Nhân Xanh (Giá Theo Kg)', 'Green Coffee Beans (Per Kg Catalog)')
+                : category === 'gift_voucher'
+                ? t('Thẻ Quà Tặng ROAR Gift Voucher', 'ROAR Gift Vouchers')
+                : t('Tất Cả Sản Phẩm Cà Phê', 'All Coffee Products')}
+            </h1>
           </div>
 
-          {category === 'roasted_beans' && products.length > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                printB2BQuoteSheet({
-                  titleVi: 'Bảng Báo Giá Cà Phê Hạt Rang 5 Mức Sản Lượng (kg)',
-                  titleEn: 'Roasted Coffee Beans — 5-Tier Volume Quotation (kg)',
-                  subtitleVi: 'Áp dụng cho Quán Cà Phê, HORECA, Văn Phòng & Khách Sỉ ROAR COFFEE',
-                  subtitleEn: 'Commercial wholesale schedule for Cafes, HORECA & Offices',
-                  products: products.filter((p) => (p.pricing_tiers?.length || 0) > 0),
-                  lang,
-                  mode: 'roasted_beans',
-                  formatPrice,
-                  companySettings: settings,
-                })
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-[11px] sm:text-xs font-semibold rounded hover:bg-[#00552B]/8 transition-colors cursor-pointer whitespace-nowrap"
+          <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2 shrink-0">
+            <div className="flex items-center border border-[#202020]/15 dark:border-white/15 rounded-md overflow-hidden text-[11px] sm:text-xs font-mono shrink-0">
+              <button
+                type="button"
+                onClick={() => setCurrency('VND')}
+                className={`px-2.5 py-1.5 cursor-pointer ${currency === 'VND' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
+              >
+                VND (₫)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrency('USD')}
+                className={`px-2.5 py-1.5 cursor-pointer ${currency === 'USD' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
+              >
+                USD ($)
+              </button>
+            </div>
+
+            {category === 'roasted_beans' && products.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  printB2BQuoteSheet({
+                    titleVi: 'Bảng Báo Giá Cà Phê Hạt Rang 5 Mức Sản Lượng (kg)',
+                    titleEn: 'Roasted Coffee Beans — 5-Tier Volume Quotation (kg)',
+                    subtitleVi: 'Áp dụng cho Quán Cà Phê, HORECA, Văn Phòng & Khách Sỉ ROAR COFFEE',
+                    subtitleEn: 'Commercial wholesale schedule for Cafes, HORECA & Offices',
+                    products: products.filter((p) => (p.pricing_tiers?.length || 0) > 0),
+                    lang,
+                    mode: 'roasted_beans',
+                    formatPrice,
+                    companySettings: settings,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-[11px] sm:text-xs font-semibold rounded hover:bg-[#00552B]/8 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{t('In Báo Giá Kg (PDF)', 'Export Kg Quote')}</span>
+              </button>
+            )}
+
+            <Link
+              to={localePath('/coffee-lab?tab=quiz')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#00552B]/25 dark:border-[#C6A667]/30 bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>{t('In Báo Giá Kg (PDF)', 'Export Kg Quote')}</span>
-            </button>
-          )}
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t('Tìm gu 30s', '30s Taste Quiz')}</span>
+            </Link>
 
-          <Link
-            to={localePath('/coffee-lab?tab=quiz')}
-            className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 border border-[#00552B]/25 dark:border-[#C6A667]/30 bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t('Tìm gu 30s', '30s Taste Quiz')}</span>
-          </Link>
+            <Link
+              to={localePath('/coffee-lab?tab=wheel')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
+            >
+              <Compass className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+              <span>{t('Bánh xe hương vị', 'Flavor Wheel')}</span>
+            </Link>
 
-          <Link
-            to={localePath('/coffee-lab?tab=wheel')}
-            className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
-          >
-            <Compass className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
-            <span>{t('Bánh xe hương vị', 'Flavor Wheel')}</span>
-          </Link>
-
-          <Link
-            to={localePath('/coffee/green-beans')}
-            className="px-3 sm:px-4 py-1.5 sm:py-2 bg-[#003D25] text-[#C6A667] text-[11px] sm:text-xs font-semibold rounded hover:bg-[#00552B] transition-colors whitespace-nowrap"
-          >
-            <span className="sm:hidden">{t('Ma trận 27 SKUs →', '27-SKU Matrix →')}</span>
-            <span className="hidden sm:inline">{t('Mở Ma Trận Nhân Xanh (27 SKUs) →', 'B2B Green Beans Matrix →')}</span>
-          </Link>
+            <Link
+              to={localePath('/coffee/green-beans')}
+              className="px-3 py-1.5 bg-[#003D25] text-[#C6A667] text-[11px] sm:text-xs font-semibold rounded hover:bg-[#00552B] transition-colors whitespace-nowrap"
+            >
+              <span className="sm:hidden">{t('Ma trận 27 SKUs →', '27-SKU Matrix →')}</span>
+              <span className="hidden sm:inline">{t('Mở Ma Trận Nhân Xanh (27 SKUs) →', 'B2B Green Beans Matrix →')}</span>
+            </Link>
+          </div>
         </div>
+
+        {category === 'drip_bag' && (
+          <p className="text-xs sm:text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-snug max-w-3xl">
+            {t(
+              'Cà phê rang xay trong phin giấy có quai gài miệng ly. Mỗi phin được bọc kín riêng. Chọn hộp 10 phin để thử gu hoặc túi zip 30 phin để pha hằng ngày.',
+              'Ground coffee in a paper filter that hooks onto your cup. Each drip bag is individually sealed. Choose a box of 10 to find your favorite or a zip pouch of 30 for everyday brewing.'
+            )}
+          </p>
+        )}
       </ScrollReveal>
 
       {/* Filters Bar */}
-      <div className="flex flex-col lg:flex-row gap-2 sm:gap-2.5 items-stretch lg:items-center justify-between">
-        <div className="flex items-center flex-nowrap gap-0.5 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg overflow-x-auto no-scrollbar min-w-0">
+      <div className="flex flex-col xl:flex-row gap-2 items-stretch xl:items-center justify-between">
+        <div className="flex items-center flex-nowrap sm:flex-wrap gap-0.5 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg overflow-x-auto sm:overflow-visible no-scrollbar min-w-0">
           {[
             { id: 'all', vi: 'Tất cả', en: 'All', to: '/shop' },
             { id: 'roasted', vi: 'Cà phê Rang Xay', en: 'Roasted Coffee', to: '/coffee/roasted' },
@@ -227,7 +230,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 setCategory(tab.id);
                 navigate(localePath(tab.to));
               }}
-              className={`px-2 sm:px-2.5 py-1.5 text-[11px] xl:text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-2 sm:px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 category === tab.id ? 'bg-[#00552B] text-white' : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#202020] dark:hover:text-white'
               }`}
             >
@@ -253,7 +256,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             </select>
           )}
 
-          <div className="relative flex-1 min-w-0 lg:flex-none lg:w-[185px] xl:w-[215px]">
+          <div className="relative flex-1 min-w-0 xl:flex-none xl:w-[205px]">
             <Search className="w-3.5 h-3.5 text-[#202020]/45 dark:text-[#F1EFEA]/45 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -273,7 +276,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
       {(() => {
         const usableClaim = activeGameClaims.find((c) => c.promo_code);
         return (
-          <div className="rounded-xl border border-[#00552B]/15 dark:border-[#C6A667]/25 bg-white dark:bg-[#16221C] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="rounded-xl border border-[#00552B]/15 dark:border-[#C6A667]/25 bg-white dark:bg-[#16221C] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-xs">
             {usableClaim ? (
               <>
                 <div className="flex items-center gap-2 min-w-0">
