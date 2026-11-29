@@ -25,6 +25,7 @@ import { GiftUnboxingPage } from './pages/GiftUnboxingPage';
 import { GreenCoffeePage } from './pages/GreenCoffeePage';
 import { HomePage } from './pages/HomePage';
 import { JournalArticlePage, JournalPage, PromotionsPage } from './pages/JournalPromotionsPages';
+import { MarketPricesPage } from './pages/MarketPricesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PersonalitiesPage } from './pages/PersonalitiesPage';
 import { PlayGamesPage } from './pages/PlayGamesPage';
@@ -203,6 +204,8 @@ function renderPublicRoutes() {
     <Route path="roar-play/:gameSlug" element={<PlayGamesPage />} />
     <Route path="partners" element={<PartnersPage />} />
     <Route path="oem-export" element={<OemExportPage />} />
+    <Route path="gia-thi-truong" element={<MarketPricesPage />} />
+    <Route path="market-prices" element={<MarketPricesPage />} />
     <Route path="journal" element={<JournalPage />} />
     <Route path="journal/:slug" element={<JournalArticlePage />} />
     <Route path="cart" element={<CartPage />} />

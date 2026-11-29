@@ -186,8 +186,8 @@ export const PersonalizedPicksSection: React.FC<PersonalizedPicksSectionProps> =
   const visibleItems = compact ? recommendations.slice(0, 3) : recommendations.slice(0, 6);
 
   return (
-    <section className={compact ? 'space-y-4' : 'max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4'}>
-      <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-5">
+    <section className={compact ? 'space-y-3.5' : 'max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-3.5'}>
+      <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-[#202020]/10 dark:border-white/10 pb-3.5">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />

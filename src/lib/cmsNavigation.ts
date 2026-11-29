@@ -560,6 +560,15 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
     ],
   },
   {
+    id: 'm-market-prices',
+    location: 'header',
+    labelVi: 'Giá thị trường',
+    labelEn: 'Market Prices',
+    path: '/gia-thi-truong',
+    visible: true,
+    children: [],
+  },
+  {
     id: 'm-contact',
     location: 'header',
     labelVi: 'Liên hệ',
@@ -580,11 +589,13 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
   { id: 'qb-coffeelab', location: 'header_quickbar', labelVi: 'Tìm Gu & Hộp Quà', labelEn: 'Taste Lab & Gift Box', path: '/coffee-lab', visible: true },
   { id: 'qb-community', location: 'header_quickbar', labelVi: 'Cộng đồng & Mua chung', labelEn: 'Community & Group Order', path: '/community', visible: true },
   { id: 'qb-roarcube', location: 'header_quickbar', labelVi: 'ROAR Cube 3D · Săn Voucher', labelEn: 'ROAR Cube 3D · Vouchers', path: '/game', visible: true },
+  { id: 'qb-market-prices', location: 'header_quickbar', labelVi: 'Giá thị trường', labelEn: 'Market Prices', path: '/gia-thi-truong', visible: true },
   { id: 'qb-shop', location: 'header_quickbar', labelVi: 'Tất cả sản phẩm', labelEn: 'All Products', path: '/shop', visible: true },
 
   // Footer Explore
   { id: 'fe-shop', location: 'footer_explore', labelVi: 'Cửa hàng cà phê', labelEn: 'Coffee Shop', path: '/shop', visible: true },
   { id: 'fe-green', location: 'footer_explore', labelVi: 'Cà phê nhân xanh S14/S16/S18', labelEn: 'Green Coffee S14/S16/S18', path: '/coffee/green-beans', visible: true },
+  { id: 'fe-market-prices', location: 'footer_explore', labelVi: 'Giá thị trường', labelEn: 'Market Prices', path: '/gia-thi-truong', visible: true },
   { id: 'fe-b2b', location: 'footer_explore', labelVi: 'Hợp tác B2B & Xuất khẩu', labelEn: 'B2B & Export', path: '/partners', visible: true },
   { id: 'fe-journal', location: 'footer_explore', labelVi: 'Nhật ký & Kiến thức', labelEn: 'Journal & Guides', path: '/journal', visible: true },
 
@@ -747,6 +758,7 @@ export const QUICK_CMS_PAGES = [
   { labelVi: 'Trang trại ROAR & Thành viên', labelEn: 'ROAR Farm & Membership', path: '/farm-membership' },
   { labelVi: 'Hợp tác B2B / HORECA', labelEn: 'B2B Partner / HORECA', path: '/partners' },
   { labelVi: 'Gia công OEM & Xuất khẩu', labelEn: 'OEM & Export', path: '/oem-export' },
+  { labelVi: 'Giá thị trường (Cà phê & Hồ tiêu)', labelEn: 'Market Prices (Coffee & Pepper)', path: '/gia-thi-truong' },
   { labelVi: 'Tài khoản & Ví ROAR', labelEn: 'Account & Wallet', path: '/account' },
   { labelVi: 'Liên hệ & Showroom', labelEn: 'Contact & Showroom', path: '/contact' },
 ];
@@ -780,12 +792,45 @@ export function parseCmsMenus(rawJson?: string): CmsMenuItem[] {
           }))
         : [],
     }));
-    // Backward compatibility: if an older saved config doesn't have header_quickbar yet, append defaults
-    const hasQuickBar = normalized.some((m) => m.location === 'header_quickbar');
-    if (!hasQuickBar) {
-      return [...normalized, ...DEFAULT_CMS_MENUS.filter((m) => m.location === 'header_quickbar')];
+    // Backward compatibility: if an older saved config doesn't have header_quickbar or Market Prices yet, inject defaults
+    const result = [...normalized];
+    if (!result.some((m) => m.location === 'header_quickbar')) {
+      result.push(...DEFAULT_CMS_MENUS.filter((m) => m.location === 'header_quickbar'));
     }
-    return normalized;
+    if (!result.some((m) => m.location === 'header' && m.path === '/gia-thi-truong')) {
+      const contactIdx = result.findIndex((m) => m.location === 'header' && (m.id === 'm-contact' || m.path === '/contact'));
+      const marketItem: CmsMenuItem = {
+        id: 'm-market-prices',
+        location: 'header',
+        labelVi: 'Giá thị trường',
+        labelEn: 'Market Prices',
+        path: '/gia-thi-truong',
+        visible: true,
+        children: [],
+      };
+      if (contactIdx >= 0) {
+        result.splice(contactIdx, 0, marketItem);
+      } else {
+        result.push(marketItem);
+      }
+    }
+    if (!result.some((m) => m.location === 'header_quickbar' && m.path === '/gia-thi-truong')) {
+      const shopIdx = result.findIndex((m) => m.location === 'header_quickbar' && m.path === '/shop');
+      const marketQuick: CmsMenuItem = {
+        id: 'qb-market-prices',
+        location: 'header_quickbar',
+        labelVi: 'Giá thị trường',
+        labelEn: 'Market Prices',
+        path: '/gia-thi-truong',
+        visible: true,
+      };
+      if (shopIdx >= 0) {
+        result.splice(shopIdx, 0, marketQuick);
+      } else {
+        result.push(marketQuick);
+      }
+    }
+    return result;
   } catch {
     return DEFAULT_CMS_MENUS;
   }

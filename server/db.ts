@@ -4986,27 +4986,68 @@ function runIncrementalMigrations(): void {
     }
   }
 
-  // Ensure saved CMS quickbar & category banners include Cà phê phin giấy and upgraded image
+  // Ensure saved CMS header, quickbar & category banners include Cà phê phin giấy and Giá thị trường
   const savedMenusRow = db.prepare("SELECT value FROM site_settings WHERE key = 'cms_menus_json'").get() as { value: string } | undefined;
   if (savedMenusRow?.value) {
     try {
       const parsedMenus = JSON.parse(savedMenusRow.value);
-      if (Array.isArray(parsedMenus) && !parsedMenus.some((m: any) => m?.path === '/coffee/ca-phe-phin-giay')) {
-        const instantIdx = parsedMenus.findIndex((m: any) => m?.location === 'header_quickbar' && m?.path === '/coffee/instant');
-        const newItem = {
-          id: 'qb-drip-bag',
-          location: 'header_quickbar',
-          labelVi: 'Cà phê phin giấy',
-          labelEn: 'Drip Bag Coffee',
-          path: '/coffee/ca-phe-phin-giay',
-          visible: true,
-        };
-        if (instantIdx >= 0) {
-          parsedMenus.splice(instantIdx + 1, 0, newItem);
-        } else {
-          parsedMenus.push(newItem);
+      if (Array.isArray(parsedMenus)) {
+        let menusChanged = false;
+        if (!parsedMenus.some((m: any) => m?.path === '/coffee/ca-phe-phin-giay')) {
+          const instantIdx = parsedMenus.findIndex((m: any) => m?.location === 'header_quickbar' && m?.path === '/coffee/instant');
+          const newItem = {
+            id: 'qb-drip-bag',
+            location: 'header_quickbar',
+            labelVi: 'Cà phê phin giấy',
+            labelEn: 'Drip Bag Coffee',
+            path: '/coffee/ca-phe-phin-giay',
+            visible: true,
+          };
+          if (instantIdx >= 0) {
+            parsedMenus.splice(instantIdx + 1, 0, newItem);
+          } else {
+            parsedMenus.push(newItem);
+          }
+          menusChanged = true;
         }
-        db.prepare("UPDATE site_settings SET value = ? WHERE key = 'cms_menus_json'").run(JSON.stringify(parsedMenus));
+        if (!parsedMenus.some((m: any) => m?.location === 'header' && m?.path === '/gia-thi-truong')) {
+          const contactIdx = parsedMenus.findIndex((m: any) => m?.location === 'header' && (m?.id === 'm-contact' || m?.path === '/contact'));
+          const marketHeaderItem = {
+            id: 'm-market-prices',
+            location: 'header',
+            labelVi: 'Giá thị trường',
+            labelEn: 'Market Prices',
+            path: '/gia-thi-truong',
+            visible: true,
+            children: [],
+          };
+          if (contactIdx >= 0) {
+            parsedMenus.splice(contactIdx, 0, marketHeaderItem);
+          } else {
+            parsedMenus.push(marketHeaderItem);
+          }
+          menusChanged = true;
+        }
+        if (!parsedMenus.some((m: any) => m?.location === 'header_quickbar' && m?.path === '/gia-thi-truong')) {
+          const shopIdx = parsedMenus.findIndex((m: any) => m?.location === 'header_quickbar' && m?.path === '/shop');
+          const marketQuickItem = {
+            id: 'qb-market-prices',
+            location: 'header_quickbar',
+            labelVi: 'Giá thị trường',
+            labelEn: 'Market Prices',
+            path: '/gia-thi-truong',
+            visible: true,
+          };
+          if (shopIdx >= 0) {
+            parsedMenus.splice(shopIdx, 0, marketQuickItem);
+          } else {
+            parsedMenus.push(marketQuickItem);
+          }
+          menusChanged = true;
+        }
+        if (menusChanged) {
+          db.prepare("UPDATE site_settings SET value = ? WHERE key = 'cms_menus_json'").run(JSON.stringify(parsedMenus));
+        }
       }
     } catch {
       // ignore invalid JSON

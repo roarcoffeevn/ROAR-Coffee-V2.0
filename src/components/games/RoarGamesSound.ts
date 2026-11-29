@@ -1,7 +1,11 @@
 // Lightweight Web Audio API synthesizer for ROAR Play & Win mini-games
 class RoarGameSoundEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
+  private delaySend: GainNode | null = null;
   public muted = false;
+  public masterVolume = 0.88;
 
   private ensureContext(): AudioContext | null {
     if (this.muted || typeof window === 'undefined') return null;
@@ -9,11 +13,65 @@ class RoarGameSoundEngine {
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return null;
       this.ctx = new Ctx();
+      this.buildMasterBus(this.ctx);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  private buildMasterBus(ctx: AudioContext) {
+    try {
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 3.5;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.16;
+
+      const master = ctx.createGain();
+      master.gain.value = this.masterVolume;
+
+      // Subtle warm slapback room ambience so every chime & wooden clack feels alive
+      const delay = ctx.createDelay(0.4);
+      delay.delayTime.value = 0.115;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.18;
+      const damp = ctx.createBiquadFilter();
+      damp.type = 'lowpass';
+      damp.frequency.value = 2400;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.16;
+
+      delay.connect(damp);
+      damp.connect(fb);
+      fb.connect(delay);
+      damp.connect(wet);
+      wet.connect(comp);
+
+      master.connect(comp);
+      comp.connect(ctx.destination);
+
+      this.compressor = comp;
+      this.masterGain = master;
+      this.delaySend = delay as unknown as GainNode;
+    } catch {
+      this.masterGain = null;
+      this.compressor = null;
+      this.delaySend = null;
+    }
+  }
+
+  private getOutput(ctx: AudioContext): AudioNode {
+    return this.masterGain || ctx.destination;
+  }
+
+  setVolume(vol: number) {
+    this.masterVolume = Math.max(0.1, Math.min(1, vol));
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.masterVolume, this.ctx.currentTime, 0.03);
+    }
   }
 
   private playTone(freq: number, duration: number, type: OscillatorType = 'sine', gainVal = 0.08, delay = 0) {
@@ -24,12 +82,18 @@ class RoarGameSoundEngine {
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(gainVal, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    // Smooth organic attack (avoids harsh click) + natural exponential tail
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.012, duration * 0.18));
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    const out = this.getOutput(ctx);
+    gain.connect(out);
+    if (this.delaySend && duration >= 0.08) {
+      gain.connect(this.delaySend as unknown as AudioNode);
+    }
     osc.start(now);
-    osc.stop(now + duration + 0.02);
+    osc.stop(now + duration + 0.025);
   }
 
   tick() {
@@ -227,37 +291,45 @@ class RoarGameSoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    // Warm jazz progression: Cmaj9 -> Am9 -> Fmaj7 -> G6
+    // Warm Rhodes café jazz progression: Cmaj9 -> Am9 -> Dm9 -> G13
     const chords = [
-      [261.63, 329.63, 392.0, 493.88, 587.33],
-      [220.0, 261.63, 329.63, 392.0, 493.88],
-      [174.61, 220.0, 261.63, 329.63, 440.0],
-      [196.0, 246.94, 293.66, 329.63, 440.0],
+      [130.81, 261.63, 329.63, 392.0, 493.88, 587.33],
+      [110.0, 220.0, 261.63, 329.63, 392.0, 493.88],
+      [146.83, 293.66, 349.23, 440.0, 523.25, 659.25],
+      [98.0, 246.94, 293.66, 349.23, 440.0, 659.25],
     ];
     const chord = chords[this.lofiStep % chords.length];
+    const curStep = this.lofiStep;
     this.lofiStep += 1;
 
     const now = ctx.currentTime;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.setValueAtTime(680, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 2.2);
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, now);
-    master.gain.linearRampToValueAtTime(0.032, now + 0.35);
-    master.gain.exponentialRampToValueAtTime(0.001, now + 2.35);
+    master.gain.linearRampToValueAtTime(0.036, now + 0.28);
+    master.gain.exponentialRampToValueAtTime(0.0009, now + 2.35);
 
     filter.connect(master);
-    master.connect(ctx.destination);
+    master.connect(this.getOutput(ctx));
 
     chord.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       osc.type = idx === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+      osc.frequency.setValueAtTime(freq, now + idx * 0.035);
+      // Warm gentle analog tape detune
+      osc.detune.setValueAtTime((idx % 2 === 0 ? 1 : -1) * 3.5, now);
       osc.connect(filter);
-      osc.start(now + idx * 0.04);
+      osc.start(now + idx * 0.035);
       osc.stop(now + 2.45);
     });
+
+    // Gentle Rhodes chime sparkle accent on beat 3
+    const sparkle = chord[chord.length - 1] * (curStep % 2 === 0 ? 1 : 2);
+    this.playTone(sparkle, 0.55, 'sine', 0.014, 1.15);
   }
 
   startLofi(): boolean {
@@ -452,7 +524,7 @@ class RoarGameSoundEngine {
 
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getOutput(ctx));
       src.start(now);
       src.stop(now + duration + 0.02);
     } catch {
@@ -476,10 +548,11 @@ class RoarGameSoundEngine {
     osc.type = type;
     osc.frequency.setValueAtTime(startFreq, now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.01, duration * 0.15));
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getOutput(ctx));
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -1060,13 +1133,106 @@ class RoarGameSoundEngine {
     }
   }
 
-  private tickGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer') {
+  private tickGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer' | 'mahjong' | 'motor' | 'chess' | 'fish' | 'tower') {
     if (this.muted || this.activeBgmTrack !== track) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const step = this.bgmStep % 16;
     const bar = Math.floor(this.bgmStep / 16) % 4;
     this.bgmStep += 1;
+
+    if (track === 'mahjong') {
+      // Zen Guqin / Bamboo Kalimba Chill Pentatonic (96 BPM)
+      const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+      const mel = [0, -1, 2, -1, 4, 5, 4, -1, 3, -1, 2, -1, 0, -1, 4, -1];
+      const drones = [130.81, 146.83, 164.81, 130.81];
+      if (step === 0 || step === 8) {
+        this.playTone(drones[bar], 0.9, 'sine', 0.028, 0);
+        this.playTone(drones[bar] * 1.5, 0.7, 'triangle', 0.015, 0.02);
+      }
+      const m = mel[step];
+      if (m >= 0) {
+        const f = scale[(m + (bar === 2 ? 1 : 0)) % scale.length];
+        this.playTone(f, 0.34, 'triangle', 0.028, 0);
+        this.playTone(f * 2, 0.14, 'sine', 0.01, 0.01);
+      }
+      return;
+    }
+
+    if (track === 'motor') {
+      // Sunny Highland Acoustic Roadtrip Groove (126 BPM)
+      const bass = [130.81, 164.81, 196.0, 146.83];
+      const riff = [523.25, 0, 659.25, 587.33, 523.25, 0, 392.0, 440.0, 523.25, 0, 783.99, 659.25, 587.33, 523.25, 440.0, 0];
+      if (step % 4 === 0) {
+        this.playPitchSweep(125, 44, 0.13, 'sine', 0.068, 0);
+        this.playTone(bass[bar], 0.24, 'triangle', 0.045, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.065, 2400, 'highpass', 0.028, 0, 900);
+      } else {
+        this.playNoiseBurst(0.022, 5600, 'highpass', 0.012, 0, 3200);
+      }
+      const n = riff[step];
+      if (n > 0) {
+        this.playTone(n, 0.15, 'triangle', 0.028, 0);
+      }
+      return;
+    }
+
+    if (track === 'chess') {
+      // Cozy Coffeehouse Rhodes Jazz Lounge (92 BPM)
+      const roots = [174.61, 164.81, 146.83, 196.0];
+      const upper = [
+        [349.23, 440.0, 523.25, 659.25],
+        [329.63, 392.0, 493.88, 587.33],
+        [293.66, 349.23, 440.0, 523.25],
+        [392.0, 493.88, 587.33, 659.25],
+      ];
+      if (step === 0 || step === 10) {
+        this.playTone(roots[bar], 0.72, 'sine', 0.032, 0);
+        upper[bar].forEach((f, idx) => this.playTone(f, 0.52, 'sine', 0.015, idx * 0.025));
+      } else if (step === 6 || step === 14) {
+        const note = upper[bar][(bar + step) % upper[bar].length];
+        this.playTone(note, 0.28, 'triangle', 0.02, 0);
+      }
+      if (step % 4 === 2) {
+        this.playNoiseBurst(0.025, 4800, 'bandpass', 0.011, 0, 2600);
+      }
+      return;
+    }
+
+    if (track === 'fish') {
+      // Tranquil Lakeside Kalimba & Gentle Ripples (86 BPM)
+      const notes = [329.63, 392.0, 440.0, 523.25, 659.25, 783.99];
+      const pat = [0, -1, -1, 2, -1, 4, -1, 3, 1, -1, -1, 3, -1, 5, -1, 4];
+      if (step === 0) {
+        this.playNoiseBurst(0.35, 920, 'bandpass', 0.016, 0, 460);
+      }
+      const p = pat[step];
+      if (p >= 0) {
+        const f = notes[(p + bar) % notes.length];
+        this.playTone(f, 0.48, 'sine', 0.026, 0);
+        this.playTone(f * 2, 0.2, 'sine', 0.008, 0.02);
+      }
+      return;
+    }
+
+    if (track === 'tower') {
+      // Heroic Highland Strategy March & Percussion (124 BPM)
+      const bass = [146.83, 130.81, 116.54, 130.81];
+      const brass = [293.66, 0, 440.0, 440.0, 523.25, 0, 440.0, 392.0, 349.23, 0, 392.0, 440.0, 587.33, 0, 523.25, 0];
+      if (step % 4 === 0) {
+        this.playPitchSweep(135, 42, 0.14, 'sine', 0.072, 0);
+        this.playTone(bass[bar], 0.22, 'triangle', 0.046, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.055, 2200, 'bandpass', 0.028, 0, 900);
+      }
+      const b = brass[step];
+      if (b > 0) {
+        this.playTone(b, 0.18, 'triangle', 0.032, 0);
+        this.playTone(b * 1.5, 0.12, 'sine', 0.012, 0.01);
+      }
+      return;
+    }
 
     if (track === 'zuma') {
       // Tribal Temple Marimba + Conga + Deep Bass Groove (116 BPM)
@@ -1181,7 +1347,7 @@ class RoarGameSoundEngine {
     }
   }
 
-  startGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer'): boolean {
+  startGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer' | 'mahjong' | 'motor' | 'chess' | 'fish' | 'tower'): boolean {
     if (this.activeBgmTrack === track) return true;
     this.stopLofi();
     this.stopDojoBgm();
@@ -1197,6 +1363,11 @@ class RoarGameSoundEngine {
       helix: 135,
       miner: 155,
       archer: 150,
+      mahjong: 210,
+      motor: 138,
+      chess: 215,
+      fish: 235,
+      tower: 145,
     };
     this.tickGameBgm(track);
     this.bgmTimer = window.setInterval(() => {
@@ -1205,7 +1376,7 @@ class RoarGameSoundEngine {
     return true;
   }
 
-  toggleGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer'): boolean {
+  toggleGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer' | 'mahjong' | 'motor' | 'chess' | 'fish' | 'tower'): boolean {
     if (this.activeBgmTrack === track) {
       this.stopGameBgm();
       return false;
@@ -1318,6 +1489,98 @@ class RoarGameSoundEngine {
     } else {
       this.playTone(540, 0.09, 'sine', 0.05, 0.01);
     }
+  }
+
+  // --- New 5-Game Hot Trending Organic Studio SFX Pack ---
+  mahjongSelect() {
+    // Crisp bamboo / ivory tile tap
+    this.playPitchSweep(940, 620, 0.045, 'triangle', 0.065, 0);
+    this.playNoiseBurst(0.022, 3400, 'bandpass', 0.04, 0, 1400);
+  }
+
+  mahjongMatch(combo = 1) {
+    // Authentic dual bamboo tile clack + rising Zen pentatonic chime
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+    const base = scale[Math.min(Math.max(combo - 1, 0), scale.length - 1)];
+    this.playNoiseBurst(0.032, 3100, 'bandpass', 0.055, 0, 1200);
+    this.playTone(base, 0.18, 'triangle', 0.075, 0.01);
+    this.playTone(base * 1.5, 0.24, 'sine', 0.06, 0.055);
+    if (combo >= 3) {
+      this.playTone(base * 2, 0.3, 'sine', 0.05, 0.1);
+    }
+  }
+
+  motorRev() {
+    this.playPitchSweep(95, 165, 0.09, 'sawtooth', 0.026, 0);
+    this.playNoiseBurst(0.06, 620, 'lowpass', 0.025, 0, 260);
+  }
+
+  motorFlip() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this.playTone(f, 0.16, 'triangle', 0.07, i * 0.04);
+    });
+  }
+
+  motorFuel() {
+    this.playPitchSweep(360, 740, 0.14, 'sine', 0.075, 0);
+    this.playTone(987.77, 0.18, 'triangle', 0.065, 0.07);
+  }
+
+  gomokuStone(isPlayer = true) {
+    // Warm wooden Goban board resonance + crisp ceramic stone click
+    const base = isPlayer ? 410 : 345;
+    this.playPitchSweep(base * 1.35, base * 0.65, 0.065, 'triangle', 0.09, 0);
+    this.playNoiseBurst(0.028, 2200, 'bandpass', 0.045, 0, 800);
+    this.playTone(base * 2.1, 0.04, 'sine', 0.03, 0.01);
+  }
+
+  fishCast() {
+    this.playNoiseBurst(0.14, 2400, 'bandpass', 0.048, 0, 720);
+    this.playPitchSweep(540, 220, 0.14, 'sine', 0.05, 0);
+  }
+
+  fishSplash() {
+    this.playNoiseBurst(0.24, 1550, 'bandpass', 0.075, 0, 420);
+    this.playPitchSweep(460, 175, 0.16, 'sine', 0.07, 0.02);
+    this.playTone(720, 0.08, 'sine', 0.04, 0.06);
+  }
+
+  fishBite() {
+    this.playTone(783.99, 0.08, 'triangle', 0.08, 0);
+    this.playTone(1046.5, 0.12, 'sine', 0.085, 0.06);
+    this.playNoiseBurst(0.09, 1900, 'bandpass', 0.05, 0.02, 700);
+  }
+
+  fishCatch(rare = false) {
+    const notes = rare ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98] : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => this.playTone(f, 0.22, 'triangle', 0.075, i * 0.05));
+    if (rare) this.playNoiseBurst(0.24, 4800, 'highpass', 0.045, 0.15, 2200);
+  }
+
+  towerPlace() {
+    this.playPitchSweep(240, 480, 0.09, 'triangle', 0.075, 0);
+    this.playTone(659.25, 0.12, 'sine', 0.065, 0.04);
+  }
+
+  towerShoot(kind: 'espresso' | 'coldbrew' | 'phin' | 'matcha') {
+    if (kind === 'espresso') {
+      this.playPitchSweep(820, 380, 0.05, 'triangle', 0.04, 0);
+    } else if (kind === 'coldbrew') {
+      this.playTone(1180, 0.09, 'sine', 0.045, 0);
+      this.playNoiseBurst(0.06, 3600, 'highpass', 0.03, 0, 1400);
+    } else if (kind === 'phin') {
+      this.playPitchSweep(190, 52, 0.18, 'sine', 0.095, 0);
+      this.playNoiseBurst(0.14, 1100, 'lowpass', 0.075, 0.01, 220);
+    } else {
+      this.playPitchSweep(1420, 620, 0.09, 'sawtooth', 0.035, 0);
+      this.playTone(1760, 0.08, 'sine', 0.035, 0.01);
+    }
+  }
+
+  referralCelebrate() {
+    [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51].forEach((f, idx) => {
+      this.playTone(f, 0.26, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.055);
+    });
   }
 
   toggleLofi(): boolean {

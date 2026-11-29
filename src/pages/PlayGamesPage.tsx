@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  Anchor,
   ArrowRight,
   Award,
   Bird,
   Box,
   Brain,
   Candy,
+  Car,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -46,6 +48,8 @@ import {
   Trophy,
   Truck,
   Type,
+  Volume2,
+  VolumeX,
   Waves,
   Wrench,
   X,
@@ -85,6 +89,8 @@ import { HighlandHarvestGame } from '../components/games/HighlandHarvestGame';
 import { MysteryBoxGame } from '../components/games/MysteryBoxGame';
 import { BlockBlastGame } from '../components/games/BlockBlastGame';
 import { DailyCheckinGame } from '../components/DailyCheckinGame';
+import { CommunityReferralHub } from '../components/games/CommunityReferralHub';
+import { gameSound } from '../components/games/RoarGamesSound';
 import { subscribeFirebaseAuth } from '../lib/firebaseClient';
 import {
   loadCloudGameProgressHub,
@@ -229,6 +235,26 @@ const RoarArcherGame = React.lazy(() =>
   import('../components/games/RoarArcherGame').then((m) => ({ default: m.RoarArcherGame }))
 );
 
+const RoarMahjongGame = React.lazy(() =>
+  import('../components/games/RoarMahjongGame').then((m) => ({ default: m.RoarMahjongGame }))
+);
+
+const RoarMotorGame = React.lazy(() =>
+  import('../components/games/RoarMotorGame').then((m) => ({ default: m.RoarMotorGame }))
+);
+
+const RoarChessGame = React.lazy(() =>
+  import('../components/games/RoarChessGame').then((m) => ({ default: m.RoarChessGame }))
+);
+
+const RoarFishGame = React.lazy(() =>
+  import('../components/games/RoarFishGame').then((m) => ({ default: m.RoarFishGame }))
+);
+
+const RoarTowerGame = React.lazy(() =>
+  import('../components/games/RoarTowerGame').then((m) => ({ default: m.RoarTowerGame }))
+);
+
 interface RecentWinner {
   id: number;
   game_key: GameKey;
@@ -242,6 +268,11 @@ interface RecentWinner {
 }
 
 const VALID_GAME_KEYS: GameKey[] = [
+  'roarmahjong',
+  'roarmotor',
+  'roarchess',
+  'roarfish',
+  'roartower',
   'roarzuma',
   'roarsurvivor',
   'roarhelix',
@@ -305,6 +336,8 @@ export const PlayGamesPage: React.FC = () => {
   const [copiedGameKey, setCopiedGameKey] = useState<GameKey | null>(null);
   const [activeCategory, setActiveCategory] = useState<GameCategoryKey>('all');
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [sfxMuted, setSfxMuted] = useState<boolean>(() => gameSound.muted);
+  const [lofiOn, setLofiOn] = useState<boolean>(false);
   const [configs, setConfigs] = useState<GameConfigRecord[]>(DEFAULT_GAME_CONFIGS);
   const [rewards, setRewards] = useState<GameRewardRecord[]>(
     DEFAULT_GAME_REWARDS.map((r, idx) => ({ ...r, id: idx + 1 }))
@@ -352,6 +385,11 @@ export const PlayGamesPage: React.FC = () => {
     roarhelix: 2,
     roarminer: 2,
     roararcher: 2,
+    roarmahjong: 2,
+    roarmotor: 2,
+    roarchess: 2,
+    roarfish: 2,
+    roartower: 2,
   });
   const [gameProgressMap, setGameProgressMap] = useState<
     Record<string, SavedGameProgressEntry>
@@ -542,11 +580,16 @@ export const PlayGamesPage: React.FC = () => {
     tagEn: string;
     isNew?: boolean;
   }> = [
-    { key: 'roarzuma', category: GAME_CATEGORY_MAP.roarzuma, icon: <Sparkles className="w-4 h-4" />, shortVi: 'Zuma Cổ Tự', shortEn: 'ROAR Zuma', tagVi: 'Bắn bi cổ tự nổ Chain x5', tagEn: 'Temple marble chain', isNew: true },
-    { key: 'roarsurvivor', category: GAME_CATEGORY_MAP.roarsurvivor, icon: <Shield className="w-4 h-4" />, shortVi: 'Survivor.io', shortEn: 'ROAR Survivor', tagVi: 'Sinh tồn 360° nâng chiêu diệt BOSS', tagEn: '360° roguelite survival', isNew: true },
-    { key: 'roarhelix', category: GAME_CATEGORY_MAP.roarhelix, icon: <Layers className="w-4 h-4" />, shortVi: 'Helix Drop 3D', shortEn: 'Helix Drop', tagVi: 'Tháp xoắn 3D Cầu Lửa phá tầng', tagEn: '3D tower fireball smash', isNew: true },
-    { key: 'roarminer', category: GAME_CATEGORY_MAP.roarminer, icon: <Pickaxe className="w-4 h-4" />, shortVi: 'Đào Vàng', shortEn: 'Gold Miner', tagVi: 'Gắp vàng kim cương & Shop nâng cấp', tagEn: 'Classic gold miner + shop', isNew: true },
-    { key: 'roararcher', category: GAME_CATEGORY_MAP.roararcher, icon: <Crosshair className="w-4 h-4" />, shortVi: 'Cung Thủ', shortEn: 'Archer Duel', tagVi: 'Bắn cung gió cao nguyên & Tên Sấm', tagEn: 'Physics bow & wind duel', isNew: true },
+    { key: 'roarmahjong', category: GAME_CATEGORY_MAP.roarmahjong, icon: <LayoutGrid className="w-4 h-4" />, shortVi: 'ROAR Mạt Chược Chill', shortEn: 'ROAR Mahjong Chill', tagVi: 'Ghép quân bài trúc tre 3D Zen & nhạc Lo-Fi', tagEn: 'Zen 3D bamboo mahjong solitaire', isNew: true },
+    { key: 'roarmotor', category: GAME_CATEGORY_MAP.roarmotor, icon: <Car className="w-4 h-4" />, shortVi: 'ROAR Lái Xe Cao Nguyên', shortEn: 'ROAR Hill Climb Coffee', tagVi: 'Lái xe Jeep giao cà phê vượt đồi Tây Nguyên', tagEn: 'Highland coffee jeep hill climb', isNew: true },
+    { key: 'roarchess', category: GAME_CATEGORY_MAP.roarchess, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'ROAR Cờ Caro Đấu Trí', shortEn: 'ROAR Gomoku Arena', tagVi: 'Cờ Caro 13×13 đấu trí AI Cao Thủ 3 cấp độ', tagEn: '13×13 tactical Gomoku AI duel', isNew: true },
+    { key: 'roarfish', category: GAME_CATEGORY_MAP.roarfish, icon: <Anchor className="w-4 h-4" />, shortVi: 'ROAR Câu Cá Chill', shortEn: 'ROAR Highland Fishing', tagVi: 'Câu cá hồ Lắk hoàng hôn săn cá Koi vàng', tagEn: 'Sunset highland lake chill fishing', isNew: true },
+    { key: 'roartower', category: GAME_CATEGORY_MAP.roartower, icon: <Shield className="w-4 h-4" />, shortVi: 'ROAR Thủ Thành Cà Phê', shortEn: 'ROAR Highland Defense', tagVi: 'Xây 4 tháp Espresso, Cold Brew & Phin diệt Boss', tagEn: '4-tower coffee highland defense', isNew: true },
+    { key: 'roarzuma', category: GAME_CATEGORY_MAP.roarzuma, icon: <Sparkles className="w-4 h-4" />, shortVi: 'ROAR Zuma Cổ Tự', shortEn: 'ROAR Zuma', tagVi: 'Bắn bi cổ tự nổ Chain x5', tagEn: 'Temple marble chain' },
+    { key: 'roarsurvivor', category: GAME_CATEGORY_MAP.roarsurvivor, icon: <Shield className="w-4 h-4" />, shortVi: 'ROAR Survivor.io', shortEn: 'ROAR Survivor', tagVi: 'Sinh tồn 360° nâng chiêu diệt BOSS', tagEn: '360° roguelite survival' },
+    { key: 'roarhelix', category: GAME_CATEGORY_MAP.roarhelix, icon: <Layers className="w-4 h-4" />, shortVi: 'ROAR Helix Drop 3D', shortEn: 'ROAR Helix Drop', tagVi: 'Tháp xoắn 3D Cầu Lửa phá tầng', tagEn: '3D tower fireball smash' },
+    { key: 'roarminer', category: GAME_CATEGORY_MAP.roarminer, icon: <Pickaxe className="w-4 h-4" />, shortVi: 'ROAR Đào Vàng', shortEn: 'ROAR Gold Miner', tagVi: 'Gắp vàng kim cương & Shop nâng cấp', tagEn: 'Classic gold miner + shop' },
+    { key: 'roararcher', category: GAME_CATEGORY_MAP.roararcher, icon: <Crosshair className="w-4 h-4" />, shortVi: 'ROAR Cung Thủ', shortEn: 'ROAR Archer Duel', tagVi: 'Bắn cung gió cao nguyên & Tên Sấm', tagEn: 'Physics bow & wind duel' },
     { key: 'bubblepop', category: GAME_CATEGORY_MAP.bubblepop, icon: <CircleDot className="w-4 h-4" />, shortVi: 'Bubble Pop', shortEn: 'Bubble Pop', tagVi: 'Bắn bóng hương vị nổ chuỗi', tagEn: 'Bank-shot bubble pop' },
     { key: 'brickbreaker', category: GAME_CATEGORY_MAP.brickbreaker, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'Brick Breaker', shortEn: 'Brick Breaker', tagVi: 'Phá gạch x3 Bi & Laser', tagEn: 'x3 Multi-ball smash', isNew: true },
     { key: 'flappyeagle', category: GAME_CATEGORY_MAP.flappyeagle, icon: <Bird className="w-4 h-4" />, shortVi: 'Flappy Eagle', shortEn: 'Flappy Eagle', tagVi: 'Đại bàng vượt Phin Cầu Đất', tagEn: 'Highland eagle flight', isNew: true },
@@ -768,6 +811,35 @@ export const PlayGamesPage: React.FC = () => {
       document.title = `${lang === 'en' ? cfg.title_en : cfg.title_vi} | ROAR COFFEE®`;
     }
   }, [activeGame, configs, lang]);
+
+  useEffect(() => {
+    return () => {
+      gameSound.stopLofi();
+      gameSound.stopGameBgm();
+    };
+  }, []);
+
+  const handleToggleGlobalSfx = useCallback(() => {
+    const nextMuted = !sfxMuted;
+    gameSound.muted = nextMuted;
+    setSfxMuted(nextMuted);
+    if (nextMuted) {
+      gameSound.stopLofi();
+      gameSound.stopGameBgm();
+      setLofiOn(false);
+    } else {
+      gameSound.tick();
+    }
+  }, [sfxMuted]);
+
+  const handleToggleGlobalLofi = useCallback(() => {
+    if (sfxMuted) {
+      gameSound.muted = false;
+      setSfxMuted(false);
+    }
+    const nowPlaying = gameSound.toggleLofi();
+    setLofiOn(nowPlaying);
+  }, [sfxMuted]);
 
   const handleSelectCategory = useCallback(
     (cat: GameCategoryKey) => {
@@ -1024,8 +1096,16 @@ export const PlayGamesPage: React.FC = () => {
                         {lang === 'en' ? cat.descEn : cat.descVi}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 sm:gap-2">
                       {items.map((g) => {
+                        const cfg = configs.find((c) => c.game_key === g.key);
+                        const fullTitle = cfg
+                          ? lang === 'en'
+                            ? cfg.title_en
+                            : cfg.title_vi
+                          : lang === 'en'
+                          ? g.shortEn
+                          : g.shortVi;
                         const selected = activeGame === g.key;
                         const isCopied = copiedGameKey === g.key;
                         return (
@@ -1044,7 +1124,7 @@ export const PlayGamesPage: React.FC = () => {
                                 selectGameFromCarousel(g.key);
                                 setCatalogOpen(false);
                               }}
-                              className="w-full px-1.5 pt-2.5 pb-2 flex flex-col items-center justify-center text-center gap-1.5 min-h-[74px] cursor-pointer"
+                              className="w-full px-2 pt-3 pb-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[84px] cursor-pointer"
                             >
                               <span
                                 className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 ${
@@ -1055,8 +1135,8 @@ export const PlayGamesPage: React.FC = () => {
                               >
                                 {g.icon}
                               </span>
-                              <span className="text-[11px] font-bold leading-tight line-clamp-2 px-0.5">
-                                {lang === 'en' ? g.shortEn : g.shortVi}
+                              <span className="text-[11px] font-bold leading-snug px-0.5 break-words">
+                                {fullTitle}
                               </span>
                               {gameProgressMap[g.key] && (
                                 <span
@@ -1164,6 +1244,18 @@ export const PlayGamesPage: React.FC = () => {
                 <div ref={primaryTrackRef} className="inline-flex items-center gap-1.5 sm:gap-2 shrink-0">
                   {filteredGames.map((g) => {
                     const cfg = configs.find((c) => c.game_key === g.key);
+                    const fullTitle = cfg
+                      ? lang === 'en'
+                        ? cfg.title_en
+                        : cfg.title_vi
+                      : lang === 'en'
+                      ? g.shortEn
+                      : g.shortVi;
+                    const pillLabel = cfg
+                      ? (lang === 'en' ? cfg.title_en : cfg.title_vi).split('·')[0].trim()
+                      : lang === 'en'
+                      ? g.shortEn
+                      : g.shortVi;
                     const isSelected = activeGame === g.key;
                     const freeLeft = remainingFreeToday[g.key] ?? 0;
                     return (
@@ -1173,6 +1265,7 @@ export const PlayGamesPage: React.FC = () => {
                           firstTrackRefs.current[g.key] = node;
                         }}
                         type="button"
+                        title={fullTitle}
                         onClick={() => selectGameFromCarousel(g.key)}
                         className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg inline-flex items-center gap-1.5 shrink-0 snap-start transition-colors cursor-pointer border whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6A667] ${
                           isSelected
@@ -1183,7 +1276,7 @@ export const PlayGamesPage: React.FC = () => {
                         <span className={`[&_svg]:w-3.5 [&_svg]:h-3.5 shrink-0 ${isSelected ? 'text-[#111111]' : 'text-[#C6A667]'}`}>
                           {g.icon}
                         </span>
-                        <span className="text-[11px] sm:text-xs">{lang === 'en' ? g.shortEn : g.shortVi}</span>
+                        <span className="text-[11px] sm:text-xs">{pillLabel}</span>
                         {g.isNew && !isSelected && (
                           <span className="text-[9px] font-extrabold text-emerald-300 uppercase">
                             {t('Mới', 'New')}
@@ -1207,6 +1300,18 @@ export const PlayGamesPage: React.FC = () => {
                   <div aria-hidden="true" className="hidden md:inline-flex items-center gap-2 shrink-0">
                     {filteredGames.map((g) => {
                       const cfg = configs.find((c) => c.game_key === g.key);
+                      const fullTitle = cfg
+                        ? lang === 'en'
+                          ? cfg.title_en
+                          : cfg.title_vi
+                        : lang === 'en'
+                        ? g.shortEn
+                        : g.shortVi;
+                      const pillLabel = cfg
+                        ? (lang === 'en' ? cfg.title_en : cfg.title_vi).split('·')[0].trim()
+                        : lang === 'en'
+                        ? g.shortEn
+                        : g.shortVi;
                       const isSelected = activeGame === g.key;
                       const freeLeft = remainingFreeToday[g.key] ?? 0;
                       return (
@@ -1214,6 +1319,7 @@ export const PlayGamesPage: React.FC = () => {
                           key={`${g.key}-dup`}
                           type="button"
                           tabIndex={-1}
+                          title={fullTitle}
                           onClick={() => selectGameFromCarousel(g.key)}
                           className={`h-9 px-3 rounded-lg inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer border whitespace-nowrap ${
                             isSelected
@@ -1224,7 +1330,7 @@ export const PlayGamesPage: React.FC = () => {
                           <span className={`[&_svg]:w-3.5 [&_svg]:h-3.5 shrink-0 ${isSelected ? 'text-[#111111]' : 'text-[#C6A667]'}`}>
                             {g.icon}
                           </span>
-                          <span className="text-xs">{lang === 'en' ? g.shortEn : g.shortVi}</span>
+                          <span className="text-xs">{pillLabel}</span>
                           {g.isNew && !isSelected && (
                             <span className="text-[9px] font-extrabold text-emerald-300 uppercase">
                               {t('Mới', 'New')}
@@ -1288,6 +1394,12 @@ export const PlayGamesPage: React.FC = () => {
                 .map(([gKey, prog]) => {
                   const meta = gameMetaList.find((m) => m.key === gKey);
                   if (!meta) return null;
+                  const cfg = configs.find((c) => c.game_key === gKey);
+                  const displayName = cfg
+                    ? (lang === 'en' ? cfg.title_en : cfg.title_vi).split('·')[0].trim()
+                    : lang === 'en'
+                    ? meta.shortEn
+                    : meta.shortVi;
                   const isCurrent = activeGame === gKey;
                   const isRecent = lastPlayedGame === gKey;
                   return (
@@ -1301,7 +1413,7 @@ export const PlayGamesPage: React.FC = () => {
                           : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020] dark:text-[#F1EFEA] border-[#202020]/12 dark:border-white/12 hover:border-[#C6A667] font-semibold'
                       }`}
                     >
-                      <span>{lang === 'en' ? meta.shortEn : meta.shortVi}</span>
+                      <span>{displayName}</span>
                       <span className="font-mono text-[10px] opacity-80 tabular-nums">
                         · {prog.max_level > 1 || prog.current_level > 1 ? `Màn ${prog.current_level}` : `${prog.best_score || prog.plays_count || 1}đ`}
                         {isRecent && !isCurrent ? ' ▸' : ''}
@@ -1319,67 +1431,99 @@ export const PlayGamesPage: React.FC = () => {
         {/* Left Column: Active Game Arena + Daily Check-in */}
         <div className="space-y-3 sm:space-y-4 min-w-0 w-full">
           <div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-2.5 sm:p-4 shadow-sm w-full min-w-0 overflow-hidden">
-            <div className="mb-2.5 pb-2 border-b border-[#202020]/10 dark:border-white/10 flex items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span className="hidden sm:inline-flex shrink-0">
-                  <AdaptiveLogo variant="horizontal" surface="auto" darkTone="gold" size="2xs" />
-                </span>
-                <h2 className="font-serif text-[14px] sm:text-lg font-bold text-[#111111] dark:text-[#F8F5EF] truncate">
-                  {lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
-                </h2>
-                <span className="hidden md:inline text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 truncate">
-                  · {lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCopyGameLink(
-                      activeGame,
-                      lang === 'en' ? currentConfig.title_en : currentConfig.title_vi
-                    )
-                  }
-                  title={getGameShareUrl(activeGame)}
-                  aria-label={t('Sao chép liên kết game', 'Copy game link')}
-                  className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[11px] font-semibold text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  {copiedGameKey === activeGame ? (
-                    <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#7CE0A8]" />
+            <div className="mb-3 pb-2.5 border-b border-[#202020]/10 dark:border-white/10 space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="hidden sm:inline-flex shrink-0">
+                    <AdaptiveLogo variant="horizontal" surface="auto" darkTone="gold" size="2xs" />
+                  </span>
+                  <h2 className="font-serif text-[15px] sm:text-lg font-bold text-[#111111] dark:text-[#F8F5EF] leading-snug break-words">
+                    {lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
+                  </h2>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleToggleGlobalSfx}
+                    title={sfxMuted ? t('Bật âm thanh Studio', 'Unmute Studio SFX') : t('Tắt tiếng', 'Mute SFX')}
+                    aria-label={sfxMuted ? t('Bật âm thanh', 'Unmute audio') : t('Tắt âm thanh', 'Mute audio')}
+                    className={`inline-flex items-center gap-1 px-2 py-1.5 sm:py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      sfxMuted
+                        ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
+                        : 'border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#00552B] dark:text-[#C6A667] hover:border-[#00552B] dark:hover:border-[#C6A667]'
+                    }`}
+                  >
+                    {sfxMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    <span className="hidden xl:inline">{sfxMuted ? t('Tắt tiếng', 'Muted') : t('Âm thanh', 'SFX')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleGlobalLofi}
+                    title={t('Bật / Tắt nhạc Lo-Fi Chill phòng cà phê', 'Toggle Coffeehouse Chill Lo-Fi BGM')}
+                    aria-label={t('Nhạc nền Chill Lo-Fi', 'Chill Lo-Fi BGM')}
+                    className={`inline-flex items-center gap-1 px-2 py-1.5 sm:py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      lofiOn
+                        ? 'border-[#C6A667] bg-[#C6A667]/20 text-[#8C6D32] dark:text-[#FDE68A]'
+                        : 'border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:border-[#00552B] dark:hover:border-[#C6A667]'
+                    }`}
+                  >
+                    <Music className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{lofiOn ? t('Lo-Fi Bật', 'Lo-Fi On') : 'Lo-Fi'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyGameLink(
+                        activeGame,
+                        lang === 'en' ? currentConfig.title_en : currentConfig.title_vi
+                      )
+                    }
+                    title={getGameShareUrl(activeGame)}
+                    aria-label={t('Sao chép liên kết game', 'Copy game link')}
+                    className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[11px] font-semibold text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    {copiedGameKey === activeGame ? (
+                      <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#7CE0A8]" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {copiedGameKey === activeGame ? t('Đã copy', 'Copied') : t('Copy link', 'Copy Link')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleShareGameLink(
+                        activeGame,
+                        lang === 'en' ? currentConfig.title_en : currentConfig.title_vi,
+                        lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Share2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t('Chia sẻ', 'Share')}</span>
+                  </button>
+
+                  {currentConfig.active === 0 ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold whitespace-nowrap shrink-0">
+                      <Lock className="w-3 h-3" />
+                      <span>{t('Bảo trì', 'Maintenance')}</span>
+                    </span>
                   ) : (
-                    <Copy className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                    <span className="text-[11px] font-mono font-bold text-[#8C6D32] dark:text-[#C6A667] tabular-nums whitespace-nowrap shrink-0 pl-0.5">
+                      {activeGameIndex + 1}/{gameMetaList.length}
+                    </span>
                   )}
-                  <span className="hidden sm:inline">
-                    {copiedGameKey === activeGame ? t('Đã copy', 'Copied') : t('Copy link', 'Copy Link')}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleShareGameLink(
-                      activeGame,
-                      lang === 'en' ? currentConfig.title_en : currentConfig.title_vi,
-                      lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi
-                    )
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Share2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('Chia sẻ', 'Share')}</span>
-                </button>
-
-                {currentConfig.active === 0 ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold whitespace-nowrap shrink-0">
-                    <Lock className="w-3 h-3" />
-                    <span>{t('Bảo trì', 'Maintenance')}</span>
-                  </span>
-                ) : (
-                  <span className="text-[11px] font-mono font-bold text-[#8C6D32] dark:text-[#C6A667] tabular-nums whitespace-nowrap shrink-0 pl-1">
-                    {activeGameIndex + 1}/{gameMetaList.length}
-                  </span>
-                )}
+                </div>
               </div>
+              <p className="text-[12px] text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-snug">
+                {lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
+              </p>
             </div>
 
             {currentConfig.active === 0 ? (
@@ -2276,6 +2420,116 @@ export const PlayGamesPage: React.FC = () => {
                   onDemoResult={handleDemoResult}
                 />
               </React.Suspense>
+            ) : activeGame === 'roarmahjong' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Mạt Chược Chill...', 'Opening ROAR Mahjong Solitaire...')}
+                  </div>
+                }
+              >
+                <RoarMahjongGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarmahjong ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarmahjong}
+                  onSaveProgress={saveProgressHandlers.roarmahjong}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarmahjong', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarmotor' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#0B1E14] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Lái Xe Cao Nguyên...', 'Opening ROAR Hill Climb Coffee...')}
+                  </div>
+                }
+              >
+                <RoarMotorGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarmotor ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarmotor}
+                  onSaveProgress={saveProgressHandlers.roarmotor}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarmotor', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarchess' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#1F150B] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Cờ Caro Đấu Trí...', 'Opening ROAR Gomoku Arena...')}
+                  </div>
+                }
+              >
+                <RoarChessGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarchess ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarchess}
+                  onSaveProgress={saveProgressHandlers.roarchess}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarchess', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarfish' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#0D2130] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Câu Cá Chill...', 'Opening ROAR Highland Fishing...')}
+                  </div>
+                }
+              >
+                <RoarFishGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarfish ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarfish}
+                  onSaveProgress={saveProgressHandlers.roarfish}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarfish', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roartower' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#0A1D13] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Thủ Thành Cà Phê...', 'Opening ROAR Highland Defense...')}
+                  </div>
+                }
+              >
+                <RoarTowerGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roartower ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roartower}
+                  onSaveProgress={saveProgressHandlers.roartower}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roartower', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
             ) : (
               <MysteryBoxGame
                 lang={lang}
@@ -2308,6 +2562,21 @@ export const PlayGamesPage: React.FC = () => {
               />
             </div>
           </div>
+
+          {/* Community Referral & Viral Squad Growth Hub */}
+          <CommunityReferralHub
+            lang={lang}
+            user={user}
+            activeGameTitle={lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
+            activeGameSlug={GAME_URL_SLUGS[activeGame]}
+            apiFetch={apiFetch}
+            onRequireLogin={() => navigate(localePath('/account'))}
+            onNotify={showToast}
+            onReferralBonusClaimed={() => {
+              void loadGamesData();
+              void refreshUser();
+            }}
+          />
 
           {/* Integrated 7-Day Daily Check-in Widget */}
           {user && <DailyCheckinGame onRewardClaimed={() => loadGamesData()} />}

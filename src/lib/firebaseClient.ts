@@ -12,6 +12,7 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   getDocFromServer,
   type Firestore,
@@ -67,8 +68,18 @@ export function getFirebaseAuth(): Auth {
 
 export function getFirebaseDb(): Firestore {
   if (!dbInstance) {
+    const app = getFirebaseApp();
     const dbId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId;
-    dbInstance = dbId ? getFirestore(getFirebaseApp(), dbId) : getFirestore(getFirebaseApp());
+    const firestoreSettings = {
+      experimentalForceLongPolling: true,
+    };
+    try {
+      dbInstance = dbId
+        ? initializeFirestore(app, firestoreSettings, dbId)
+        : initializeFirestore(app, firestoreSettings);
+    } catch {
+      dbInstance = dbId ? getFirestore(app, dbId) : getFirestore(app);
+    }
   }
   return dbInstance;
 }
@@ -210,13 +221,21 @@ let connectionChecked = false;
 export async function testFirestoreConnection(): Promise<boolean> {
   if (connectionChecked) return true;
   connectionChecked = true;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
+  }
+  const hasValidConfig = Boolean(firebaseConfig?.projectId && firebaseConfig?.apiKey);
+  if (!hasValidConfig) {
+    console.error('Please check your Firebase configuration.');
+    return false;
+  }
   try {
     const db = getFirebaseDb();
     await getDocFromServer(doc(db, 'cms_config', 'global'));
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+      console.warn('Firestore operating in offline fallback mode (transient network unavailable).');
       return false;
     }
     return true;

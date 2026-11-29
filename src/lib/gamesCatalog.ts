@@ -40,7 +40,12 @@ export type GameKey =
   | 'roarsurvivor'
   | 'roarhelix'
   | 'roarminer'
-  | 'roararcher';
+  | 'roararcher'
+  | 'roarmahjong'
+  | 'roarmotor'
+  | 'roarchess'
+  | 'roarfish'
+  | 'roartower';
 
 export type GameCategoryKey = 'all' | 'action' | 'puzzle' | 'brain' | 'lucky';
 
@@ -87,6 +92,11 @@ export const GAME_CATEGORY_MAP: Record<GameKey, Exclude<GameCategoryKey, 'all'>>
   roarhelix: 'action',
   roarminer: 'action',
   roararcher: 'action',
+  roarmahjong: 'puzzle',
+  roarmotor: 'action',
+  roarchess: 'brain',
+  roarfish: 'action',
+  roartower: 'action',
 };
 
 export const GAME_URL_SLUGS: Record<GameKey, string> = {
@@ -132,6 +142,11 @@ export const GAME_URL_SLUGS: Record<GameKey, string> = {
   roarhelix: 'roar-helix',
   roarminer: 'roar-gold-miner',
   roararcher: 'roar-archer',
+  roarmahjong: 'roar-mahjong',
+  roarmotor: 'roar-hill-climb',
+  roarchess: 'roar-gomoku',
+  roarfish: 'roar-chill-fishing',
+  roartower: 'roar-tower-defense',
 };
 
 export function resolveGameKeyFromParam(raw?: string | null): GameKey | null {
@@ -762,7 +777,64 @@ export const DEFAULT_GAME_CONFIGS: GameConfigRecord[] = [
     min_score_to_win: 300,
     active: 1,
   },
+  {
+    game_key: 'roarmahjong',
+    title_vi: 'ROAR Mạt Chược Chill · Mahjong Solitaire',
+    title_en: 'ROAR Chill Mahjong · Zen Tile Solitaire',
+    subtitle_vi: 'Ghép cặp quân bài cà phê 3D đa tầng cùng âm thanh tre trúc ASMR & nhạc thiền thư giãn Tây Nguyên!',
+    subtitle_en: 'Match layered 3D specialty coffee tiles with organic bamboo clack ASMR & relaxing highland Zen music!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 320,
+    active: 1,
+  },
+  {
+    game_key: 'roarmotor',
+    title_vi: 'ROAR Lái Xe Cao Nguyên · Hill Climb Coffee',
+    title_en: 'ROAR Highland Hill Climb · Coffee Delivery',
+    subtitle_vi: 'Lái xe giao cà phê ROAR vượt đồi mây Đà Lạt, gom hạt vàng, tiếp nhiên liệu & nhào lộn Flip cực đã!',
+    subtitle_en: 'Drive the ROAR coffee van across misty highland hills, grab golden beans & fuel, and land stylish air flips!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 350,
+    active: 1,
+  },
+  {
+    game_key: 'roarchess',
+    title_vi: 'ROAR Cờ Caro Đấu Trí · Gomoku Arena',
+    title_en: 'ROAR Gomoku Arena · Café 5-in-a-Row',
+    subtitle_vi: 'Đấu trí Cờ Caro 13×13 trên bàn gỗ café chill cùng AI 3 cấp độ, tiếng đặt quân gỗ mộc & nhạc Jazz êm ái!',
+    subtitle_en: 'Classic 13×13 wooden Gomoku strategy against 3-tier AI with warm stone clacks & cozy café Jazz!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roarfish',
+    title_vi: 'ROAR Câu Cá Chill · Hồ Cao Nguyên',
+    title_en: 'ROAR Chill Fishing · Highland Lake',
+    subtitle_vi: 'Thả cần bên hồ hoàng hôn Hồ Lắk, canh thanh lực kéo cá quý & trục vớt Rương Cà Phê cổ cực thư thái!',
+    subtitle_en: 'Cast into a golden-hour highland lake, master the cozy tension reel & land rare fish and sunken coffee chests!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 320,
+    active: 1,
+  },
+  {
+    game_key: 'roartower',
+    title_vi: 'ROAR Thủ Thành Cà Phê · Highland Defense',
+    title_en: 'ROAR Tower Defense · Highland Roastery',
+    subtitle_vi: 'Đặt & nâng cấp 4 Tháp Espresso, Cold Brew Băng, Phin Đại Bác & Matcha Laser bảo vệ Xưởng Rang qua 5 Wave!',
+    subtitle_en: 'Build & upgrade 4 artisan coffee towers (Espresso, Cold Brew Frost, Phin Cannon, Matcha Laser) across 5 waves!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 350,
+    active: 1,
+  },
 ];
+
+export const TOTAL_GAMES_COUNT = DEFAULT_GAME_CONFIGS.length;
 
 export const DEFAULT_GAME_REWARDS: Omit<GameRewardRecord, 'id'>[] = [
   // WHEEL (8 segments)
@@ -4620,7 +4692,18 @@ export const DEFAULT_GAME_REWARDS: Omit<GameRewardRecord, 'id'>[] = [
     badge_en: 'GIFT',
     active: 1,
   },
-  ...(['roarzuma', 'roarsurvivor', 'roarhelix', 'roarminer', 'roararcher'] as const).flatMap((gk) => [
+  ...([
+    'roarzuma',
+    'roarsurvivor',
+    'roarhelix',
+    'roarminer',
+    'roararcher',
+    'roarmahjong',
+    'roarmotor',
+    'roarchess',
+    'roarfish',
+    'roartower',
+  ] as const).flatMap((gk) => [
     {
       game_key: gk,
       slot_order: 1,

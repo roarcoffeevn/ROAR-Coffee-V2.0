@@ -324,6 +324,22 @@ const STATIC_ROUTE_SEO: Record<string, RouteSeoMeta> = {
     descEn:
       'Partnering with Vietnamese highland growers for ripe cherry harvesting, clean processing and full traceability.',
   },
+  '/gia-thi-truong': {
+    titleVi: 'Giá Cà Phê Và Hồ Tiêu — Giá Thị Trường | ROAR COFFEE®',
+    titleEn: 'Coffee & Pepper Market Prices | ROAR COFFEE®',
+    descVi:
+      'Theo dõi giá cà phê kỳ hạn Robusta London, Arabica New York, B3 Brazil, giá cà phê Việt Nam, nội địa Brazil, hồ tiêu thế giới và tham khảo xuất khẩu.',
+    descEn:
+      'Reference market prices for Robusta London, Arabica New York, B3 Brazil futures, Vietnam domestic coffee, Brazil domestic coffee, world pepper, and export reference.',
+  },
+  '/market-prices': {
+    titleVi: 'Giá Cà Phê Và Hồ Tiêu — Giá Thị Trường | ROAR COFFEE®',
+    titleEn: 'Coffee & Pepper Market Prices | ROAR COFFEE®',
+    descVi:
+      'Theo dõi giá cà phê kỳ hạn Robusta London, Arabica New York, B3 Brazil, giá cà phê Việt Nam, nội địa Brazil, hồ tiêu thế giới và tham khảo xuất khẩu.',
+    descEn:
+      'Reference market prices for Robusta London, Arabica New York, B3 Brazil futures, Vietnam domestic coffee, Brazil domestic coffee, world pepper, and export reference.',
+  },
   '/contact': {
     titleVi: 'Liên Hệ Tư Vấn Bán Lẻ & B2B | ROAR COFFEE®',
     titleEn: 'Contact Retail Support & B2B Desk | ROAR COFFEE®',

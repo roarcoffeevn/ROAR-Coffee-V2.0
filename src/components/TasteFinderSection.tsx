@@ -85,7 +85,7 @@ export const TasteFinderSection: React.FC<TasteFinderSectionProps> = ({ products
   };
 
   return (
-    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5">
       <div className="rounded-2xl bg-white dark:bg-[#14201A] border border-[#202020]/10 dark:border-[#C6A667]/25 overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* Left Interactive Finder */}

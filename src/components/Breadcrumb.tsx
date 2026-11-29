@@ -182,6 +182,11 @@ function getDefaultTrail(cleanPath: string): BreadcrumbNode[] {
       { labelVi: 'Gia công OEM, Nhãn riêng & Xuất khẩu', labelEn: 'OEM, Private Label & Export' },
     ];
   }
+  if (cleanPath === '/gia-thi-truong' || cleanPath === '/market-prices') {
+    return [
+      { labelVi: 'Giá thị trường · Cà phê & Hồ tiêu', labelEn: 'Market Prices · Coffee & Pepper' },
+    ];
+  }
   if (cleanPath === '/contact') {
     return [
       { labelVi: 'Đối tác B2B', labelEn: 'B2B Partners', to: '/partners' },

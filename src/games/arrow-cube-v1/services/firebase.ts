@@ -10,7 +10,6 @@ import {
 import {
   doc,
   getDoc,
-  getDocFromServer,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -29,6 +28,7 @@ import {
   getFirebaseDb,
   isRestrictedWebView,
   ROAR_ADMIN_EMAILS,
+  testFirestoreConnection,
 } from '../../../lib/firebaseClient';
 import {
   AccountStatus,
@@ -114,15 +114,9 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-/** Startup Firestore connection test per firebase-integration-rpc guidelines */
+/** Startup Firestore connection test delegated to shared firebaseClient helper */
 export async function testConnection(): Promise<void> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
+  await testFirestoreConnection();
 }
 void testConnection();
 

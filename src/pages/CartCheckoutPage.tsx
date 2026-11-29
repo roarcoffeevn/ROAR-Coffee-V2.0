@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { TOTAL_GAMES_COUNT } from '../lib/gamesCatalog';
 import {
   Banknote,
   Building2,
@@ -1430,7 +1431,7 @@ export const CheckoutPage: React.FC = () => {
                 <div>
                   <p className="font-bold text-[#C6A667]">
                     {t(
-                      `Tặng ngay +${confirmedOrder.orderBonusPoints} điểm ROAR Play (+2 lượt chơi 26 Mini-Game)!`,
+                      `Tặng ngay +${confirmedOrder.orderBonusPoints} điểm ROAR Play (+2 lượt chơi ${TOTAL_GAMES_COUNT} Mini-Game)!`,
                       `Unlocked +${confirmedOrder.orderBonusPoints} Instant ROAR Play Points (+2 Mini-Game Plays)!`
                     )}
                   </p>

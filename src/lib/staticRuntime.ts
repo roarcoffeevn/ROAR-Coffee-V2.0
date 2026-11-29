@@ -3133,6 +3133,11 @@ export async function handleStaticApiFallback(
       'roarhelix',
       'roarminer',
       'roararcher',
+      'roarmahjong',
+      'roarmotor',
+      'roarchess',
+      'roarfish',
+      'roartower',
     ];
     if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });

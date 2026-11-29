@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Anchor,
   ArrowRight,
   Award,
   Box,
   Brain,
   Camera,
   Candy,
+  Car,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -21,6 +23,7 @@ import {
   Gamepad2,
   Gift,
   Globe2,
+  Grid3X3,
   HelpCircle,
   Layers,
   LayoutGrid,
@@ -33,12 +36,14 @@ import {
   QrCode,
   RefreshCw,
   ScrollText,
+  Shield,
   ShoppingBag,
   Smartphone,
   Sparkles,
   Sprout,
   Swords,
   Timer,
+  TrendingUp,
   Trophy,
   Type,
   Users,
@@ -46,10 +51,12 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  DEFAULT_GAME_CONFIGS,
   GAME_CATEGORIES,
   GAME_CATEGORY_MAP,
   GAME_URL_SLUGS,
   type GameCategoryKey,
+  type GameConfigRecord,
   type GameKey,
 } from '../lib/gamesCatalog';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
@@ -67,6 +74,11 @@ import { type Product, useStore } from '../context/StoreContext';
 import { localizeCoffeeType, localizeJournalCategory } from '../lib/i18nHelpers';
 import { getPromoVoucherImage } from '../lib/media';
 import { parseHeroMetrics, parseHeroSlides } from '../lib/heroBanners';
+import {
+  formatMarketNumber,
+  formatSignedChange,
+  type MarketPricesResponse,
+} from '../lib/marketPrices';
 import { fetchJournalWithFallback, fetchProductsWithFallback, fetchPromotionsWithFallback } from '../lib/staticFallback';
 
 interface HomeGameShowcaseItem {
@@ -89,6 +101,96 @@ interface HomeGameShowcaseItem {
 }
 
 const HOME_GAMES_SHOWCASE: HomeGameShowcaseItem[] = [
+  {
+    key: 'roarmahjong',
+    titleVi: 'ROAR Mạt Chược Chill · Mahjong Solitaire',
+    titleEn: 'ROAR Mahjong Chill · Zen Bamboo Solitaire',
+    shortVi: 'Mạt Chược Chill',
+    shortEn: 'Mahjong Chill',
+    badgeVi: 'HOT MỚI · ZEN CHILL 3D',
+    badgeEn: 'NEW HIT · ZEN 3D',
+    descVi: 'Ghép cặp quân bài mạt chược tre trúc 3D đậm chất cà phê giữa đồi thông Đà Lạt, kèm nhạc Lo-Fi chill và hiệu ứng ghép cặp cực đã tay.',
+    descEn: 'Match layered 3D bamboo coffee mahjong tiles in a tranquil highland sanctuary with warm Lo-Fi chords and satisfying clacks.',
+    highlightVi: 'Nhiều thế bài 3D · Gợi ý thông minh & Hoàn tác',
+    highlightEn: 'Layered 3D boards · Smart hints & Undo',
+    rewardVi: 'Điểm thưởng + Voucher -20% + Quà Cà Phê Đặc Sản',
+    rewardEn: 'Points + 20% OFF Voucher + Specialty Coffee Gift',
+    accentGradient: 'from-[#0D3824] via-[#0A2518] to-[#261D0D]',
+    iconBg: 'bg-emerald-400/20 text-emerald-200 border-emerald-300/40',
+    icon: <LayoutGrid className="w-5 h-5" />,
+  },
+  {
+    key: 'roarmotor',
+    titleVi: 'ROAR Lái Xe Cao Nguyên · Hill Climb Coffee',
+    titleEn: 'ROAR Hill Climb Coffee · Highland Jeep',
+    shortVi: 'Lái Xe Cao Nguyên',
+    shortEn: 'Hill Climb Coffee',
+    badgeVi: 'HOT MỚI · VẬT LÝ LEO ĐỒI',
+    badgeEn: 'NEW HIT · HILL CLIMB',
+    descVi: 'Điều khiển xe Jeep chở hạt cà phê vượt địa hình đồi bazan Tây Nguyên, nhào lộn trên không săn xu vàng và nạp nhiên liệu espresso.',
+    descEn: 'Drive a highland coffee jeep over rolling basalt hills, nail mid-air flips for bonus coins, and grab espresso fuel canisters.',
+    highlightVi: 'Vật lý nhún cực mượt · Nhào lộn x2 điểm & 3 địa hình',
+    highlightEn: 'Silky suspension physics · Flip combos & 3 biomes',
+    rewardVi: 'Điểm thưởng + Voucher -18% + Robusta Honey 250g',
+    rewardEn: 'Points + 18% OFF Voucher + Robusta Honey 250g',
+    accentGradient: 'from-[#3B2312] via-[#22150A] to-[#0B2317]',
+    iconBg: 'bg-amber-400/20 text-amber-200 border-amber-300/40',
+    icon: <Car className="w-5 h-5" />,
+  },
+  {
+    key: 'roarchess',
+    titleVi: 'ROAR Cờ Caro Đấu Trí · Gomoku Arena',
+    titleEn: 'ROAR Gomoku Arena · Tactical 5-in-a-Row',
+    shortVi: 'Cờ Caro Đấu Trí',
+    shortEn: 'Gomoku Arena',
+    badgeVi: 'HOT MỚI · ĐẤU TRÍ AI',
+    badgeEn: 'NEW HIT · AI STRATEGY',
+    descVi: 'Đấu trí cờ Caro 13×13 trên bàn gỗ óc chó ấm áp cùng 3 cấp độ AI Cao Thủ (Chill · Chiến Thuật · Đại Kiện Tướng) có âm thanh quân cờ gỗ cực chill.',
+    descEn: 'Challenge a smart 13×13 Gomoku AI across 3 difficulty tiers on a warm walnut board with authentic ceramic stone resonance.',
+    highlightVi: '3 cấp độ AI thông minh · Đánh dấu nước đi & Hoàn tác',
+    highlightEn: '3 smart AI tiers · Move hints & Undo',
+    rewardVi: 'Điểm thưởng + Voucher -16% + Arabica Cầu Đất 250g',
+    rewardEn: 'Points + 16% OFF Voucher + Cau Dat Arabica 250g',
+    accentGradient: 'from-[#2F1E10] via-[#1C1209] to-[#0A2218]',
+    iconBg: 'bg-amber-300/20 text-amber-100 border-amber-200/40',
+    icon: <Grid3X3 className="w-5 h-5" />,
+  },
+  {
+    key: 'roarfish',
+    titleVi: 'ROAR Câu Cá Chill · Hồ Cao Nguyên',
+    titleEn: 'ROAR Highland Fishing · Sunset Lake',
+    shortVi: 'Câu Cá Cao Nguyên',
+    shortEn: 'Highland Fishing',
+    badgeVi: 'HOT MỚI · THƯ GIÃN CỰC ĐỈNH',
+    badgeEn: 'NEW HIT · COZY FISHING',
+    descVi: 'Thả cần bên hồ cao nguyên lúc hoàng hôn, canh thanh lực kéo mượt mà để săn cá Koi Vàng, Cá Tầm Cầu Đất và Rương Cà Phê Quý hiếm.',
+    descEn: 'Cast your line into a tranquil sunset highland lake, master the reel tension bar, and land legendary Golden Koi & Coffee Chests.',
+    highlightVi: 'Đồ họa hoàng hôn sống động · 8 loài cá quý & Bộ sưu tập',
+    highlightEn: 'Sunset water reflections · 8 species & Trophy Journal',
+    rewardVi: 'Điểm thưởng + Voucher -20% + Phin Giấy Đặc Sản',
+    rewardEn: 'Points + 20% OFF Voucher + Specialty Drip Coffee',
+    accentGradient: 'from-[#0E293B] via-[#0B1E2B] to-[#1D1B0F]',
+    iconBg: 'bg-sky-400/20 text-sky-200 border-sky-300/40',
+    icon: <Anchor className="w-5 h-5" />,
+  },
+  {
+    key: 'roartower',
+    titleVi: 'ROAR Thủ Thành Cà Phê · Highland Defense',
+    titleEn: 'ROAR Highland Defense · Coffee Tower TD',
+    shortVi: 'Thủ Thành Cà Phê',
+    shortEn: 'Highland Defense',
+    badgeVi: 'HOT MỚI · CHIẾN THUẬT TD',
+    badgeEn: 'NEW HIT · TOWER DEFENSE',
+    descVi: 'Xây dựng và nâng cấp 4 tháp Espresso, Cold Brew đóng băng, Đại Bác Phin và Tia Matcha bảo vệ kho hạt đặc sản qua nhiều đợt Boss kịch tính.',
+    descEn: 'Build & upgrade 4 specialty coffee towers (Espresso, Cold Brew Slow, Phin Mortar, Matcha Beam) against escalating waves & Bosses.',
+    highlightVi: '4 hệ tháp nâng cấp Lv3 · Hiệu ứng kỹ năng rực rỡ',
+    highlightEn: '4 upgradeable coffee towers · Tactical wave defense',
+    rewardVi: 'Điểm thưởng + Voucher -22% + Quà Cà Phê Hạt Rang',
+    rewardEn: 'Points + 22% OFF Voucher + Whole Bean Coffee',
+    accentGradient: 'from-[#0E331F] via-[#0A2014] to-[#29180B]',
+    iconBg: 'bg-lime-400/20 text-lime-200 border-lime-300/40',
+    icon: <Shield className="w-5 h-5" />,
+  },
   {
     key: 'roar2048',
     titleVi: 'ROAR 2048 · Tiến Hóa Cà Phê Tây Nguyên',
@@ -561,13 +663,13 @@ const HOME_GAMES_SHOWCASE: HomeGameShowcaseItem[] = [
 
 export const HomePage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
-  const { personalities, settings, formatPrice, addToCart, showToast, theme } = useStore();
+  const { personalities, settings, formatPrice, addToCart, showToast, theme, apiFetch } = useStore();
 
   const heroSlides = useMemo(
     () => parseHeroSlides(settings.cms_hero_slides_json).filter((s) => s.visible !== false),
     [settings.cms_hero_slides_json]
   );
-  const heroMetrics = useMemo(
+  const rawHeroMetrics = useMemo(
     () => parseHeroMetrics(settings.cms_hero_metrics_json).filter((m) => m.visible !== false),
     [settings.cms_hero_metrics_json]
   );
@@ -576,12 +678,15 @@ export const HomePage: React.FC = () => {
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [giftVouchers, setGiftVouchers] = useState<Product[]>([]);
+  const [liveGameConfigs, setLiveGameConfigs] = useState<GameConfigRecord[]>(DEFAULT_GAME_CONFIGS);
   const [giftOpen, setGiftOpen] = useState(false);
   const [gamesShowcaseOpen, setGamesShowcaseOpen] = useState(false);
   const [selectedShowcaseCat, setSelectedShowcaseCat] = useState<GameCategoryKey>('all');
-  const [selectedShowcaseGame, setSelectedShowcaseGame] = useState<GameKey>('mergecup');
+  const [selectedShowcaseGame, setSelectedShowcaseGame] = useState<GameKey>('roarmahjong');
   const [articles, setArticles] = useState<any[]>([]);
+  const [totalJournalCount, setTotalJournalCount] = useState<number>(50);
   const [promotions, setPromotions] = useState<any[]>([]);
+  const [marketSnapshot, setMarketSnapshot] = useState<MarketPricesResponse | null>(null);
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -606,12 +711,168 @@ export const HomePage: React.FC = () => {
       })
       .catch(() => {});
     fetchJournalWithFallback()
-      .then((list) => setArticles(list.slice(0, 3)))
+      .then((list) => {
+        setTotalJournalCount(list.length || 50);
+        setArticles(list.slice(0, 3));
+      })
       .catch(() => {});
     fetchPromotionsWithFallback()
       .then((list) => setPromotions(list.slice(0, 4)))
       .catch(() => {});
-  }, []);
+    apiFetch('/api/market-prices')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: MarketPricesResponse | null) => {
+        if (json && json.futures && json.vietnam) {
+          setMarketSnapshot(json);
+        }
+      })
+      .catch(() => {});
+    apiFetch('/api/games')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { configs?: GameConfigRecord[] } | null) => {
+        if (Array.isArray(json?.configs) && json.configs.length > 0) {
+          setLiveGameConfigs(json.configs);
+        }
+      })
+      .catch(() => {});
+  }, [apiFetch]);
+
+  const allHomeGames = useMemo<HomeGameShowcaseItem[]>(() => {
+    const showcaseByKey = new Map<string, HomeGameShowcaseItem>(
+      HOME_GAMES_SHOWCASE.map((item) => [item.key, item])
+    );
+    const activeConfigs = (liveGameConfigs.length > 0 ? liveGameConfigs : DEFAULT_GAME_CONFIGS).filter(
+      (cfg) => cfg.active !== 0
+    );
+    const configByKey = new Map<string, GameConfigRecord>(
+      activeConfigs.map((cfg) => [cfg.game_key, cfg])
+    );
+
+    const ordered: HomeGameShowcaseItem[] = [];
+    const seen = new Set<string>();
+
+    // Keep curated featured games first (in showcase priority order)
+    for (const item of HOME_GAMES_SHOWCASE) {
+      const liveCfg = configByKey.get(item.key);
+      if (liveGameConfigs.length > 0 && !liveCfg && !DEFAULT_GAME_CONFIGS.some((d) => d.game_key === item.key)) {
+        continue;
+      }
+      ordered.push(
+        liveCfg
+          ? {
+              ...item,
+              titleVi: liveCfg.title_vi || item.titleVi,
+              titleEn: liveCfg.title_en || item.titleEn,
+            }
+          : item
+      );
+      seen.add(item.key);
+    }
+
+    // Automatically append EVERY additional game from DEFAULT_GAME_CONFIGS or /api/games
+    for (const cfg of activeConfigs) {
+      const gKey = cfg.game_key as GameKey;
+      if (seen.has(gKey)) continue;
+      seen.add(gKey);
+      const cat = GAME_CATEGORY_MAP[gKey] || 'action';
+      const fallbackIcon =
+        cat === 'puzzle' ? (
+          <LayoutGrid className="w-5 h-5" />
+        ) : cat === 'brain' ? (
+          <Brain className="w-5 h-5" />
+        ) : cat === 'lucky' ? (
+          <Sparkles className="w-5 h-5" />
+        ) : (
+          <Gamepad2 className="w-5 h-5" />
+        );
+      const shortVi = (cfg.title_vi || gKey).split('·')[0].trim();
+      const shortEn = (cfg.title_en || gKey).split('·')[0].trim();
+      const preset = showcaseByKey.get(gKey);
+      ordered.push(
+        preset || {
+          key: gKey,
+          titleVi: cfg.title_vi || shortVi,
+          titleEn: cfg.title_en || shortEn,
+          shortVi,
+          shortEn,
+          badgeVi: 'ROAR PLAY & WIN',
+          badgeEn: 'ROAR PLAY & WIN',
+          descVi: cfg.subtitle_vi || 'Trò chơi giải trí săn điểm ROAR, voucher giảm giá và quà cà phê đặc sản.',
+          descEn: cfg.subtitle_en || 'Play to earn ROAR loyalty points, discount vouchers, and specialty coffee gifts.',
+          highlightVi: 'Tự lưu tiến trình · Bảng xếp hạng & Quà thật',
+          highlightEn: 'Auto-saved progress · Leaderboard & Real Prizes',
+          rewardVi: 'Điểm thưởng + Voucher ROAR + Quà Cà Phê',
+          rewardEn: 'ROAR Points + Discount Vouchers + Coffee Gifts',
+          accentGradient: 'from-[#0C2F1E] via-[#092115] to-[#231B0E]',
+          iconBg: 'bg-[#C6A667]/20 text-[#FDE68A] border-[#C6A667]/40',
+          icon: fallbackIcon,
+        }
+      );
+    }
+
+    return ordered;
+  }, [liveGameConfigs]);
+
+  const totalGamesCount = allHomeGames.length;
+
+  const catalogStats = useMemo(() => {
+    const totalProducts = allCatalogProducts.length || 65;
+    const totalSkus =
+      allCatalogProducts.reduce((sum, p) => sum + Math.max(1, Array.isArray(p.variants) ? p.variants.length : 1), 0) ||
+      222;
+    const roastedCount =
+      allCatalogProducts.filter((p) => p.category === 'roasted' && p.sub_category !== 'Gift Voucher').length || 11;
+    const roastedBeansCount = allCatalogProducts.filter((p) => p.category === 'roasted_beans').length || 9;
+    const dripBagList = allCatalogProducts.filter((p) => p.category === 'drip_bag');
+    const dripBagCount = dripBagList.length || 3;
+    const dripBagSkus =
+      dripBagList.reduce((sum, p) => sum + Math.max(1, Array.isArray(p.variants) ? p.variants.length : 1), 0) || 6;
+    const greenBeanCount = allCatalogProducts.filter((p) => p.category === 'green_bean').length || 27;
+    const instantCount = allCatalogProducts.filter((p) => p.category === 'instant').length || 5;
+    const pepperCount = allCatalogProducts.filter((p) => p.category === 'pepper').length || 6;
+    const voucherCount = giftVouchers.length || 4;
+    return {
+      totalProducts,
+      totalSkus,
+      roastedCount,
+      roastedBeansCount,
+      dripBagCount,
+      dripBagSkus,
+      greenBeanCount,
+      instantCount,
+      pepperCount,
+      voucherCount,
+    };
+  }, [allCatalogProducts, giftVouchers.length]);
+
+  const heroMetrics = useMemo(() => {
+    const vnAvg = marketSnapshot?.vietnam?.average?.priceVndPerKg;
+    return rawHeroMetrics.map((m) => {
+      if (m.id === 'hm-1' && allCatalogProducts.length > 0) {
+        return {
+          ...m,
+          value: `${catalogStats.totalProducts} SP`,
+          titleVi: `Danh mục ${catalogStats.totalSkus} SKU`,
+          titleEn: `${catalogStats.totalProducts} Items · ${catalogStats.totalSkus} SKUs`,
+        };
+      }
+      if (m.id === 'hm-6' || m.to === '/play') {
+        return {
+          ...m,
+          value: `${totalGamesCount} Game`,
+        };
+      }
+      if (m.to === '/gia-thi-truong' && typeof vnAvg === 'number' && vnAvg > 0) {
+        return {
+          ...m,
+          value: `${formatMarketNumber(vnAvg, lang, 0)}đ`,
+          titleVi: 'Cà phê Tây Nguyên / kg',
+          titleEn: 'Vietnam Coffee / kg',
+        };
+      }
+      return m;
+    });
+  }, [rawHeroMetrics, allCatalogProducts.length, catalogStats.totalProducts, catalogStats.totalSkus, marketSnapshot, lang, totalGamesCount]);
 
   const isCarouselPaused = heroPaused || userPaused;
 
@@ -880,31 +1141,152 @@ export const HomePage: React.FC = () => {
       {/* TIME-OF-DAY CHILL COFFEE RITUAL & UNIFIED QUICK-JUMP RIBBON */}
       <DailyChillRitualBar />
 
-      {/* CLEAN 2-COLUMN EDITORIAL FEATURE SPLIT: ROAR PLAY & WIN (22 GAMES) + GIFT VOUCHERS */}
-      <section id="games-launcher" className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-2 scroll-mt-24">
+      {/* COMPACT LIVE MARKET PRICES SNAPSHOT STRIP */}
+      {(() => {
+        const vnAvg = marketSnapshot?.vietnam?.average;
+        const robustaTop = marketSnapshot?.futures?.robustaLondon?.rows?.[0];
+        const arabicaTop = marketSnapshot?.futures?.arabicaNewYork?.rows?.[0];
+        const pepperDom = marketSnapshot?.vietnam?.domesticPepper?.rows?.[0];
+        const fxSell = marketSnapshot?.exchangeRate?.sell;
+        const hasAnyLivePrice = Boolean(
+          vnAvg?.priceVndPerKg || robustaTop?.price || arabicaTop?.price || pepperDom?.priceVndPerKg || fxSell
+        );
+        if (!hasAnyLivePrice) return null;
+
+        const deltaCls = (v: number | null | undefined) =>
+          typeof v === 'number' && v > 0
+            ? 'text-emerald-700 dark:text-emerald-400'
+            : typeof v === 'number' && v < 0
+              ? 'text-red-700 dark:text-red-400'
+              : 'text-[#202020]/60 dark:text-[#F1EFEA]/60';
+
+        return (
+          <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-3 pb-1">
+            <div className="rounded-xl border border-[#00552B]/15 dark:border-[#C6A667]/25 bg-white dark:bg-[#14201A] px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shadow-xs">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667]">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                </span>
+                <div className="leading-tight">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+                    {t('Giá thị trường hôm nay', 'Today’s Market Prices')}
+                  </p>
+                  <p className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                    {t('Tham khảo nông sản · Độc lập với /shop', 'Commodity reference · Separate from /shop')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 flex-1 lg:justify-center">
+                {vnAvg?.priceVndPerKg && (
+                  <Link
+                    to={localePath('/gia-thi-truong?tab=vietnam')}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                  >
+                    <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">{t('Tây Nguyên', 'Vietnam')}:</span>
+                    <span className="font-mono font-bold tabular-nums">{formatMarketNumber(vnAvg.priceVndPerKg, lang, 0)}₫/kg</span>
+                    {vnAvg.changeVnd !== null && (
+                      <span className={`font-mono font-semibold tabular-nums ${deltaCls(vnAvg.changeVnd)}`}>
+                        {formatSignedChange(vnAvg.changeVnd, lang, 0)}
+                      </span>
+                    )}
+                  </Link>
+                )}
+                {robustaTop?.price && (
+                  <Link
+                    to={localePath('/gia-thi-truong?tab=futures')}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                  >
+                    <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">Robusta ({robustaTop.maturityLabel}):</span>
+                    <span className="font-mono font-bold tabular-nums">${formatMarketNumber(robustaTop.price, lang, 0)}</span>
+                    {robustaTop.changeAbs !== null && (
+                      <span className={`font-mono font-semibold tabular-nums ${deltaCls(robustaTop.changeAbs)}`}>
+                        {formatSignedChange(robustaTop.changeAbs, lang, 0)}
+                      </span>
+                    )}
+                  </Link>
+                )}
+                {arabicaTop?.price && (
+                  <Link
+                    to={localePath('/gia-thi-truong?tab=futures')}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                  >
+                    <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">Arabica ({arabicaTop.maturityLabel}):</span>
+                    <span className="font-mono font-bold tabular-nums">{formatMarketNumber(arabicaTop.price, lang, 2)}¢</span>
+                    {arabicaTop.changeAbs !== null && (
+                      <span className={`font-mono font-semibold tabular-nums ${deltaCls(arabicaTop.changeAbs)}`}>
+                        {formatSignedChange(arabicaTop.changeAbs, lang, 2)}
+                      </span>
+                    )}
+                  </Link>
+                )}
+                {pepperDom?.priceVndPerKg && (
+                  <Link
+                    to={localePath('/gia-thi-truong?tab=pepper')}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                  >
+                    <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">{t('Hồ tiêu', 'Pepper')}:</span>
+                    <span className="font-mono font-bold tabular-nums">{formatMarketNumber(pepperDom.priceVndPerKg, lang, 0)}₫/kg</span>
+                    {pepperDom.changeVnd !== null && (
+                      <span className={`font-mono font-semibold tabular-nums ${deltaCls(pepperDom.changeVnd)}`}>
+                        {formatSignedChange(pepperDom.changeVnd, lang, 0)}
+                      </span>
+                    )}
+                  </Link>
+                )}
+                {fxSell && (
+                  <Link
+                    to={localePath('/gia-thi-truong?tab=vietnam')}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 hover:border-[#00552B]/40 text-[11px] flex items-center gap-1.5"
+                  >
+                    <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70 font-medium">USD/VND:</span>
+                    <span className="font-mono font-bold tabular-nums">{formatMarketNumber(fxSell, lang, 0)}</span>
+                  </Link>
+                )}
+              </div>
+
+              <Link
+                to={localePath('/gia-thi-truong')}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0 self-end lg:self-center"
+              >
+                <span>{t('Xem 5 bảng giá', 'All 5 Tables')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* CLEAN 2-COLUMN EDITORIAL FEATURE SPLIT: ROAR PLAY & WIN (DYNAMIC GAMES) + GIFT VOUCHERS */}
+      <section id="games-launcher" className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-3 pb-1 scroll-mt-24">
         {(() => {
           const filteredShowcaseItems =
             selectedShowcaseCat === 'all'
-              ? HOME_GAMES_SHOWCASE
-              : HOME_GAMES_SHOWCASE.filter((g) => GAME_CATEGORY_MAP[g.key] === selectedShowcaseCat);
+              ? allHomeGames
+              : allHomeGames.filter((g) => (GAME_CATEGORY_MAP[g.key] || 'action') === selectedShowcaseCat);
           const activeShowcase =
-            HOME_GAMES_SHOWCASE.find((g) => g.key === selectedShowcaseGame) ||
+            allHomeGames.find((g) => g.key === selectedShowcaseGame) ||
             filteredShowcaseItems[0] ||
-            HOME_GAMES_SHOWCASE[0];
+            allHomeGames[0];
 
           return (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                {/* Left 7 Cols: ROAR Play & Win (26 Mini-Games) */}
-                <div className="lg:col-span-7 rounded-2xl border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#14201A] p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* Left 7 Cols: ROAR Play & Win */}
+                <div className="lg:col-span-7 rounded-2xl border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#14201A] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#00552B] dark:text-[#C6A667]">
                         <Gamepad2 className="w-4 h-4 shrink-0" />
-                        <span>{t('ROAR PLAY & WIN · 26 MINI-GAME', 'ROAR PLAY & WIN · 26 MINI-GAMES')}</span>
+                        <span>
+                          {t(
+                            `ROAR PLAY & WIN · ${totalGamesCount} MINI-GAME`,
+                            `ROAR PLAY & WIN · ${totalGamesCount} MINI-GAMES`
+                          )}
+                        </span>
                       </span>
                       <span className="text-[11px] font-semibold text-[#8C6D32] dark:text-[#C6A667]">
-                        {t('+4 Game Mới', '+4 New Hits')}
+                        {t('+5 Game Hot Chill Mới', '+5 New Chill Hits')}
                       </span>
                     </div>
                     <h2 className="text-base sm:text-xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
@@ -912,17 +1294,18 @@ export const HomePage: React.FC = () => {
                     </h2>
 
                     {/* Compact 3-col Mobile / 6-col Desktop Featured Game Tiles */}
-                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 pt-1.5">
-                      {HOME_GAMES_SHOWCASE.slice(0, 6).map((g) => (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2 pt-1">
+                      {allHomeGames.slice(0, 6).map((g) => (
                         <Link
                           key={g.key}
-                          to={localePath(`/play/${GAME_URL_SLUGS[g.key]}`)}
-                          className="group p-2 rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#FAF7F0] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] flex flex-col items-center justify-center text-center gap-1 min-h-[62px] transition-colors"
+                          to={localePath(`/play/${GAME_URL_SLUGS[g.key] || g.key}`)}
+                          title={lang === 'vi' ? g.titleVi : g.titleEn}
+                          className="group p-2 rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#FAF7F0] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] flex flex-col items-center justify-center text-center gap-1 min-h-[66px] transition-colors"
                         >
                           <span className="w-7 h-7 rounded-lg bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] group-hover:bg-[#00552B] group-hover:text-white dark:group-hover:bg-[#C6A667] dark:group-hover:text-[#111111] flex items-center justify-center shrink-0 transition-colors [&_svg]:w-3.5 [&_svg]:h-3.5">
                             {g.icon}
                           </span>
-                          <span className="text-[11px] font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight line-clamp-1 w-full">
+                          <span className="text-[11px] font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight w-full break-words">
                             {lang === 'vi' ? g.shortVi : g.shortEn}
                           </span>
                         </Link>
@@ -930,9 +1313,9 @@ export const HomePage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                     <Link
-                      to={localePath(`/play/${GAME_URL_SLUGS[activeShowcase.key]}`)}
+                      to={localePath(`/play/${GAME_URL_SLUGS[activeShowcase.key] || activeShowcase.key}`)}
                       className="px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
                     >
                       <span>{t('Vào sảnh chơi ngay', 'Play Now')}</span>
@@ -950,14 +1333,18 @@ export const HomePage: React.FC = () => {
                       aria-expanded={gamesShowcaseOpen}
                       className="px-3.5 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs sm:text-sm font-semibold text-[#202020] dark:text-[#F1EFEA] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <span>{gamesShowcaseOpen ? t('Thu gọn', 'Hide Grid') : t('Xem cả 26 game', 'All 26 Games')}</span>
+                      <span>
+                        {gamesShowcaseOpen
+                          ? t('Thu gọn', 'Hide Grid')
+                          : t(`Xem cả ${totalGamesCount} game`, `All ${totalGamesCount} Games`)}
+                      </span>
                       <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${gamesShowcaseOpen ? 'rotate-180' : ''}`} />
                     </button>
                   </div>
                 </div>
 
                 {/* Right 5 Cols: ROAR Gift Vouchers & Daily Check-in */}
-                <div className="lg:col-span-5 rounded-2xl border border-[#C6A667]/35 bg-[#FAF7F0] dark:bg-[#16221C] p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
+                <div className="lg:col-span-5 rounded-2xl border border-[#C6A667]/35 bg-[#FAF7F0] dark:bg-[#16221C] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
                   <div className="space-y-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C6D32] dark:text-[#C6A667]">
                       <Gift className="w-4 h-4 shrink-0" />
@@ -1012,16 +1399,16 @@ export const HomePage: React.FC = () => {
                       const activeCat = selectedShowcaseCat === cat.key;
                       const catCount =
                         cat.key === 'all'
-                          ? HOME_GAMES_SHOWCASE.length
-                          : HOME_GAMES_SHOWCASE.filter((g) => GAME_CATEGORY_MAP[g.key] === cat.key).length;
+                          ? allHomeGames.length
+                          : allHomeGames.filter((g) => (GAME_CATEGORY_MAP[g.key] || 'action') === cat.key).length;
                       return (
                         <button
                           key={cat.key}
                           type="button"
                           onClick={() => {
                             setSelectedShowcaseCat(cat.key);
-                            if (cat.key !== 'all' && GAME_CATEGORY_MAP[selectedShowcaseGame] !== cat.key) {
-                              const firstMatch = HOME_GAMES_SHOWCASE.find((g) => GAME_CATEGORY_MAP[g.key] === cat.key);
+                            if (cat.key !== 'all' && (GAME_CATEGORY_MAP[selectedShowcaseGame] || 'action') !== cat.key) {
+                              const firstMatch = allHomeGames.find((g) => (GAME_CATEGORY_MAP[g.key] || 'action') === cat.key);
                               if (firstMatch) setSelectedShowcaseGame(firstMatch.key);
                             }
                           }}
@@ -1040,13 +1427,14 @@ export const HomePage: React.FC = () => {
                   </div>
 
                   {/* Compact 3-Column Mobile / 6-Column Desktop Game Tile Grid */}
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2 max-h-[320px] overflow-y-auto pr-1">
                     {filteredShowcaseItems.map((gItem) => {
                       const active = gItem.key === activeShowcase.key;
                       return (
                         <button
                           key={gItem.key}
                           type="button"
+                          title={lang === 'vi' ? gItem.titleVi : gItem.titleEn}
                           onClick={() => setSelectedShowcaseGame(gItem.key)}
                           className={`p-2 rounded-xl border flex flex-col items-center justify-center text-center gap-1.5 min-h-[68px] transition-all cursor-pointer ${
                             active
@@ -1063,7 +1451,7 @@ export const HomePage: React.FC = () => {
                           >
                             {gItem.icon}
                           </span>
-                          <span className="text-[11px] font-bold leading-tight line-clamp-2 w-full">
+                          <span className="text-[11px] font-bold leading-tight w-full break-words">
                             {lang === 'vi' ? gItem.shortVi : gItem.shortEn}
                           </span>
                         </button>
@@ -1081,7 +1469,7 @@ export const HomePage: React.FC = () => {
                           {lang === 'vi' ? activeShowcase.badgeVi : activeShowcase.badgeEn}
                         </span>
                         <span className="font-mono text-[11px] tabular-nums text-white/70">
-                          {HOME_GAMES_SHOWCASE.findIndex((g) => g.key === activeShowcase.key) + 1}/{HOME_GAMES_SHOWCASE.length}
+                          {allHomeGames.findIndex((g) => g.key === activeShowcase.key) + 1}/{allHomeGames.length}
                         </span>
                       </div>
 
@@ -1160,7 +1548,7 @@ export const HomePage: React.FC = () => {
                           to={localePath('/play')}
                           className="px-2.5 py-2 text-[#00552B] dark:text-[#C6A667] hover:underline underline-offset-4 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
                         >
-                          <span>{t('Mở sảnh 26 game →', 'All 26 Games →')}</span>
+                          <span>{t(`Mở sảnh ${totalGamesCount} game →`, `All ${totalGamesCount} Games →`)}</span>
                         </Link>
                       </div>
                     </div>
@@ -1241,7 +1629,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2. BRAND INTRODUCTION (with Official Vertical Logo) */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 border-b border-[#202020]/10 dark:border-white/10">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-6 border-b border-[#202020]/10 dark:border-white/10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-5">
             <div className="relative overflow-hidden w-full bg-white dark:bg-[#14201A] p-8 sm:p-10 rounded-2xl border border-[#202020]/10 dark:border-[#C6A667]/20 shadow-sm flex flex-col items-center text-center">
@@ -1254,21 +1642,23 @@ export const HomePage: React.FC = () => {
               </div>
               <div className="relative w-full mt-6 pt-5 border-t border-[#202020]/10 dark:border-white/10 grid grid-cols-3 gap-3 text-center">
                 <div>
-                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">10+</p>
+                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">10</p>
                   <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
                     {t('Vùng nguyên liệu', 'Origin Regions')}
                   </p>
                 </div>
                 <div className="border-x border-[#202020]/10 dark:border-white/10 px-2">
-                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">07</p>
+                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">
+                    {catalogStats.totalProducts} / {catalogStats.totalSkus}
+                  </p>
                   <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
-                    {t('Cá tính độc bản', 'Personalities')}
+                    {t('Sản phẩm · SKU', 'Products · SKUs')}
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">S14–S18</p>
+                  <p className="font-mono text-base font-bold text-[#00552B] dark:text-[#C6A667]">07</p>
                   <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-0.5">
-                    {t('Chuẩn xuất khẩu', 'Export Grade')}
+                    {t('Cá tính độc bản', 'Personalities')}
                   </p>
                 </div>
               </div>
@@ -1334,7 +1724,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2B. DIRECT SHOP-BY-CATEGORY DIRECTORY — SINGLE-ROW SLOW CAROUSEL */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-2 space-y-4">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-1 space-y-3">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -1406,56 +1796,56 @@ export const HomePage: React.FC = () => {
                   to: '/coffee/roasted',
                   titleVi: 'Cà phê Rang Xay',
                   titleEn: 'Roasted Ground',
-                  subVi: '7 dòng chuẩn Phin & Espresso',
-                  subEn: '7 Phin & Espresso blends',
+                  subVi: `${catalogStats.roastedCount} dòng chuẩn Phin, Espresso & 500g`,
+                  subEn: `${catalogStats.roastedCount} Phin, Espresso & 500g blends`,
                   img: '/assets/roasted-ground/robusta-house-blend.jpg',
                 },
                 {
                   to: '/coffee/roasted-beans',
                   titleVi: 'Cà phê Hạt Rang (kg)',
                   titleEn: 'Roasted Beans (kg)',
-                  subVi: '6 mã S18 · Giá sỉ 5 bậc kg',
-                  subEn: '6 S18 SKUs · 5-tier kg pricing',
+                  subVi: `${catalogStats.roastedBeansCount} dòng · 6 mã S18 sỉ 5 bậc kg & 200g`,
+                  subEn: `${catalogStats.roastedBeansCount} lines · 6 S18 kg tiers & 200g`,
                   img: '/assets/roasted-beans/robusta-s18.jpg',
                 },
                 {
                   to: '/coffee/ca-phe-phin-giay',
                   titleVi: 'Cà phê phin giấy',
                   titleEn: 'Drip Bag Coffee',
-                  subVi: 'Đậm Vị · Gu Việt · Vị Thanh (6 SKU)',
-                  subEn: 'Đậm Vị · Gu Việt · Vị Thanh (6 SKUs)',
+                  subVi: `${catalogStats.dripBagCount} vị · ${catalogStats.dripBagSkus} SKU (Hộp 10 · Túi zip 30)`,
+                  subEn: `${catalogStats.dripBagCount} blends · ${catalogStats.dripBagSkus} SKUs (Box 10 · Zip 30)`,
                   img: 'drip_gu_viet_box10',
                 },
                 {
                   to: '/coffee/green-coffee',
                   titleVi: 'Cà phê Nhân Xanh',
                   titleEn: 'Green Coffee Beans',
-                  subVi: '27 mã S14/S16/S18 · Đặt theo kg',
-                  subEn: '27 S14/S16/S18 lots · Per kg',
+                  subVi: `${catalogStats.greenBeanCount} mã S14/S16/S18 · Đặt theo kg`,
+                  subEn: `${catalogStats.greenBeanCount} S14/S16/S18 lots · Per kg`,
                   img: '/assets/green-beans/robusta-natural.jpg',
                 },
                 {
                   to: '/coffee/instant',
                   titleVi: 'Cà phê Hòa Tan',
                   titleEn: 'Instant Coffee',
-                  subVi: '3in1, Cà Phê Muối, Silver & Gold',
-                  subEn: '3in1, Salted Coffee, Silver & Gold',
+                  subVi: `${catalogStats.instantCount} dòng · 3in1, Cà Phê Muối, Silver & Gold`,
+                  subEn: `${catalogStats.instantCount} lines · 3in1, Salted, Silver & Gold`,
                   img: 'instant_gold_chill',
                 },
                 {
                   to: '/coffee/pepper',
                   titleVi: 'Tiêu Tây Nguyên',
                   titleEn: 'Highland Pepper',
-                  subVi: 'Tiêu Đen, Tiêu Sọ & Hũ Cối Xay 70g',
-                  subEn: 'Black & White Pepper · 70g Grinders',
+                  subVi: `${catalogStats.pepperCount} dòng · Tiêu Đen, Tiêu Sọ & Cối Xay 70g`,
+                  subEn: `${catalogStats.pepperCount} lines · Black, White & 70g Grinders`,
                   img: 'pepper_black_grinder_jar',
                 },
                 {
                   to: '/coffee/gift-vouchers',
                   titleVi: 'Gift Voucher ROAR',
                   titleEn: 'Gift Vouchers',
-                  subVi: 'Thẻ quà 50.000 · 100.000 · 500.000 · 1.000.000₫',
-                  subEn: '50.000 · 100.000 · 500.000 · 1.000.000 VND',
+                  subVi: `${catalogStats.voucherCount} mệnh giá · 50K · 100K · 500K · 1.000K`,
+                  subEn: `${catalogStats.voucherCount} values · 50K · 100K · 500K · 1,000K`,
                   img: '/assets/vouchers/gift-voucher-500k.jpg',
                 },
               ];
@@ -1515,7 +1905,7 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* 2D. COMPACT ROAR EXPERIENCE & UTILITIES HUB (SINGLE-ROW TABBED STRIP) */}
-      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 scroll-mt-32">
+      <section id="subscription-trace" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 sm:py-4 scroll-mt-32">
         {(() => {
           type ExpTab = 'featured' | 'shop' | 'community' | 'play' | 'all';
           interface CompactExpItem {
@@ -1560,10 +1950,10 @@ export const HomePage: React.FC = () => {
               id: 'play-games',
               to: '/play',
               icon: <Gamepad2 className="w-4 h-4" />,
-              kickerVi: '26 game · Tự lưu',
-              kickerEn: '26 Games · Auto-Save',
-              titleVi: '26 Mini-Game Săn Quà',
-              titleEn: '26 Reward Mini-Games',
+              kickerVi: `${totalGamesCount} game · Tự lưu`,
+              kickerEn: `${totalGamesCount} Games · Auto-Save`,
+              titleVi: `${totalGamesCount} Mini-Game Săn Quà`,
+              titleEn: `${totalGamesCount} Reward Mini-Games`,
               descVi: 'Tự lưu cấp độ & điểm kỷ lục lên cloud để chơi tiếp.',
               descEn: 'Auto-saved levels & high scores synced to cloud.',
               groups: ['featured', 'play'],
@@ -1688,6 +2078,18 @@ export const HomePage: React.FC = () => {
               descEn: 'Predict bean run-out date & unlock 20% birthday gift.',
               groups: ['play'],
             },
+            {
+              id: 'market-prices',
+              to: '/gia-thi-truong',
+              icon: <TrendingUp className="w-4 h-4" />,
+              kickerVi: '5 bảng giá · Live',
+              kickerEn: '5 Price Boards · Live',
+              titleVi: 'Giá Thị Trường Nông Sản',
+              titleEn: 'Coffee & Pepper Market Prices',
+              descVi: 'Robusta London, Arabica NY/B3, Tây Nguyên, Brazil & Hồ tiêu.',
+              descEn: 'London Robusta, NY/B3 Arabica, Vietnam, Brazil & Pepper.',
+              groups: ['featured', 'shop'],
+            },
           ];
 
           const tabOptions: Array<{ id: ExpTab; vi: string; en: string }> = [
@@ -1695,7 +2097,7 @@ export const HomePage: React.FC = () => {
             { id: 'shop', vi: 'Mua sắm & Quà', en: 'Shop & Gifts' },
             { id: 'community', vi: 'Cộng đồng', en: 'Community' },
             { id: 'play', vi: 'Game & Tiện ích', en: 'Play & Tools' },
-            { id: 'all', vi: 'Tất cả (13)', en: 'All (13)' },
+            { id: 'all', vi: `Tất cả (${items.length})`, en: `All (${items.length})` },
           ];
 
           const visibleItems =
@@ -1738,7 +2140,7 @@ export const HomePage: React.FC = () => {
                     {t('Hệ Sinh Thái Tiện Ích ROAR', 'ROAR Experience Hub')}
                   </h2>
                   <span className="text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55 tabular-nums">
-                    {t('13 trải nghiệm', '13 experiences')}
+                    {t(`${items.length} trải nghiệm`, `${items.length} experiences`)}
                   </span>
                 </div>
 
@@ -1769,14 +2171,14 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Balanced Grid — Zero Orphan Cards */}
+              {/* Balanced Grid — Zero Orphan Cards (4 + 5 + 5 = 14) */}
               {experienceTab === 'all' ? (
                 <div className="space-y-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {items.slice(0, 3).map((item) => renderCompactTile(item, true))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {items.slice(0, 4).map((item) => renderCompactTile(item, true))}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-                    {items.slice(3).map((item) => renderCompactTile(item, true))}
+                    {items.slice(4).map((item) => renderCompactTile(item, true))}
                   </div>
                 </div>
               ) : (
@@ -1794,7 +2196,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 3. FEATURED COFFEE COLLECTIONS */}
-      <section id="featured-catalog" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5 scroll-mt-32">
+      <section id="featured-catalog" className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-4 scroll-mt-32">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -1905,7 +2307,7 @@ export const HomePage: React.FC = () => {
           : '';
 
         return (
-          <section className="bg-[#EFECE4] dark:bg-[#0B120E] border-y border-[#202020]/10 dark:border-[#C6A667]/15 py-9 sm:py-12">
+          <section className="bg-[#EFECE4] dark:bg-[#0B120E] border-y border-[#202020]/10 dark:border-[#C6A667]/15 py-5 sm:py-7">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-6">
               <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div className="space-y-2 max-w-2xl">
@@ -2167,32 +2569,35 @@ export const HomePage: React.FC = () => {
         );
       })()}
 
-      {/* 5. GREEN COFFEE BEANS (B2B CONFIGURABLE MATRIX GATEWAY) */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        <div className="bg-[#003D25] text-white rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <ScrollReveal variant="header" className="lg:col-span-6 space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C6A667]">
-              {t('Thương mại B2B & Xuất khẩu', 'B2B Green Coffee Supply')}
-            </p>
-            <h2 className="text-3xl font-bold text-balance">
+      {/* 5. GREEN COFFEE BEANS (B2B CONFIGURABLE MATRIX GATEWAY - COMPACT) */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5">
+        <div className="bg-[#003D25] text-white rounded-2xl p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <ScrollReveal variant="header" className="lg:col-span-7 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C6A667]">
+                {t('Thương mại B2B & Xuất khẩu', 'B2B Green Coffee Supply')}
+              </p>
+              <span className="font-mono text-xs text-[#C6A667]/90 font-semibold">SKU: {selectedGreenSku}</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-balance leading-snug">
               {t('Cà Phê Nhân Xanh Việt Nam — 27 Cấu Hình Chuẩn Hóa', 'Vietnamese Green Coffee Beans — 27 Configurable Specifications')}
             </h2>
-            <p className="text-sm text-[#F8F5EF]/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#F8F5EF]/80 leading-relaxed">
               {t(
-                'Hệ thống cấu hình 3 dòng hạt (Robusta, Arabica, Culi/Peaberry) × 3 cỡ sàng (S14, S16, S18) × 3 phương pháp chế biến (Natural, Honey, Washed CBU). Dễ dàng tra cứu thông số, yêu cầu mẫu thử và nhận báo giá 30kg, 60kg, 69kg hoặc Big Bag 1.000kg.',
-                'Configure across 3 classifications (Robusta, Arabica, Culi / Peaberry) × 3 screen sizes (S14, S16, S18) × 3 processing methods (Natural, Honey, Washed CBU). Request verified samples and quotations from 30kg bags to 1,000kg Big Bags.'
+                '3 dòng hạt (Robusta, Arabica, Culi) × 3 cỡ sàng (S14, S16, S18) × 3 chế biến (Natural, Honey, Washed CBU). Yêu cầu mẫu thử & báo giá 30kg–1.000kg.',
+                '3 classifications (Robusta, Arabica, Culi) × 3 screens (S14, S16, S18) × 3 processes (Natural, Honey, Washed CBU). Samples & quotes from 30kg to 1,000kg.'
               )}
             </p>
 
-            {/* Quick Interactive Matrix Builder */}
-            <div className="bg-white/10 rounded-xl p-4 space-y-3 border border-white/15">
+            {/* Quick Compact Interactive Matrix Builder */}
+            <div className="bg-white/10 rounded-xl p-3 space-y-2.5 border border-white/15">
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <div>
-                  <span className="text-[#C6A667] block mb-1 font-medium">{t('Dòng hạt', 'Type')}</span>
+                  <span className="text-[#C6A667] block mb-1 text-[11px] font-medium">{t('Dòng hạt', 'Type')}</span>
                   <select
                     value={gcType}
                     onChange={(e) => setGcType(e.target.value)}
-                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-2 text-white"
+                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-1.5 text-white text-xs"
                   >
                     <option value="RO">Robusta (RO)</option>
                     <option value="AR">Arabica (AR)</option>
@@ -2200,11 +2605,11 @@ export const HomePage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <span className="text-[#C6A667] block mb-1 font-medium">{t('Cỡ sàng', 'Screen')}</span>
+                  <span className="text-[#C6A667] block mb-1 text-[11px] font-medium">{t('Cỡ sàng', 'Screen')}</span>
                   <select
                     value={gcScreen}
                     onChange={(e) => setGcScreen(e.target.value)}
-                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-2 text-white"
+                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-1.5 text-white text-xs"
                   >
                     <option value="S14">S14</option>
                     <option value="S16">S16</option>
@@ -2212,11 +2617,11 @@ export const HomePage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <span className="text-[#C6A667] block mb-1 font-medium">{t('Chế biến', 'Process')}</span>
+                  <span className="text-[#C6A667] block mb-1 text-[11px] font-medium">{t('Chế biến', 'Process')}</span>
                   <select
                     value={gcProc}
                     onChange={(e) => setGcProc(e.target.value)}
-                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-2 text-white"
+                    className="w-full bg-[#002D1B] border border-white/20 rounded px-2 py-1.5 text-white text-xs"
                   >
                     <option value="NAT">{t('Sơ chế Khô (Natural)', 'Natural')}</option>
                     <option value="HON">{t('Sơ chế Mật ong (Honey)', 'Honey')}</option>
@@ -2224,27 +2629,24 @@ export const HomePage: React.FC = () => {
                   </select>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="font-mono text-sm text-[#C6A667] font-semibold">SKU: {selectedGreenSku}</span>
-                <div className="flex gap-2">
-                  <Link
-                    to={localePath(`/product/${selectedGreenSlug}`)}
-                    className="px-4 py-2 bg-[#C6A667] text-[#111111] text-xs font-semibold rounded hover:bg-[#d4b67a] transition-colors"
-                  >
-                    {t('Xem thông số & Yêu cầu mẫu', 'Inspect Spec & Sample')}
-                  </Link>
-                  <Link
-                    to={localePath('/coffee/green-beans')}
-                    className="px-4 py-2 border border-white/25 text-white text-xs font-medium rounded hover:bg-white/10 transition-colors"
-                  >
-                    {t('Mở ma trận 27 mã', 'Full 27-SKU Matrix')}
-                  </Link>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={localePath(`/product/${selectedGreenSlug}`)}
+                  className="px-3.5 py-1.5 bg-[#C6A667] text-[#111111] text-xs font-semibold rounded hover:bg-[#d4b67a] transition-colors"
+                >
+                  {t('Xem thông số & Yêu cầu mẫu', 'Inspect Spec & Sample')}
+                </Link>
+                <Link
+                  to={localePath('/coffee/green-beans')}
+                  className="px-3.5 py-1.5 border border-white/25 text-white text-xs font-medium rounded hover:bg-white/10 transition-colors"
+                >
+                  {t('Mở ma trận 27 mã', 'Full 27-SKU Matrix')}
+                </Link>
               </div>
             </div>
           </ScrollReveal>
 
-          <div className="lg:col-span-6 aspect-[4/3] rounded-xl overflow-hidden border border-white/15">
+          <div className="lg:col-span-5 h-[195px] sm:h-[230px] rounded-xl overflow-hidden border border-white/15">
             <MediaImage
               imageKey="product_green_coffee_beans"
               alt="Natural, Honey, and Washed CBU green coffee sorting trays"
@@ -2255,7 +2657,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 6. VIETNAMESE COFFEE ORIGIN MAP */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-3">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -2270,7 +2672,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 7 & 8. FROM FARM TO CUP + BREWING EXPERIENCE */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <ScrollReveal variant="card" staggerIndex={0} columns={2} className="h-full">
           <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-7 flex flex-col justify-between space-y-6">
             <div className="space-y-3">
@@ -2321,7 +2723,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 9. SIGNATURE RESERVE LUXURY SPOTLIGHT */}
-      <section className="relative overflow-hidden bg-[#070807] text-[#F8F5EF] py-9 sm:py-12 border-y border-[#C6A667]/20">
+      <section className="relative overflow-hidden bg-[#070807] text-[#F8F5EF] py-6 sm:py-8 border-y border-[#C6A667]/20">
         {/* Subtle atmospheric champagne & forest glow */}
         <div
           aria-hidden="true"
@@ -2472,7 +2874,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 10 & 11. WHOLESALE / DISTRIBUTION + OEM & EXPORT */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <ScrollReveal variant="card" staggerIndex={0} columns={2} className="h-full">
           <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-8 space-y-4">
             <PackageCheck className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
@@ -2513,7 +2915,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 12 & 13. MEMBER BENEFITS & ACTIVE PROMOTIONS */}
-      <section className="bg-white dark:bg-[#131D18] border-y border-[#202020]/10 dark:border-white/10 py-8 sm:py-10">
+      <section className="bg-white dark:bg-[#131D18] border-y border-[#202020]/10 dark:border-white/10 py-5 sm:py-6">
         <div className="max-w-[1280px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <ScrollReveal variant="header" className="lg:col-span-5 space-y-4">
             <Award className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
@@ -2583,7 +2985,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 13.2. ROAR COFFEE LAB — TASTE QUIZ, FLAVOR WHEEL, GIFT BOX & LIVE BREW TIMER */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-2 space-y-5">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6 pb-1 space-y-3.5">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -2682,7 +3084,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 13.5. COMMUNITY, GROUP ORDER, STORY CARD & REFERRAL VIRAL HUB */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-2 space-y-5">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6 pb-1 space-y-3.5">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -2781,7 +3183,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 14. COFFEE JOURNAL */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-3.5">
         <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
@@ -2791,8 +3193,8 @@ export const HomePage: React.FC = () => {
               {t('Góc nhìn chuyên sâu từ ROAR COFFEE', 'Editorial & Origin Science')}
             </h2>
           </div>
-          <Link to={localePath('/journal')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline">
-            {t('Đọc tất cả bài viết →', 'View Journal →')}
+          <Link to={localePath('/journal')} className="text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
+            {t(`Đọc tất cả ${totalJournalCount} bài viết →`, `View All ${totalJournalCount} Articles →`)}
           </Link>
         </ScrollReveal>
 

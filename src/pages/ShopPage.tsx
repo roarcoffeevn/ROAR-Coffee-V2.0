@@ -14,6 +14,7 @@ import { localizeCoffeeType, localizeVariantLabel } from '../lib/i18nHelpers';
 import { getTierPriceRange, resolveVolumeTier } from '../lib/pricing';
 import { printB2BQuoteSheet } from '../lib/printDocuments';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
+import { TOTAL_GAMES_COUNT } from '../lib/gamesCatalog';
 
 interface ShopPageProps {
   defaultCategory?: 'all' | 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean' | 'gift_voucher';
@@ -306,8 +307,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                   <Gamepad2 className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
                   <p className="text-[#202020]/80 dark:text-[#F1EFEA]/80 truncate">
                     {t(
-                      'Mỗi đơn từ 100k tặng ngay +40 điểm ROAR (+2 lượt chơi 26 Mini-Game săn quà & voucher giảm giá).',
-                      'Every order from 100k VND earns +40 instant ROAR points (+2 Mini-Game plays for gifts & vouchers).'
+                      `Mỗi đơn từ 100k tặng ngay +40 điểm ROAR (+2 lượt chơi ${TOTAL_GAMES_COUNT} Mini-Game săn quà & voucher giảm giá).`,
+                      `Every order from 100k VND earns +40 instant ROAR points (+2 plays across ${TOTAL_GAMES_COUNT} Mini-Games for gifts & vouchers).`
                     )}
                   </p>
                 </div>
@@ -315,7 +316,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                   to={localePath('/play')}
                   className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0"
                 >
-                  {t('Chơi 26 Mini-Game săn mã →', 'Play 26 Mini-Games →')}
+                  {t(`Chơi ${TOTAL_GAMES_COUNT} Mini-Game săn mã →`, `Play ${TOTAL_GAMES_COUNT} Mini-Games →`)}
                 </Link>
               </>
             )}

@@ -18,6 +18,7 @@ import {
   type MascotFrameId,
   type UserBadgeVaultState,
 } from '../lib/engagementCloudService';
+import { TOTAL_GAMES_COUNT } from '../lib/gamesCatalog';
 import { loadLocalGameProgressHub, loadLocalPassport } from '../lib/growthCloudService';
 import { gameSound } from './games/RoarGamesSound';
 
@@ -69,8 +70,8 @@ const MASCOT_BADGES: MascotBadgeSpec[] = [
     imageKey: 'mascot_tiger',
     ringClass: 'ring-4 ring-amber-500 shadow-[0_0_24px_rgba(245,158,11,0.4)]',
     accentHex: '#D97706',
-    missionVi: 'Trải nghiệm ít nhất 2 trò chơi trong ROAR Play (26 games)',
-    missionEn: 'Play at least 2 games in ROAR Play (26 games)',
+    missionVi: `Trải nghiệm ít nhất 2 trò chơi trong ROAR Play (${TOTAL_GAMES_COUNT} games)`,
+    missionEn: `Play at least 2 games in ROAR Play (${TOTAL_GAMES_COUNT} games)`,
     goal: 2,
     getCurrent: (m) => m.gamesPlayed,
   },

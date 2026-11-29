@@ -1,3 +1,5 @@
+import { TOTAL_GAMES_COUNT } from './gamesCatalog';
+
 export interface HeroSlideConfig {
   id: string;
   imageKey: string;
@@ -131,17 +133,27 @@ export const DEFAULT_HERO_SLIDES: HeroSlideConfig[] = [
 export const DEFAULT_HERO_METRICS: HeroMetricConfig[] = [
   {
     id: 'hm-1',
-    value: '7',
+    value: '65+ SP',
     dot: 'bg-[#C6A667]',
-    titleVi: 'Cá tính thương hiệu',
-    titleEn: 'Brand Personalities',
-    subVi: 'Hổ · Sư Tử · Cáo · Báo Đen · Sói',
-    subEn: 'Tiger · Lion · Fox · Panther · Wolf',
-    to: '/personalities',
+    titleVi: 'Danh mục 222 SKU',
+    titleEn: '65+ Products · 222 SKUs',
+    subVi: 'Rang xay · Hạt · Phin giấy · Tiêu',
+    subEn: 'Ground · Beans · Drip · Pepper',
+    to: '/shop',
   },
   {
     id: 'hm-2',
-    value: '27+ SKUs',
+    value: '6 SKU',
+    dot: 'bg-amber-300',
+    titleVi: 'Cà phê Phin Giấy mới',
+    titleEn: 'New Drip Bag Series',
+    subVi: 'Đậm Vị · Gu Việt · Vị Thanh',
+    subEn: 'Bold · Viet Taste · Smooth',
+    to: '/coffee/ca-phe-phin-giay',
+  },
+  {
+    id: 'hm-3',
+    value: '27 SKUs',
     dot: 'bg-emerald-400',
     titleVi: 'Ma trận Nhân xanh B2B',
     titleEn: 'B2B Green Coffee Matrix',
@@ -150,23 +162,13 @@ export const DEFAULT_HERO_METRICS: HeroMetricConfig[] = [
     to: '/coffee/green-beans',
   },
   {
-    id: 'hm-3',
-    value: 'CBU',
-    dot: 'bg-amber-300',
-    titleVi: 'Chuẩn Chế Biến Ướt',
-    titleEn: 'Washed CBU Standard',
-    subVi: 'Full Washed · Honey · Natural',
-    subEn: 'Full Washed · Honey · Natural',
-    to: '/coffee/roasted-beans',
-  },
-  {
     id: 'hm-4',
-    value: '6 S18',
+    value: '9 Dòng',
     dot: 'bg-[#C6A667]',
-    titleVi: 'Hạt rang 5 mức giá kg',
-    titleEn: 'Roasted Beans 5-Tier kg',
-    subVi: '1kg · 5–19kg · 20–99kg · ≥100kg',
-    subEn: '1kg · 5–19kg · 20–99kg · ≥100kg',
+    titleVi: 'Hạt rang S18 & 200g',
+    titleEn: 'Roasted Beans S18 & 200g',
+    subVi: '6 mã sỉ 5 bậc kg · 3 dòng 200g',
+    subEn: '6 wholesale kg tiers · 3×200g',
     to: '/coffee/roasted-beans',
   },
   {
@@ -181,33 +183,33 @@ export const DEFAULT_HERO_METRICS: HeroMetricConfig[] = [
   },
   {
     id: 'hm-6',
-    value: '100% Mộc',
+    value: `${TOTAL_GAMES_COUNT} Game`,
     dot: 'bg-amber-400',
-    titleVi: 'Rang mới chuẩn COA',
-    titleEn: 'Fresh Roast · COA Verified',
-    subVi: 'Không tẩm ướp · Ẩm ≤12.5%',
-    subEn: 'Pure roast · Moisture ≤12.5%',
-    to: '/farm-to-cup',
+    titleVi: 'ROAR Play & Cube 3D',
+    titleEn: 'ROAR Play & Cube 3D',
+    subVi: 'Săn Voucher & Quà cà phê thật',
+    subEn: 'Win real vouchers & coffee gifts',
+    to: '/play',
   },
   {
     id: 'hm-7',
-    value: 'OEM / B2B',
-    dot: 'bg-[#C6A667]',
-    titleVi: 'Gia công & Xuất khẩu',
-    titleEn: 'OEM Roasting & Export',
-    subVi: 'HORECA · Nhãn riêng · Mẫu thử',
-    subEn: 'HORECA · Private Label · Samples',
-    to: '/partners',
+    value: 'Live',
+    dot: 'bg-emerald-400',
+    titleVi: 'Giá Thị Trường Hôm Nay',
+    titleEn: 'Live Market Prices',
+    subVi: 'Robusta · Arabica · Tây Nguyên · Tiêu',
+    subEn: 'Robusta · Arabica · Vietnam · Pepper',
+    to: '/gia-thi-truong',
   },
   {
     id: 'hm-8',
-    value: '24/7 AI',
-    dot: 'bg-emerald-400',
-    titleVi: 'Barista & Báo giá nhanh',
-    titleEn: 'AI Barista & Instant Quote',
-    subVi: 'Tư vấn gu uống · Báo giá theo kg',
-    subEn: 'Taste match · Live kg quotes',
-    to: '/brewing',
+    value: '100% Mộc',
+    dot: 'bg-[#C6A667]',
+    titleVi: 'Rang mới chuẩn COA',
+    titleEn: 'Fresh Roast · COA Verified',
+    subVi: '7 cá tính · Không tẩm ướp',
+    subEn: '7 archetypes · Pure roast',
+    to: '/personalities',
   },
 ];
 
@@ -264,15 +266,22 @@ export function parseHeroMetrics(rawJson?: string | null): HeroMetricConfig[] {
       .filter((item): item is Record<string, any> => Boolean(item && typeof item === 'object'))
       .map((item: any, idx: number) => {
         const fb = DEFAULT_HERO_METRICS[idx] || DEFAULT_HERO_METRICS[0];
+        const resolvedId = String(item.id || `hm-${idx + 1}`);
+        const resolvedTo = String(item.to || fb.to || '/shop');
+        const rawVal = String(item.value ?? fb.value);
+        const syncedValue =
+          (resolvedId === 'hm-6' || resolvedTo === '/play') && /^\d+\+?\s*Game/i.test(rawVal)
+            ? `${TOTAL_GAMES_COUNT} Game`
+            : rawVal;
         return {
-          id: String(item.id || `hm-${idx + 1}`),
-          value: String(item.value ?? fb.value),
+          id: resolvedId,
+          value: syncedValue,
           dot: String(item.dot || fb.dot || 'bg-[#C6A667]'),
           titleVi: String(item.titleVi ?? item.labelVi ?? fb.titleVi),
           titleEn: String(item.titleEn ?? item.labelEn ?? fb.titleEn),
           subVi: String(item.subVi ?? fb.subVi),
           subEn: String(item.subEn ?? fb.subEn),
-          to: String(item.to || fb.to || '/shop'),
+          to: resolvedTo,
           visible: typeof item.visible === 'boolean' ? item.visible : true,
         };
       });

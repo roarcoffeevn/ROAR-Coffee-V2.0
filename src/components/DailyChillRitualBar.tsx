@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CloudSun, Disc3, Moon, Pause, Play, Sunrise } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { roarCafeAudio, type CafeAudioState, type CafeTrackId } from './RoarCafeAudioEngine';
+import { TOTAL_GAMES_COUNT } from '../lib/gamesCatalog';
 
 interface RitualConfig {
   id: 'morning' | 'afternoon' | 'evening';
@@ -117,7 +118,7 @@ export const DailyChillRitualBar: React.FC = () => {
             href="#games-launcher"
             className="hover:text-[#00552B] dark:hover:text-[#C6A667] hover:underline underline-offset-4 whitespace-nowrap transition-colors"
           >
-            {t('26 Mini-Game', '26 Mini-Games')}
+            {t(`${TOTAL_GAMES_COUNT} Mini-Game`, `${TOTAL_GAMES_COUNT} Mini-Games`)}
           </a>
           <a
             href="#picks"

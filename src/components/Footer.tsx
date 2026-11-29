@@ -1,15 +1,83 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { BarChart3, CalendarDays, Users } from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 
+interface VisitStatsState {
+  onlineNow: number;
+  todayVisits: number;
+  totalVisits: number;
+}
+
+const VISITOR_SESSION_STORAGE_KEY = 'roar_visitor_session_id';
+
+function getOrCreateVisitorSessionId(): string {
+  try {
+    const existing = window.sessionStorage.getItem(VISITOR_SESSION_STORAGE_KEY);
+    if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '')
+        : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+    window.sessionStorage.setItem(VISITOR_SESSION_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+  }
+}
+
 export const Footer: React.FC = () => {
   const { lang, setLang, t, localePath } = useI18n();
+  const { pathname } = useLocation();
   const { settings, showToast, apiFetch } = useStore();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [visitStats, setVisitStats] = useState<VisitStatsState | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const sessionId = getOrCreateVisitorSessionId();
+
+    const sendHeartbeat = async () => {
+      try {
+        const res = await apiFetch('/api/analytics/visit-heartbeat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, path: pathname || '/' }),
+        });
+        if (!res.ok) return;
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) return;
+        const data = await res.json();
+        if (active && typeof data?.totalVisits === 'number') {
+          setVisitStats({
+            onlineNow: Math.max(1, Number(data.onlineNow || 1)),
+            todayVisits: Math.max(0, Number(data.todayVisits || 0)),
+            totalVisits: Math.max(0, Number(data.totalVisits || 0)),
+          });
+        }
+      } catch {
+        // Silently skip in offline/static mode
+      }
+    };
+
+    void sendHeartbeat();
+    const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void sendHeartbeat();
+    }, 30_000);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [apiFetch, pathname]);
+
+  const formatVisitCount = (val: number) =>
+    new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US').format(val);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,6 +259,11 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
+              <Link to={localePath('/gia-thi-truong')} className="hover:text-white text-[#C6A667]">
+                {t('Giá thị trường', 'Market Prices')}
+              </Link>
+            </li>
+            <li>
               <Link to={localePath('/play')} className="hover:text-white text-[#C6A667] font-medium">
                 {t('ROAR Play & Win (Nhận Quà)', 'ROAR Play & Win (Gifts)')}
               </Link>
@@ -261,6 +334,44 @@ export const Footer: React.FC = () => {
               {t('Gửi yêu cầu liên hệ', 'Contact Form')}
             </Link>
             <PWAInstallButton variant="footer" />
+          </div>
+        </div>
+      </div>
+
+      {/* Website Visitor & Live Online Counter Bar */}
+      <div className="border-b border-white/10 bg-[#002D1B]/60">
+        <div className="max-w-[1280px] mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#F8F5EF]/80">
+          <div className="flex items-center gap-2 font-medium text-[#C6A667]">
+            <BarChart3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{t('Thống kê truy cập website', 'Website Traffic Statistics')}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 tabular-nums">
+            <div className="inline-flex items-center gap-2">
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              </span>
+              <span className="text-[#F8F5EF]/65">{t('Đang online:', 'Online now:')}</span>
+              <strong className="text-white font-semibold">
+                {visitStats ? formatVisitCount(visitStats.onlineNow) : '—'}
+              </strong>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5">
+              <CalendarDays className="w-3.5 h-3.5 text-[#C6A667]/85 shrink-0" aria-hidden="true" />
+              <span className="text-[#F8F5EF]/65">{t('Hôm nay:', 'Today:')}</span>
+              <strong className="text-white font-semibold">
+                {visitStats ? formatVisitCount(visitStats.todayVisits) : '—'}
+              </strong>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[#C6A667]/85 shrink-0" aria-hidden="true" />
+              <span className="text-[#F8F5EF]/65">{t('Tổng lượt truy cập:', 'Total visits:')}</span>
+              <strong className="text-white font-semibold">
+                {visitStats ? formatVisitCount(visitStats.totalVisits) : '—'}
+              </strong>
+            </div>
           </div>
         </div>
       </div>

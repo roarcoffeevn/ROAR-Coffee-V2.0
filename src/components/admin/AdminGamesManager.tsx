@@ -73,6 +73,11 @@ const GAME_LABELS: Record<GameKey, string> = {
   roarhelix: 'ROAR Helix Drop · Tháp Xoắn 3D',
   roarminer: 'ROAR Đào Vàng · Mỏ Bazan Tây Nguyên',
   roararcher: 'ROAR Cung Thủ · Bắn Cung Cao Nguyên',
+  roarmahjong: 'ROAR Mạt Chược Chill · Mahjong Solitaire',
+  roarmotor: 'ROAR Lái Xe Cao Nguyên · Hill Climb Coffee',
+  roarchess: 'ROAR Cờ Caro Đấu Trí · Gomoku Arena',
+  roarfish: 'ROAR Câu Cá Chill · Hồ Cao Nguyên',
+  roartower: 'ROAR Thủ Thành Cà Phê · Highland Defense',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

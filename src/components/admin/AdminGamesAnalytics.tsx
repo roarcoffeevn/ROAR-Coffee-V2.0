@@ -57,8 +57,13 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   roarzuma: 'Zuma Cổ Tự',
   roarsurvivor: 'Survivor.io',
   roarhelix: 'Helix Drop 3D',
-  roarminer: 'Đào Vàng',
-  roararcher: 'Cung Thủ',
+  roarminer: 'ROAR Đào Vàng',
+  roararcher: 'ROAR Cung Thủ',
+  roarmahjong: 'ROAR Mạt Chược Chill',
+  roarmotor: 'ROAR Lái Xe Cao Nguyên',
+  roarchess: 'ROAR Cờ Caro Đấu Trí',
+  roarfish: 'ROAR Câu Cá Chill',
+  roartower: 'ROAR Thủ Thành Cà Phê',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

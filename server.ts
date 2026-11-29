@@ -18,6 +18,8 @@ import {
   verifyPassword,
 } from './server/auth.ts';
 import { db, initDatabase, logAudit } from './server/db.ts';
+import { registerMarketPricesRoutes } from './server/marketPrices.ts';
+import { registerVisitAnalyticsRoutes } from './server/analyticsVisits.ts';
 import { attachRealtimeWebSocketServer, registerRealtimeSagaRoutes } from './server/realtimeSaga.ts';
 import { hashBackupCode, verifyTotpCode } from './server/totp.ts';
 import { dispatchB2BInquiryEmail, dispatchOrderConfirmationEmail } from './server/mailer.ts';
@@ -254,6 +256,7 @@ app.get('/sitemap.xml', (_req, res) => {
     '/partners',
     '/oem-export',
     '/farm-membership',
+    '/gia-thi-truong',
     '/journal',
     '/contact',
   ];
@@ -4726,6 +4729,11 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
     'roarhelix',
     'roarminer',
     'roararcher',
+    'roarmahjong',
+    'roarmotor',
+    'roarchess',
+    'roarfish',
+    'roartower',
   ];
   if (!validKeys.includes(gameKey)) {
     res.status(400).json({ error: 'Mini-game không hợp lệ.' });
@@ -4812,6 +4820,11 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
         'roarhelix',
         'roarminer',
         'roararcher',
+        'roarmahjong',
+        'roarmotor',
+        'roarchess',
+        'roarfish',
+        'roartower',
       ];
       if (scoreGatedKeys.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
         db.prepare(`
@@ -8904,6 +8917,103 @@ app.get('/api/account/referral', requireAuth, (req: AuthedRequest, res) => {
   });
 });
 
+app.get('/api/games/referral-leaderboard', (_req, res) => {
+  try {
+    const rows = db
+      .prepare(`
+        SELECT u.full_name, COUNT(r.id) AS invites
+        FROM referrals r
+        JOIN users u ON u.id = r.referrer_user_id
+        GROUP BY r.referrer_user_id
+        ORDER BY invites DESC
+        LIMIT 5
+      `)
+      .all() as Array<{ full_name: string; invites: number }>;
+
+    const leaderboard = rows.map((row, idx) => {
+      const parts = String(row.full_name || 'Thành viên ROAR').trim().split(/\s+/);
+      const maskedName = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0];
+      const count = Number(row.invites || 0);
+      return {
+        rank: idx + 1,
+        name: maskedName,
+        invites: count,
+        badgeVi: count >= 10 ? 'Huyền Thoại ROAR' : count >= 5 ? 'Thủ Lĩnh Cộng Đồng' : 'Đại Sứ Cà Phê',
+        badgeEn: count >= 10 ? 'ROAR Legend' : count >= 5 ? 'Squad Captain' : 'Coffee Ambassador',
+      };
+    });
+    res.json({ leaderboard });
+  } catch {
+    res.json({ leaderboard: [] });
+  }
+});
+
+app.post('/api/games/referral-boost', (req: AuthedRequest, res) => {
+  const code = String(req.body?.referralCode || '').trim().toUpperCase();
+  if (!code || code.length < 4) {
+    res.status(400).json({ error: 'Vui lòng nhập mã giới thiệu hợp lệ.' });
+    return;
+  }
+
+  const referrer = db
+    .prepare('SELECT id, full_name, referral_code FROM users WHERE UPPER(referral_code) = ?')
+    .get(code) as { id: number; full_name: string; referral_code: string } | undefined;
+
+  if (!referrer) {
+    res.status(404).json({ error: 'Không tìm thấy mã giới thiệu này trên hệ thống ROAR.' });
+    return;
+  }
+
+  const userId = req.authUser?.userId;
+  if (!userId) {
+    res.json({
+      ok: true,
+      voucherCode: 'ROARREF50K',
+      message: `Mã ${referrer.referral_code} hợp lệ! Đăng ký hoặc đặt đơn đầu tiên để dùng Voucher giảm 50.000₫ (ROARREF50K).`,
+    });
+    return;
+  }
+
+  if (referrer.id === userId) {
+    res.status(400).json({ error: 'Bạn không thể tự áp dụng mã giới thiệu của chính mình.' });
+    return;
+  }
+
+  const existing = db
+    .prepare('SELECT id FROM referrals WHERE referee_user_id = ?')
+    .get(userId) as { id: number } | undefined;
+
+  if (existing) {
+    res.status(400).json({ error: 'Tài khoản của bạn đã từng áp dụng mã giới thiệu trước đó rồi nhé!' });
+    return;
+  }
+
+  const me = db.prepare('SELECT email FROM users WHERE id = ?').get(userId) as { email: string } | undefined;
+  db.transaction(() => {
+    db.prepare(`
+      INSERT INTO referrals (referrer_user_id, referee_user_id, referee_email, referral_code, status, referrer_reward_vnd, created_at)
+      VALUES (?, ?, ?, ?, 'registered', 50000, datetime('now'))
+    `).run(referrer.id, userId, me?.email || '', referrer.referral_code);
+
+    db.prepare(`
+      INSERT INTO points_ledger (user_id, order_id, entry_type, points, description_vi, description_en)
+      VALUES (?, NULL, 'earn', 25, ?, ?)
+    `).run(userId, `Quà nhập mã giới thiệu cộng đồng ${referrer.referral_code}`, `Community referral welcome bonus (${referrer.referral_code})`);
+
+    db.prepare(`
+      INSERT INTO points_ledger (user_id, order_id, entry_type, points, description_vi, description_en)
+      VALUES (?, NULL, 'earn', 25, ?, ?)
+    `).run(referrer.id, 'Thưởng mời bạn mới tham gia ROAR Games', 'Bonus for inviting a friend to ROAR Games');
+  })();
+
+  res.json({
+    ok: true,
+    voucherCode: 'ROARREF50K',
+    bonusPoints: 25,
+    message: `Kết nối thành công với mã ${referrer.referral_code}! Cả hai bạn đều nhận +25 điểm ROAR & mở khóa Voucher ROARREF50K (-50.000₫).`,
+  });
+});
+
 app.get('/api/admin/referrals', requirePermission('customers'), (_req, res) => {
   const rows = db
     .prepare(`
@@ -9024,6 +9134,9 @@ app.get('/api/admin/gifts/unboxings', requirePermission('promotions'), (_req, re
   const rows = db.prepare('SELECT * FROM gift_unboxings ORDER BY id DESC LIMIT 100').all();
   res.json({ gifts: rows });
 });
+
+registerMarketPricesRoutes(app, db, { isProd: IS_PROD, requirePermission });
+registerVisitAnalyticsRoutes(app, db);
 
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ ok: true, env: IS_PROD ? 'production' : 'development' });
