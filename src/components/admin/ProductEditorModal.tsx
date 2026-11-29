@@ -28,9 +28,15 @@ import {
   type VolumePriceTier,
 } from '../../lib/pricing';
 import { localizeBrewingMethod } from '../../lib/i18nHelpers';
-import { useStore } from '../../context/StoreContext';
+import { useStore, type Product } from '../../context/StoreContext';
 import { useI18n } from '../../i18n/I18nContext';
+import {
+  getDefaultProductRichDossier,
+  parseCustomDossierOverride,
+  type ProductRichDossier,
+} from '../../lib/productRichDetails';
 import { MediaPickerModal, type MediaAssetRecord } from './MediaPickerModal';
+import { ProductDossierEditor } from './ProductDossierEditor';
 
 interface VariantItem {
   label: string;
@@ -97,7 +103,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
   const { lang, t } = useI18n();
   const { apiFetch, showToast, vcbRate, vcbRateInfo, refreshVcbRate } = useStore();
 
-  const [tab, setTab] = useState<'general' | 'pricing' | 'media' | 'specs'>('general');
+  const [tab, setTab] = useState<'general' | 'pricing' | 'media' | 'specs' | 'dossier'>('general');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -171,6 +177,10 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
   const [blendSummaryEn, setBlendSummaryEn] = useState('');
   const [blendPublic, setBlendPublic] = useState(true);
   const [brewingMethods, setBrewingMethods] = useState<string[]>([]);
+
+  // Tab 5: Detailed 4-Tab Product Dossier & FAQs (saved to rich_dossier_json)
+  const [customDossier, setCustomDossier] = useState<ProductRichDossier | null>(null);
+  const [dossierCustomized, setDossierCustomized] = useState(false);
 
   // Media Picker target: 'main' | 'add_gallery' | number (replace slide index)
   const [pickerTarget, setPickerTarget] = useState<'main' | 'add_gallery' | number | null>(null);
@@ -251,6 +261,15 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       setBlendSummaryEn(product.blend_summary_en || '');
       setBlendPublic(Boolean(product.blend_public));
       setBrewingMethods(Array.isArray(product.brewing_methods) ? product.brewing_methods : []);
+      if (typeof product.rich_dossier_json === 'string' && product.rich_dossier_json.trim()) {
+        const base = getDefaultProductRichDossier(product as Product);
+        const merged = parseCustomDossierOverride(product.rich_dossier_json, base);
+        setCustomDossier(merged);
+        setDossierCustomized(Boolean(merged));
+      } else {
+        setCustomDossier(null);
+        setDossierCustomized(false);
+      }
     } else {
       setSku('');
       setBarcode(generateEan13Barcode(Date.now()));
@@ -299,8 +318,27 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
       setBlendSummaryEn('');
       setBlendPublic(true);
       setBrewingMethods(['Vietnamese Phin']);
+      setCustomDossier(null);
+      setDossierCustomized(false);
     }
   }, [open, product]);
+
+  const effectiveDossier: ProductRichDossier | null =
+    dossierCustomized && customDossier
+      ? customDossier
+      : getDefaultProductRichDossier({
+          ...(product || {}),
+          id: product?.id || 0,
+          slug: (slug || product?.slug || toSafeSlugClient(nameVi) || 'new-product').toLowerCase(),
+          sku: sku || product?.sku || '',
+          category,
+          name_vi: nameVi || product?.name_vi || '',
+          name_en: nameEn || product?.name_en || '',
+          subtitle_vi: subtitleVi || product?.subtitle_vi || '',
+          subtitle_en: subtitleEn || product?.subtitle_en || '',
+          description_vi: descriptionVi || product?.description_vi || '',
+          description_en: descriptionEn || product?.description_en || '',
+        } as Product);
 
   // Compute displayed gallery slides (either custom or current category defaults)
   const displayedGallery: ProductGallerySlide[] = galleryCustomized
@@ -748,6 +786,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
         blend_summary_en: finalBlendEn || blendSummaryVi,
         blend_public: blendPublic,
         brewing_methods: brewingMethods,
+        rich_dossier_json: dossierCustomized && customDossier ? JSON.stringify(customDossier) : '',
       };
 
       const url = product ? `/api/admin/products/${product.id}` : '/api/admin/products';
@@ -846,6 +885,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
               { id: 'pricing', label: t('2. Giá VCB & Biến thể', '2. VCB Price & Variants') },
               { id: 'media', label: t('3. Ảnh chi tiết (4:5)', '3. Detail Images (4:5)') },
               { id: 'specs', label: t('4. Thông số & COA', '4. Specs & COA') },
+              { id: 'dossier', label: t('5. Hồ sơ chi tiết & FAQ', '5. Detailed Dossier & FAQ') },
             ].map((tb) => (
               <button
                 key={tb.id}
@@ -1881,6 +1921,22 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* TAB 5: DETAILED 4-TAB DOSSIER & FAQS */}
+            {tab === 'dossier' && (
+              <ProductDossierEditor
+                dossier={effectiveDossier}
+                isCustomized={dossierCustomized}
+                onChange={(next) => {
+                  setCustomDossier(next);
+                  setDossierCustomized(true);
+                }}
+                onResetToDefault={() => {
+                  setCustomDossier(null);
+                  setDossierCustomized(false);
+                }}
+              />
             )}
           </div>
 

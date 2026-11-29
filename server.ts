@@ -3813,6 +3813,16 @@ app.post('/api/admin/products', requirePermission('products'), async (req: Authe
         : [];
   const effectiveBarcode = String(b.barcode || '').trim() || generateEan13Barcode(`${b.sku}-${Date.now()}`);
 
+  const sanitizedRichDossierJson = (() => {
+    if (typeof b.rich_dossier_json !== 'string' || !b.rich_dossier_json.trim()) return '';
+    try {
+      const parsed = JSON.parse(b.rich_dossier_json);
+      return parsed && typeof parsed === 'object' ? JSON.stringify(parsed) : '';
+    } catch {
+      return '';
+    }
+  })();
+
   const result = db
     .prepare(`
       INSERT INTO products (
@@ -3822,8 +3832,8 @@ app.post('/api/admin/products', requirePermission('products'), async (req: Authe
         brewing_methods_json, variants_json, pricing_tiers_json, packaging_options_json,
         price_vnd, price_usd, inventory, moq, status, is_demo_data,
         mascot_slug, screen_size, processing_method, origin_region,
-        harvest_year, moisture_content, density, defect_info, grading_spec, image_key, gallery_images_json, featured
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        harvest_year, moisture_content, density, defect_info, grading_spec, image_key, gallery_images_json, rich_dossier_json, featured
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     .run(
       slug,
@@ -3866,6 +3876,7 @@ app.post('/api/admin/products', requirePermission('products'), async (req: Authe
       b.grading_spec || '',
       b.image_key || 'product_robusta_house',
       JSON.stringify(Array.isArray(b.gallery_images) ? b.gallery_images : []),
+      sanitizedRichDossierJson,
       b.featured ? 1 : 0
     );
 
@@ -3910,6 +3921,17 @@ app.patch('/api/admin/products/:id', requirePermission('products'), async (req: 
 
   const nextBarcode = b.barcode !== undefined ? String(b.barcode).trim() : existing.barcode || '';
 
+  const nextRichDossierJson = (() => {
+    if (b.rich_dossier_json === undefined) return existing.rich_dossier_json || '';
+    if (typeof b.rich_dossier_json !== 'string' || !b.rich_dossier_json.trim()) return '';
+    try {
+      const parsed = JSON.parse(b.rich_dossier_json);
+      return parsed && typeof parsed === 'object' ? JSON.stringify(parsed) : '';
+    } catch {
+      return existing.rich_dossier_json || '';
+    }
+  })();
+
   db.prepare(`
     UPDATE products SET
       sku = ?, barcode = ?, slug = ?, category = ?, sub_category = ?,
@@ -3922,7 +3944,7 @@ app.patch('/api/admin/products/:id', requirePermission('products'), async (req: 
       price_vnd = ?, price_usd = ?, inventory = ?, moq = ?, status = ?,
       mascot_slug = ?, screen_size = ?, processing_method = ?, origin_region = ?,
       harvest_year = ?, moisture_content = ?, density = ?, defect_info = ?,
-      grading_spec = ?, image_key = ?, gallery_images_json = ?, featured = ?
+      grading_spec = ?, image_key = ?, gallery_images_json = ?, rich_dossier_json = ?, featured = ?
     WHERE id = ?
   `).run(
     b.sku ?? existing.sku,
@@ -3964,6 +3986,7 @@ app.patch('/api/admin/products/:id', requirePermission('products'), async (req: 
     b.grading_spec ?? existing.grading_spec,
     b.image_key ?? existing.image_key,
     b.gallery_images !== undefined ? JSON.stringify(b.gallery_images) : existing.gallery_images_json,
+    nextRichDossierJson,
     b.featured !== undefined ? (b.featured ? 1 : 0) : existing.featured,
     id
   );

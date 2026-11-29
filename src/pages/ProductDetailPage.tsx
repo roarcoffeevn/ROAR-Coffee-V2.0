@@ -18,6 +18,8 @@ import { fetchJournalWithFallback, fetchProductBySlugWithFallback, fetchProducts
 import { getArticlesForProduct } from '../lib/journalEcosystem';
 import { buildCanonicalShareUrl } from '../lib/socialShare';
 import { SocialShareBar } from '../components/SocialShareBar';
+import { ProductRichDetailSection } from '../components/ProductRichDetailSection';
+import { getProductRichDossier } from '../lib/productRichDetails';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -93,6 +95,9 @@ export const ProductDetailPage: React.FC = () => {
           return;
         }
         setProduct(d.product);
+        if (d.product.category === 'instant') {
+          setReviewBrewMethod('Pha Đá (Hòa Tan)');
+        }
         recordRecentlyViewed(d.product);
         setReviews(d.reviews || []);
         setRelated(d.related || []);
@@ -179,7 +184,14 @@ export const ProductDetailPage: React.FC = () => {
 
     const isGreenItem = product.category === 'green_bean';
     const isVoucherItem = product.sub_category === 'Gift Voucher' || product.slug.startsWith('gift-voucher-');
-    const faqItems = isGreenItem
+    const richDossier = getProductRichDossier(product);
+    const faqItems =
+      richDossier && richDossier.faqs.length > 0
+        ? richDossier.faqs.map((f) => ({
+            q: lang === 'vi' ? f.qVi : f.qEn,
+            a: lang === 'vi' ? f.aVi : f.aEn,
+          }))
+        : isGreenItem
       ? [
           {
             q: t('Ký hiệu CBU và Culi trong thông số lô hàng có nghĩa là gì?', 'What do CBU and Culi mean in lot specifications?'),
@@ -445,9 +457,11 @@ export const ProductDetailPage: React.FC = () => {
               ? '/coffee/roasted-beans'
               : product.category === 'drip_bag'
                 ? '/coffee/ca-phe-phin-giay'
-                : product.category === 'pepper'
-                  ? '/coffee/pepper'
-                  : '/shop'
+                : product.category === 'instant'
+                  ? '/coffee/instant'
+                  : product.category === 'pepper'
+                    ? '/coffee/pepper'
+                    : '/shop'
         )}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]"
       >
@@ -459,9 +473,11 @@ export const ProductDetailPage: React.FC = () => {
               ? t('Quay lại Cà phê Hạt rang', 'Back to Roasted Coffee Beans')
               : product.category === 'drip_bag'
                 ? t('Quay lại Cà phê phin giấy', 'Back to Drip Bag Coffee')
-                : product.category === 'pepper'
-                  ? t('Quay lại Tiêu Tây Nguyên', 'Back to Highland Pepper')
-                  : t('Quay lại danh mục', 'Back to Shop')}
+                : product.category === 'instant'
+                  ? t('Quay lại Cà phê Hòa tan', 'Back to Instant Coffee')
+                  : product.category === 'pepper'
+                    ? t('Quay lại Tiêu Tây Nguyên', 'Back to Highland Pepper')
+                    : t('Quay lại danh mục', 'Back to Shop')}
         </span>
       </Link>
 
@@ -1158,6 +1174,9 @@ export const ProductDetailPage: React.FC = () => {
         <CafeMarginCalculator product={product} />
       )}
 
+      {/* Rich Brand-Grade Product Dossier (Story, Sensory Profile, Ingredients, Nutrition, Brewing & Specs) */}
+      <ProductRichDetailSection product={product} />
+
       {/* Customer Reviews with Real Photos & 4-Axis Sensory Profile (Compact) */}
       <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 sm:p-5 space-y-3.5">
         <ScrollReveal variant="header" className="flex flex-wrap items-center justify-between gap-3">
@@ -1281,6 +1300,8 @@ export const ProductDetailPage: React.FC = () => {
                       onChange={(e) => setReviewBrewMethod(e.target.value)}
                       className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2 py-1.5 text-xs"
                     >
+                      <option value="Pha Nóng (Hòa Tan)">{t('Pha Nóng (Hòa Tan)', 'Hot Instant Brew')}</option>
+                      <option value="Pha Đá (Hòa Tan)">{t('Pha Đá (Hòa Tan)', 'Iced Instant Brew')}</option>
                       <option value="Phin Truyền Thống">Phin Truyền Thống</option>
                       <option value="Espresso Máy">Espresso Máy</option>
                       <option value="Pour-Over / V60">Pour-Over / V60</option>
@@ -1467,7 +1488,14 @@ export const ProductDetailPage: React.FC = () => {
       {(() => {
         const isGreenItem = product.category === 'green_bean';
         const isVoucherItem = product.sub_category === 'Gift Voucher' || product.slug.startsWith('gift-voucher-');
-        const faqList = isGreenItem
+        const richDossier = getProductRichDossier(product);
+        const faqList =
+          richDossier && richDossier.faqs.length > 0
+            ? richDossier.faqs.map((f) => ({
+                q: lang === 'vi' ? f.qVi : f.qEn,
+                a: lang === 'vi' ? f.aVi : f.aEn,
+              }))
+            : isGreenItem
           ? [
               {
                 q: t('Ký hiệu CBU và Culi trong thông số lô hàng có nghĩa là gì?', 'What do CBU and Culi mean in lot specifications?'),

@@ -96,6 +96,7 @@ export function initDatabase(): void {
       grading_spec TEXT DEFAULT 'TCVN / Export grade configurable',
       image_key TEXT NOT NULL DEFAULT 'product_robusta_house',
       gallery_images_json TEXT NOT NULL DEFAULT '[]',
+      rich_dossier_json TEXT NOT NULL DEFAULT '',
       featured INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -1029,6 +1030,9 @@ function ensureProductsSchemaUpgraded(): void {
     if (!cols.includes('gallery_images_json')) {
       db.exec("ALTER TABLE products ADD COLUMN gallery_images_json TEXT NOT NULL DEFAULT '[]'");
     }
+    if (!cols.includes('rich_dossier_json')) {
+      db.exec("ALTER TABLE products ADD COLUMN rich_dossier_json TEXT NOT NULL DEFAULT ''");
+    }
   }
 }
 
@@ -1468,40 +1472,40 @@ function seedInitialData(): void {
       'Instant Collection',
       'ROAR COFFEE HÒA TAN — BỘ SƯU TẬP SILVER',
       'ROAR COFFEE INSTANT — SILVER COLLECTION',
-      'Sắc xanh rừng đặc trưng kết hợp điểm nhấn ánh bạc tinh gọn',
-      'Signature forest green identity with brushed silver accents',
-      'Bộ sưu tập cà phê hòa tan Silver trong bao bì hộp ngang thanh lịch, giữ trọn bản sắc xanh rừng của ROAR COFFEE cùng tiện ích pha chế nhanh mọi lúc mọi nơi. Thông số công thức và định lượng chi tiết hiển thị theo hồ sơ xác nhận.',
-      'The Instant Silver Collection in an architectural horizontal box pairing ROAR COFFEE forest green with silver accents. Exact formulation, stick count, and net weight fields are configurable pending final commercial specification.',
-      'Instant Coffee Blend',
-      'Công thức hòa tan Silver (Cập nhật theo hồ sơ công bố sản phẩm)',
-      'Silver instant formulation (Pending final verified product sheet)',
-      0,
-      'Phun sấy / Hòa tan',
-      'Instant Soluble Process',
-      'Tiện lợi hằng ngày · Định lượng theo quy cách hộp',
-      'Everyday convenience · Specifications per confirmed packaging run',
-      JSON.stringify(['Hot Water (70–80°C)', 'Iced Coffee']),
+      'Hòa tan Micro-Ground Robusta & Arabica (15% cà phê thật) · Ít ngọt thanh lịch · 18g/gói',
+      'Micro-Ground Robusta & Arabica fusion (15% real coffee) · Lighter sweetness · 18g/stick',
+      'Bộ sưu tập cà phê hòa tan Silver trong hộp ngang xanh rừng ép bạc thanh lịch, ứng dụng công nghệ hòa tan kết hợp cà phê rang xay siêu mịn Micro-Ground (15% tổng hàm lượng cà phê từ Robusta Đắk Lắk & Arabica Cầu Đất). Vị đậm rõ, ít ngọt hơn ~15% so với 3in1 phổ thông — chuẩn gu văn phòng hiện đại.',
+      'The Instant Silver Collection pairs ROAR COFFEE’s architectural forest-green and brushed-silver box with 15% real coffee (13% soluble extract + 2% micro-ground roasted Dak Lak Robusta & Cau Dat Arabica). ~15% less sweet than standard 3in1 for crisp, coffee-forward daily rituals.',
+      'Micro-Ground Instant Coffee',
+      '15% Cà phê thật (13% Hòa tan + 2% Rang xay vi mịn Micro-Ground) · 18g/gói',
+      '15% Real Coffee (13% Soluble + 2% Micro-Ground Roast) · 18g/stick',
+      1,
+      'Sấy phun + Nghiền vi mịn Micro-Ground',
+      'Spray-Dried + Micro-Ground Roast',
+      'Đậm rõ vị rang mộc · Hạt dẻ rang · Sô-cô-la đen · Ít ngọt sạch hậu',
+      'Defined roasted depth · Toasted hazelnut · Dark chocolate · Clean lighter sweetness',
+      JSON.stringify(['Hot Water (82–88°C)', 'Iced Coffee']),
       JSON.stringify([
-        { label: 'Box 10 Sticks (Configurable Spec)', priceVnd: 95000, priceUsd: 3.9 },
-        { label: 'Box 20 Sticks (Configurable Spec)', priceVnd: 175000, priceUsd: 7.2 },
+        { label: 'Hộp 10 gói × 18g (180g)', labelEn: 'Silver Box · 10 Sticks × 18g (180g)', priceVnd: 95000, priceUsd: 3.9 },
+        { label: 'Hộp 20 gói × 18g (360g)', labelEn: 'Silver Box · 20 Sticks × 18g (360g)', priceVnd: 175000, priceUsd: 7.2 },
       ]),
-      JSON.stringify(['10 Sticks Box', '20 Sticks Box']),
+      JSON.stringify(['Hộp 10 gói × 18g', 'Hộp 20 gói × 18g']),
       95000,
       3.9,
       140,
-      '1 box (Demo)',
+      '1 hộp',
       'active',
-      1,
+      0,
       'fox',
       'N/A',
-      'Soluble Instant',
-      'Việt Nam',
-      'Pending verified batch',
-      '≤ 4.0% (Configurable)',
+      'Soluble + Micro-Ground',
+      'Đắk Lắk & Cầu Đất (Lâm Đồng), Việt Nam',
+      'Sản xuất mới nhất · HSD 24 tháng',
+      '≤ 4.0%',
       'N/A',
-      'Pending confirmed sheet',
-      'Net weight & ingredients pending final label confirmation',
-      '/assets/instant/instant-silver.jpg',
+      'Đạt chuẩn VSATTP, ISO 22000 & HACCP',
+      'Hộp ngang ép bạc 10/20 gói stick màng nhôm × 18g · 74 kcal & ~70 mg Caffeine/gói',
+      'instant_silver_chill',
       1
     );
 
@@ -1512,40 +1516,40 @@ function seedInitialData(): void {
       'Instant Collection',
       'ROAR COFFEE HÒA TAN — BỘ SƯU TẬP GOLD',
       'ROAR COFFEE INSTANT — GOLD COLLECTION',
-      'Sắc xanh rừng sang trọng kết hợp ánh vàng Champagne Gold',
-      'Forest green packaging accented with champagne gold metallic detailing',
-      'Bộ sưu tập cà phê hòa tan Gold cao cấp với thiết kế hộp ngang sang trọng, hướng đến trải nghiệm đậm đà tinh tế cho doanh nhân, văn phòng và quà tặng.',
-      'The premium Instant Gold Collection combining ROAR COFFEE forest green with champagne gold foil aesthetics for discerning daily rituals, hospitality rooms, and gifting.',
-      'Premium Instant Coffee',
-      'Công thức hòa tan Gold (Cập nhật theo hồ sơ công bố chính thức)',
-      'Gold instant formulation (Pending final verified product sheet)',
-      0,
-      'Hòa tan cao cấp',
-      'Premium Soluble Process',
-      'Hồ sơ hương vị đang chờ cập nhật từ bản công bố chính thức',
-      'Sensory details awaiting confirmed production specification',
-      JSON.stringify(['Hot Water (70–80°C)', 'Iced Coffee']),
+      'Sấy thăng hoa Freeze-Dried -40°C (16,5% Arabica Cầu Đất & Robusta S18) · Gói lớn 20g',
+      '-40°C Freeze-Dried Reserve (16.5% Cau Dat Arabica & S18 Robusta) · Generous 20g/stick',
+      'Tuyệt tác cà phê hòa tan thượng hạng dòng Gold với thiết kế hộp ngang xanh rừng ép vàng Champagne Gold. Ứng dụng công nghệ sấy thăng hoa lạnh sâu -40°C bảo toàn hơn 90% hương thơm tự nhiên của Arabica Cầu Đất và Robusta S18 Honey Đắk Lắk — đậm sâu, thanh tao cho doanh nhân, phòng VIP và quà tặng.',
+      'ROAR’s flagship Freeze-Dried Reserve (-40°C) in a forest-green box finished with Champagne Gold metallic accents. Crafted from 16.5% Cau Dat Arabica and S18 Honey Robusta to lock in over 90% of natural aromatics across generous 20g sticks.',
+      'Freeze-Dried Reserve Instant',
+      '16,5% Cà phê sấy thăng hoa -40°C (Arabica Cầu Đất & Robusta S18) · 20g/gói',
+      '16.5% Freeze-Dried Reserve (-40°C Cau Dat Arabica & S18 Robusta) · 20g/stick',
+      1,
+      'Sấy Thăng Hoa Lạnh Sâu -40°C (Freeze-Dried)',
+      '-40°C Deep Freeze-Dried Reserve',
+      'Hương hoa quả thanh · Sô-cô-la đen · Mật ong · Hậu ngọt sâu lắng',
+      'Delicate floral lift · Dark cocoa · Honeyed sweetness · Long velvet finish',
+      JSON.stringify(['Hot Water (80–85°C)', 'Iced Coffee', 'Gold Reserve Latte']),
       JSON.stringify([
-        { label: 'Gold Box 10 Sticks (Configurable Spec)', priceVnd: 135000, priceUsd: 5.5 },
-        { label: 'Gold Box 20 Sticks (Configurable Spec)', priceVnd: 245000, priceUsd: 9.9 },
+        { label: 'Hộp Gold 10 gói × 20g (200g)', labelEn: 'Gold Box · 10 Sticks × 20g (200g)', priceVnd: 135000, priceUsd: 5.5 },
+        { label: 'Hộp Gold 20 gói × 20g (400g)', labelEn: 'Gold Box · 20 Sticks × 20g (400g)', priceVnd: 245000, priceUsd: 9.9 },
       ]),
-      JSON.stringify(['10 Sticks Gold Box', '20 Sticks Gold Box']),
+      JSON.stringify(['Hộp Gold 10 gói × 20g', 'Hộp Gold 20 gói × 20g']),
       135000,
       5.5,
       110,
-      '1 box (Demo)',
+      '1 hộp',
       'active',
-      1,
+      0,
       'eagle',
       'N/A',
-      'Soluble Instant',
-      'Việt Nam',
-      'Pending verified batch',
-      '≤ 4.0% (Configurable)',
+      'Freeze-Dried Reserve',
+      'Cầu Đất (Lâm Đồng) & Đắk Lắk, Việt Nam',
+      'Sản xuất mới nhất · HSD 24 tháng',
+      '≤ 3.5%',
       'N/A',
-      'Pending confirmed sheet',
-      'Net weight & ingredients pending final label confirmation',
-      '/assets/instant/instant-gold.jpg',
+      'Đạt chuẩn VSATTP, ISO 22000 & HACCP',
+      'Hộp ngang ép kim Gold 10/20 gói stick màng nhôm × 20g · 84 kcal & ~80 mg Caffeine/gói',
+      'instant_gold_chill',
       1
     );
 
@@ -4413,6 +4417,193 @@ function runIncrementalMigrations(): void {
     const row = db.prepare('SELECT id, image_key FROM products WHERE slug = ?').get(slug) as { id: number; image_key: string } | undefined;
     if (row && (!row.image_key || legacyList.includes(row.image_key))) {
       db.prepare('UPDATE products SET image_key = ? WHERE id = ?').run(nextKey, row.id);
+    }
+  }
+
+  // 15b. Upgrade Instant Coffee products with detailed brand-grade descriptions, specs & finalized variants
+  const instantSpecUpgrades: Array<{
+    slug: string;
+    subtitle_vi: string;
+    subtitle_en: string;
+    description_vi: string;
+    description_en: string;
+    coffee_type: string;
+    blend_summary_vi: string;
+    blend_summary_en: string;
+    roast_profile_vi: string;
+    roast_profile_en: string;
+    tasting_notes_vi: string;
+    tasting_notes_en: string;
+    brewing_methods_json: string;
+    variants_json?: string;
+    moq: string;
+    is_demo_data: number;
+    origin_region: string;
+    harvest_year: string;
+    moisture_content: string;
+    grading_spec: string;
+  }> = [
+    {
+      slug: 'instant-silver-collection',
+      subtitle_vi: 'Hòa tan Micro-Ground Robusta & Arabica (15% cà phê thật) · Ít ngọt thanh lịch · 18g/gói',
+      subtitle_en: 'Micro-Ground Robusta & Arabica fusion (15% real coffee) · Lighter sweetness · 18g/stick',
+      description_vi:
+        'Bộ sưu tập cà phê hòa tan Silver trong hộp ngang xanh rừng ép bạc thanh lịch, ứng dụng công nghệ hòa tan kết hợp cà phê rang xay siêu mịn Micro-Ground (15% tổng hàm lượng cà phê từ Robusta Đắk Lắk & Arabica Cầu Đất). Vị đậm rõ, ít ngọt hơn ~15% so với 3in1 phổ thông — chuẩn gu văn phòng hiện đại.',
+      description_en:
+        'The Instant Silver Collection pairs ROAR COFFEE’s architectural forest-green and brushed-silver box with 15% real coffee (13% soluble extract + 2% micro-ground roasted Dak Lak Robusta & Cau Dat Arabica). ~15% less sweet than standard 3in1 for crisp, coffee-forward daily rituals.',
+      coffee_type: 'Micro-Ground Instant Coffee',
+      blend_summary_vi: '15% Cà phê thật (13% Hòa tan + 2% Rang xay vi mịn Micro-Ground) · 18g/gói',
+      blend_summary_en: '15% Real Coffee (13% Soluble + 2% Micro-Ground Roast) · 18g/stick',
+      roast_profile_vi: 'Sấy phun + Nghiền vi mịn Micro-Ground',
+      roast_profile_en: 'Spray-Dried + Micro-Ground Roast',
+      tasting_notes_vi: 'Đậm rõ vị rang mộc · Hạt dẻ rang · Sô-cô-la đen · Ít ngọt sạch hậu',
+      tasting_notes_en: 'Defined roasted depth · Toasted hazelnut · Dark chocolate · Clean lighter sweetness',
+      brewing_methods_json: JSON.stringify(['Hot Water (82–88°C)', 'Iced Coffee']),
+      variants_json: JSON.stringify([
+        { label: 'Hộp 10 gói × 18g (180g)', labelEn: 'Silver Box · 10 Sticks × 18g (180g)', priceVnd: 95000, priceUsd: 3.9 },
+        { label: 'Hộp 20 gói × 18g (360g)', labelEn: 'Silver Box · 20 Sticks × 18g (360g)', priceVnd: 175000, priceUsd: 7.2 },
+      ]),
+      moq: '1 hộp',
+      is_demo_data: 0,
+      origin_region: 'Đắk Lắk & Cầu Đất (Lâm Đồng), Việt Nam',
+      harvest_year: 'Sản xuất mới nhất · HSD 24 tháng',
+      moisture_content: '≤ 4.0%',
+      grading_spec: 'Hộp ngang ép bạc 10/20 gói stick màng nhôm × 18g · 74 kcal & ~70 mg Caffeine/gói',
+    },
+    {
+      slug: 'instant-gold-collection',
+      subtitle_vi: 'Sấy thăng hoa Freeze-Dried -40°C (16,5% Arabica Cầu Đất & Robusta S18) · Gói lớn 20g',
+      subtitle_en: '-40°C Freeze-Dried Reserve (16.5% Cau Dat Arabica & S18 Robusta) · Generous 20g/stick',
+      description_vi:
+        'Tuyệt tác cà phê hòa tan thượng hạng dòng Gold với thiết kế hộp ngang xanh rừng ép vàng Champagne Gold. Ứng dụng công nghệ sấy thăng hoa lạnh sâu -40°C bảo toàn hơn 90% hương thơm tự nhiên của Arabica Cầu Đất và Robusta S18 Honey Đắk Lắk — đậm sâu, thanh tao cho doanh nhân, phòng VIP và quà tặng.',
+      description_en:
+        'ROAR’s flagship Freeze-Dried Reserve (-40°C) in a forest-green box finished with Champagne Gold metallic accents. Crafted from 16.5% Cau Dat Arabica and S18 Honey Robusta to lock in over 90% of natural aromatics across generous 20g sticks.',
+      coffee_type: 'Freeze-Dried Reserve Instant',
+      blend_summary_vi: '16,5% Cà phê sấy thăng hoa -40°C (Arabica Cầu Đất & Robusta S18) · 20g/gói',
+      blend_summary_en: '16.5% Freeze-Dried Reserve (-40°C Cau Dat Arabica & S18 Robusta) · 20g/stick',
+      roast_profile_vi: 'Sấy Thăng Hoa Lạnh Sâu -40°C (Freeze-Dried)',
+      roast_profile_en: '-40°C Deep Freeze-Dried Reserve',
+      tasting_notes_vi: 'Hương hoa quả thanh · Sô-cô-la đen · Mật ong · Hậu ngọt sâu lắng',
+      tasting_notes_en: 'Delicate floral lift · Dark cocoa · Honeyed sweetness · Long velvet finish',
+      brewing_methods_json: JSON.stringify(['Hot Water (80–85°C)', 'Iced Coffee', 'Gold Reserve Latte']),
+      variants_json: JSON.stringify([
+        { label: 'Hộp Gold 10 gói × 20g (200g)', labelEn: 'Gold Box · 10 Sticks × 20g (200g)', priceVnd: 135000, priceUsd: 5.5 },
+        { label: 'Hộp Gold 20 gói × 20g (400g)', labelEn: 'Gold Box · 20 Sticks × 20g (400g)', priceVnd: 245000, priceUsd: 9.9 },
+      ]),
+      moq: '1 hộp',
+      is_demo_data: 0,
+      origin_region: 'Cầu Đất (Lâm Đồng) & Đắk Lắk, Việt Nam',
+      harvest_year: 'Sản xuất mới nhất · HSD 24 tháng',
+      moisture_content: '≤ 3.5%',
+      grading_spec: 'Hộp ngang ép kim Gold 10/20 gói stick màng nhôm × 20g · 84 kcal & ~80 mg Caffeine/gói',
+    },
+    {
+      slug: 'ca-phe-hoa-tan-3in1-hop-10-goi',
+      subtitle_vi: 'Hộp 10 gói × 17g (170g) · 13,5% tinh chất cà phê Tây Nguyên · Tan mịn trong 10 giây',
+      subtitle_en: 'Box 10 × 17g (170g) · 13.5% Central Highlands coffee extract · Dissolves in 10 seconds',
+      description_vi:
+        'Cà Phê Hoà Tan 3in1 ROAR hộp 10 gói × 17g kết hợp 13,5% tinh chất cà phê Robusta Đắk Lắk & Arabica Lâm Đồng sấy phun tầng sôi cùng kem sữa sánh mịn và đường thanh vừa vặn — tan hoàn toàn trong 10 giây, thơm ngon tròn vị cả khi pha nóng lẫn pha đá.',
+      description_en:
+        'Box of 10 × 17g ROAR 3in1 Instant Coffee sticks uniting 13.5% spray-dried Dak Lak Robusta & Lam Dong Arabica extract with velvety creamer and balanced sweetness — dissolving cleanly in 10 seconds hot or iced.',
+      coffee_type: '3in1 Instant Coffee',
+      blend_summary_vi: '13,5% Tinh chất cà phê hòa tan Tây Nguyên · 76 kcal & ~60 mg Caffeine/gói 17g',
+      blend_summary_en: '13.5% Central Highlands soluble coffee · 76 kcal & ~60 mg caffeine per 17g stick',
+      roast_profile_vi: 'Trích ly hồi hương & Sấy phun tầng sôi',
+      roast_profile_en: 'Aroma-Recovery Fluidized-Bed Spray-Dried',
+      tasting_notes_vi: 'Thơm cà phê rang mộc · Kem sữa sánh mịn · Caramel nhẹ · Hậu ngọt êm',
+      tasting_notes_en: 'Roasted aroma · Silky creaminess · Light caramel · Smooth sweet finish',
+      brewing_methods_json: JSON.stringify(['Hot Water (80–85°C)', 'Iced Coffee']),
+      moq: '1 hộp',
+      is_demo_data: 0,
+      origin_region: 'Đắk Lắk & Lâm Đồng, Việt Nam',
+      harvest_year: 'Sản xuất mới nhất · HSD 18 tháng',
+      moisture_content: '≤ 4.0%',
+      grading_spec: 'Hộp 10 gói stick màng nhôm × 17g (170g) · Đạt chuẩn VSATTP & ISO 22000',
+    },
+    {
+      slug: 'ca-phe-hoa-tan-3in1-tui-45-goi',
+      subtitle_vi: 'Túi lớn 45 gói × 17g (765g) · 13,5% tinh chất cà phê · Tiết kiệm chuẩn gia đình & pantry',
+      subtitle_en: '45 × 17g Economy Pouch (765g) · 13.5% coffee extract · Best value for homes & office pantries',
+      description_vi:
+        'Túi tiết kiệm 45 gói Cà Phê Hoà Tan 3in1 ROAR (45 × 17g · 765g) giữ trọn công thức 13,5% tinh chất cà phê Tây Nguyên thơm đậm hài hòa trong 45 gói stick màng nhôm riêng lẻ khóa hương — lựa chọn kinh tế tối ưu cho gia đình và văn phòng.',
+      description_en:
+        'Family & office economy pouch containing 45 individually foil-sealed 17g sticks (765g net) of ROAR’s 13.5% Central Highlands 3in1 blend — delivering fresh, creamy Vietnamese coffee daily at lower per-cup cost.',
+      coffee_type: '3in1 Instant Coffee',
+      blend_summary_vi: 'Túi lớn 45 gói × 17g (765g) · 13,5% Cà phê hòa tan Tây Nguyên · 76 kcal/gói',
+      blend_summary_en: '45 × 17g value pouch (765g) · 13.5% Central Highlands soluble coffee · 76 kcal/stick',
+      roast_profile_vi: 'Trích ly hồi hương & Sấy phun tầng sôi',
+      roast_profile_en: 'Aroma-Recovery Fluidized-Bed Spray-Dried',
+      tasting_notes_vi: 'Đậm hương cà phê · Sữa béo hài hòa · Hậu cacao dịu · Pha nóng/đá đều ngon',
+      tasting_notes_en: 'Fragrant roast · Velvety milk balance · Soft cocoa finish · Great hot or iced',
+      brewing_methods_json: JSON.stringify(['Hot Water (80–85°C)', 'Iced Coffee']),
+      moq: '1 túi',
+      is_demo_data: 0,
+      origin_region: 'Đắk Lắk & Lâm Đồng, Việt Nam',
+      harvest_year: 'Sản xuất mới nhất · HSD 18 tháng',
+      moisture_content: '≤ 4.0%',
+      grading_spec: 'Túi 45 gói stick màng nhôm × 17g (765g) · Hỗ trợ thùng sỉ 12 túi & hóa đơn VAT',
+    },
+    {
+      slug: 'ca-phe-muoi-hop-10-goi',
+      subtitle_vi: 'Hộp 10 gói × 18g (180g) · 12,5% Robusta rang đậm & 1,1% muối biển tinh khiết chuẩn vị Huế',
+      subtitle_en: 'Box 10 × 18g (180g) · 12.5% dark Robusta & 1.1% pure sea salt · Hue-inspired signature',
+      description_vi:
+        'Cà Phê Muối ROAR hộp 10 gói × 18g lấy cảm hứng từ thức uống Cố Đô Huế, phối trộn 12,5% tinh chất Robusta rang đậm, bột sữa nguyên kem béo mịn và 1,1% muối biển tinh khiết — làm dịu vị đắng gắt và tôn bật hậu ngọt caramel mằn mặn cuốn hút chỉ sau 10 giây pha.',
+      description_en:
+        'Inspired by Hue’s iconic Salted Coffee, each generous 18g stick blends 12.5% dark-roasted Robusta extract, whole milk creamer, and 1.1% pure sea salt that softens bitterness and lifts a silky salted-caramel finish in 10 seconds.',
+      coffee_type: 'Salted Instant Coffee',
+      blend_summary_vi: '12,5% Robusta rang đậm + 1,1% Muối biển tinh khiết · 82 kcal & ~58 mg Caffeine/gói 18g',
+      blend_summary_en: '12.5% Dark Robusta + 1.1% Pure Sea Salt · 82 kcal & ~58 mg caffeine per 18g stick',
+      roast_profile_vi: 'Chiết xuất Robusta rang đậm & Phối kem muối vi hạt',
+      roast_profile_en: 'Dark-Roast Extraction & Micro-Blended Salted Cream',
+      tasting_notes_vi: 'Mặn dịu đầu lưỡi · Béo kem bọt mịn · Caramel muối · Hậu ngọt mượt mà',
+      tasting_notes_en: 'Subtle sea-salt lift · Silky foam cream · Salted caramel · Smooth sweet finish',
+      brewing_methods_json: JSON.stringify(['Hot Water (80–85°C)', 'Iced Coffee']),
+      moq: '1 hộp',
+      is_demo_data: 0,
+      origin_region: 'Tây Nguyên, Việt Nam',
+      harvest_year: 'Sản xuất mới nhất · HSD 18 tháng',
+      moisture_content: '≤ 4.0%',
+      grading_spec: 'Hộp 10 gói stick màng nhôm × 18g (180g) · Đạt chuẩn VSATTP & ISO 22000',
+    },
+  ];
+  for (const up of instantSpecUpgrades) {
+    const existing = db.prepare('SELECT id FROM products WHERE slug = ?').get(up.slug) as { id: number } | undefined;
+    if (!existing) continue;
+    if (up.variants_json) {
+      db.prepare(`
+        UPDATE products SET
+          subtitle_vi = ?, subtitle_en = ?, description_vi = ?, description_en = ?,
+          coffee_type = ?, blend_summary_vi = ?, blend_summary_en = ?, blend_public = 1,
+          roast_profile_vi = ?, roast_profile_en = ?, tasting_notes_vi = ?, tasting_notes_en = ?,
+          brewing_methods_json = ?, variants_json = ?, moq = ?, is_demo_data = ?,
+          origin_region = ?, harvest_year = ?, moisture_content = ?, grading_spec = ?
+        WHERE id = ?
+      `).run(
+        up.subtitle_vi, up.subtitle_en, up.description_vi, up.description_en,
+        up.coffee_type, up.blend_summary_vi, up.blend_summary_en,
+        up.roast_profile_vi, up.roast_profile_en, up.tasting_notes_vi, up.tasting_notes_en,
+        up.brewing_methods_json, up.variants_json, up.moq, up.is_demo_data,
+        up.origin_region, up.harvest_year, up.moisture_content, up.grading_spec,
+        existing.id
+      );
+    } else {
+      db.prepare(`
+        UPDATE products SET
+          subtitle_vi = ?, subtitle_en = ?, description_vi = ?, description_en = ?,
+          coffee_type = ?, blend_summary_vi = ?, blend_summary_en = ?, blend_public = 1,
+          roast_profile_vi = ?, roast_profile_en = ?, tasting_notes_vi = ?, tasting_notes_en = ?,
+          brewing_methods_json = ?, moq = ?, is_demo_data = ?,
+          origin_region = ?, harvest_year = ?, moisture_content = ?, grading_spec = ?
+        WHERE id = ?
+      `).run(
+        up.subtitle_vi, up.subtitle_en, up.description_vi, up.description_en,
+        up.coffee_type, up.blend_summary_vi, up.blend_summary_en,
+        up.roast_profile_vi, up.roast_profile_en, up.tasting_notes_vi, up.tasting_notes_en,
+        up.brewing_methods_json, up.moq, up.is_demo_data,
+        up.origin_region, up.harvest_year, up.moisture_content, up.grading_spec,
+        existing.id
+      );
     }
   }
 

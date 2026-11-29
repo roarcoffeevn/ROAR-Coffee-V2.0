@@ -6,6 +6,7 @@ import { AdaptiveLogo } from '../components/AdaptiveLogo';
 import { AdminPageEditLink } from '../components/AdminPageEditBar';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
 import { BrewTimerCalculator } from '../components/BrewTimerCalculator';
+import { FarmToCupExperience } from '../components/FarmToCupExperience';
 import { MediaImage } from '../components/MediaImage';
 import { VietnamOriginMap } from '../components/VietnamOriginMap';
 import { useI18n } from '../i18n/I18nContext';
@@ -51,105 +52,7 @@ export const OriginsPage: React.FC = () => {
 };
 
 export const FarmToCupPage: React.FC = () => {
-  const { lang, t } = useI18n();
-  const { cmsPages } = useStore();
-  const [activeTopic, setActiveTopic] = useState(0);
-  const page = cmsPages['farm-to-cup'];
-
-  const fallbackStages = [
-    { title_vi: '01. Canh tác & Thổ nhưỡng', title_en: '01. Cultivation & Terroir', body_vi: 'Chăm sóc cây cà phê tại các vùng cao nguyên phù hợp về độ cao và đất đỏ bazan.', body_en: 'Stewardship across highland volcanic and limestone soils matched to Robusta and Arabica.' },
-    { title_vi: '02. Thu hái chọn lọc', title_en: '02. Selective Harvesting', body_vi: 'Ưu tiên thu hái quả chín đỏ đồng đều để tối ưu lượng đường tự nhiên.', body_en: 'Targeting ripe red cherries to maximize natural sugar development and clean cup potential.' },
-    { title_vi: '03. Sơ chế sau thu hoạch', title_en: '03. Post-Harvest Processing', body_vi: 'Thực hiện theo 3 phương pháp chuẩn hóa: Natural, Honey và Washed (CBU).', body_en: 'Processed via three disciplined methods: Natural, Honey, and Washed (CBU).' },
-    { title_vi: '04. Tuyển chọn nhân xanh', title_en: '04. Green Bean Selection', body_vi: 'Phân sàng kích thước S14, S16, S18 và kiểm tra độ ẩm, tỷ trọng, khuyết tật.', body_en: 'Screen graded across S14, S16, S18 with controlled moisture, density, and defect verification.' },
-    { title_vi: '05. Nghệ thuật Rang', title_en: '05. Precision Roasting', body_vi: 'Xây dựng biểu đồ nhiệt phù hợp cho từng dòng Robusta, Arabica hay Signature Reserve.', body_en: 'Tailored roast curves calibrated separately for Robusta, Arabica, Culi, and Reserve blends.' },
-    { title_vi: '06. Xay theo phương pháp pha', title_en: '06. Precision Grinding', body_vi: 'Cỡ xay tương thích từ Phin thô-vừa đến Espresso mịn và Pour-over đồng nhất.', body_en: 'Particle distribution matched precisely to Phin, Espresso, Pour-over, French Press, or Cold Brew.' },
-    { title_vi: '07. Chiết xuất & Pha chế', title_en: '07. Brewing & Extraction', body_vi: 'Kiểm soát nhiệt độ nước 90–94°C, tỷ lệ bột/nước và thời gian ủ nở.', body_en: 'Controlled water chemistry, 90–94°C thermal stability, bloom timing, and extraction yield.' },
-    { title_vi: '08. Thưởng thức bản lĩnh', title_en: '08. Sensory Enjoyment', body_vi: 'Trải nghiệm trọn vẹn hương vị và dấu ấn cá tính riêng trong từng tách cà phê.', body_en: 'Experiencing authentic Vietnamese coffee character in daily rituals and curated tastings.' },
-  ];
-
-  const stages = page?.sections?.length ? page.sections : fallbackStages;
-
-  const topics = [
-    { id: 'natural', vi: 'Chế biến Khô (Natural)', en: 'Natural Process', bodyVi: 'Quả cà phê chín được phơi nguyên quả trên giàn hoặc sân phơi sạch, đảo đều để giữ vị ngọt đậm và thể chất dày.', bodyEn: 'Whole ripe cherries are dried intact on raised beds or clean patios, producing full body and concentrated fruit sweetness.' },
-    { id: 'honey', vi: 'Chế biến Honey', en: 'Honey Process', bodyVi: 'Xát bỏ vỏ quả nhưng giữ lại một phần lớp nhớt tự nhiên khi phơi, cân bằng giữa độ sạch và vị ngọt hậu.', bodyEn: 'Outer skin is removed while retaining controlled mucilage during drying, balancing clarity and lingering sweetness.' },
-    { id: 'cbu', vi: 'Chế biến Ướt (CBU)', en: 'Washed Process (CBU)', bodyVi: 'CBU là ký hiệu chính thức của ROAR COFFEE cho chế biến ướt: lên men kiểm soát, rửa sạch lớp nhớt, tạo độ sạch vị cao.', bodyEn: 'CBU is ROAR COFFEE’s official designation for Washed Process: controlled fermentation and clean washing for high-clarity green beans.' },
-    { id: 'selection', vi: 'Tuyển chọn Nhân xanh', en: 'Green Coffee Selection', bodyVi: 'Phân loại theo cỡ sàng S14, S16, S18 và tách riêng hạt đơn Culi (Peaberry) trước khi đưa vào bảo quản hoặc xuất khẩu.', bodyEn: 'Graded across S14, S16, and S18 screens alongside morphological separation of Culi (Peaberry) beans.' },
-    { id: 'roasting', vi: 'Khoa học Rang', en: 'Roasting Craft', bodyVi: 'Theo dõi phát triển hương thơm (Maillard & Caramelization) phù hợp từng mục đích pha Phin hay Espresso.', bodyEn: 'Balancing Maillard development and roast time for authentic Phin body or modern Espresso sweetness.' },
-    { id: 'cupping', vi: 'Thử nếm (Cupping)', en: 'Coffee Cupping', bodyVi: 'Đánh giá cảm quan mù theo lô để kiểm tra độ sạch, hậu vị và tính nhất quán trước khi phát hành.', bodyEn: 'Structured lot cupping evaluates cleanliness, aroma, and consistency prior to product release.' },
-    { id: 'storage', vi: 'Bảo quản Cà phê', en: 'Coffee Storage', bodyVi: 'Bảo quản nhân xanh trong bao chuyên dụng thoáng khí kiểm soát ẩm; cà phê rang dùng bao bì van một chiều tránh ánh sáng.', bodyEn: 'Green beans rest in moisture-controlled storage; roasted lots ship in one-way valve barriers away from heat and light.' },
-  ];
-
-  const eyebrow =
-    (lang === 'vi' ? page?.eyebrow_vi : page?.eyebrow_en) ||
-    t('Từ Nông Trại Đến Tách Cà Phê', 'From Farm to Cup');
-  const title =
-    (lang === 'vi' ? page?.title_vi : page?.title_en) ||
-    t('8 Giai Đoạn Tạo Nên Chuẩn Mực ROAR COFFEE', 'Eight Stages of Coffee Craftsmanship');
-  const body =
-    (lang === 'vi' ? page?.body_vi : page?.body_en) ||
-    t(
-      'Hành trình minh bạch từ vùng trồng Tây Nguyên, qua 3 phương pháp sơ chế Natural, Honey, CBU đến tách cà phê hoàn chỉnh.',
-      'An educational journey from highland cultivation through Natural, Honey, and Washed (CBU) processing to final extraction.'
-    );
-
-  return (
-    <div className="max-w-[1280px] mx-auto px-6 py-14 space-y-14">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-              {eyebrow}
-            </p>
-            <AdminPageEditLink slug="farm-to-cup" />
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA]">
-            {title}
-          </h1>
-          <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
-            {body}
-          </p>
-        </div>
-        <div className="lg:col-span-6 aspect-[16/9] rounded-xl overflow-hidden border border-[#202020]/10 dark:border-white/10">
-          <MediaImage
-            imageKey={page?.hero_image_key || 'origin_central_highlands'}
-            alt="Vietnamese coffee highlands"
-            className="w-full h-full object-cover"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {stages.map((s, idx) => (
-          <div key={`${s.title_en}-${idx}`} className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 space-y-2">
-            <h2 className="text-base font-bold text-[#00552B] dark:text-[#C6A667]">{lang === 'vi' ? s.title_vi : s.title_en}</h2>
-            <p className="text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">{lang === 'vi' ? s.body_vi : s.body_en}</p>
-          </div>
-        ))}
-      </div>
-
-      <section className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
-        <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">{t('Chuyên Đề Kỹ Thuật Sơ Chế & Bảo Quản', 'Processing & Technical Deep Dive')}</h2>
-        <div className="flex flex-wrap gap-2">
-          {topics.map((tp, idx) => (
-            <button
-              key={tp.id}
-              type="button"
-              onClick={() => setActiveTopic(idx)}
-              className={`px-3.5 py-2 text-xs font-medium rounded-lg cursor-pointer transition-colors ${
-                activeTopic === idx ? 'bg-[#00552B] text-white' : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:text-[#202020] dark:hover:text-white'
-              }`}
-            >
-              {t(tp.vi, tp.en)}
-            </button>
-          ))}
-        </div>
-        <div className="p-6 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 space-y-2">
-          <h3 className="text-xl font-bold text-[#003D25] dark:text-[#C6A667]">{t(topics[activeTopic].vi, topics[activeTopic].en)}</h3>
-          <p className="text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85 leading-relaxed">{t(topics[activeTopic].bodyVi, topics[activeTopic].bodyEn)}</p>
-        </div>
-      </section>
-    </div>
-  );
+  return <FarmToCupExperience />;
 };
 
 export const BrewingGuidePage: React.FC = () => {

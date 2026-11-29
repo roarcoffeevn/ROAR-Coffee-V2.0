@@ -2674,50 +2674,130 @@ export const HomePage: React.FC = () => {
       {/* 7 & 8. FROM FARM TO CUP + BREWING EXPERIENCE */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <ScrollReveal variant="card" staggerIndex={0} columns={2} className="h-full">
-          <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-7 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <Compass className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
-              <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
-                {t('Hành trình Từ Nông Trại Đến Tách Cà Phê', 'From Farm to Cup Journey')}
-              </h3>
-              <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
-                {t(
-                  '8 giai đoạn khép kín: Canh tác · Thu hái chín · Chế biến Natural / Honey / CBU · Tuyển chọn nhân xanh · Rang chuẩn · Xay · Pha chế · Thưởng thức.',
-                  'Eight disciplined stages: Cultivation · Selective Harvesting · Natural / Honey / CBU Processing · Green Selection · Roasting · Grinding · Brewing · Enjoying.'
-                )}
-              </p>
+          <div className="h-full bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between shadow-sm">
+            <div>
+              <div className="relative aspect-[16/7] bg-[#092116] overflow-hidden">
+                <MediaImage
+                  imageKey="journal_farmer_harvest"
+                  alt={t('Hành trình Từ Nông Trại Đến Tách Cà Phê', 'From Farm to Cup Journey')}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#061810]/85 via-[#061810]/20 to-transparent" />
+                <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#FDE68A]">
+                  <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
+                    <Compass className="w-3.5 h-3.5" />
+                    {t('8 Giai Đoạn Khép Kín · Chuẩn COA', '8 Closed-Loop Stages · COA')}
+                  </span>
+                  <span className="font-mono text-white/85">≥95% chín đỏ</span>
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-3">
+                <h3 className="text-xl sm:text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+                  {t('Hành trình Từ Nông Trại Đến Tách Cà Phê', 'From Farm to Cup Journey')}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+                  {t(
+                    'Minh bạch từng bước từ đất đỏ bazan Tây Nguyên, thu hái chín đỏ, sơ chế Natural · Honey · CBU, phân sàng S14–S18 đến mẻ rang mộc 100% và thử nếm Cupping.',
+                    'Transparent craftsmanship from volcanic highland farms and ripe picking through Natural, Honey & CBU processing, S14–S18 grading, 100% pure roasting, and Q-standard cupping.'
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                  <Link
+                    to={localePath('/origins')}
+                    className="px-2.5 py-1 rounded-md bg-[#F8F5EF] dark:bg-white/6 border border-[#202020]/10 dark:border-white/10 font-medium text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]"
+                  >
+                    {t('10 Vùng trồng', '10 Origins')}
+                  </Link>
+                  <Link
+                    to={localePath('/green-coffee')}
+                    className="px-2.5 py-1 rounded-md bg-[#F8F5EF] dark:bg-white/6 border border-[#202020]/10 dark:border-white/10 font-medium text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]"
+                  >
+                    {t('27 Mã nhân xanh', '27 Green SKUs')}
+                  </Link>
+                  <Link
+                    to={localePath('/trace')}
+                    className="px-2.5 py-1 rounded-md bg-[#F8F5EF] dark:bg-white/6 border border-[#202020]/10 dark:border-white/10 font-medium text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]"
+                  >
+                    {t('Truy xuất QR', 'QR Batch Trace')}
+                  </Link>
+                </div>
+              </div>
             </div>
-            <Link
-              to={localePath('/farm-to-cup')}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
-            >
-              <span>{t('Khám phá quy trình 8 bước', 'Explore the 8-Stage Process')}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+
+            <div className="px-5 sm:px-6 pb-5 pt-2 border-t border-[#202020]/8 dark:border-white/10">
+              <Link
+                to={localePath('/farm-to-cup')}
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#00552B] dark:text-[#C6A667] hover:underline"
+              >
+                <span>{t('Khám phá chi tiết quy trình 8 bước', 'Explore the Illustrated 8-Stage Process')}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
         </ScrollReveal>
 
         <ScrollReveal variant="card" staggerIndex={1} columns={2} className="h-full">
-          <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-7 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <Flame className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
-              <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
-                {t('Nghệ thuật Pha Chế Chuẩn Mực', 'Coffee Brewing Guide')}
-              </h3>
-              <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
-                {t(
-                  'Công thức tham chiếu song ngữ cho Phin Việt Nam (20g · ủ 30s · 4–5 phút), Espresso (18g → 36g · 90–94°C), Pour-over, French Press và Cold Brew.',
-                  'Interactive bilingual recipes for Vietnamese Phin (20g · 30s bloom · 4–5m), Espresso (18g → 36g · 90–94°C), Pour-over, French Press, and Cold Brew.'
-                )}
-              </p>
+          <div className="h-full bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between shadow-sm">
+            <div>
+              <div className="relative aspect-[16/7] bg-[#092116] overflow-hidden">
+                <MediaImage
+                  imageKey="product_brewing_ritual"
+                  alt={t('Nghệ thuật Pha Chế Chuẩn Mực', 'Coffee Brewing Guide')}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#061810]/85 via-[#061810]/20 to-transparent" />
+                <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#FDE68A]">
+                  <span className="inline-flex items-center gap-1.5 uppercase tracking-wider">
+                    <Flame className="w-3.5 h-3.5" />
+                    {t('Công thức Chuẩn · 90–94°C', 'Calibrated Brew · 90–94°C')}
+                  </span>
+                  <span className="font-mono text-white/85">Phin · Espresso · V60</span>
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-3">
+                <h3 className="text-xl sm:text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+                  {t('Nghệ thuật Pha Chế Chuẩn Mực', 'Coffee Brewing Guide')}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+                  {t(
+                    'Công thức tham chiếu song ngữ & máy tính tỷ lệ tự động cho Phin Việt Nam (20g · ủ 30s), Espresso (18g → 36g · 90–94°C), Pour-over V60, French Press và Cold Brew 16h.',
+                    'Interactive bilingual recipes & ratio calculator for Vietnamese Phin (20g · 30s bloom), Espresso (18g → 36g · 90–94°C), V60 Pour-over, French Press, and 16h Cold Brew.'
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                  <Link
+                    to={localePath('/cam-nang-pha-che')}
+                    className="px-2.5 py-1 rounded-md bg-[#F8F5EF] dark:bg-white/6 border border-[#202020]/10 dark:border-white/10 font-medium text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]"
+                  >
+                    {t('Cẩm nang pha chế', 'Brewing Handbook')}
+                  </Link>
+                  <Link
+                    to={localePath('/coffee/ca-phe-phin-giay')}
+                    className="px-2.5 py-1 rounded-md bg-[#F8F5EF] dark:bg-white/6 border border-[#202020]/10 dark:border-white/10 font-medium text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]"
+                  >
+                    {t('Phin giấy 10g', 'Drip Bags 10g')}
+                  </Link>
+                  <Link
+                    to={localePath('/personalities')}
+                    className="px-2.5 py-1 rounded-md bg-[#F8F5EF] dark:bg-white/6 border border-[#202020]/10 dark:border-white/10 font-medium text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]"
+                  >
+                    {t('Chọn gu theo 7 Linh vật', '7 Personalities')}
+                  </Link>
+                </div>
+              </div>
             </div>
-            <Link
-              to={localePath('/brewing')}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
-            >
-              <span>{t('Mở hướng dẫn pha chế', 'Open Brewing Calculator & Guide')}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+
+            <div className="px-5 sm:px-6 pb-5 pt-2 border-t border-[#202020]/8 dark:border-white/10">
+              <Link
+                to={localePath('/brewing')}
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#00552B] dark:text-[#C6A667] hover:underline"
+              >
+                <span>{t('Mở hướng dẫn & máy tính pha chế', 'Open Brewing Calculator & Guide')}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
         </ScrollReveal>
       </section>

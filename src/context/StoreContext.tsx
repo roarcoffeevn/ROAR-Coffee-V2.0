@@ -60,6 +60,7 @@ export interface Product {
   grading_spec: string;
   image_key: string;
   gallery_images?: RawGalleryItem[];
+  rich_dossier_json?: string | null;
   featured: number;
 }
 
