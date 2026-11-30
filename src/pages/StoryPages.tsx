@@ -34,16 +34,16 @@ export const OriginsPage: React.FC = () => {
     );
 
   return (
-    <div className="max-w-[1280px] mx-auto px-6 py-14 space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-3xl space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
             {eyebrow}
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
             {title}
           </h1>
-          <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed line-clamp-2">
             {body}
           </p>
         </div>

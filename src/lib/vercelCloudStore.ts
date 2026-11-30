@@ -19,6 +19,7 @@ import {
   OperationType,
   testFirestoreConnection,
 } from './firebaseClient';
+import { fireAdminNotify } from './vietqr';
 
 function safeId(raw: string, prefix: string, maxLen = 48): string {
   const cleaned = String(raw || '')
@@ -98,6 +99,14 @@ export async function pushCloudInquiry(input: {
       adminNotes: '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+    });
+    fireAdminNotify({
+      eventType: 'inquiry',
+      reference: inquiryId,
+      title: `[${normalizedType}] ${clampStr(input.companyName || input.contactName, 80)}`,
+      customerName: clampStr(input.contactName || 'Khách hàng', 120),
+      contact: `${clampStr(input.phone, 32)} · ${clampStr(input.email, 120)}`,
+      summary: clampStr(input.message, 400),
     });
     return inquiryId;
   } catch (error) {
@@ -200,6 +209,15 @@ export async function pushCloudOrder(order: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    fireAdminNotify({
+      eventType: 'order',
+      reference: orderNumber,
+      title: `Đơn ${orderNumber} (${cleanItems.length} SP · ${clampStr(order.payment_method || 'vietqr', 32)})`,
+      customerName: clampStr(order.customer_name || 'Khách ROAR', 120),
+      contact: `${clampStr(order.customer_phone, 32)} · ${clampStr(order.customer_email, 120)}`,
+      amountVnd: clampInt(order.total, 0, 500000000),
+      summary: `${cleanItems.map((i) => `${i.name} x${i.quantity}`).join(', ')} | ĐC: ${clampStr(order.shipping_address, 180)}`,
+    });
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `cloud_orders/${orderNumber}`);
@@ -275,6 +293,15 @@ export async function pushCloudWalletTopup(req: {
       processedBy: '',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+    });
+    fireAdminNotify({
+      eventType: 'wallet_topup',
+      reference: refCode,
+      title: `Nạp Ví ROAR +${clampInt(req.bonus_pct, 0, 50)}% (${clampStr(req.member_code, 32)})`,
+      customerName: clampStr(req.full_name || 'ROAR Member', 120),
+      contact: clampStr(req.email, 120),
+      amountVnd: clampInt(req.amount_vnd, 50000, 100000000),
+      summary: `Mã CK: ${refCode} · Tổng cộng vào ví sau duyệt: ${clampInt(req.total_credit_vnd, 50000, 150000000).toLocaleString('vi-VN')}₫ (+${clampInt(req.points_delta, 0, 500000)} điểm)`,
     });
     return true;
   } catch (error) {
@@ -431,6 +458,136 @@ export async function syncMemberGameProgressToCloud(
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `cloud_member_sync/${memberCode}`);
     return false;
+  }
+}
+
+/* ==================== CROSS-DEVICE ZERO-PII CLOUD MEMBER VAULT ==================== */
+
+export async function deriveMemberVaultKey(identifier: string, password: string): Promise<string | null> {
+  const cleanId = String(identifier || '').trim().toLowerCase();
+  const cleanPass = String(password || '');
+  if (cleanId.length < 3 || cleanPass.length < 4) return null;
+  if (typeof crypto === 'undefined' || !crypto.subtle) return null;
+
+  const raw = new TextEncoder().encode(`roar-vault-v1:${cleanId}:${cleanPass}`);
+  const digest = await crypto.subtle.digest('SHA-256', raw);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function upsertCloudMemberVault(params: {
+  identifier: string;
+  password: string;
+  memberCode: string;
+  displayName: string;
+  role?: string;
+  addOrderNumber?: string;
+}): Promise<boolean> {
+  const vaultKey = await deriveMemberVaultKey(params.identifier, params.password);
+  if (!vaultKey) return false;
+  const online = await testFirestoreConnection();
+  if (!online) return false;
+
+  const memberCode = safeId(params.memberCode, 'RC-MEM', 48);
+  const displayName = clampStr(params.displayName || 'ROAR Member', 120);
+  const role = params.role === 'b2b_partner' ? 'b2b_partner' : 'customer';
+  const orderToAdd = params.addOrderNumber ? safeId(params.addOrderNumber, 'RC', 48) : '';
+
+  try {
+    const db = getFirebaseDb();
+    const ref = doc(db, 'cloud_member_vault', vaultKey);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        vaultKey,
+        memberCode,
+        displayName,
+        role,
+        linkedOrderNumbers: orderToAdd ? [orderToAdd] : [],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const existingData = snap.data();
+      const prevOrders = Array.isArray(existingData?.linkedOrderNumbers)
+        ? existingData.linkedOrderNumbers.map((x: unknown) => clampStr(x, 48)).filter(Boolean)
+        : [];
+      const nextOrders =
+        orderToAdd && !prevOrders.includes(orderToAdd)
+          ? [orderToAdd, ...prevOrders].slice(0, 30)
+          : prevOrders.slice(0, 30);
+      await updateDoc(ref, {
+        displayName,
+        linkedOrderNumbers: nextOrders,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `cloud_member_vault/${vaultKey.slice(0, 12)}...`);
+    return false;
+  }
+}
+
+export async function recoverCloudMemberByCredentials(
+  identifier: string,
+  password: string
+): Promise<{
+  memberCode: string;
+  displayName: string;
+  role: 'customer' | 'b2b_partner';
+  tier: string;
+  approvedWalletVnd: number;
+  approvedPoints: number;
+  lastPlayedGame: string;
+  gameProgress: Record<string, Record<string, unknown>>;
+  linkedOrders: Array<{
+    order_number: string;
+    order_status: string;
+    payment_status: string;
+    tracking_code: string;
+    total: number;
+    item_count: number;
+    created_at: string;
+    updated_at: string;
+  }>;
+} | null> {
+  const vaultKey = await deriveMemberVaultKey(identifier, password);
+  if (!vaultKey) return null;
+  const online = await testFirestoreConnection();
+  if (!online) return null;
+
+  try {
+    const db = getFirebaseDb();
+    const snap = await getDoc(doc(db, 'cloud_member_vault', vaultKey));
+    if (!snap.exists()) return null;
+    const v = snap.data();
+    const memberCode = String(v.memberCode || '');
+    if (!memberCode) return null;
+
+    const sync = await fetchCloudMemberSync(memberCode);
+    const orderCodes: string[] = Array.isArray(v.linkedOrderNumbers)
+      ? v.linkedOrderNumbers.slice(0, 12).map((x: unknown) => String(x || '')).filter(Boolean)
+      : [];
+
+    const tracked = await Promise.all(orderCodes.map((code) => lookupCloudOrderTracking(code)));
+    const linkedOrders = tracked.filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+    return {
+      memberCode,
+      displayName: String(v.displayName || 'ROAR Member'),
+      role: v.role === 'b2b_partner' ? 'b2b_partner' : 'customer',
+      tier: sync?.tier || 'ROAR Member',
+      approvedWalletVnd: sync?.approvedWalletVnd ?? 0,
+      approvedPoints: sync?.approvedPoints ?? 50,
+      lastPlayedGame: sync?.lastPlayedGame || '',
+      gameProgress: sync?.gameProgress || {},
+      linkedOrders,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `cloud_member_vault/${vaultKey.slice(0, 12)}...`);
+    return null;
   }
 }
 

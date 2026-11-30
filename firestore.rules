@@ -874,6 +874,33 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidHex64(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidCloudMemberVault(data, vaultKey) {
+      return data.keys().hasAll([
+          'vaultKey', 'memberCode', 'displayName', 'role',
+          'linkedOrderNumbers', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'vaultKey', 'memberCode', 'displayName', 'role',
+          'linkedOrderNumbers', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidHex64(data.vaultKey) &&
+        data.vaultKey == vaultKey &&
+        isValidId(data.memberCode) &&
+        data.memberCode.size() >= 3 &&
+        data.memberCode.size() <= 48 &&
+        isValidString(data.displayName, 1, 120) &&
+        data.role in ['customer', 'b2b_partner'] &&
+        data.linkedOrderNumbers is list &&
+        data.linkedOrderNumbers.size() <= 30 &&
+        (data.linkedOrderNumbers.size() == 0 || (data.linkedOrderNumbers[0] is string && data.linkedOrderNumbers[0].size() <= 48)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // --- Collection: /users/{userId} (Owner-Isolated & Admin-Managed) ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -1788,6 +1815,30 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if isVerified() && isValidId(subId) && isAdmin();
+    }
+
+    // --- Collection: /cloud_member_vault/{vaultKey} (Zero-PII Cross-Device Member Recovery) ---
+    match /cloud_member_vault/{vaultKey} {
+      allow get: if isValidHex64(vaultKey);
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidHex64(vaultKey) &&
+        isValidCloudMemberVault(incoming(), vaultKey) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidHex64(vaultKey) &&
+        isValidCloudMemberVault(incoming(), vaultKey) &&
+        incoming().vaultKey == existing().vaultKey &&
+        incoming().memberCode == existing().memberCode &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'linkedOrderNumbers', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidHex64(vaultKey) && isAdmin();
     }
   }
 }

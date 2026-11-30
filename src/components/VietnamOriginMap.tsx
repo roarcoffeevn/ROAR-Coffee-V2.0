@@ -164,10 +164,12 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
+    const initialZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 4.5 : 5;
     const map = L.map(mapContainerRef.current, {
-      center: [15.8, 106.8],
-      zoom: 5.5,
-      minZoom: 4.5,
+      center: [16.0, 106.5],
+      zoom: initialZoom,
+      zoomSnap: 0.25,
+      minZoom: 4.25,
       maxZoom: 14,
       zoomControl: false,
       attributionControl: true,
@@ -180,7 +182,16 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
     baseLayerGroupRef.current = baseGroup;
     markersGroupRef.current = markersGroup;
 
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      ro = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      ro.observe(mapContainerRef.current);
+    }
+
     return () => {
+      ro?.disconnect();
       map.remove();
       mapRef.current = null;
       baseLayerGroupRef.current = null;
@@ -197,7 +208,7 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
     if (layerMode === 'satellite') {
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,
-        attribution: 'Imagery © Esri, Earthstar Geographics',
+        attribution: 'Imagery © Esri',
       }).addTo(baseGroup);
       L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
@@ -209,12 +220,12 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
     } else if (layerMode === 'terrain') {
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,
-        attribution: 'Topographic Map © Esri',
+        attribution: 'Topographic © Esri',
       }).addTo(baseGroup);
     } else {
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '© OpenStreetMap contributors',
+        attribution: '© OpenStreetMap',
       }).addTo(baseGroup);
     }
   }, [layerMode]);
@@ -249,9 +260,9 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
       const icon = L.divIcon({
         className: 'roar-map-marker',
         html: `
-          <div style="display:flex;align-items:center;gap:6px;transform:translate(-10px,-50%);cursor:pointer;white-space:nowrap;">
-            <span style="width:${isSelected ? 18 : 13}px;height:${isSelected ? 18 : 13}px;border-radius:9999px;background:${pinBg};border:2.5px solid ${ringColor};box-shadow:0 2px 8px rgba(0,0,0,0.55);display:inline-block;"></span>
-            <span style="background:${isSelected ? '#111111' : 'rgba(0,45,27,0.9)'};color:${isSelected ? '#C6A667' : '#F8F5EF'};border:1px solid ${isSelected ? '#C6A667' : 'rgba(255,255,255,0.28)'};padding:2px 7px;border-radius:5px;font-size:${isSelected ? '11.5px' : '10.5px'};font-weight:${isSelected ? '700' : '600'};box-shadow:0 2px 6px rgba(0,0,0,0.45);font-family:'Be Vietnam Pro',sans-serif;">
+          <div style="display:flex;align-items:center;gap:5px;transform:translate(-8px,-50%);cursor:pointer;white-space:nowrap;">
+            <span style="width:${isSelected ? 15 : 11}px;height:${isSelected ? 15 : 11}px;border-radius:9999px;background:${pinBg};border:2px solid ${ringColor};box-shadow:0 2px 6px rgba(0,0,0,0.55);display:inline-block;"></span>
+            <span style="background:${isSelected ? '#111111' : 'rgba(0,45,27,0.9)'};color:${isSelected ? '#C6A667' : '#F8F5EF'};border:1px solid ${isSelected ? '#C6A667' : 'rgba(255,255,255,0.28)'};padding:1px 6px;border-radius:4px;font-size:${isSelected ? '11px' : '10px'};font-weight:${isSelected ? '700' : '600'};box-shadow:0 2px 5px rgba(0,0,0,0.45);font-family:'Be Vietnam Pro',sans-serif;">
               ${label}
             </span>
           </div>
@@ -263,12 +274,12 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
       const marker = L.marker([origin.latitude, origin.longitude], { icon }).addTo(markersGroup);
       marker.on('click', () => {
         setSelectedSlug(origin.slug);
-        map.flyTo([origin.latitude, origin.longitude], Math.max(map.getZoom(), 8), { duration: 0.65 });
+        map.flyTo([origin.latitude, origin.longitude], Math.max(map.getZoom(), 7.5), { duration: 0.65 });
       });
 
       marker.bindTooltip(
         `<div style="font-family:'Be Vietnam Pro',sans-serif;font-size:11px;"><strong>${label}</strong><br/><span>${origin.elevation} · ${tooltipTag}</span></div>`,
-        { direction: 'top', offset: [0, -10] }
+        { direction: 'top', offset: [0, -8] }
       );
     });
   }, [filteredOrigins, selectedOrigin, lang, t]);
@@ -284,13 +295,14 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
   const handleSelectRegion = (origin: CoffeeOrigin) => {
     setSelectedSlug(origin.slug);
     if (mapRef.current) {
-      mapRef.current.flyTo([origin.latitude, origin.longitude], 8, { duration: 0.7 });
+      mapRef.current.flyTo([origin.latitude, origin.longitude], 7.5, { duration: 0.65 });
     }
   };
 
   const resetVietnamView = () => {
     if (mapRef.current) {
-      mapRef.current.flyTo([15.8, 106.8], 5.5, { duration: 0.6 });
+      const targetZoom = typeof window !== 'undefined' && window.innerWidth < 640 ? 4.5 : 5;
+      mapRef.current.flyTo([16.0, 106.5], targetZoom, { duration: 0.55 });
     }
   };
 
@@ -306,83 +318,35 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
     <div
       className={`${
         fullscreen
-          ? 'fixed inset-0 z-50 bg-[#F8F5EF] dark:bg-[#0E1512] p-4 sm:p-6 overflow-y-auto'
-          : 'bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden'
+          ? 'fixed inset-0 z-50 bg-[#F8F5EF] dark:bg-[#0E1512] p-3 sm:p-5 overflow-y-auto flex items-center'
+          : 'bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden shadow-xs'
       }`}
     >
       <div
-        className={`grid grid-cols-1 lg:grid-cols-12 ${
-          fullscreen ? 'max-w-[1360px] mx-auto bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden' : ''
+        className={`grid grid-cols-1 lg:grid-cols-12 w-full ${
+          fullscreen
+            ? 'max-w-[1360px] mx-auto bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden'
+            : ''
         }`}
       >
         {/* Real-World Imagery Map Panel */}
-        <div className="lg:col-span-6 bg-[#003D25] text-[#F8F5EF] relative flex flex-col justify-between p-4 sm:p-5 gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 z-10">
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.15em] text-[#C6A667] font-semibold">
-                {t('Bản đồ Vệ tinh & Địa lý Cà phê Việt Nam', 'Vietnam Coffee Origins — Real Imagery Map')}
-              </p>
-              <p className="text-xs text-[#F8F5EF]/75 mt-0.5">
-                {t(
-                  `${origins.length} vùng trồng trọng điểm từ Tây Bắc đến Tây Nguyên & Đông Nam Bộ`,
-                  `${origins.length} authentic regions from Northwest Mountains to Central Highlands`
-                )}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => mapRef.current?.zoomIn()}
-                aria-label="Zoom in"
-                className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => mapRef.current?.zoomOut()}
-                aria-label="Zoom out"
-                className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={resetVietnamView}
-                aria-label="Reset map view"
-                title={t('Toàn cảnh Việt Nam', 'Full Vietnam View')}
-                className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setFullscreen((f) => !f)}
-                aria-label="Toggle fullscreen"
-                className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-              >
-                {fullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Real Layer Mode Switcher + Macro Zone Filter */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="inline-flex items-center gap-1 bg-[#002818] p-1 rounded-lg border border-white/15">
-              <Layers className="w-3.5 h-3.5 text-[#C6A667] mx-1" />
+        <div className="lg:col-span-6 bg-[#003D25] text-[#F8F5EF] relative flex flex-col p-3 sm:p-3.5 gap-2">
+          {/* Single Compact Toolbar: Layer Mode + Controls */}
+          <div className="flex items-center justify-between gap-1.5 z-10">
+            <div className="inline-flex items-center gap-0.5 bg-[#002818] p-0.5 rounded-lg border border-white/15 min-w-0 overflow-x-auto no-scrollbar">
+              <Layers className="w-3.5 h-3.5 text-[#C6A667] mx-1 shrink-0 hidden sm:block" />
               {(
                 [
-                  { id: 'satellite', vi: 'Ảnh Vệ Tinh Thật', en: 'Satellite Earth' },
-                  { id: 'terrain', vi: 'Địa Hình Cao Độ', en: 'Terrain Topo' },
-                  { id: 'street', vi: 'Bản Đồ Hành Chính', en: 'Street Map' },
+                  { id: 'satellite', vi: 'Vệ tinh', en: 'Satellite' },
+                  { id: 'terrain', vi: 'Địa hình', en: 'Terrain' },
+                  { id: 'street', vi: 'Hành chính', en: 'Street' },
                 ] as const
               ).map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setLayerMode(m.id)}
-                  className={`px-2 py-1 rounded transition-colors cursor-pointer ${
+                  className={`px-2 py-1 rounded text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
                     layerMode === m.id ? 'bg-[#C6A667] text-[#111111] font-semibold' : 'text-white/80 hover:text-white'
                   }`}
                 >
@@ -391,54 +355,81 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
               ))}
             </div>
 
-            {selectedOrigin && (
+            <div className="flex items-center gap-1 shrink-0">
+              {selectedOrigin && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectRegion(selectedOrigin)}
+                  aria-label={t('Phóng to vùng đang chọn', 'Focus selected region')}
+                  title={t('Phóng to vùng đang chọn', 'Focus selected region')}
+                  className="h-7 px-2 rounded bg-white/10 hover:bg-white/20 text-[#C6A667] inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer"
+                >
+                  <LocateFixed className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">{t('Định vị', 'Focus')}</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => handleSelectRegion(selectedOrigin)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[#C6A667] cursor-pointer"
+                onClick={() => mapRef.current?.zoomIn()}
+                aria-label="Zoom in"
+                className="w-7 h-7 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
               >
-                <LocateFixed className="w-3 h-3" />
-                <span>{t('Phóng to vùng đang chọn', 'Focus selected region')}</span>
+                <Plus className="w-3.5 h-3.5" />
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => mapRef.current?.zoomOut()}
+                aria-label="Zoom out"
+                className="w-7 h-7 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={resetVietnamView}
+                aria-label="Reset map view"
+                title={t('Toàn cảnh Việt Nam', 'Full Vietnam View')}
+                className="w-7 h-7 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setFullscreen((f) => !f)}
+                aria-label="Toggle fullscreen"
+                className="w-7 h-7 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+              >
+                {fullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </div>
 
           {/* Interactive Leaflet Real Map Container */}
           <div
             ref={mapContainerRef}
             className={`w-full rounded-lg overflow-hidden border border-[#C6A667]/30 bg-[#0b1f16] z-0 ${
-              fullscreen ? 'h-[480px] lg:h-[580px]' : 'h-[400px] lg:h-[460px]'
+              fullscreen ? 'h-[48vh] lg:h-[64vh]' : 'h-[215px] sm:h-[260px] lg:flex-1 lg:min-h-[345px]'
             }`}
           />
 
-          {/* Macro Zone Filter & Full Region Buttons */}
-          <div className="space-y-2.5 z-10">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#F8F5EF]/80">
-              <div className="flex items-center gap-3.5">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#C6A667] ring-1 ring-white" />
-                  {t('Vùng thu mua trọng tâm ROAR', 'ROAR Sourcing Focus')}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#00552B] ring-1 ring-white" />
-                  {t('Địa lý vùng cà phê Việt Nam', 'Vietnam Coffee Region')}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1">
+          {/* Compact Macro Zone Filter + Horizontal/Compact Region Strip */}
+          <div className="space-y-1.5 z-10">
+            <div className="flex items-center justify-between gap-2 text-[10.5px]">
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar touch-pan-x min-w-0">
                 {(
                   [
                     { id: 'all', vi: 'Tất cả (10)', en: 'All (10)' },
-                    { id: 'tay_nguyen', vi: 'Tây Nguyên (5)', en: 'Central Highlands (5)' },
-                    { id: 'tay_bac', vi: 'Tây Bắc (2)', en: 'Northwest (2)' },
-                    { id: 'mien_trung', vi: 'Miền Trung (2)', en: 'Central (2)' },
-                    { id: 'dong_nam_bo', vi: 'Đông Nam Bộ (1)', en: 'Southeast (1)' },
+                    { id: 'tay_nguyen', vi: 'Tây Nguyên', en: 'Highlands' },
+                    { id: 'tay_bac', vi: 'Tây Bắc', en: 'Northwest' },
+                    { id: 'mien_trung', vi: 'Miền Trung', en: 'Central' },
+                    { id: 'dong_nam_bo', vi: 'Đông Nam Bộ', en: 'Southeast' },
                   ] as const
                 ).map((z) => (
                   <button
                     key={z.id}
                     type="button"
                     onClick={() => setZoneFilter(z.id)}
-                    className={`px-2 py-0.5 rounded text-[10.5px] cursor-pointer ${
+                    className={`px-2 py-0.5 rounded whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                       zoneFilter === z.id ? 'bg-white text-[#003D25] font-semibold' : 'bg-white/10 text-white/80 hover:bg-white/20'
                     }`}
                   >
@@ -446,18 +437,29 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
                   </button>
                 ))}
               </div>
+
+              <div className="hidden sm:flex items-center gap-2.5 text-[10px] text-[#F8F5EF]/80 shrink-0">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full bg-[#C6A667] ring-1 ring-white" />
+                  {t('ROAR', 'ROAR')}
+                </span>
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full bg-[#00552B] ring-1 ring-white" />
+                  {t('Vùng VN', 'VN Region')}
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex overflow-x-auto no-scrollbar touch-pan-x sm:flex-wrap gap-1.5 pb-0.5 sm:pb-0">
               {filteredOrigins.map((o) => (
                 <button
                   key={o.slug}
                   type="button"
                   onClick={() => handleSelectRegion(o)}
-                  className={`px-2.5 py-1 rounded text-[11px] cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded text-[11px] cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                     selectedOrigin?.slug === o.slug
-                      ? 'bg-[#C6A667] text-[#111111] font-semibold'
-                      : 'bg-white/10 text-white hover:bg-white/20'
+                      ? 'bg-[#C6A667] text-[#111111] font-semibold shadow-xs'
+                      : 'bg-white/10 text-white/90 hover:bg-white/20'
                   }`}
                 >
                   {lang === 'vi' ? o.region_name_vi : o.region_name_en}
@@ -467,104 +469,110 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
           </div>
         </div>
 
-        {/* Detailed Region Information Panel */}
+        {/* Detailed Region Information Panel — Viewport-Fitted */}
         {selectedOrigin && (
-          <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-5 bg-white dark:bg-[#16221C]">
-            <div className="space-y-4">
-              <div className="relative h-48 sm:h-52 rounded-lg overflow-hidden bg-[#F8F5EF] dark:bg-[#0E1512]">
+          <div className="lg:col-span-6 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 bg-white dark:bg-[#16221C] min-w-0">
+            <div className="space-y-2.5">
+              {/* Compact Visual Banner with Title & GPS Overlay */}
+              <div className="relative h-[108px] sm:h-[126px] rounded-lg overflow-hidden bg-[#0E1512]">
                 <MediaImage
                   imageKey={selectedOrigin.image_key}
                   alt={lang === 'vi' ? selectedOrigin.region_name_vi : selectedOrigin.region_name_en}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-3 flex items-center justify-between gap-2">
-                  <p className="text-[11px] text-white/90">{selectedOrigin.photo_attribution}</p>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/20" />
+                <div className="absolute top-2 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/55 backdrop-blur-xs text-[10px] font-semibold text-[#F8F5EF]">
+                    <MapPin className="w-3 h-3 text-[#C6A667] shrink-0" />
+                    <span className="truncate">
+                      {selectedOrigin.sourcing_status === 'confirmed_sourcing'
+                        ? t('Vùng thu mua trọng tâm ROAR', 'ROAR Sourcing Focus')
+                        : t('Hồ sơ vùng trồng Việt Nam', 'Vietnam Origin Profile')}
+                    </span>
+                  </span>
                   {extra && (
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#C6A667] text-[#111111] shrink-0">
                       {lang === 'vi' ? extra.zoneVi : extra.zoneEn}
                     </span>
                   )}
                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-xs text-[#00552B] dark:text-[#C6A667] font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5" />
-                    {selectedOrigin.sourcing_status === 'confirmed_sourcing'
-                      ? t('Vùng thu mua trọng tâm ROAR COFFEE', 'ROAR COFFEE Sourcing Evaluation Region')
-                      : t('Địa lý cà phê Việt Nam (Hồ sơ vùng trồng)', 'Vietnamese Coffee Geography (Regional Profile)')}
+                <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5 pt-4 flex items-end justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="text-lg sm:text-xl font-bold text-white leading-tight truncate">
+                      {lang === 'vi' ? selectedOrigin.region_name_vi : selectedOrigin.region_name_en}
+                    </h3>
+                    <p className="text-[10px] text-white/75 truncate">{selectedOrigin.photo_attribution}</p>
+                  </div>
+                  <span className="font-mono text-[10px] text-white/85 bg-black/45 px-1.5 py-0.5 rounded tabular-nums shrink-0">
+                    {selectedOrigin.latitude.toFixed(2)}°N, {selectedOrigin.longitude.toFixed(2)}°E
                   </span>
-                  <span className="font-mono text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 tabular-nums">
-                    {selectedOrigin.latitude.toFixed(4)}°N, {selectedOrigin.longitude.toFixed(4)}°E
-                  </span>
-                </div>
-
-                <h3 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
-                  {lang === 'vi' ? selectedOrigin.region_name_vi : selectedOrigin.region_name_en}
-                </h3>
-
-                {/* Sub-regions / Districts */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[11px] text-[#202020]/55 dark:text-[#F1EFEA]/55 mr-1">
-                    {t('Tiểu vùng & huyện trọng điểm:', 'Key Districts & Sub-regions:')}
-                  </span>
-                  {localityChips.map((loc) => (
-                    <span
-                      key={loc}
-                      className="text-[11px] px-2 py-0.5 rounded bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 text-[#202020]/85 dark:text-[#F1EFEA]/85 font-medium"
-                    >
-                      {loc}
-                    </span>
-                  ))}
                 </div>
               </div>
 
-              <p className="text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85 leading-relaxed">
+              {/* Sub-regions / Districts (single scrollable strip on mobile) */}
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar touch-pan-x sm:flex-wrap">
+                <span className="text-[10.5px] text-[#202020]/55 dark:text-[#F1EFEA]/55 shrink-0 mr-0.5">
+                  {t('Tiểu vùng:', 'Districts:')}
+                </span>
+                {localityChips.map((loc) => (
+                  <span
+                    key={loc}
+                    className="text-[10.5px] px-2 py-0.5 rounded bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 text-[#202020]/85 dark:text-[#F1EFEA]/85 font-medium whitespace-nowrap shrink-0"
+                  >
+                    {loc}
+                  </span>
+                ))}
+              </div>
+
+              {/* Concise Characteristics */}
+              <p className="text-xs text-[#202020]/85 dark:text-[#F1EFEA]/85 leading-relaxed line-clamp-2 sm:line-clamp-3">
                 {lang === 'vi' ? selectedOrigin.characteristics_vi : selectedOrigin.characteristics_en}
               </p>
 
-              {/* Agronomy & Terroir Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-[#202020]/10 dark:border-white/10 text-xs">
-                <div>
-                  <span className="text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Độ cao vùng trồng', 'Elevation Band')}</span>
-                  <span className="font-semibold text-[#202020] dark:text-[#F1EFEA] tabular-nums">{selectedOrigin.elevation}</span>
+              {/* Unified 6-Metric Agronomy & Terroir Grid (2x3 mobile, 3x2 desktop) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-2.5 gap-y-2 p-2.5 rounded-lg bg-[#F8F5EF]/80 dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 text-[11px]">
+                <div className="min-w-0">
+                  <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Độ cao', 'Elevation')}</span>
+                  <span className="font-semibold text-[#202020] dark:text-[#F1EFEA] tabular-nums line-clamp-1">{selectedOrigin.elevation}</span>
                 </div>
-                <div>
-                  <span className="text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Giống cà phê', 'Coffee Species & Varieties')}</span>
-                  <span className="font-semibold text-[#202020] dark:text-[#F1EFEA]">{selectedOrigin.varieties}</span>
+                {extra && (
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Mùa thu hoạch', 'Harvest')}</span>
+                    <span className="font-semibold text-[#00552B] dark:text-[#C6A667] line-clamp-1">{lang === 'vi' ? extra.harvestVi : extra.harvestEn}</span>
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Giống cà phê', 'Varieties')}</span>
+                  <span className="font-semibold text-[#202020] dark:text-[#F1EFEA] line-clamp-2 leading-snug">{selectedOrigin.varieties}</span>
                 </div>
-                <div>
-                  <span className="text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Phương pháp sơ chế', 'Processing Methods')}</span>
-                  <span className="font-semibold text-[#202020] dark:text-[#F1EFEA]">{selectedOrigin.processing_methods}</span>
+                <div className="min-w-0">
+                  <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Sơ chế', 'Processing')}</span>
+                  <span className="font-semibold text-[#202020] dark:text-[#F1EFEA] line-clamp-2 leading-snug">{selectedOrigin.processing_methods}</span>
                 </div>
+                {extra && (
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Thổ nhưỡng', 'Soil')}</span>
+                    <span className="font-medium text-[#202020] dark:text-[#F1EFEA] line-clamp-2 leading-snug">{lang === 'vi' ? extra.soilVi : extra.soilEn}</span>
+                  </div>
+                )}
+                {extra && (
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Vi khí hậu', 'Microclimate')}</span>
+                    <span className="font-medium text-[#202020] dark:text-[#F1EFEA] line-clamp-2 leading-snug">{lang === 'vi' ? extra.climateVi : extra.climateEn}</span>
+                  </div>
+                )}
               </div>
 
-              {extra && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs bg-[#F8F5EF]/70 dark:bg-[#0E1512] p-3 rounded-lg border border-[#202020]/8 dark:border-white/10">
-                  <div>
-                    <span className="text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Mùa thu hoạch', 'Harvest Window')}</span>
-                    <span className="font-semibold text-[#00552B] dark:text-[#C6A667]">{lang === 'vi' ? extra.harvestVi : extra.harvestEn}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Thổ nhưỡng', 'Soil Profile')}</span>
-                    <span className="font-medium text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? extra.soilVi : extra.soilEn}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#202020]/55 dark:text-[#F1EFEA]/55 block">{t('Vi khí hậu', 'Microclimate')}</span>
-                    <span className="font-medium text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? extra.climateVi : extra.climateEn}</span>
-                  </div>
-                </div>
-              )}
-
-              <div className="p-3.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 text-xs text-[#202020]/80 dark:text-[#F1EFEA]/80">
-                <strong className="text-[#00552B] dark:text-[#C6A667]">{t('Minh bạch nguồn gốc: ', 'Sourcing Transparency: ')}</strong>
+              {/* Compact Transparency Note */}
+              <div className="px-2.5 py-2 rounded-lg bg-[#00552B]/6 dark:bg-[#0E1512] border border-[#00552B]/15 dark:border-white/10 text-[11px] leading-snug text-[#202020]/80 dark:text-[#F1EFEA]/80 line-clamp-2">
+                <strong className="text-[#00552B] dark:text-[#C6A667]">{t('Minh bạch nguồn gốc: ', 'Sourcing Note: ')}</strong>
                 {lang === 'vi' ? selectedOrigin.sourcing_note_vi : selectedOrigin.sourcing_note_en}
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#202020]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2 text-xs">
+            {/* Compact SKU Links Footer */}
+            <div className="pt-2 border-t border-[#202020]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
                 {selectedOrigin.related_skus.slice(0, 4).map((sku) => (
                   <Link
                     key={sku}
@@ -581,7 +589,7 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
                                 : localePath('/shop')
                         : `${localePath('/coffee/green-beans')}?q=${encodeURIComponent(sku)}`
                     }
-                    className="font-mono px-2.5 py-1 rounded bg-[#00552B]/8 dark:bg-[#00552B]/30 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white transition-colors"
+                    className="font-mono px-2 py-0.5 rounded bg-[#00552B]/8 dark:bg-[#00552B]/30 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white transition-colors"
                   >
                     {sku}
                   </Link>
@@ -590,9 +598,9 @@ export const VietnamOriginMap: React.FC<VietnamOriginMapProps> = ({ compact = fa
               {compact && (
                 <Link
                   to={localePath('/origins')}
-                  className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+                  className="text-[11.5px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
                 >
-                  {t('Mở trang Bản đồ chi tiết →', 'Open Full Origin Map →')}
+                  {t('Bản đồ chi tiết →', 'Full Origin Map →')}
                 </Link>
               )}
             </div>

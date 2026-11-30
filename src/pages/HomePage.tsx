@@ -2748,13 +2748,13 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 6. VIETNAMESE COFFEE ORIGIN MAP */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-3">
-        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 sm:py-4 space-y-2.5">
+        <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
               {t('Khám phá vùng nguyên liệu cà phê Việt Nam', 'Discover the Origins of Vietnamese Coffee')}
             </p>
-            <h2 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-1">
+            <h2 className="text-lg sm:text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] mt-0.5 leading-snug">
               {t('10 Vùng Trồng Cà Phê Việt Nam — Bản Đồ Vệ Tinh & Địa Hình Thật', '10 Vietnamese Coffee Regions — Real Satellite & Terrain Map')}
             </h2>
           </div>

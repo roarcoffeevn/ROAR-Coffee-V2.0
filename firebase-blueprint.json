@@ -1750,6 +1750,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["subId", "email", "lang", "createdAt"]
+    },
+    "CloudMemberVault": {
+      "title": "CloudMemberVault",
+      "description": "Zero-PII cross-device member recovery record keyed by 64-char SHA-256 digest of (identifier + password); never stores raw passwords or PII.",
+      "type": "object",
+      "properties": {
+        "vaultKey": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "memberCode": { "type": "string", "minLength": 3, "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["customer", "b2b_partner"] },
+        "linkedOrderNumbers": { "type": "array", "maxItems": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["vaultKey", "memberCode", "displayName", "role", "linkedOrderNumbers", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1868,6 +1883,10 @@
     "/cloud_newsletter/{subId}": {
       "schema": { "$ref": "#/entities/CloudNewsletter" },
       "description": "Live newsletter subscriptions (admin-only read)."
+    },
+    "/cloud_member_vault/{vaultKey}": {
+      "schema": { "$ref": "#/entities/CloudMemberVault" },
+      "description": "Zero-PII cross-device member login & order linkage keyed by 64-char SHA-256 digest of identifier + password."
     }
   }
 }

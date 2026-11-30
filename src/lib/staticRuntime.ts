@@ -48,7 +48,9 @@ import {
   pushCloudNewsletter,
   pushCloudOrder,
   pushCloudWalletTopup,
+  recoverCloudMemberByCredentials,
   syncMemberGameProgressToCloud,
+  upsertCloudMemberVault,
 } from './vercelCloudStore';
 
 const STATIC_STATE_KEY = 'roar_static_runtime_v1';
@@ -304,6 +306,7 @@ interface StaticRuntimeState {
   subscriptions?: any[];
   crmRules?: CrmRuleRecord[];
   crmRuns?: CrmRunRecord[];
+  combos?: any[];
   userNotifications?: Array<{
     id: number;
     user_id: number;
@@ -325,7 +328,7 @@ function getDefaultUsers(): StaticUserRecord[] {
       email: 'admin@roarcoffee.vn',
       password: 'RoarAdmin2026!',
       fullName: 'ROAR Super Admin',
-      phone: '0901234567',
+      phone: '0904313192',
       role: 'admin',
       adminRole: 'super_admin',
       adminPermissions: [...ALL_ADMIN_PERMISSIONS],
@@ -846,6 +849,22 @@ export async function handleStaticApiFallback(
       role: newUser.role,
       companyName: newUser.companyName,
     });
+    void upsertCloudMemberVault({
+      identifier: newUser.email,
+      password,
+      memberCode: newUser.memberCode,
+      displayName: newUser.fullName,
+      role: newUser.role,
+    });
+    if (newUser.phone && newUser.phone.replace(/\D/g, '').length >= 8) {
+      void upsertCloudMemberVault({
+        identifier: newUser.phone.replace(/\D/g, ''),
+        password,
+        memberCode: newUser.memberCode,
+        displayName: newUser.fullName,
+        role: newUser.role,
+      });
+    }
     return jsonResponse({ ok: true, user: toPublicUser(newUser), token: `static-token-${newUser.id}` }, 201);
   }
 
@@ -911,8 +930,101 @@ export async function handleStaticApiFallback(
         writeState(state);
       }
     }
+    // Cross-device Cloud Member Vault recovery on new phones / browsers (Vercel Production)
+    if (!found && email && password) {
+      const normalizedId = email.includes('@') ? email : email.replace(/\D/g, '') || email;
+      const recovered = await recoverCloudMemberByCredentials(normalizedId, password);
+      if (recovered) {
+        const nextId = Math.max(10, ...state.users.map((u) => u.id)) + 1;
+        found = {
+          id: nextId,
+          email: email.includes('@') ? email : `${normalizedId}@member.roarcoffee.vn`,
+          password,
+          fullName: recovered.displayName,
+          phone: email.includes('@') ? '' : normalizedId,
+          role: recovered.role,
+          memberCode: recovered.memberCode,
+          tier: recovered.tier || 'ROAR Member',
+          emailVerified: true,
+          walletBalance: recovered.approvedWalletVnd,
+          points: recovered.approvedPoints,
+          createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+        };
+        state.users.push(found);
+
+        // Restore 53+ mini-game progress hub from Cloud Firestore
+        if (recovered.gameProgress && Object.keys(recovered.gameProgress).length > 0) {
+          const hub = loadLocalGameProgressHub();
+          for (const [gk, entry] of Object.entries(recovered.gameProgress)) {
+            const prev = hub.byGame[gk];
+            hub.byGame[gk] = {
+              gameKey: gk,
+              currentLevel: Math.max(Number(entry.current_level || 1), Number(prev?.currentLevel || 1)),
+              maxLevel: Math.max(Number(entry.max_level || 1), Number(prev?.maxLevel || 1)),
+              bestScore: Math.max(Number(entry.best_score || 0), Number(prev?.bestScore || 0)),
+              playsCount: Math.max(Number(entry.plays_count || 0), Number(prev?.playsCount || 0)),
+              lastPlayedAt: Math.max(Number(entry.last_played_at || 0), Number(prev?.lastPlayedAt || 0)),
+              updatedAt: new Date().toISOString(),
+            };
+          }
+          if (recovered.lastPlayedGame) hub.lastPlayedGame = recovered.lastPlayedGame;
+          saveLocalGameProgressHub(hub);
+        }
+
+        // Restore linked order summaries from Cloud order tracking
+        for (const lo of recovered.linkedOrders) {
+          if (!state.orders.some((o) => String(o.order_number) === lo.order_number)) {
+            state.orders.unshift({
+              id: Date.now() + Math.floor(Math.random() * 10000),
+              order_number: lo.order_number,
+              user_id: found.id,
+              customer_name: found.fullName,
+              customer_email: found.email,
+              customer_phone: found.phone,
+              shipping_address: '',
+              currency: 'VND',
+              subtotal: lo.total,
+              discount_amount: 0,
+              points_redeemed: 0,
+              points_discount: 0,
+              shipping_fee: 0,
+              total: lo.total,
+              voucher_code: '',
+              payment_method: 'vietqr',
+              payment_status: lo.payment_status,
+              order_status: lo.order_status,
+              tracking_code: lo.tracking_code,
+              notes: '',
+              created_at: lo.created_at,
+              updated_at: lo.updated_at,
+              items: [],
+            });
+          }
+        }
+        writeState(state);
+      }
+    }
     if (!found) {
       return jsonResponse({ error: 'Sai email hoặc mật khẩu.' }, 401);
+    }
+    // Sync latest authoritative wallet/points + keep cross-device vault up to date
+    if (found.role !== 'admin' && found.memberCode) {
+      const liveSync = await fetchCloudMemberSync(found.memberCode);
+      if (liveSync) {
+        found.walletBalance = Math.max(Number(found.walletBalance || 0), liveSync.approvedWalletVnd);
+        found.points = Math.max(Number(found.points || 0), liveSync.approvedPoints);
+        if (liveSync.tier) found.tier = liveSync.tier;
+        writeState(state);
+      }
+      if (password) {
+        void upsertCloudMemberVault({
+          identifier: found.email,
+          password,
+          memberCode: found.memberCode,
+          displayName: found.fullName,
+          role: found.role,
+        });
+      }
     }
     if (syncStaticUserTier(state, found)) writeState(state);
     return jsonResponse({ ok: true, user: toPublicUser(found), token: `static-token-${found.id}` });
@@ -1563,6 +1675,16 @@ export async function handleStaticApiFallback(
       notes: newOrder.notes,
       items: resolvedItems,
     });
+    if (resolvedCustomer.user.role !== 'admin' && resolvedCustomer.user.password) {
+      void upsertCloudMemberVault({
+        identifier: resolvedCustomer.user.email,
+        password: resolvedCustomer.user.password,
+        memberCode: resolvedCustomer.user.memberCode,
+        displayName: resolvedCustomer.user.fullName,
+        role: resolvedCustomer.user.role,
+        addOrderNumber: newOrder.order_number,
+      });
+    }
     return jsonResponse({
       ok: true,
       order: {
@@ -4076,21 +4198,241 @@ export async function handleStaticApiFallback(
     return jsonResponse({ ok: true, review: entry }, 201);
   }
 
-  // Smart Combos (Static Snapshot Parity)
+  // Smart Combos & Admin Storefront Combo Manager (Full Production Parity)
+  const mapStaticCombo = (r: any) => ({
+    ...r,
+    id: Number(r.id || 0),
+    active: r.active === 0 || r.active === false ? 0 : 1,
+    is_featured: r.is_featured === 0 || r.is_featured === false ? 0 : 1,
+    discount_pct: Number(r.discount_pct ?? 12),
+    sort_order: Number(r.sort_order ?? 10),
+    productSlugs: Array.isArray(r.productSlugs)
+      ? r.productSlugs.map(String)
+      : (() => {
+          try {
+            const parsed = JSON.parse(r.product_slugs_json || '[]');
+            return Array.isArray(parsed) ? parsed.map(String) : [];
+          } catch {
+            return [];
+          }
+        })(),
+  });
+
+  const ensureStaticCombos = () => {
+    if (!Array.isArray(state.combos) || state.combos.length === 0) {
+      const fromSnap = Array.isArray(snap?.tables?.combos) ? snap.tables.combos : [];
+      if (fromSnap.length > 0) {
+        state.combos = fromSnap.map(mapStaticCombo);
+        writeState(state);
+      } else {
+        state.combos = [
+          {
+            id: 1,
+            slug: 'combo-morning',
+            title_vi: 'Combo Sáng Bản Lĩnh',
+            title_en: 'Bold Morning Ritual Duo',
+            desc_vi: 'Rang xay Phin đậm đà + Hòa tan Gold tiện lợi cho cả ngày năng lượng.',
+            desc_en: 'Traditional Phin roast paired with Gold Freeze-Dried Instant.',
+            badge_text: 'ROARCOMBO12 · -12%',
+            discount_pct: 12,
+            promo_code: 'ROARCOMBO12',
+            product_slugs_json: JSON.stringify(['roar-phin-heritage', 'instant-gold-collection']),
+            productSlugs: ['roar-phin-heritage', 'instant-gold-collection'],
+            season_tag: 'all',
+            starts_at: '',
+            ends_at: '',
+            gift_note_vi: '',
+            gift_note_en: '',
+            active: 1,
+            is_featured: 1,
+            sort_order: 1,
+            updated_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          },
+          {
+            id: 2,
+            slug: 'combo-chill',
+            title_vi: 'Combo Chill Cuối Tuần',
+            title_en: 'Weekend Slow Chill Set',
+            desc_vi: 'Espresso Gold pha máy chuẩn quán kết hợp Arabica Selection cân bằng.',
+            desc_en: 'Artisan Espresso Gold paired with aromatic Arabica balance.',
+            badge_text: 'ROARCOMBO12 · -12%',
+            discount_pct: 12,
+            promo_code: 'ROARCOMBO12',
+            product_slugs_json: JSON.stringify(['roar-espresso-gold', 'arabica-selection']),
+            productSlugs: ['roar-espresso-gold', 'arabica-selection'],
+            season_tag: 'all',
+            starts_at: '',
+            ends_at: '',
+            gift_note_vi: '',
+            gift_note_en: '',
+            active: 1,
+            is_featured: 1,
+            sort_order: 2,
+            updated_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          },
+          {
+            id: 3,
+            slug: 'combo-highland',
+            title_vi: 'Combo Quà Cao Nguyên',
+            title_en: 'Highland Reserve Gift Set',
+            desc_vi: 'Bộ đôi Signature Reserve & Tiêu đen Cối xay Tây Nguyên biếu tặng chuẩn sang.',
+            desc_en: 'Signature Highland Reserve & Black Pepper Grinder ready for gifting.',
+            badge_text: 'ROARCOMBO12 · -12%',
+            discount_pct: 12,
+            promo_code: 'ROARCOMBO12',
+            product_slugs_json: JSON.stringify(['signature-reserve', 'tieu-den-hat-coi-xay-70g']),
+            productSlugs: ['signature-reserve', 'tieu-den-hat-coi-xay-70g'],
+            season_tag: 'winter_festive',
+            starts_at: '',
+            ends_at: '',
+            gift_note_vi: 'Tặng kèm túi giấy ROAR cao cấp & thiệp lời chúc',
+            gift_note_en: 'Includes ROAR gift bag & greeting card',
+            active: 1,
+            is_featured: 1,
+            sort_order: 3,
+            updated_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          },
+        ];
+        writeState(state);
+      }
+    }
+    return state.combos.map(mapStaticCombo);
+  };
+
   if (pathname === '/api/combos' && method === 'GET') {
-    const rows = (snap?.tables?.combos || []).filter((r: any) => r.active === 1 || r.active === true);
-    const combos = rows.map((r: any) => ({
-      ...r,
-      productSlugs: (() => {
-        try {
-          const parsed = JSON.parse(r.product_slugs_json || '[]');
-          return Array.isArray(parsed) ? parsed.map(String) : [];
-        } catch {
-          return [];
-        }
-      })(),
-    }));
+    const combos = ensureStaticCombos()
+      .filter((r: any) => r.active === 1)
+      .sort((a: any, b: any) => (b.is_featured - a.is_featured) || (a.sort_order - b.sort_order) || (a.id - b.id));
     return jsonResponse({ combos });
+  }
+
+  if (pathname === '/api/admin/combos' && method === 'GET') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const combos = ensureStaticCombos().sort((a: any, b: any) => (a.sort_order - b.sort_order) || (b.id - a.id));
+    return jsonResponse({ combos });
+  }
+
+  if (pathname === '/api/admin/combos' && method === 'POST') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const list = ensureStaticCombos();
+    const titleVi = String(body.title_vi || '').trim();
+    const titleEn = String(body.title_en || '').trim();
+    const productSlugs = Array.isArray(body.productSlugs) ? body.productSlugs.map(String).filter(Boolean).slice(0, 6) : [];
+    if (!titleVi || !titleEn || productSlugs.length === 0) {
+      return jsonResponse({ error: 'Vui lòng nhập tên Combo song ngữ và chọn ít nhất 1 sản phẩm.' }, 400);
+    }
+    const baseSlug = String(body.slug || titleEn || titleVi)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `combo-${Date.now()}`;
+    const slug = list.some((c: any) => c.slug === baseSlug) ? `${baseSlug}-${Date.now().toString(36).slice(-4)}` : baseSlug;
+    const nextId = Math.max(10, ...list.map((c: any) => Number(c.id || 0))) + 1;
+    const nowIso = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const created = {
+      id: nextId,
+      slug,
+      title_vi: titleVi,
+      title_en: titleEn,
+      desc_vi: String(body.desc_vi || '').trim(),
+      desc_en: String(body.desc_en || '').trim(),
+      badge_text: String(body.badge_text || `${body.promo_code || 'ROARCOMBO12'} · -${body.discount_pct ?? 12}%`).trim(),
+      discount_pct: Math.max(0, Math.min(50, Math.round(Number(body.discount_pct ?? 12)))),
+      promo_code: String(body.promo_code || 'ROARCOMBO12').trim().toUpperCase(),
+      product_slugs_json: JSON.stringify(productSlugs),
+      productSlugs,
+      season_tag: String(body.season_tag || 'all').trim(),
+      starts_at: String(body.starts_at || '').trim(),
+      ends_at: String(body.ends_at || '').trim(),
+      gift_note_vi: String(body.gift_note_vi || '').trim(),
+      gift_note_en: String(body.gift_note_en || '').trim(),
+      active: body.active === false || body.active === 0 ? 0 : 1,
+      is_featured: body.is_featured === false || body.is_featured === 0 ? 0 : 1,
+      sort_order: Math.max(0, Math.round(Number(body.sort_order ?? list.length + 1))),
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    state.combos = [...list, created];
+    writeState(state);
+    return jsonResponse({ ok: true, combo: mapStaticCombo(created) }, 201);
+  }
+
+  const adminComboIdMatch = pathname.match(/^\/api\/admin\/combos\/(\d+)$/);
+  if (adminComboIdMatch && method === 'PATCH') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const id = Number(adminComboIdMatch[1]);
+    const list = ensureStaticCombos();
+    const idx = list.findIndex((c: any) => Number(c.id) === id);
+    if (idx < 0) return jsonResponse({ error: 'Không tìm thấy bộ Combo.' }, 404);
+    const prev = list[idx];
+    const nextSlugs = Array.isArray(body.productSlugs)
+      ? body.productSlugs.map(String).filter(Boolean).slice(0, 6)
+      : prev.productSlugs;
+    const updated = {
+      ...prev,
+      slug: body.slug !== undefined ? String(body.slug).trim() || prev.slug : prev.slug,
+      title_vi: body.title_vi !== undefined ? String(body.title_vi).trim() : prev.title_vi,
+      title_en: body.title_en !== undefined ? String(body.title_en).trim() : prev.title_en,
+      desc_vi: body.desc_vi !== undefined ? String(body.desc_vi).trim() : prev.desc_vi,
+      desc_en: body.desc_en !== undefined ? String(body.desc_en).trim() : prev.desc_en,
+      badge_text: body.badge_text !== undefined ? String(body.badge_text).trim() : prev.badge_text,
+      discount_pct: body.discount_pct !== undefined ? Math.max(0, Math.min(50, Math.round(Number(body.discount_pct)))) : prev.discount_pct,
+      promo_code: body.promo_code !== undefined ? String(body.promo_code).trim().toUpperCase() : prev.promo_code,
+      product_slugs_json: JSON.stringify(nextSlugs),
+      productSlugs: nextSlugs,
+      season_tag: body.season_tag !== undefined ? String(body.season_tag).trim() : prev.season_tag,
+      starts_at: body.starts_at !== undefined ? String(body.starts_at).trim() : prev.starts_at,
+      ends_at: body.ends_at !== undefined ? String(body.ends_at).trim() : prev.ends_at,
+      gift_note_vi: body.gift_note_vi !== undefined ? String(body.gift_note_vi).trim() : prev.gift_note_vi,
+      gift_note_en: body.gift_note_en !== undefined ? String(body.gift_note_en).trim() : prev.gift_note_en,
+      active: body.active !== undefined ? (body.active === false || body.active === 0 ? 0 : 1) : prev.active,
+      is_featured: body.is_featured !== undefined ? (body.is_featured === false || body.is_featured === 0 ? 0 : 1) : prev.is_featured,
+      sort_order: body.sort_order !== undefined ? Math.max(0, Math.round(Number(body.sort_order))) : prev.sort_order,
+      updated_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    list[idx] = updated;
+    state.combos = list;
+    writeState(state);
+    return jsonResponse({ ok: true, combo: mapStaticCombo(updated) });
+  }
+
+  if (adminComboIdMatch && method === 'DELETE') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const id = Number(adminComboIdMatch[1]);
+    const list = ensureStaticCombos();
+    state.combos = list.filter((c: any) => Number(c.id) !== id);
+    writeState(state);
+    return jsonResponse({ ok: true });
+  }
+
+  if (pathname === '/api/admin/notifications/broadcast' && method === 'POST') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const targets = state.users.filter((u) => u.role !== 'admin');
+    const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const list = Array.isArray(state.userNotifications) ? state.userNotifications : [];
+    for (const u of targets) {
+      list.unshift({
+        id: Date.now() + Math.floor(Math.random() * 100000),
+        user_id: u.id,
+        title_vi: String(body.titleVi || 'Thông báo ưu đãi ROAR COFFEE'),
+        title_en: String(body.titleEn || 'ROAR COFFEE Promotion'),
+        message_vi: String(body.messageVi || ''),
+        message_en: String(body.messageEn || ''),
+        category: String(body.category || 'promo'),
+        link_url: String(body.linkUrl || '/promotions'),
+        is_read: 0,
+        created_at: nowStr,
+      });
+    }
+    state.userNotifications = list.slice(0, 300);
+    writeState(state);
+    return jsonResponse({ ok: true, sentCount: targets.length });
   }
 
   // Roast Batch Traceability Lookup (Static Snapshot Parity)

@@ -23,6 +23,7 @@ import { registerVisitAnalyticsRoutes } from './server/analyticsVisits.ts';
 import { attachRealtimeWebSocketServer, registerRealtimeSagaRoutes } from './server/realtimeSaga.ts';
 import { hashBackupCode, verifyTotpCode } from './server/totp.ts';
 import { dispatchB2BInquiryEmail, dispatchOrderConfirmationEmail } from './server/mailer.ts';
+import { dispatchAdminNotification } from './api/notify.ts';
 import { buildLiveShippingTracking } from './src/lib/shippingTracking.ts';
 import {
   buildCmsSnapshot,
@@ -9221,6 +9222,15 @@ app.get('/api/admin/gifts/unboxings', requirePermission('promotions'), (_req, re
 
 registerMarketPricesRoutes(app, db, { isProd: IS_PROD, requirePermission });
 registerVisitAnalyticsRoutes(app, db);
+
+app.post('/api/notify', async (req, res) => {
+  try {
+    const result = await dispatchAdminNotification((req.body || {}) as Record<string, unknown>);
+    res.status(result.status).json(result.payload);
+  } catch {
+    res.status(400).json({ ok: false, error: 'Invalid request payload' });
+  }
+});
 
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ ok: true, env: IS_PROD ? 'production' : 'development' });
