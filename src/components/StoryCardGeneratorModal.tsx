@@ -802,7 +802,7 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
   const bodyContent = (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left: Controls */}
-      <div className="lg:col-span-7 space-y-5">
+      <div className="lg:col-span-7 min-w-0 space-y-5">
         <div className="space-y-1">
           <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
             {t('Chia sẻ mạng xã hội · Kèm mã mời nhận 50.000₫', 'Social Story Studio · Includes 50.000₫ Invite Code')}
@@ -821,7 +821,7 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
         {/* Archetype Selector */}
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-[#202020] dark:text-[#F1EFEA]">
-            {t('1. Chọn 1 trong 7 Gu Cá Tính ROAR', '1. Choose Your Coffee Archetype')}
+            {t(`1. Chọn 1 trong ${ARCHETYPE_PRESETS.length} Gu Cá Tính ROAR`, `1. Choose 1 of ${ARCHETYPE_PRESETS.length} Coffee Archetypes`)}
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {ARCHETYPE_PRESETS.map((a) => {
@@ -831,7 +831,7 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
                   key={a.slug}
                   type="button"
                   onClick={() => setArchetypeSlug(a.slug)}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold text-left border transition-colors cursor-pointer whitespace-nowrap truncate ${
+                  className={`min-w-0 px-3 py-2 rounded-lg text-xs font-semibold text-left border transition-colors cursor-pointer whitespace-nowrap truncate ${
                     active
                       ? 'bg-[#00552B] text-white border-[#00552B]'
                       : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/12 dark:border-white/15 hover:border-[#00552B] text-[#202020] dark:text-[#F1EFEA]'
@@ -846,7 +846,7 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
 
         {/* Name & Custom Quote */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] mb-1">
               {t('2. Tên hiển thị trên thẻ', '2. Name on Card')}
             </label>
@@ -859,7 +859,7 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
               className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-sm"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] mb-1">
               {t('3. Câu nói / Thành tích (tùy chọn)', '3. Custom Quote or Game Score (optional)')}
             </label>
@@ -874,52 +874,65 @@ export const StoryCardGenerator: React.FC<StoryCardGeneratorProps> = ({
           </div>
         </div>
 
-        {/* Theme & Aspect Format */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div className="space-y-1.5">
+        {/* Theme & Aspect Format — stacked cleanly so labels never overlap or clip */}
+        <div className="space-y-4">
+          <div className="space-y-1.5 min-w-0">
             <span className="block text-xs font-semibold text-[#202020] dark:text-[#F1EFEA]">
               {t('4. Phong cách màu thẻ', '4. Card Theme')}
             </span>
-            <div className="flex items-center gap-1.5">
-              {(Object.keys(THEMES) as ThemeStyle[]).map((tk) => (
-                <button
-                  key={tk}
-                  type="button"
-                  onClick={() => setThemeKey(tk)}
-                  className={`flex-1 px-2.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                    themeKey === tk
-                      ? 'bg-[#00552B] text-white border-[#00552B]'
-                      : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/12 dark:border-white/15'
-                  }`}
-                >
-                  {lang === 'en' ? THEMES[tk].labelEn : THEMES[tk].labelVi}
-                </button>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(Object.keys(THEMES) as ThemeStyle[]).map((tk) => {
+                const active = themeKey === tk;
+                const swatchClass =
+                  tk === 'forest'
+                    ? 'bg-[#003D25] border-white/40'
+                    : tk === 'obsidian'
+                      ? 'bg-[#171717] border-[#C6A667]/60'
+                      : 'bg-[#F5F1E8] border-[#202020]/25';
+                return (
+                  <button
+                    key={tk}
+                    type="button"
+                    onClick={() => setThemeKey(tk)}
+                    className={`min-w-0 w-full px-3 py-2.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center justify-center gap-2 ${
+                      active
+                        ? 'bg-[#00552B] text-white border-[#00552B] shadow-xs'
+                        : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/12 dark:border-white/15 hover:border-[#00552B] text-[#202020] dark:text-[#F1EFEA]'
+                    }`}
+                  >
+                    <span className={`w-3 h-3 rounded-full border shrink-0 ${swatchClass}`} aria-hidden="true" />
+                    <span className="truncate">{lang === 'en' ? THEMES[tk].labelEn : THEMES[tk].labelVi}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <span className="block text-xs font-semibold text-[#202020] dark:text-[#F1EFEA]">
               {t('5. Khổ ảnh xuất', '5. Export Format')}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {([
-                { id: '9:16', label: 'Story 9:16 (TikTok / IG / FB)' },
-                { id: '1:1', label: 'Vuông 1:1 (Zalo / Post)' },
-              ] as const).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setAspect(f.id)}
-                  className={`flex-1 px-2.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap truncate ${
-                    aspect === f.id
-                      ? 'bg-[#00552B] text-white border-[#00552B]'
-                      : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/12 dark:border-white/15'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
+                { id: '9:16', labelVi: 'Story 9:16 (TikTok / IG / FB)', labelEn: 'Story 9:16 (TikTok / IG / FB)' },
+                { id: '1:1', labelVi: 'Vuông 1:1 (Zalo / Post)', labelEn: 'Square 1:1 (Zalo / Post)' },
+              ] as const).map((f) => {
+                const active = aspect === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setAspect(f.id)}
+                    className={`min-w-0 w-full px-3 py-2.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer text-center ${
+                      active
+                        ? 'bg-[#00552B] text-white border-[#00552B] shadow-xs'
+                        : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/12 dark:border-white/15 hover:border-[#00552B] text-[#202020] dark:text-[#F1EFEA]'
+                    }`}
+                  >
+                    {lang === 'en' ? f.labelEn : f.labelVi}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
