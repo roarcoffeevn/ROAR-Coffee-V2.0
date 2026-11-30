@@ -658,6 +658,222 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidProductionVaultShard(data, shardId) {
+      return data.keys().hasAll([
+          'shardId', 'domain', 'chunkIndex', 'totalChunks', 'schemaVersion',
+          'recordCount', 'exportedAt', 'summary', 'records', 'updatedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'shardId', 'domain', 'chunkIndex', 'totalChunks', 'schemaVersion',
+          'recordCount', 'exportedAt', 'summary', 'records', 'updatedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.shardId) &&
+        data.shardId == shardId &&
+        data.shardId.size() >= 3 &&
+        data.shardId.size() <= 64 &&
+        data.domain in ['meta', 'users', 'orders', 'wallet', 'points', 'games', 'loyalty', 'ops'] &&
+        isValidInt(data.chunkIndex, 0, 500) &&
+        isValidInt(data.totalChunks, 1, 500) &&
+        isValidInt(data.schemaVersion, 1, 99999999) &&
+        isValidInt(data.recordCount, 0, 500000) &&
+        isValidString(data.exportedAt, 10, 40) &&
+        data.summary is map &&
+        data.summary.size() <= 35 &&
+        data.records is list &&
+        data.records.size() <= 150 &&
+        (data.records.size() == 0 || data.records[0] is map) &&
+        isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCloudInquiry(data, inquiryId) {
+      return data.keys().hasAll([
+          'inquiryId', 'inquiryType', 'companyName', 'contactName', 'email',
+          'phone', 'country', 'businessType', 'productSku', 'estimatedVolume',
+          'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'inquiryId', 'inquiryType', 'companyName', 'contactName', 'email',
+          'phone', 'country', 'businessType', 'productSku', 'estimatedVolume',
+          'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.inquiryId) &&
+        data.inquiryId == inquiryId &&
+        data.inquiryId.size() >= 4 &&
+        data.inquiryId.size() <= 64 &&
+        data.inquiryType in [
+          'contact', 'horeca', 'wholesale_partner', 'green_quotation',
+          'oem_private_label', 'export_inquiry', 'sample_request', 'corporate_gifting'
+        ] &&
+        isValidString(data.companyName, 0, 140) &&
+        isValidString(data.contactName, 1, 120) &&
+        isValidString(data.email, 3, 120) &&
+        isValidString(data.phone, 6, 32) &&
+        isValidString(data.country, 0, 80) &&
+        isValidString(data.businessType, 0, 100) &&
+        isValidString(data.productSku, 0, 64) &&
+        isValidString(data.estimatedVolume, 0, 80) &&
+        isValidString(data.message, 1, 2500) &&
+        data.status in ['new', 'contacted', 'quoted', 'won', 'closed'] &&
+        isValidString(data.adminNotes, 0, 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCloudOrder(data, orderNumber) {
+      return data.keys().hasAll([
+          'orderNumber', 'memberCode', 'customerName', 'customerEmail', 'customerPhone',
+          'shippingAddress', 'currency', 'subtotalVnd', 'discountVnd', 'shippingFeeVnd',
+          'totalVnd', 'voucherCode', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'trackingCode', 'notes', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'memberCode', 'customerName', 'customerEmail', 'customerPhone',
+          'shippingAddress', 'currency', 'subtotalVnd', 'discountVnd', 'shippingFeeVnd',
+          'totalVnd', 'voucherCode', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'trackingCode', 'notes', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.orderNumber) &&
+        data.orderNumber == orderNumber &&
+        data.orderNumber.size() >= 4 &&
+        data.orderNumber.size() <= 48 &&
+        isValidString(data.memberCode, 0, 48) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.customerEmail, 3, 120) &&
+        isValidString(data.customerPhone, 6, 32) &&
+        isValidString(data.shippingAddress, 0, 400) &&
+        data.currency in ['VND', 'USD'] &&
+        isValidInt(data.subtotalVnd, 0, 500000000) &&
+        isValidInt(data.discountVnd, 0, 500000000) &&
+        isValidInt(data.shippingFeeVnd, 0, 50000000) &&
+        isValidInt(data.totalVnd, 0, 500000000) &&
+        isValidString(data.voucherCode, 0, 64) &&
+        isValidString(data.paymentMethod, 1, 40) &&
+        data.paymentStatus in ['unpaid', 'pending_verification', 'paid', 'paid_wallet', 'refunded'] &&
+        data.orderStatus in ['Pending', 'Confirmed', 'Roasting', 'Shipping', 'Completed', 'Cancelled'] &&
+        isValidString(data.trackingCode, 0, 64) &&
+        isValidString(data.notes, 0, 800) &&
+        data.items is list &&
+        data.items.size() >= 1 &&
+        data.items.size() <= 50 &&
+        data.items[0] is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCloudOrderTracking(data, orderNumber) {
+      return data.keys().hasAll([
+          'orderNumber', 'orderStatus', 'paymentStatus', 'trackingCode',
+          'totalVnd', 'itemCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'orderStatus', 'paymentStatus', 'trackingCode',
+          'totalVnd', 'itemCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.orderNumber) &&
+        data.orderNumber == orderNumber &&
+        data.orderNumber.size() >= 4 &&
+        data.orderNumber.size() <= 48 &&
+        data.orderStatus in ['Pending', 'Confirmed', 'Roasting', 'Shipping', 'Completed', 'Cancelled'] &&
+        data.paymentStatus in ['unpaid', 'pending_verification', 'paid', 'paid_wallet', 'refunded'] &&
+        isValidString(data.trackingCode, 0, 64) &&
+        isValidInt(data.totalVnd, 0, 500000000) &&
+        isValidInt(data.itemCount, 1, 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCloudWalletTopup(data, refCode) {
+      return data.keys().hasAll([
+          'refCode', 'memberCode', 'fullName', 'email', 'amountVnd',
+          'bonusPct', 'bonusVnd', 'totalCreditVnd', 'pointsDelta',
+          'status', 'adminNote', 'processedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'refCode', 'memberCode', 'fullName', 'email', 'amountVnd',
+          'bonusPct', 'bonusVnd', 'totalCreditVnd', 'pointsDelta',
+          'status', 'adminNote', 'processedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.refCode) &&
+        data.refCode == refCode &&
+        data.refCode.size() >= 4 &&
+        data.refCode.size() <= 48 &&
+        isValidString(data.memberCode, 3, 48) &&
+        isValidString(data.fullName, 1, 120) &&
+        isValidString(data.email, 3, 120) &&
+        isValidInt(data.amountVnd, 50000, 100000000) &&
+        isValidInt(data.bonusPct, 0, 50) &&
+        isValidInt(data.bonusVnd, 0, 50000000) &&
+        isValidInt(data.totalCreditVnd, 50000, 150000000) &&
+        isValidInt(data.pointsDelta, 0, 500000) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        isValidString(data.adminNote, 0, 400) &&
+        isValidString(data.processedBy, 0, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCloudMemberSignup(data, signupId) {
+      return data.keys().hasAll([
+          'signupId', 'memberCode', 'fullName', 'email', 'phone',
+          'role', 'tier', 'companyName', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'signupId', 'memberCode', 'fullName', 'email', 'phone',
+          'role', 'tier', 'companyName', 'createdAt'
+        ]) &&
+        isValidId(data.signupId) &&
+        data.signupId == signupId &&
+        data.signupId.size() >= 4 &&
+        data.signupId.size() <= 64 &&
+        isValidString(data.memberCode, 3, 48) &&
+        isValidString(data.fullName, 1, 120) &&
+        isValidString(data.email, 3, 120) &&
+        isValidString(data.phone, 0, 32) &&
+        data.role in ['customer', 'b2b_partner'] &&
+        isValidString(data.tier, 1, 40) &&
+        isValidString(data.companyName, 0, 140) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCloudMemberSync(data, memberCode) {
+      return data.keys().hasAll([
+          'memberCode', 'tier', 'approvedWalletVnd', 'approvedPoints',
+          'lastPlayedGame', 'gameProgress', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'memberCode', 'tier', 'approvedWalletVnd', 'approvedPoints',
+          'lastPlayedGame', 'gameProgress', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.memberCode) &&
+        data.memberCode == memberCode &&
+        data.memberCode.size() >= 3 &&
+        data.memberCode.size() <= 48 &&
+        isValidString(data.tier, 1, 40) &&
+        isValidInt(data.approvedWalletVnd, 0, 1000000000) &&
+        isValidInt(data.approvedPoints, 0, 100000000) &&
+        isValidString(data.lastPlayedGame, 0, 64) &&
+        data.gameProgress is map &&
+        data.gameProgress.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCloudNewsletter(data, subId) {
+      return data.keys().hasAll(['subId', 'email', 'lang', 'createdAt']) &&
+        data.keys().hasOnly(['subId', 'email', 'lang', 'createdAt']) &&
+        isValidId(data.subId) &&
+        data.subId == subId &&
+        data.subId.size() >= 4 &&
+        data.subId.size() <= 64 &&
+        isValidString(data.email, 3, 120) &&
+        data.lang in ['vi', 'en'] &&
+        data.createdAt is timestamp;
+    }
+
     // --- Collection: /users/{userId} (Owner-Isolated & Admin-Managed) ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -1366,6 +1582,212 @@ service cloud.firestore {
         );
 
       allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Collection: /production_vault/{shardId} (Admin-Only Sharded Production Data Vault) ---
+    match /production_vault/{shardId} {
+      allow get: if isValidId(shardId) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isVerified() &&
+        isValidId(shardId) &&
+        isValidProductionVaultShard(incoming(), shardId) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerified() &&
+        isValidId(shardId) &&
+        isValidProductionVaultShard(incoming(), shardId) &&
+        incoming().shardId == existing().shardId &&
+        incoming().domain == existing().domain &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'chunkIndex', 'totalChunks', 'schemaVersion', 'recordCount',
+          'exportedAt', 'summary', 'records', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(shardId) && isAdmin();
+    }
+
+    // --- Collection: /cloud_inquiries/{inquiryId} (Live Vercel Contact & B2B Inquiries) ---
+    match /cloud_inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidId(inquiryId) &&
+        isValidCloudInquiry(incoming(), inquiryId) &&
+        incoming().status == 'new' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(inquiryId) &&
+        isValidCloudInquiry(incoming(), inquiryId) &&
+        incoming().inquiryId == existing().inquiryId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(inquiryId) && isAdmin();
+    }
+
+    // --- Collection: /cloud_orders/{orderNumber} (Live Vercel Orders — PII Admin-Only Read) ---
+    match /cloud_orders/{orderNumber} {
+      allow get: if isValidId(orderNumber) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidId(orderNumber) &&
+        isValidCloudOrder(incoming(), orderNumber) &&
+        incoming().orderStatus == 'Pending' &&
+        incoming().paymentStatus in ['unpaid', 'pending_verification', 'paid_wallet'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(orderNumber) &&
+        isValidCloudOrder(incoming(), orderNumber) &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'orderStatus', 'paymentStatus', 'trackingCode', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(orderNumber) && isAdmin();
+    }
+
+    // --- Collection: /cloud_order_tracking/{orderNumber} (Zero-PII Public Order Tracking) ---
+    match /cloud_order_tracking/{orderNumber} {
+      allow get: if isValidId(orderNumber);
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidId(orderNumber) &&
+        isValidCloudOrderTracking(incoming(), orderNumber) &&
+        incoming().orderStatus == 'Pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(orderNumber) &&
+        isValidCloudOrderTracking(incoming(), orderNumber) &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'orderStatus', 'paymentStatus', 'trackingCode', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(orderNumber) && isAdmin();
+    }
+
+    // --- Collection: /cloud_wallet_topups/{refCode} (Live Vercel ROAR Wallet Top-Up Requests) ---
+    match /cloud_wallet_topups/{refCode} {
+      allow get: if isValidId(refCode) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidId(refCode) &&
+        isValidCloudWalletTopup(incoming(), refCode) &&
+        incoming().status == 'pending' &&
+        incoming().adminNote == '' &&
+        incoming().processedBy == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(refCode) &&
+        isValidCloudWalletTopup(incoming(), refCode) &&
+        incoming().refCode == existing().refCode &&
+        incoming().memberCode == existing().memberCode &&
+        incoming().email == existing().email &&
+        incoming().amountVnd == existing().amountVnd &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'processedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(refCode) && isAdmin();
+    }
+
+    // --- Collection: /cloud_member_signups/{signupId} (Admin-Only Member Directory, Zero Passwords) ---
+    match /cloud_member_signups/{signupId} {
+      allow get: if isValidId(signupId) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidId(signupId) &&
+        isValidCloudMemberSignup(incoming(), signupId) &&
+        incoming().tier == 'ROAR Member' &&
+        incoming().createdAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(signupId) &&
+        isValidCloudMemberSignup(incoming(), signupId) &&
+        incoming().signupId == existing().signupId &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['tier', 'fullName', 'phone', 'companyName']);
+
+      allow delete: if isVerified() && isValidId(signupId) && isAdmin();
+    }
+
+    // --- Collection: /cloud_member_sync/{memberCode} (Zero-PII Wallet Authority & 53+ Game Saves) ---
+    match /cloud_member_sync/{memberCode} {
+      allow get: if isValidId(memberCode);
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidId(memberCode) &&
+        isValidCloudMemberSync(incoming(), memberCode) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          (incoming().tier == 'ROAR Member' && incoming().approvedWalletVnd == 0 && incoming().approvedPoints == 50) ||
+          (isVerified() && isAdmin())
+        );
+
+      allow update: if isValidId(memberCode) &&
+        isValidCloudMemberSync(incoming(), memberCode) &&
+        incoming().memberCode == existing().memberCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            incoming().tier == existing().tier &&
+            incoming().approvedWalletVnd == existing().approvedWalletVnd &&
+            incoming().approvedPoints == existing().approvedPoints &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastPlayedGame', 'gameProgress', 'updatedAt'])
+          ) ||
+          (
+            isVerified() &&
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'tier', 'approvedWalletVnd', 'approvedPoints', 'lastPlayedGame', 'gameProgress', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(memberCode) && isAdmin();
+    }
+
+    // --- Collection: /cloud_newsletter/{subId} (Admin-Only Newsletter Subscribers) ---
+    match /cloud_newsletter/{subId} {
+      allow get: if isValidId(subId) && isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isValidId(subId) &&
+        isValidCloudNewsletter(incoming(), subId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(subId) && isAdmin();
     }
   }
 }

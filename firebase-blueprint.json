@@ -1550,6 +1550,206 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ProductionVaultShard": {
+      "title": "ProductionVaultShard",
+      "description": "Admin-only sharded production backup of ROAR Coffee operational customer, order, wallet, loyalty, and 53+ mini-game progress records.",
+      "type": "object",
+      "properties": {
+        "shardId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "domain": {
+          "type": "string",
+          "enum": ["meta", "users", "orders", "wallet", "points", "games", "loyalty", "ops"]
+        },
+        "chunkIndex": {
+          "type": "integer"
+        },
+        "totalChunks": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "recordCount": {
+          "type": "integer"
+        },
+        "exportedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "summary": {
+          "type": "object"
+        },
+        "records": {
+          "type": "array"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "shardId",
+        "domain",
+        "chunkIndex",
+        "totalChunks",
+        "schemaVersion",
+        "recordCount",
+        "exportedAt",
+        "summary",
+        "records",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudInquiry": {
+      "title": "CloudInquiry",
+      "description": "Live customer contact, HORECA, OEM, and export B2B inquiries written directly to Firestore on Vercel (admin-only read).",
+      "type": "object",
+      "properties": {
+        "inquiryId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inquiryType": { "type": "string", "enum": ["contact", "horeca", "wholesale_partner", "green_quotation", "oem_private_label", "export_inquiry", "sample_request", "corporate_gifting"] },
+        "companyName": { "type": "string", "maxLength": 140 },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "country": { "type": "string", "maxLength": 80 },
+        "businessType": { "type": "string", "maxLength": 100 },
+        "productSku": { "type": "string", "maxLength": 64 },
+        "estimatedVolume": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "contacted", "quoted", "won", "closed"] },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inquiryId", "inquiryType", "companyName", "contactName", "email", "phone", "country", "businessType", "productSku", "estimatedVolume", "message", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "CloudOrder": {
+      "title": "CloudOrder",
+      "description": "Live retail & gift orders persisted directly to Firestore on Vercel (admin-only read for PII protection).",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberCode": { "type": "string", "maxLength": 48 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "shippingAddress": { "type": "string", "maxLength": 400 },
+        "currency": { "type": "string", "enum": ["VND", "USD"] },
+        "subtotalVnd": { "type": "integer" },
+        "discountVnd": { "type": "integer" },
+        "shippingFeeVnd": { "type": "integer" },
+        "totalVnd": { "type": "integer" },
+        "voucherCode": { "type": "string", "maxLength": 64 },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending_verification", "paid", "paid_wallet", "refunded"] },
+        "orderStatus": { "type": "string", "enum": ["Pending", "Confirmed", "Roasting", "Shipping", "Completed", "Cancelled"] },
+        "trackingCode": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "memberCode", "customerName", "customerEmail", "customerPhone", "shippingAddress", "currency", "subtotalVnd", "discountVnd", "shippingFeeVnd", "totalVnd", "voucherCode", "paymentMethod", "paymentStatus", "orderStatus", "trackingCode", "notes", "items", "createdAt", "updatedAt"]
+    },
+    "CloudOrderTracking": {
+      "title": "CloudOrderTracking",
+      "description": "Zero-PII fulfillment status projection keyed by exact orderNumber for public order tracking.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderStatus": { "type": "string", "enum": ["Pending", "Confirmed", "Roasting", "Shipping", "Completed", "Cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending_verification", "paid", "paid_wallet", "refunded"] },
+        "trackingCode": { "type": "string", "maxLength": 64 },
+        "totalVnd": { "type": "integer" },
+        "itemCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "orderStatus", "paymentStatus", "trackingCode", "totalVnd", "itemCount", "createdAt", "updatedAt"]
+    },
+    "CloudWalletTopup": {
+      "title": "CloudWalletTopup",
+      "description": "Live ROAR Wallet top-up requests submitted on Vercel awaiting admin approval.",
+      "type": "object",
+      "properties": {
+        "refCode": { "type": "string", "minLength": 4, "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberCode": { "type": "string", "minLength": 3, "maxLength": 48 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "amountVnd": { "type": "integer" },
+        "bonusPct": { "type": "integer" },
+        "bonusVnd": { "type": "integer" },
+        "totalCreditVnd": { "type": "integer" },
+        "pointsDelta": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "processedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["refCode", "memberCode", "fullName", "email", "amountVnd", "bonusPct", "bonusVnd", "totalCreditVnd", "pointsDelta", "status", "adminNote", "processedBy", "createdAt", "updatedAt"]
+    },
+    "CloudMemberSignup": {
+      "title": "CloudMemberSignup",
+      "description": "Admin-readable directory of ROAR Member registrations on Vercel (zero passwords stored).",
+      "type": "object",
+      "properties": {
+        "signupId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberCode": { "type": "string", "minLength": 3, "maxLength": 48 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["customer", "b2b_partner"] },
+        "tier": { "type": "string", "maxLength": 40 },
+        "companyName": { "type": "string", "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["signupId", "memberCode", "fullName", "email", "phone", "role", "tier", "companyName", "createdAt"]
+    },
+    "CloudMemberSync": {
+      "title": "CloudMemberSync",
+      "description": "Zero-PII member wallet authority & 53+ mini-game cloud checkpoint keyed by memberCode (wallet/points admin-only writable).",
+      "type": "object",
+      "properties": {
+        "memberCode": { "type": "string", "minLength": 3, "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tier": { "type": "string", "maxLength": 40 },
+        "approvedWalletVnd": { "type": "integer" },
+        "approvedPoints": { "type": "integer" },
+        "lastPlayedGame": { "type": "string", "maxLength": 64 },
+        "gameProgress": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberCode", "tier", "approvedWalletVnd", "approvedPoints", "lastPlayedGame", "gameProgress", "createdAt", "updatedAt"]
+    },
+    "CloudNewsletter": {
+      "title": "CloudNewsletter",
+      "description": "Live newsletter subscriptions persisted on Cloud Firestore (admin-only read).",
+      "type": "object",
+      "properties": {
+        "subId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "lang": { "type": "string", "enum": ["vi", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subId", "email", "lang", "createdAt"]
     }
   },
   "firestore": {
@@ -1636,6 +1836,38 @@
     "/game_armory/{userId}": {
       "schema": { "$ref": "#/entities/GameArmory" },
       "description": "Owner-isolated ROAR Armory weapons, relics, consumables, and Tiền ROAR coin wallet synced across devices."
+    },
+    "/production_vault/{shardId}": {
+      "schema": { "$ref": "#/entities/ProductionVaultShard" },
+      "description": "Admin-only sharded Cloud Vault snapshot of ROAR Coffee operational customer, order, wallet, points, and 53+ game progress records."
+    },
+    "/cloud_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/CloudInquiry" },
+      "description": "Live Contact & B2B/OEM inquiries submitted on Vercel (write-only public create, admin-only read/manage)."
+    },
+    "/cloud_orders/{orderNumber}": {
+      "schema": { "$ref": "#/entities/CloudOrder" },
+      "description": "Live retail & gift orders submitted on Vercel (write-only public create, admin-only read/manage)."
+    },
+    "/cloud_order_tracking/{orderNumber}": {
+      "schema": { "$ref": "#/entities/CloudOrderTracking" },
+      "description": "Zero-PII fulfillment tracking status keyed by exact orderNumber."
+    },
+    "/cloud_wallet_topups/{refCode}": {
+      "schema": { "$ref": "#/entities/CloudWalletTopup" },
+      "description": "Live ROAR Wallet top-up requests submitted on Vercel (admin-only read/approval)."
+    },
+    "/cloud_member_signups/{signupId}": {
+      "schema": { "$ref": "#/entities/CloudMemberSignup" },
+      "description": "Admin-only ROAR Member registration directory (zero passwords)."
+    },
+    "/cloud_member_sync/{memberCode}": {
+      "schema": { "$ref": "#/entities/CloudMemberSync" },
+      "description": "Zero-PII member approved wallet balance, points & 53+ mini-game progress checkpoint."
+    },
+    "/cloud_newsletter/{subId}": {
+      "schema": { "$ref": "#/entities/CloudNewsletter" },
+      "description": "Live newsletter subscriptions (admin-only read)."
     }
   }
 }

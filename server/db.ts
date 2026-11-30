@@ -13,12 +13,18 @@ import { JOURNAL_SEEDS_BATCH_A } from './journalSeedsBatchA.ts';
 import { JOURNAL_SEEDS_BATCH_B } from './journalSeedsBatchB.ts';
 import { BREWING_HANDBOOK_ARTICLES } from '../src/data/brewingHandbook.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+const RAW_EXTERNAL_DATA_DIR = String(process.env.ROAR_DATA_DIR || '').trim();
+export const IS_EXTERNAL_DATA_DIR = RAW_EXTERNAL_DATA_DIR.length > 0;
+export const ACTIVE_DATA_DIR = IS_EXTERNAL_DATA_DIR
+  ? path.resolve(RAW_EXTERNAL_DATA_DIR)
+  : path.resolve(process.cwd(), 'data');
+export const CURRENT_SCHEMA_VERSION = 20261130;
+
+if (!fs.existsSync(ACTIVE_DATA_DIR)) {
+  fs.mkdirSync(ACTIVE_DATA_DIR, { recursive: true });
 }
 
-const DB_PATH = path.join(DATA_DIR, 'roar_coffee.db');
+const DB_PATH = path.join(ACTIVE_DATA_DIR, 'roar_coffee.db');
 export const db = new Database(DB_PATH);
 // Flush any prior WAL frames cleanly and run in single-file DELETE mode so data/roar_coffee.db
 // stays 100% self-contained when downloaded, zipped, or pushed to GitHub.
@@ -32,6 +38,20 @@ db.pragma('foreign_keys = ON');
 
 export function initDatabase(): void {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id TEXT PRIMARY KEY,
+      version INTEGER NOT NULL,
+      description TEXT NOT NULL,
+      applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    INSERT OR IGNORE INTO schema_migrations (id, version, description)
+    VALUES (
+      'v2026_11_30_production_vault_additive',
+      ${CURRENT_SCHEMA_VERSION},
+      'Additive migration registry & Production Cloud Vault (non-destructive customers, orders, wallet ledger, 53+ multi-game saves)'
+    );
+
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT NOT NULL UNIQUE,

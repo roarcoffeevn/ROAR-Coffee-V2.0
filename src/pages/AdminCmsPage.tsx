@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdminWalletPointsPanel } from '../components/AdminWalletPointsPanel';
+import { AdminProductionVaultPanel } from '../components/admin/AdminProductionVaultPanel';
 import {
   Archive,
   Bell,
@@ -3097,6 +3098,9 @@ export const AdminCmsPage: React.FC = () => {
                   </button>
                 </div>
               </form>
+
+              {/* Production Data Vault (Cloud Firestore + Non-Destructive Additive Merge) */}
+              <AdminProductionVaultPanel onMerged={loadAll} />
 
               {/* Portable GitHub Snapshot Backup & Sync Card */}
               <div className="bg-white dark:bg-[#16221D] p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-[#2C4238] space-y-4">

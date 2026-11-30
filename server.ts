@@ -31,6 +31,11 @@ import {
   scheduleSnapshotSync,
 } from './server/snapshot.ts';
 import {
+  exportProductionVault,
+  getProductionVaultSummary,
+  mergeProductionVault,
+} from './server/productionVault.ts';
+import {
   convertVndToUsdByRate,
   getVietcombankUsdRate,
   type VcbRateMode,
@@ -7073,6 +7078,62 @@ app.post('/api/admin/snapshot/restore', requirePermission('settings'), (req: Aut
   exportCmsSnapshotToDisk(db);
   logAudit(req.authUser!.userId, req.authUser!.email, 'RESTORE_CMS_SNAPSHOT', 'snapshot', 'roar-cms-snapshot.json', {});
   res.json({ ok: true });
+});
+
+// ---------- PRODUCTION DATA VAULT (NON-DESTRUCTIVE ADDITIVE BACKUP & CLOUD SYNC) ----------
+app.get('/api/admin/production-vault/summary', requirePermission('settings'), (_req, res) => {
+  try {
+    res.json({ ok: true, summary: getProductionVaultSummary(db) });
+  } catch (err: any) {
+    console.error('Production vault summary error:', err);
+    res.status(500).json({ error: 'Không thể đọc trạng thái kho dữ liệu Production.' });
+  }
+});
+
+app.get('/api/admin/production-vault/export', requirePermission('settings'), (req: AuthedRequest, res) => {
+  try {
+    const vault = exportProductionVault(db);
+    logAudit(req.authUser!.userId, req.authUser!.email, 'EXPORT_PRODUCTION_VAULT', 'production_vault', 'full', {
+      users: vault.counts.users,
+      orders: vault.counts.orders,
+      walletTransactions: vault.counts.walletTransactions,
+      gameProgressRows: vault.counts.gameProgressRows,
+    });
+    if (req.query.download === '1') {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="roar-production-vault-${dateStr}.json"`);
+      res.send(JSON.stringify(vault, null, 2));
+      return;
+    }
+    res.json({ ok: true, vault });
+  } catch (err: any) {
+    console.error('Production vault export error:', err);
+    res.status(500).json({ error: 'Không thể xuất kho dữ liệu Production.' });
+  }
+});
+
+app.post('/api/admin/production-vault/merge', requirePermission('settings'), (req: AuthedRequest, res) => {
+  try {
+    const body = req.body || {};
+    const payload = body.vault && body.vault.domains ? body.vault : body;
+    if (!payload || !payload.domains || typeof payload.domains !== 'object') {
+      res.status(400).json({ error: 'Tệp hoặc dữ liệu Production Vault không đúng định dạng.' });
+      return;
+    }
+    const stats = mergeProductionVault(db, payload);
+    const summary = getProductionVaultSummary(db);
+    logAudit(req.authUser!.userId, req.authUser!.email, 'MERGE_PRODUCTION_VAULT', 'production_vault', 'additive_merge', {
+      usersInserted: stats.usersInserted,
+      ordersMerged: stats.ordersMerged,
+      walletTransactionsMerged: stats.walletTransactionsMerged,
+      gameProgressMerged: stats.gameProgressMerged,
+    });
+    res.json({ ok: true, stats, summary });
+  } catch (err: any) {
+    console.error('Production vault merge error:', err);
+    res.status(500).json({ error: err?.message || 'Không thể gộp dữ liệu Production Vault.' });
+  }
 });
 
 // ---------- ADMIN AI AUTO-TRANSLATION (VI -> EN) & VIETCOMBANK EXCHANGE RATE SYNC ----------

@@ -905,14 +905,14 @@ export function printBrandCatalogue(opts: {
 
           return `
             <tr>
-              <td style="padding:6px 8px;border-bottom:1px solid #ece8df;width:28px;color:#666;">${idx + 1}</td>
-              <td style="padding:6px 8px;border-bottom:1px solid #ece8df;font-family:monospace;font-size:10.5px;font-weight:700;color:#00552B;white-space:nowrap;">${escapeHtml(p.sku)}</td>
-              <td style="padding:6px 8px;border-bottom:1px solid #ece8df;">
+              <td class="col-num">${idx + 1}</td>
+              <td class="col-sku">${escapeHtml(p.sku)}</td>
+              <td class="col-name">
                 <strong>${escapeHtml(name)}</strong>
-                ${originOrType ? `<div style="font-size:10px;color:#57534e;">${escapeHtml(originOrType)}</div>` : ''}
+                ${originOrType ? `<div class="prod-meta">${escapeHtml(originOrType)}</div>` : ''}
               </td>
-              <td style="padding:6px 8px;border-bottom:1px solid #ece8df;font-size:10.5px;color:#444;">${escapeHtml(packInfo)}</td>
-              <td style="padding:6px 8px;border-bottom:1px solid #ece8df;text-align:right;font-weight:700;color:#003D25;white-space:nowrap;">${escapeHtml(priceStr)}</td>
+              <td class="col-pack">${escapeHtml(packInfo)}</td>
+              <td class="col-price">${escapeHtml(priceStr)}</td>
             </tr>
           `;
         })
@@ -924,14 +924,21 @@ export function printBrandCatalogue(opts: {
             <h2>${escapeHtml(isVi ? group.titleVi : group.titleEn)}</h2>
             <p>${escapeHtml(isVi ? group.descVi : group.descEn)}</p>
           </div>
-          <table>
+          <table class="cat-table">
+            <colgroup>
+              <col style="width:28px;" />
+              <col style="width:118px;" />
+              <col />
+              <col style="width:142px;" />
+              <col style="width:120px;" />
+            </colgroup>
             <thead>
               <tr>
                 <th>#</th>
                 <th>SKU</th>
                 <th>${isVi ? 'Sản phẩm & Hồ sơ hạt' : 'Product & Specification'}</th>
                 <th>${isVi ? 'Quy cách / MOQ' : 'Pack / MOQ'}</th>
-                <th style="text-align:right;">${isVi ? 'Giá tham chiếu' : 'Ref. Price'}</th>
+                <th style="text-align:right;white-space:nowrap;">${isVi ? 'Giá tham chiếu' : 'Ref. Price'}</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -964,41 +971,117 @@ export function printBrandCatalogue(opts: {
   <meta charset="utf-8" />
   <title>ROAR COFFEE® Official Catalogue — ${today}</title>
   <style>
-    @page { size: A4; margin: 12mm; }
-    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 11.5px; line-height: 1.45; margin: 0; padding: 16px 20px; }
+    @page { size: A4 portrait; margin: 11mm 12mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body {
+      font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif;
+      color: #1b1b1b;
+      font-size: 11px;
+      line-height: 1.42;
+      margin: 0;
+      padding: 14px 18px;
+      background: #ffffff;
+    }
+    @media print {
+      html, body { padding: 0; }
+    }
     ${SHARED_LETTERHEAD_CSS}
+    .roar-letterhead {
+      padding-bottom: 11px;
+      margin-bottom: 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
     .cover-strip {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .pillar {
       background: #F8F5EF;
       border: 1px solid #e2ddd2;
       border-top: 3px solid #00552B;
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 7px 9px;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
-    .pillar-code { font-size: 12px; font-weight: 800; color: #00552B; letter-spacing: 0.06em; }
-    .pillar-sub { font-size: 10px; color: #555; margin-top: 2px; }
-    .cat-section { margin-bottom: 16px; page-break-inside: avoid; }
-    .cat-head { margin-bottom: 6px; }
-    .cat-head h2 { font-size: 12.5px; font-weight: 800; color: #003D25; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
-    .cat-head p { font-size: 10.5px; color: #57534e; margin: 2px 0 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th { background: #003D25; color: #F8F5EF; text-align: left; padding: 6.5px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .pillar-code { font-size: 11px; font-weight: 800; color: #00552B; letter-spacing: 0.05em; }
+    .pillar-sub { font-size: 9.5px; color: #555; margin-top: 2px; line-height: 1.35; }
+    .cat-section {
+      margin-bottom: 16px;
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+    .cat-head {
+      margin-bottom: 6px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .cat-head h2 { font-size: 12px; font-weight: 800; color: #003D25; margin: 0; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cat-head p { font-size: 10px; color: #57534e; margin: 2px 0 0; }
+    table.cat-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10.5px;
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+    table.cat-table thead {
+      display: table-header-group;
+    }
+    table.cat-table tfoot {
+      display: table-footer-group;
+    }
+    table.cat-table tbody tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table.cat-table th {
+      background: #003D25;
+      color: #F8F5EF;
+      text-align: left;
+      padding: 6px 7px;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    table.cat-table td {
+      padding: 5.5px 7px;
+      border-bottom: 1px solid #ece8df;
+      vertical-align: top;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    table.cat-table tbody tr:nth-child(even) td {
+      background: #fcfbf8;
+    }
+    .col-num { color: #666; font-variant-numeric: tabular-nums; }
+    .col-sku { font-family: monospace; font-size: 10px; font-weight: 700; color: #00552B; white-space: nowrap; }
+    .col-name strong { color: #141414; font-weight: 700; }
+    .prod-meta { font-size: 9.5px; color: #57534e; margin-top: 1.5px; }
+    .col-pack { font-size: 10px; color: #444; }
+    .col-price { text-align: right; font-weight: 700; color: #003D25; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .oem-box {
-      margin-top: 16px;
+      margin-top: 14px;
       background: #003D25;
       color: #F8F5EF;
       border-radius: 8px;
-      padding: 12px 14px;
+      padding: 11px 14px;
       border: 1px solid #C6A667;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 14px;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .oem-box strong { color: #F3D99B; }
   </style>

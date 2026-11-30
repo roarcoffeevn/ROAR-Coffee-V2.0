@@ -36,8 +36,233 @@ import {
   syncAllRulesToFirestore,
   upsertCrmRuleToFirestore,
 } from './crmCloudService';
+import {
+  adminApproveCloudWalletTopup,
+  adminSyncCloudWalletBalance,
+  adminUpdateCloudOrderStatus,
+  fetchCloudMemberSync,
+  hydrateAdminDataFromFirestore,
+  lookupCloudOrderTracking,
+  pushCloudInquiry,
+  pushCloudMemberSignup,
+  pushCloudNewsletter,
+  pushCloudOrder,
+  pushCloudWalletTopup,
+  syncMemberGameProgressToCloud,
+} from './vercelCloudStore';
 
 const STATIC_STATE_KEY = 'roar_static_runtime_v1';
+let lastAdminCloudHydrationMs = 0;
+
+function formatCloudTs(raw: unknown): string {
+  if (!raw) return new Date().toISOString().slice(0, 19).replace('T', ' ');
+  if (typeof raw === 'string') return raw.slice(0, 19).replace('T', ' ');
+  if (typeof (raw as { toDate?: () => Date })?.toDate === 'function') {
+    return (raw as { toDate: () => Date }).toDate().toISOString().slice(0, 19).replace('T', ' ');
+  }
+  return new Date().toISOString().slice(0, 19).replace('T', ' ');
+}
+
+async function hydrateStaticStateFromCloud(state: StaticRuntimeState, force = false): Promise<boolean> {
+  const now = Date.now();
+  if (!force && now - lastAdminCloudHydrationMs < 15000) return false;
+  const cloud = await hydrateAdminDataFromFirestore();
+  if (!cloud) return false;
+  lastAdminCloudHydrationMs = now;
+  let dirty = false;
+
+  // 1. Merge member signups (by lowercase email)
+  for (const reg of cloud.memberSignups) {
+    const email = String(reg.email || '').trim().toLowerCase();
+    if (!email) continue;
+    let existing = state.users.find((u) => u.email.toLowerCase() === email);
+    if (!existing) {
+      const nextId = Math.max(10, ...state.users.map((u) => u.id)) + 1;
+      existing = {
+        id: nextId,
+        email,
+        password: '',
+        fullName: String(reg.fullName || email.split('@')[0]),
+        phone: String(reg.phone || ''),
+        role: reg.role === 'b2b_partner' ? 'b2b_partner' : 'customer',
+        memberCode: String(reg.memberCode || `RC-MEM-${nextId}`),
+        tier: String(reg.tier || 'ROAR Member'),
+        emailVerified: true,
+        companyName: String(reg.companyName || ''),
+        b2bVerified: false,
+        walletBalance: 0,
+        points: 50,
+        createdAt: formatCloudTs(reg.createdAt),
+      };
+      state.users.push(existing);
+      dirty = true;
+    }
+  }
+
+  // 2. Apply authoritative Cloud member wallet balances & points
+  for (const syncDoc of cloud.memberSyncs) {
+    const code = String(syncDoc.memberCode || '').trim();
+    if (!code) continue;
+    const matched = state.users.find((u) => u.memberCode === code);
+    if (matched) {
+      const cloudBal = Number(syncDoc.approvedWalletVnd || 0);
+      const cloudPts = Number(syncDoc.approvedPoints || 0);
+      if (cloudBal > (matched.walletBalance ?? 0)) {
+        matched.walletBalance = cloudBal;
+        dirty = true;
+      }
+      if (cloudPts > (matched.points ?? 0)) {
+        matched.points = cloudPts;
+        dirty = true;
+      }
+      if (syncDoc.tier && syncDoc.tier !== matched.tier) {
+        matched.tier = String(syncDoc.tier);
+        dirty = true;
+      }
+    }
+  }
+
+  // 3. Merge Cloud orders (by order_number)
+  for (const ord of cloud.orders) {
+    const orderNo = String(ord.orderNumber || '').trim();
+    if (!orderNo) continue;
+    const exists = state.orders.find((o) => String(o.order_number || '') === orderNo);
+    if (!exists) {
+      const email = String(ord.customerEmail || '').trim().toLowerCase();
+      const owner = state.users.find((u) => u.email.toLowerCase() === email);
+      state.orders.unshift({
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        order_number: orderNo,
+        user_id: owner?.id || null,
+        customer_name: String(ord.customerName || ''),
+        customer_email: email,
+        customer_phone: String(ord.customerPhone || ''),
+        shipping_address: String(ord.shippingAddress || ''),
+        currency: String(ord.currency || 'VND'),
+        subtotal: Number(ord.subtotalVnd || 0),
+        discount_amount: Number(ord.discountVnd || 0),
+        points_redeemed: 0,
+        points_discount: 0,
+        shipping_fee: Number(ord.shippingFeeVnd || 0),
+        total: Number(ord.totalVnd || 0),
+        voucher_code: String(ord.voucherCode || ''),
+        payment_method: String(ord.paymentMethod || 'bank_transfer'),
+        payment_status: String(ord.paymentStatus || 'unpaid'),
+        order_status: String(ord.orderStatus || 'Pending'),
+        tracking_code: String(ord.trackingCode || ''),
+        notes: String(ord.notes || ''),
+        created_at: formatCloudTs(ord.createdAt),
+        updated_at: formatCloudTs(ord.updatedAt),
+        items: Array.isArray(ord.items)
+          ? ord.items.map((it: any, i: number) => ({
+              id: i + 1,
+              sku: String(it.sku || ''),
+              product_name_vi: String(it.name || ''),
+              product_name_en: String(it.name || ''),
+              variant_label: String(it.variant || ''),
+              quantity: Number(it.quantity || 1),
+              unit_price_vnd: Number(it.unitPriceVnd || 0),
+              line_total_vnd: Number(it.lineTotalVnd || 0),
+            }))
+          : [],
+      });
+      dirty = true;
+    } else {
+      const cloudStatus = String(ord.orderStatus || exists.order_status);
+      const cloudPay = String(ord.paymentStatus || exists.payment_status);
+      if (exists.order_status !== cloudStatus || exists.payment_status !== cloudPay) {
+        exists.order_status = cloudStatus;
+        exists.payment_status = cloudPay;
+        if (ord.trackingCode) exists.tracking_code = String(ord.trackingCode);
+        dirty = true;
+      }
+    }
+  }
+
+  // 4. Merge Cloud wallet top-up requests (by reference_code)
+  const existingReqs = (state.settingsOverlay._wallet_requests ? JSON.parse(state.settingsOverlay._wallet_requests) : []) as any[];
+  let reqsDirty = false;
+  for (const topup of cloud.walletTopups) {
+    const refCode = String(topup.refCode || '').trim();
+    if (!refCode) continue;
+    const found = existingReqs.find((r) => String(r.reference_code || '') === refCode);
+    const email = String(topup.email || '').trim().toLowerCase();
+    const owner = state.users.find((u) => u.email.toLowerCase() === email || u.memberCode === String(topup.memberCode || ''));
+    if (!found) {
+      existingReqs.unshift({
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        user_id: owner?.id || 0,
+        full_name: String(topup.fullName || owner?.fullName || 'ROAR Member'),
+        email,
+        member_code: String(topup.memberCode || owner?.memberCode || ''),
+        amount_vnd: Number(topup.amountVnd || 0),
+        bonus_pct: Number(topup.bonusPct || 0),
+        bonus_vnd: Number(topup.bonusVnd || 0),
+        total_credit_vnd: Number(topup.totalCreditVnd || 0),
+        points_delta: Number(topup.pointsDelta || 0),
+        reference_code: refCode,
+        status: String(topup.status || 'pending'),
+        created_at: formatCloudTs(topup.createdAt),
+      });
+      reqsDirty = true;
+    } else if (topup.status && found.status !== topup.status) {
+      found.status = String(topup.status);
+      reqsDirty = true;
+    }
+  }
+  if (reqsDirty) {
+    state.settingsOverlay._wallet_requests = JSON.stringify(existingReqs);
+    dirty = true;
+  }
+
+  // 5. Merge Cloud inquiries (Contact & B2B)
+  for (const inq of cloud.inquiries) {
+    const inqId = String(inq.inquiryId || '');
+    const email = String(inq.email || '').trim().toLowerCase();
+    const msg = String(inq.message || '');
+    const exists = state.b2bInquiries.some(
+      (b) => (b._cloudId && b._cloudId === inqId) || (String(b.email || '').toLowerCase() === email && String(b.message || '') === msg)
+    );
+    if (!exists) {
+      state.b2bInquiries.unshift({
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        _cloudId: inqId,
+        inquiry_type: String(inq.inquiryType || 'contact'),
+        company_name: String(inq.companyName || ''),
+        contact_name: String(inq.contactName || ''),
+        email,
+        phone: String(inq.phone || ''),
+        country: String(inq.country || 'Vietnam'),
+        product_sku: String(inq.productSku || ''),
+        estimated_volume: String(inq.estimatedVolume || ''),
+        message: msg,
+        status: String(inq.status || 'new'),
+        quoted_price: '',
+        admin_notes: String(inq.adminNotes || ''),
+        created_at: formatCloudTs(inq.createdAt),
+      });
+      dirty = true;
+    }
+  }
+
+  // 6. Merge Cloud newsletter subscribers
+  for (const sub of cloud.newsletter) {
+    const email = String(sub.email || '').trim().toLowerCase();
+    if (!email) continue;
+    if (!state.newsletterSubscribers.some((n) => n.email.toLowerCase() === email)) {
+      state.newsletterSubscribers.unshift({
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        email,
+        lang: sub.lang === 'en' ? 'en' : 'vi',
+        created_at: formatCloudTs(sub.createdAt),
+      });
+      dirty = true;
+    }
+  }
+
+  if (dirty) writeState(state);
+  return dirty;
+}
 
 interface StaticUserRecord {
   id: number;
@@ -613,6 +838,14 @@ export async function handleStaticApiFallback(
     };
     state.users.push(newUser);
     writeState(state);
+    void pushCloudMemberSignup({
+      memberCode: newUser.memberCode,
+      fullName: newUser.fullName,
+      email: newUser.email,
+      phone: newUser.phone,
+      role: newUser.role,
+      companyName: newUser.companyName,
+    });
     return jsonResponse({ ok: true, user: toPublicUser(newUser), token: `static-token-${newUser.id}` }, 201);
   }
 
@@ -823,10 +1056,27 @@ export async function handleStaticApiFallback(
     return jsonResponse({ ok: true });
   }
 
-  // 4. Account Dashboard
+  // 4. Account Dashboard (with live Cloud Firestore wallet/points authority sync)
   if (pathname === '/api/account/dashboard' && method === 'GET') {
     const u = resolveTokenUser(headers, state);
     if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const cloudSync = await fetchCloudMemberSync(u.memberCode);
+    if (cloudSync) {
+      let changed = false;
+      if (cloudSync.approvedWalletVnd > (u.walletBalance ?? 0)) {
+        u.walletBalance = cloudSync.approvedWalletVnd;
+        changed = true;
+      }
+      if (cloudSync.approvedPoints > (u.points ?? 0)) {
+        u.points = cloudSync.approvedPoints;
+        changed = true;
+      }
+      if (cloudSync.tier && cloudSync.tier !== u.tier) {
+        u.tier = cloudSync.tier;
+        changed = true;
+      }
+      if (changed) writeState(state);
+    }
     if (syncStaticUserTier(state, u)) writeState(state);
     const userOrders = state.orders.filter(
       (o) => o.user_id === u.id || String(o.customer_email || '').toLowerCase() === u.email.toLowerCase()
@@ -1295,6 +1545,24 @@ export async function handleStaticApiFallback(
     };
     state.orders.unshift(newOrder);
     writeState(state);
+    void pushCloudOrder({
+      order_number: newOrder.order_number,
+      member_code: resolvedCustomer.user.memberCode,
+      customer_name: newOrder.customer_name,
+      customer_email: newOrder.customer_email,
+      customer_phone: newOrder.customer_phone,
+      shipping_address: newOrder.shipping_address,
+      currency: newOrder.currency,
+      subtotal: newOrder.subtotal,
+      discount_amount: newOrder.discount_amount,
+      shipping_fee: newOrder.shipping_fee,
+      total: newOrder.total,
+      voucher_code: newOrder.voucher_code,
+      payment_method: newOrder.payment_method,
+      payment_status: newOrder.payment_status,
+      notes: newOrder.notes,
+      items: resolvedItems,
+    });
     return jsonResponse({
       ok: true,
       order: {
@@ -1565,6 +1833,29 @@ export async function handleStaticApiFallback(
       }
       return false;
     });
+    if (matches.length === 0 && orderNumber) {
+      const cloudTrack = await lookupCloudOrderTracking(orderNumber);
+      if (cloudTrack) {
+        const synthetic = {
+          id: 0,
+          order_number: cloudTrack.order_number,
+          order_status: cloudTrack.order_status,
+          payment_status: cloudTrack.payment_status,
+          tracking_code: cloudTrack.tracking_code,
+          total: cloudTrack.total,
+          subtotal: cloudTrack.total,
+          shipping_fee: 0,
+          discount_amount: 0,
+          currency: 'VND',
+          created_at: cloudTrack.created_at,
+          updated_at: cloudTrack.updated_at,
+          items: [],
+          gift_dispatches: [],
+          shipping_tracking: buildLiveShippingTracking(cloudTrack),
+        };
+        return jsonResponse({ orders: [synthetic], order: synthetic });
+      }
+    }
     if (matches.length === 0) return jsonResponse({ error: 'Không tìm thấy đơn hàng phù hợp.' }, 404);
     const enriched = matches.map((o) => ({
       ...o,
@@ -1580,11 +1871,11 @@ export async function handleStaticApiFallback(
     return jsonResponse({ orders: enriched, order: enriched[0] });
   }
 
-  // 7. B2B & Newsletter Public Submissions
+  // 7. B2B & Newsletter Public Submissions (Persisted live to Cloud Firestore on Vercel)
   if (pathname === '/api/b2b/inquiries' && method === 'POST') {
     const rec = {
       id: Date.now(),
-      inquiry_type: body.inquiryType || 'wholesale',
+      inquiry_type: body.inquiryType || 'contact',
       company_name: body.companyName || '',
       contact_name: body.contactName || '',
       email: body.email || '',
@@ -1600,6 +1891,18 @@ export async function handleStaticApiFallback(
     };
     state.b2bInquiries.unshift(rec);
     writeState(state);
+    await pushCloudInquiry({
+      inquiryType: rec.inquiry_type,
+      companyName: rec.company_name,
+      contactName: rec.contact_name,
+      email: rec.email,
+      phone: rec.phone,
+      country: rec.country,
+      businessType: body.businessType || '',
+      productSku: rec.product_sku,
+      estimatedVolume: rec.estimated_volume,
+      message: rec.message,
+    });
     return jsonResponse({ ok: true, id: rec.id }, 201);
   }
 
@@ -1615,13 +1918,276 @@ export async function handleStaticApiFallback(
       });
       writeState(state);
     }
+    await pushCloudNewsletter(email, body.lang === 'en' ? 'en' : 'vi');
     return jsonResponse({ ok: true });
   }
 
-  // 8. Admin CMS Static Fallback Endpoints
+  // 8. Admin CMS Static Fallback Endpoints (Live Cloud Firestore Hydrated on Vercel)
   if (pathname.startsWith('/api/admin/')) {
     const u = resolveTokenUser(headers, state);
     if (!u || u.role !== 'admin') return jsonResponse({ error: 'Admin access required' }, 403);
+
+    // Hydrate live Cloud Firestore customer orders, signups, wallet topups, inquiries & newsletter
+    if (
+      pathname === '/api/admin/overview' ||
+      pathname === '/api/admin/orders' ||
+      pathname === '/api/admin/customers' ||
+      pathname === '/api/admin/b2b' ||
+      pathname === '/api/admin/newsletter' ||
+      pathname === '/api/admin/wallet/requests' ||
+      pathname.startsWith('/api/admin/production-vault/')
+    ) {
+      await hydrateStaticStateFromCloud(state, pathname.startsWith('/api/admin/production-vault/'));
+    }
+
+    // Production Data Vault on Vercel (Summary / Export / Non-Destructive Additive Merge)
+    if (pathname === '/api/admin/production-vault/summary' && method === 'GET') {
+      const reqs = (state.settingsOverlay._wallet_requests ? JSON.parse(state.settingsOverlay._wallet_requests) : []) as any[];
+      const hub = loadLocalGameProgressHub();
+      const progressEntries = Object.entries(hub.progressByGame || {});
+      return jsonResponse({
+        schemaVersion: 20261130,
+        storageMode: 'local_workspace',
+        exportedAt: new Date().toISOString(),
+        counts: {
+          users: state.users.length,
+          orders: state.orders.length,
+          orderItems: state.orders.reduce((s, o) => s + (Array.isArray(o.items) ? o.items.length : 0), 0),
+          walletTransactions: state.walletTransactions.length,
+          walletTopupRequests: reqs.length,
+          pendingTopups: reqs.filter((r) => r.status === 'pending').length,
+          totalWalletBalanceVnd: state.users.reduce((s, x) => s + Number(x.walletBalance || 0), 0),
+          pointsLedger: state.users.length,
+          dailyCheckins: Object.keys(state.checkins || {}).length,
+          gameProgressRows: progressEntries.length,
+          uniqueGamesTracked: progressEntries.length,
+          gamePlays: (state.gamePlays || []).length,
+          gameRewardClaims: (state.gameClaims || []).length,
+          cubeawayProfiles: 0,
+          sagaProfiles: 0,
+          promotions: (state.generatedPromos || []).length,
+          giftVoucherDispatches: 0,
+          coffeeSubscriptions: (state.subscriptions || []).length,
+          referrals: 0,
+          notifications: (state.userNotifications || []).length,
+          b2bInquiries: state.b2bInquiries.length,
+          newsletterSubscribers: state.newsletterSubscribers.length,
+        },
+        migrations: [
+          {
+            id: 'v2026_11_30_vercel_cloud_firestore_live',
+            version: 20261130,
+            description: 'Live Vercel + Cloud Firestore Operational Persistence & Production Vault',
+            applied_at: new Date().toISOString(),
+          },
+        ],
+      });
+    }
+
+    if (pathname === '/api/admin/production-vault/export' && method === 'GET') {
+      const reqs = (state.settingsOverlay._wallet_requests ? JSON.parse(state.settingsOverlay._wallet_requests) : []) as any[];
+      const hub = loadLocalGameProgressHub();
+      const progressRows = Object.entries(hub.progressByGame || {}).map(([game_key, entry]: [string, any]) => ({
+        game_key,
+        current_level: Number(entry?.current_level || 1),
+        max_level: Number(entry?.max_level || 1),
+        best_score: Number(entry?.best_score || 0),
+        plays_count: Number(entry?.plays_count || 0),
+        last_played_at: entry?.last_played_at || Date.now(),
+      }));
+      const counts = {
+        users: state.users.length,
+        orders: state.orders.length,
+        orderItems: state.orders.reduce((s, o) => s + (Array.isArray(o.items) ? o.items.length : 0), 0),
+        walletTransactions: state.walletTransactions.length,
+        walletTopupRequests: reqs.length,
+        pendingTopups: reqs.filter((r) => r.status === 'pending').length,
+        totalWalletBalanceVnd: state.users.reduce((s, x) => s + Number(x.walletBalance || 0), 0),
+        pointsLedger: 0,
+        dailyCheckins: Object.keys(state.checkins || {}).length,
+        gameProgressRows: progressRows.length,
+        uniqueGamesTracked: progressRows.length,
+        gamePlays: (state.gamePlays || []).length,
+        gameRewardClaims: (state.gameClaims || []).length,
+        cubeawayProfiles: 0,
+        sagaProfiles: 0,
+        promotions: (state.generatedPromos || []).length,
+        giftVoucherDispatches: 0,
+        coffeeSubscriptions: (state.subscriptions || []).length,
+        referrals: 0,
+        notifications: (state.userNotifications || []).length,
+        b2bInquiries: state.b2bInquiries.length,
+        newsletterSubscribers: state.newsletterSubscribers.length,
+      };
+      return jsonResponse({
+        format: 'roar_production_vault_v1',
+        schemaVersion: 20261130,
+        exportedAt: new Date().toISOString(),
+        counts,
+        domains: {
+          users: state.users.map((usr) => ({
+            id: usr.id,
+            email: usr.email,
+            full_name: usr.fullName,
+            phone: usr.phone,
+            role: usr.role,
+            member_code: usr.memberCode,
+            tier: usr.tier,
+            wallet_balance_vnd: usr.walletBalance ?? 0,
+            points: usr.points ?? 0,
+            created_at: usr.createdAt,
+          })),
+          orders: state.orders,
+          order_items: [],
+          wallet_transactions: state.walletTransactions,
+          wallet_topup_requests: reqs,
+          points_ledger: [],
+          daily_checkins: [],
+          user_game_progress: progressRows,
+          cubeaway_profiles: [],
+          saga_profiles: [],
+          game_plays: state.gamePlays || [],
+          game_reward_claims: state.gameClaims || [],
+          promotions: state.generatedPromos || [],
+          gift_voucher_dispatches: [],
+          coffee_subscriptions: state.subscriptions || [],
+          referrals: [],
+          user_notifications: state.userNotifications || [],
+          b2b_inquiries: state.b2bInquiries,
+          newsletter_subscribers: state.newsletterSubscribers,
+        },
+      });
+    }
+
+    if (pathname === '/api/admin/production-vault/merge' && method === 'POST') {
+      if (!body || body.format !== 'roar_production_vault_v1' || !body.domains) {
+        return jsonResponse({ error: 'Invalid Production Vault payload' }, 400);
+      }
+      const d = body.domains;
+      let usersInserted = 0;
+      let usersUpdated = 0;
+      let ordersMerged = 0;
+      let walletTransactionsMerged = 0;
+      let walletTopupRequestsMerged = 0;
+      let gameProgressMerged = 0;
+      let promotionsMerged = 0;
+      let otherRecordsMerged = 0;
+
+      for (const incomingU of Array.isArray(d.users) ? d.users : []) {
+        const email = String(incomingU.email || '').trim().toLowerCase();
+        if (!email) continue;
+        const found = state.users.find((x) => x.email.toLowerCase() === email);
+        const incWallet = Number(incomingU.wallet_balance_vnd ?? incomingU.walletBalance ?? 0);
+        const incPoints = Number(incomingU.points ?? 0);
+        if (!found) {
+          const nextId = Math.max(10, ...state.users.map((x) => x.id)) + 1;
+          state.users.push({
+            id: nextId,
+            email,
+            password: '',
+            fullName: String(incomingU.full_name || incomingU.fullName || email.split('@')[0]),
+            phone: String(incomingU.phone || ''),
+            role: incomingU.role === 'admin' ? 'admin' : incomingU.role === 'b2b_partner' ? 'b2b_partner' : 'customer',
+            memberCode: String(incomingU.member_code || incomingU.memberCode || `RC-MEM-${nextId}`),
+            tier: String(incomingU.tier || 'ROAR Member'),
+            emailVerified: true,
+            walletBalance: Math.max(0, incWallet),
+            points: Math.max(0, incPoints),
+            createdAt: String(incomingU.created_at || new Date().toISOString().slice(0, 19).replace('T', ' ')),
+          });
+          usersInserted++;
+        } else {
+          found.walletBalance = Math.max(found.walletBalance ?? 0, incWallet);
+          found.points = Math.max(found.points ?? 0, incPoints);
+          usersUpdated++;
+        }
+      }
+
+      for (const ord of Array.isArray(d.orders) ? d.orders : []) {
+        const orderNo = String(ord.order_number || '').trim();
+        if (!orderNo) continue;
+        if (!state.orders.some((o) => String(o.order_number || '') === orderNo)) {
+          state.orders.unshift(ord);
+          ordersMerged++;
+        }
+      }
+
+      for (const tx of Array.isArray(d.wallet_transactions) ? d.wallet_transactions : []) {
+        const ref = String(tx.reference_code || tx.id || '');
+        if (!state.walletTransactions.some((t) => String(t.reference_code || t.id || '') === ref)) {
+          state.walletTransactions.unshift(tx);
+          walletTransactionsMerged++;
+        }
+      }
+
+      const existingReqs = (state.settingsOverlay._wallet_requests ? JSON.parse(state.settingsOverlay._wallet_requests) : []) as any[];
+      for (const reqItem of Array.isArray(d.wallet_topup_requests) ? d.wallet_topup_requests : []) {
+        const ref = String(reqItem.reference_code || '');
+        if (ref && !existingReqs.some((r) => String(r.reference_code || '') === ref)) {
+          existingReqs.unshift(reqItem);
+          walletTopupRequestsMerged++;
+        }
+      }
+      state.settingsOverlay._wallet_requests = JSON.stringify(existingReqs);
+
+      const hub = loadLocalGameProgressHub();
+      const nextProgress = { ...(hub.progressByGame || {}) };
+      for (const gp of Array.isArray(d.user_game_progress) ? d.user_game_progress : []) {
+        const gk = String(gp.game_key || '').trim();
+        if (!gk) continue;
+        const prev = nextProgress[gk];
+        nextProgress[gk] = {
+          current_level: Math.max(1, Number(gp.current_level || prev?.current_level || 1)),
+          max_level: Math.max(Number(gp.max_level || 1), Number(prev?.max_level || 1)),
+          best_score: Math.max(Number(gp.best_score || 0), Number(prev?.best_score || 0)),
+          plays_count: Math.max(Number(gp.plays_count || 0), Number(prev?.plays_count || 0)),
+          last_played_at: Math.max(Number(gp.last_played_at || 0), Number(prev?.last_played_at || 0)),
+          state_json: gp.state_json ?? prev?.state_json ?? null,
+        };
+        gameProgressMerged++;
+      }
+      saveLocalGameProgressHub({ lastPlayedGame: hub.lastPlayedGame, progressByGame: nextProgress });
+
+      for (const promo of Array.isArray(d.promotions) ? d.promotions : []) {
+        const code = String(promo.code || '').toUpperCase();
+        if (code && !(state.generatedPromos || []).some((p: any) => String(p.code || '').toUpperCase() === code)) {
+          state.generatedPromos = [promo, ...(state.generatedPromos || [])];
+          promotionsMerged++;
+        }
+      }
+
+      for (const inq of Array.isArray(d.b2b_inquiries) ? d.b2b_inquiries : []) {
+        if (!state.b2bInquiries.some((x) => x.email === inq.email && x.message === inq.message)) {
+          state.b2bInquiries.unshift(inq);
+          otherRecordsMerged++;
+        }
+      }
+      for (const sub of Array.isArray(d.newsletter_subscribers) ? d.newsletter_subscribers : []) {
+        const em = String(sub.email || '').toLowerCase();
+        if (em && !state.newsletterSubscribers.some((n) => n.email.toLowerCase() === em)) {
+          state.newsletterSubscribers.unshift(sub);
+          otherRecordsMerged++;
+        }
+      }
+
+      writeState(state);
+      return jsonResponse({
+        ok: true,
+        stats: {
+          usersInserted,
+          usersUpdated,
+          ordersMerged,
+          walletTransactionsMerged,
+          walletTopupRequestsMerged,
+          pointsEntriesMerged: 0,
+          gameProgressMerged,
+          gameClaimsMerged: 0,
+          promotionsMerged,
+          otherRecordsMerged,
+          mergedAt: new Date().toISOString(),
+        },
+      });
+    }
 
     if (pathname === '/api/admin/overview') {
       syncStaticOrderCustomers(state);
@@ -1992,6 +2558,13 @@ export async function handleStaticApiFallback(
       }
 
       writeState(state);
+      void adminUpdateCloudOrderStatus({
+        orderNumber: String(order.order_number || ''),
+        orderStatus: order.order_status,
+        paymentStatus: order.payment_status,
+        trackingCode: order.tracking_code,
+        notes: order.notes,
+      });
       return jsonResponse({ ok: true, order });
     }
     if (pathname === '/api/admin/customers' && method === 'GET') {
@@ -2414,6 +2987,12 @@ export async function handleStaticApiFallback(
         });
       }
       writeState(state);
+      void adminSyncCloudWalletBalance({
+        memberCode: target.memberCode,
+        walletBalanceVnd: target.walletBalance ?? 0,
+        points: target.points ?? 0,
+        tier: target.tier,
+      });
       return jsonResponse({
         ok: true,
         walletBalance: target.walletBalance,
@@ -2463,6 +3042,15 @@ export async function handleStaticApiFallback(
       }
       state.settingsOverlay._wallet_requests = JSON.stringify(requests);
       writeState(state);
+      const targetUser = state.users.find((usr) => usr.id === reqItem.user_id || usr.memberCode === reqItem.member_code);
+      void adminApproveCloudWalletTopup({
+        refCode: String(reqItem.reference_code || ''),
+        memberCode: String(reqItem.member_code || targetUser?.memberCode || ''),
+        status: action === 'approve' ? 'approved' : 'rejected',
+        newWalletVnd: targetUser?.walletBalance ?? 0,
+        newPoints: targetUser?.points ?? 0,
+        tier: targetUser?.tier || 'ROAR Member',
+      });
       return jsonResponse({ ok: true });
     }
 
@@ -2820,10 +3408,23 @@ export async function handleStaticApiFallback(
     }
   }
 
-  // ROAR Wallet (Member)
+  // ROAR Wallet (Member — live synced with Cloud Firestore authority)
   if (pathname === '/api/wallet' && method === 'GET') {
     const me = resolveTokenUser(headers, state);
     if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập.' }, 401);
+    const cloudSync = await fetchCloudMemberSync(me.memberCode);
+    if (cloudSync) {
+      let changed = false;
+      if (cloudSync.approvedWalletVnd > (me.walletBalance ?? 0)) {
+        me.walletBalance = cloudSync.approvedWalletVnd;
+        changed = true;
+      }
+      if (cloudSync.approvedPoints > (me.points ?? 0)) {
+        me.points = cloudSync.approvedPoints;
+        changed = true;
+      }
+      if (changed) writeState(state);
+    }
     const transactions = state.walletTransactions.filter((t) => t.user_id === me.id).slice(0, 50);
     return jsonResponse({
       walletBalance: me.walletBalance ?? 0,
@@ -2865,6 +3466,7 @@ export async function handleStaticApiFallback(
       requests.unshift(reqObj);
       state.settingsOverlay._wallet_requests = JSON.stringify(requests);
       writeState(state);
+      await pushCloudWalletTopup(reqObj);
       return jsonResponse({
         ok: true,
         status: 'pending',
@@ -3702,9 +4304,37 @@ export async function handleStaticApiFallback(
     });
   }
 
-  // Unified 22-Game Save & Resume Progress (Static + Firestore Cloud Parity)
+  // Unified 53+ Game Save & Resume Progress (Vercel + Cloud Firestore Live Sync)
   if (pathname === '/api/games/progress' && method === 'GET') {
+    const me = resolveTokenUser(headers, state);
     const hub = loadLocalGameProgressHub();
+    if (me?.memberCode) {
+      const cloudSync = await fetchCloudMemberSync(me.memberCode);
+      if (cloudSync?.gameProgress && Object.keys(cloudSync.gameProgress).length > 0) {
+        const merged = { ...(hub.progressByGame || {}) } as Record<string, any>;
+        for (const [gKey, cEntry] of Object.entries(cloudSync.gameProgress)) {
+          const prev = merged[gKey];
+          merged[gKey] = {
+            current_level: Math.max(1, Number((cEntry as any).current_level || prev?.current_level || 1)),
+            max_level: Math.max(Number((cEntry as any).max_level || 1), Number(prev?.max_level || 1)),
+            best_score: Math.max(Number((cEntry as any).best_score || 0), Number(prev?.best_score || 0)),
+            plays_count: Math.max(Number((cEntry as any).plays_count || 0), Number(prev?.plays_count || 0)),
+            last_played_at: Math.max(Number((cEntry as any).last_played_at || 0), Number(prev?.last_played_at || 0)),
+            state_json: prev?.state_json ?? null,
+          };
+        }
+        const mergedHub = {
+          lastPlayedGame: cloudSync.lastPlayedGame || hub.lastPlayedGame,
+          progressByGame: merged,
+        };
+        saveLocalGameProgressHub(mergedHub);
+        return jsonResponse({
+          progress: mergedHub.progressByGame,
+          progressByGame: mergedHub.progressByGame,
+          lastPlayedGame: mergedHub.lastPlayedGame,
+        });
+      }
+    }
     return jsonResponse({
       progress: hub.progressByGame,
       progressByGame: hub.progressByGame,
@@ -3713,6 +4343,7 @@ export async function handleStaticApiFallback(
   }
 
   if (pathname === '/api/games/progress' && method === 'PUT') {
+    const me = resolveTokenUser(headers, state);
     const gameKey = String(body.gameKey || '').trim();
     if (!gameKey) return jsonResponse({ error: 'Missing gameKey' }, 400);
     const hub = loadLocalGameProgressHub();
@@ -3737,6 +4368,13 @@ export async function handleStaticApiFallback(
     };
     saveLocalGameProgressHub(nextHub);
     syncCloudGameProgressHub(nextHub).catch(() => {});
+    if (me?.memberCode) {
+      syncMemberGameProgressToCloud(
+        me.memberCode,
+        gameKey,
+        nextHub.progressByGame as unknown as Record<string, Record<string, unknown>>
+      ).catch(() => {});
+    }
     return jsonResponse({
       ok: true,
       progress: updatedEntry,
