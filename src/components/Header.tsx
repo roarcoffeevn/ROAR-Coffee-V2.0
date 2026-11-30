@@ -1,7 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronDown, ChevronRight, Menu, Monitor, Moon, Search, ShoppingBag, Sun, User, X, Phone, Mail } from 'lucide-react';
+import {
+  ArrowRight,
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  Gamepad2,
+  Gift,
+  Menu,
+  Monitor,
+  Moon,
+  Search,
+  ShoppingBag,
+  Sun,
+  Ticket,
+  User,
+  X,
+  Phone,
+  Mail,
+} from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
+import { MediaImage } from './MediaImage';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { stripLocalePrefix, useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
@@ -11,12 +30,115 @@ function isExternalHref(path: string): boolean {
   return /^https?:\/\//i.test(path);
 }
 
+const DISCOVER_VISUAL_MAP: Array<{
+  match: RegExp;
+  imageKey: string;
+  kickerVi: string;
+  kickerEn: string;
+  titleVi: string;
+  titleEn: string;
+  descVi: string;
+  descEn: string;
+  ctaPath: string;
+  ctaVi: string;
+  ctaEn: string;
+}> = [
+  {
+    match: /bản sắc|identity|brand/i,
+    imageKey: 'mascot_dragon',
+    kickerVi: 'Bản sắc ROAR',
+    kickerEn: 'ROAR Identity',
+    titleVi: '8 Linh Vật · 8 Khí Phách Thưởng Thức',
+    titleEn: '8 Brand Mascots · 8 Roast Characters',
+    descVi: 'Từ Hổ Đậm Vị, Sư Tử Phin đến Báo Đen Reserve và Rồng Thăng Long.',
+    descEn: 'From bold Tiger Robusta and Lion Phin to Panther Reserve & Imperial Dragon.',
+    ctaPath: '/personalities',
+    ctaVi: 'Khám phá 8 Linh Vật',
+    ctaEn: 'Explore 8 Mascots',
+  },
+  {
+    match: /nguồn gốc|pha chế|origin|brewing/i,
+    imageKey: 'product_brewing_ritual',
+    kickerVi: 'Vùng trồng & Pha chế',
+    kickerEn: 'Origins & Craft',
+    titleVi: 'Cao Nguyên 1.500m & 15 Cẩm Nang Pha',
+    titleEn: '1,500m Highlands & 15 Brew Guides',
+    descVi: 'Chuẩn hóa tỷ lệ Phin Việt, Espresso, Pour-Over và Cold Brew ngay tại nhà.',
+    descEn: 'Master Phin, Espresso, V60 Pour-Over, and Cold Brew ratios effortlessly.',
+    ctaPath: '/brewing-handbook',
+    ctaVi: 'Mở Cẩm Nang Pha Chế',
+    ctaEn: 'Open Brewing Handbook',
+  },
+  {
+    match: /coffee lab|lab/i,
+    imageKey: 'journal_cupping_lab',
+    kickerVi: 'ROAR Coffee Lab',
+    kickerEn: 'ROAR Coffee Lab',
+    titleVi: 'Tìm Gu 30 Giây & Tự Phối Trộn Nhãn Riêng',
+    titleEn: '30s Taste Quiz & Custom Blend Studio',
+    descVi: 'Cá nhân hóa tỷ lệ Robusta/Arabica, in tên riêng lên bao bì và thiết kế hộp quà.',
+    descEn: 'Customize your Robusta/Arabica ratio, print personal labels, and build gift boxes.',
+    ctaPath: '/tim-gu-ca-phe',
+    ctaVi: 'Thử Tìm Gu 30s',
+    ctaEn: 'Take 30s Quiz',
+  },
+  {
+    match: /tạp chí|trò chơi|journal|play/i,
+    imageKey: 'hero_highland_harvest_banner',
+    kickerVi: 'Tạp chí & ROAR Play',
+    kickerEn: 'Journal & ROAR Play',
+    titleVi: '53 Mini-Game Săn Voucher & Quà Cà Phê Thật',
+    titleEn: '53 Mini-Games · Win Real Coffee & Vouchers',
+    descVi: 'Chơi miễn phí mỗi ngày, tích Tiền ROAR và đổi mã giảm đến 100K hoặc Freeship.',
+    descEn: 'Play free daily, earn ROAR Coins, and unlock vouchers up to 100K or Freeship.',
+    ctaPath: '/play',
+    ctaVi: 'Vào Sảnh 53 Game',
+    ctaEn: 'Enter 53-Game Hub',
+  },
+  {
+    match: /cộng đồng|community/i,
+    imageKey: 'journal_coldbrew_gifting',
+    kickerVi: 'Cộng đồng ROAR',
+    kickerEn: 'ROAR Community',
+    titleVi: 'Khoe Ly, Hợp Gu 2 Người & Mua Chung',
+    titleEn: 'Brew Feed, Taste Match & Group Orders',
+    descVi: 'Chia sẻ công thức pha ngon, kiểm tra độ hợp gu và gom đơn nhận giá sỉ.',
+    descEn: 'Share signature recipes, compare coffee chemistry, and save via group orders.',
+    ctaPath: '/community',
+    ctaVi: 'Tham gia Cộng đồng',
+    ctaEn: 'Join Community',
+  },
+];
+
 export const Header: React.FC = () => {
   const { lang, setLang, t, localePath } = useI18n();
-  const { cartCount, setCartOpen, user, theme, themeMode, setThemeMode, toggleTheme, settings } = useStore();
+  const {
+    cartCount,
+    setCartOpen,
+    user,
+    theme,
+    themeMode,
+    setThemeMode,
+    toggleTheme,
+    settings,
+    setPendingVoucherCode,
+    showToast,
+  } = useStore();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const cleanPath = stripLocalePrefix(pathname);
+
+  const handleClaimMenuVoucher = (code: string, targetPath = '/shop') => {
+    setPendingVoucherCode(code);
+    showToast(
+      t(
+        `Đã lưu mã ${code} — tự động áp dụng khi thanh toán!`,
+        `Saved code ${code} — auto-applied at checkout!`
+      )
+    );
+    closeAll();
+    navigate(localePath(targetPath));
+  };
 
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
   const [activeLevel2GroupKey, setActiveLevel2GroupKey] = useState<string | null>(null);
@@ -125,9 +247,10 @@ export const Header: React.FC = () => {
   };
 
   const showCoffeeCatalogCard = activeMegaItem?.id === 'm-coffee';
+  const showPartnersVisualCard = activeMegaItem?.id === 'm-partners';
   const desktopMegaGridCols = (() => {
-    const totalCols = activeMegaGroups.length + (showCoffeeCatalogCard ? 1 : 0);
-    if (totalCols >= 4) return 'grid-cols-4';
+    const totalCols = activeMegaGroups.length + (showCoffeeCatalogCard || showPartnersVisualCard ? 1 : 0);
+    if (totalCols >= 4) return 'grid-cols-12';
     if (totalCols === 3) return 'grid-cols-3';
     if (totalCols === 2) return 'grid-cols-2';
     return 'grid-cols-1 max-w-md';
@@ -470,26 +593,30 @@ export const Header: React.FC = () => {
 
           if (isCompactLevel2Flyout) {
             const expandedGroup =
-              activeMegaGroups.find((g) => g.key === activeLevel2GroupKey) || null;
+              activeMegaGroups.find((g) => g.key === activeLevel2GroupKey) || activeMegaGroups[0] || null;
+            const groupLabel = expandedGroup
+              ? `${expandedGroup.groupVi} ${expandedGroup.groupEn}`
+              : '';
+            const visualSpotlight =
+              DISCOVER_VISUAL_MAP.find((v) => v.match.test(groupLabel)) || DISCOVER_VISUAL_MAP[0];
+
             return (
-              <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
-                <div className="max-w-[1280px] mx-auto px-6 py-4">
-                  <div className="flex items-start gap-5">
-                    {/* Compact Level-2 Category Column (Children hidden until hover or click) */}
-                    <div className="w-[270px] shrink-0 space-y-1">
-                      <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#202020]/50 dark:text-[#F1EFEA]/50">
-                        {t('Chọn danh mục để xổ mục con', 'Hover or click a category')}
+              <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-xl">
+                <div className="max-w-[1280px] mx-auto px-6 py-5">
+                  <div className="flex items-stretch gap-6">
+                    {/* Left: Compact Level-2 Category Column */}
+                    <div className="w-[248px] shrink-0 space-y-1">
+                      <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                        {t('Danh mục khám phá', 'Explore Categories')}
                       </p>
                       {activeMegaGroups.map((group) => {
-                        const isSelected = activeLevel2GroupKey === group.key;
+                        const isSelected = expandedGroup?.key === group.key;
                         return (
                           <button
                             key={group.key}
                             type="button"
                             onMouseEnter={() => setActiveLevel2GroupKey(group.key)}
-                            onClick={() =>
-                              setActiveLevel2GroupKey((prev) => (prev === group.key ? null : group.key))
-                            }
+                            onClick={() => setActiveLevel2GroupKey(group.key)}
                             aria-expanded={isSelected}
                             className={`w-full px-3 py-2.5 rounded-lg text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                               isSelected
@@ -517,30 +644,83 @@ export const Header: React.FC = () => {
                       })}
                     </div>
 
-                    {/* Right Panel: Revealed ONLY when a Level-2 category is hovered or clicked */}
-                    {expandedGroup ? (
-                      <div className="flex-1 min-w-0 pl-5 border-l border-[#202020]/10 dark:border-white/10 py-1">
-                        <p className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] mb-3">
-                          {lang === 'vi' ? expandedGroup.groupVi : expandedGroup.groupEn}
-                        </p>
-                        <ul className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
-                          {expandedGroup.items.map((sub) => (
-                            <li key={sub.id} className="py-0.5">
-                              {renderSubLink(sub, 'block')}
-                            </li>
-                          ))}
-                        </ul>
+                    {/* Center: Sub-links for Active Category */}
+                    <div className="flex-1 min-w-0 pl-5 border-l border-[#202020]/10 dark:border-white/10 py-1 flex flex-col justify-between">
+                      {expandedGroup && (
+                        <div>
+                          <p className="text-xs font-bold tracking-wide text-[#00552B] dark:text-[#C6A667] mb-3">
+                            {lang === 'vi' ? expandedGroup.groupVi : expandedGroup.groupEn}
+                          </p>
+                          <ul className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
+                            {expandedGroup.items.map((sub) => (
+                              <li key={sub.id} className="py-0.5">
+                                {renderSubLink(sub, 'block')}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Slim Voucher & Game Mega Strip inside Discover */}
+                      <div className="mt-5 pt-4 border-t border-[#202020]/10 dark:border-white/10 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-[#C6A667]/40 bg-[#003D25]">
+                            <MediaImage
+                              imageKey="/assets/vouchers/promo-member.jpg"
+                              alt={t('Ưu đãi ROAR Voucher', 'ROAR Member Voucher')}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                              {t('Săn Voucher 50K & Freeship tại 53 Mini-Game ROAR', 'Win 50K Vouchers & Freeship in 53 Mini-Games')}
+                            </p>
+                            <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
+                              {t('Chơi miễn phí mỗi ngày · Lưu mã dùng ngay tại giỏ hàng', 'Free daily plays · Auto-saved to your checkout bag')}
+                            </p>
+                          </div>
+                        </div>
+                        <Link
+                          to={localePath('/play')}
+                          onClick={closeAll}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
+                          <span>{t('Chơi ngay', 'Play Now')}</span>
+                        </Link>
                       </div>
-                    ) : (
-                      <div className="flex-1 min-w-0 pl-5 border-l border-[#202020]/10 dark:border-white/10 py-6 flex items-center">
-                        <p className="text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55 leading-relaxed max-w-md">
-                          {t(
-                            'Di chuột hoặc nhấn vào từng danh mục bên trái để mở nhanh các trang Bản sắc, Pha chế, ROAR Coffee Lab, Tạp chí & Cộng đồng.',
-                            'Hover or click any category on the left to reveal Brand Identity, Brewing, ROAR Coffee Lab, Journal, and Community pages.'
-                          )}
-                        </p>
-                      </div>
-                    )}
+                    </div>
+
+                    {/* Right: Dynamic Visual Editorial Spotlight Card */}
+                    <div className="w-[300px] shrink-0">
+                      <Link
+                        to={localePath(visualSpotlight.ctaPath)}
+                        onClick={closeAll}
+                        className="group relative block h-full min-h-[250px] rounded-xl overflow-hidden bg-[#002D1B] border border-[#202020]/10 dark:border-white/10"
+                      >
+                        <MediaImage
+                          imageKey={visualSpotlight.imageKey}
+                          alt={lang === 'vi' ? visualSpotlight.titleVi : visualSpotlight.titleEn}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
+                        <div className="absolute inset-x-0 bottom-0 p-4 text-white space-y-1.5">
+                          <p className="text-[11px] font-semibold tracking-wide text-[#F3D79B]">
+                            {lang === 'vi' ? visualSpotlight.kickerVi : visualSpotlight.kickerEn}
+                          </p>
+                          <h3 className="text-sm font-bold leading-snug text-white">
+                            {lang === 'vi' ? visualSpotlight.titleVi : visualSpotlight.titleEn}
+                          </h3>
+                          <p className="text-[11px] text-white/80 leading-relaxed line-clamp-2">
+                            {lang === 'vi' ? visualSpotlight.descVi : visualSpotlight.descEn}
+                          </p>
+                          <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#F3D79B] group-hover:translate-x-0.5 transition-transform">
+                            <span>{lang === 'vi' ? visualSpotlight.ctaVi : visualSpotlight.ctaEn}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -548,63 +728,263 @@ export const Header: React.FC = () => {
           }
 
           return (
-            <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
-              <div className={`max-w-[1280px] mx-auto px-6 py-8 grid ${desktopMegaGridCols} gap-8`}>
-                {activeMegaGroups.map((group) => {
-                  const useTwoColGrid = group.items.length >= 9 && activeMegaGroups.length >= 2;
-                  return (
-                    <div key={group.key}>
-                      {(group.groupVi || group.groupEn) && (
-                        <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                          {lang === 'vi' ? group.groupVi : group.groupEn}
-                        </p>
-                      )}
-                      <ul
-                        className={
-                          useTwoColGrid
-                            ? 'grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
-                            : 'space-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
-                        }
-                      >
-                        {group.items.map((sub) => (
-                          <li key={sub.id} className={useTwoColGrid && sub.highlight ? 'col-span-2 pt-1.5 border-t border-[#202020]/10 dark:border-white/10' : ''}>
-                            {renderSubLink(sub)}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
+            <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-xl">
+              <div className="max-w-[1280px] mx-auto px-6 py-6 space-y-6">
+                <div
+                  className={
+                    showCoffeeCatalogCard || showPartnersVisualCard
+                      ? 'grid grid-cols-12 gap-6 items-start'
+                      : `grid ${desktopMegaGridCols} gap-8`
+                  }
+                >
+                  {/* Navigation Link Columns */}
+                  <div
+                    className={
+                      showCoffeeCatalogCard || showPartnersVisualCard
+                        ? `col-span-8 grid ${activeMegaGroups.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-6`
+                        : 'contents'
+                    }
+                  >
+                    {activeMegaGroups.map((group) => {
+                      const useTwoColGrid = group.items.length >= 9 && activeMegaGroups.length >= 2 && !showCoffeeCatalogCard;
+                      return (
+                        <div key={group.key}>
+                          {(group.groupVi || group.groupEn) && (
+                            <p className="text-xs font-bold tracking-wide text-[#00552B] dark:text-[#C6A667] mb-3">
+                              {lang === 'vi' ? group.groupVi : group.groupEn}
+                            </p>
+                          )}
+                          <ul
+                            className={
+                              useTwoColGrid
+                                ? 'grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
+                                : 'space-y-2 text-[13px] text-[#202020]/85 dark:text-[#F1EFEA]/85'
+                            }
+                          >
+                            {group.items.map((sub) => (
+                              <li
+                                key={sub.id}
+                                className={
+                                  useTwoColGrid && sub.highlight
+                                    ? 'col-span-2 pt-1.5 border-t border-[#202020]/10 dark:border-white/10'
+                                    : ''
+                                }
+                              >
+                                {renderSubLink(sub)}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
 
+                  {/* Coffee Mega Visual Showcase + Interactive Voucher Banner */}
+                  {showCoffeeCatalogCard && (
+                    <div className="col-span-4 space-y-3 pl-5 border-l border-[#202020]/10 dark:border-white/10">
+                      {/* 2-Up Visual Product Spotlights */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <Link
+                          to={localePath('/signature-reserve')}
+                          onClick={closeAll}
+                          className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-[#14201A] border border-[#202020]/10 dark:border-white/10"
+                        >
+                          <MediaImage
+                            imageKey="product_signature_reserve"
+                            alt="Signature Reserve"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                          <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
+                            <p className="text-[10px] font-semibold text-[#F3D79B]">{t('Bản Giới Hạn', 'Limited')}</p>
+                            <p className="text-xs font-bold leading-tight truncate">Signature Reserve</p>
+                          </div>
+                        </Link>
+                        <Link
+                          to={localePath('/coffee/ca-phe-phin-giay')}
+                          onClick={closeAll}
+                          className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-[#14201A] border border-[#202020]/10 dark:border-white/10"
+                        >
+                          <MediaImage
+                            imageKey="drip_dam_vi_box10"
+                            alt={t('Cà phê phin giấy ROAR', 'ROAR Specialty Drip Bag')}
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                          <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
+                            <p className="text-[10px] font-semibold text-[#F3D79B]">{t('Pha nhanh 60s', '60s Brew')}</p>
+                            <p className="text-xs font-bold leading-tight truncate">{t('Phin Giấy 3 Gu', '3-Style Drip Bag')}</p>
+                          </div>
+                        </Link>
+                      </div>
+
+                      {/* Mega Interactive Voucher Banner */}
+                      <div className="relative rounded-xl overflow-hidden bg-gradient-to-br from-[#003D25] via-[#004E2A] to-[#0E2419] text-[#F8F5EF] border border-[#C6A667]/40 p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 border border-[#C6A667]/45 bg-black/20">
+                            <MediaImage
+                              imageKey="/assets/vouchers/gift-voucher-500k.jpg"
+                              alt="ROAR Voucher"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="text-[11px] font-semibold text-[#F3D79B] flex items-center gap-1.5">
+                              <Ticket className="w-3.5 h-3.5 shrink-0" />
+                              <span>{t('Ưu đãi đơn đầu · Giao định kỳ -10%', 'First Order Offer · Auto-Deliver -10%')}</span>
+                            </p>
+                            <p className="text-sm font-bold text-white leading-snug">
+                              {t('Giảm 10% + Freeship đơn từ 500K', '10% OFF + Free Shipping from 500K')}
+                            </p>
+                            <p className="text-[11px] text-[#F8F5EF]/75 font-mono">
+                              {t('Mã:', 'Code:')} <strong className="text-[#F3D79B]">ROARWELCOME10</strong>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 mt-3.5">
+                          <button
+                            type="button"
+                            onClick={() => handleClaimMenuVoucher('ROARWELCOME10', '/shop')}
+                            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <span>{t('Lưu mã & Mua', 'Save & Shop')}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                          <Link
+                            to={localePath('/promotions')}
+                            onClick={closeAll}
+                            className="inline-flex items-center justify-center px-3 py-2 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold transition-colors whitespace-nowrap"
+                          >
+                            {t('Kho Voucher', 'All Vouchers')}
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Partners B2B Visual Showcase + Wholesale Sample Banner */}
+                  {showPartnersVisualCard && (
+                    <div className="col-span-4 space-y-3 pl-5 border-l border-[#202020]/10 dark:border-white/10">
+                      <Link
+                        to={localePath('/coffee/green-beans')}
+                        onClick={closeAll}
+                        className="group relative block aspect-[16/9] rounded-xl overflow-hidden bg-[#14201A] border border-[#202020]/10 dark:border-white/10"
+                      >
+                        <MediaImage
+                          imageKey="product_green_coffee_beans"
+                          alt={t('Cà phê nhân xanh B2B 27 cấu hình', '27-SKU Green Coffee Matrix')}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                        <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
+                          <p className="text-[11px] font-semibold text-[#F3D79B]">
+                            {t('27 Cấu hình Nhân xanh · S14 / S16 / S18', '27-SKU Green Matrix · S14 / S16 / S18')}
+                          </p>
+                          <p className="text-sm font-bold leading-snug">
+                            {t('Cung ứng Xưởng rang, HORECA & Xuất khẩu', 'Supply for Roasteries, HORECA & Export')}
+                          </p>
+                        </div>
+                      </Link>
+
+                      <div className="rounded-xl bg-gradient-to-br from-[#003D25] to-[#0E2419] text-[#F8F5EF] border border-[#C6A667]/40 p-4 space-y-2.5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-[#C6A667]/40">
+                            <MediaImage
+                              imageKey="/assets/vouchers/promo-reserve.jpg"
+                              alt={t('Ưu đãi Doanh nghiệp ROAR', 'ROAR Corporate Voucher')}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#F3D79B]">
+                              {t('Bộ Mẫu Thử B2B & Báo Giá PDF', 'B2B Sample Kit & PDF Quote')}
+                            </p>
+                            <p className="text-[11px] text-[#F8F5EF]/80 leading-snug">
+                              {t('Chiết khấu 5 bậc kg · Hỗ trợ in nhãn OEM & quà doanh nghiệp.', '5-tier kg pricing · OEM private label & corporate gifting.')}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Link
+                            to={localePath('/partners')}
+                            onClick={closeAll}
+                            className="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] text-xs font-bold whitespace-nowrap"
+                          >
+                            {t('Nhận Báo Giá', 'Request Quote')}
+                          </Link>
+                          <Link
+                            to={localePath('/oem-export')}
+                            onClick={closeAll}
+                            className="inline-flex items-center justify-center px-3 py-2 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold whitespace-nowrap"
+                          >
+                            {t('Gia công OEM', 'OEM / Export')}
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom Visual Category Strip for Coffee Mega Menu */}
                 {showCoffeeCatalogCard && (
-                  <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-lg flex flex-col justify-between">
-                    <div>
-                      <p className="text-xs text-[#00552B] dark:text-[#C6A667] font-semibold uppercase tracking-wider mb-1">
-                        {t('Danh mục toàn diện', 'Full Catalog')}
-                      </p>
-                      <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
-                        {t(
-                          'Khám phá toàn bộ sản phẩm bán lẻ, nhân xanh 27 cấu hình B2B và ưu đãi thành viên.',
-                          'Explore retail roasts, the 27-variant B2B green coffee matrix, and member offers.'
-                        )}
-                      </p>
-                    </div>
-                    <div className="flex flex-col gap-2 mt-4">
+                  <div className="pt-4 border-t border-[#202020]/10 dark:border-white/10 grid grid-cols-4 gap-3">
+                    {[
+                      {
+                        path: '/coffee/roasted',
+                        imageKey: 'product_robusta_house',
+                        titleVi: 'Rang Xay 8 Linh Vật',
+                        titleEn: '8-Mascot Roasted',
+                        subVi: '100% rang mộc cao nguyên',
+                        subEn: '100% pure highland roast',
+                      },
+                      {
+                        path: '/coffee/roasted-beans',
+                        imageKey: 'product_roasting_drum_clean',
+                        titleVi: 'Hạt Rang S18 · Giá Kg',
+                        titleEn: 'S18 Whole Beans (Kg)',
+                        subVi: '5 bậc giá sỉ cho quán & văn phòng',
+                        subEn: '5-tier wholesale & office rates',
+                      },
+                      {
+                        path: '/coffee/instant',
+                        imageKey: 'instant_gold_chill',
+                        titleVi: 'Hòa Tan Silver & Gold',
+                        titleEn: 'Instant Silver & Gold',
+                        subVi: 'Cà phê Muối & 3in1 tiện lợi',
+                        subEn: 'Salted & 3-in-1 specialty sticks',
+                      },
+                      {
+                        path: '/coffee/gift-vouchers',
+                        imageKey: '/assets/vouchers/gift-voucher-1m.jpg',
+                        titleVi: 'Thẻ Quà Tặng Voucher',
+                        titleEn: 'ROAR Gift Vouchers',
+                        subVi: '50K – 1.000K · E-Voucher tức thì',
+                        subEn: '50K – 1M VND · Instant E-Voucher',
+                      },
+                    ].map((card) => (
                       <Link
-                        to={localePath('/shop')}
+                        key={card.path}
+                        to={localePath(card.path)}
                         onClick={closeAll}
-                        className="inline-flex justify-center px-4 py-2 bg-[#00552B] text-white text-xs font-medium rounded hover:bg-[#003D25] transition-colors"
+                        className="group flex items-center gap-3 p-2 rounded-xl bg-[#F8F5EF]/80 dark:bg-[#0E1512] hover:bg-[#00552B]/8 dark:hover:bg-white/8 border border-[#202020]/8 dark:border-white/10 transition-colors"
                       >
-                        {t('Tất cả sản phẩm', 'All Products')}
+                        <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-white dark:bg-[#16221C]">
+                          <MediaImage
+                            imageKey={card.imageKey}
+                            alt={lang === 'vi' ? card.titleVi : card.titleEn}
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] group-hover:text-[#00552B] dark:group-hover:text-[#C6A667] truncate">
+                            {lang === 'vi' ? card.titleVi : card.titleEn}
+                          </p>
+                          <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 truncate">
+                            {lang === 'vi' ? card.subVi : card.subEn}
+                          </p>
+                        </div>
                       </Link>
-                      <Link
-                        to={localePath('/promotions')}
-                        onClick={closeAll}
-                        className="inline-flex justify-center px-4 py-2 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-xs font-medium rounded hover:bg-[#00552B]/5 transition-colors"
-                      >
-                        {t('Ưu đãi & Voucher', 'Promotions & Vouchers')}
-                      </Link>
-                    </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -642,6 +1022,44 @@ export const Header: React.FC = () => {
                 <Search className="w-4 h-4" />
               </button>
             </form>
+
+            {/* Mobile Drawer Visual Voucher Mega Banner */}
+            <div className="px-4 pt-3 pb-1">
+              <div className="rounded-xl bg-gradient-to-r from-[#003D25] via-[#00552B] to-[#0E2419] text-[#F8F5EF] border border-[#C6A667]/40 p-3 flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-[#C6A667]/45">
+                  <MediaImage
+                    imageKey="/assets/vouchers/gift-voucher-500k.jpg"
+                    alt="ROAR Voucher"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold text-[#F3D79B] truncate">
+                    {t('Mã ROARWELCOME10 · Giảm 10%', 'Code ROARWELCOME10 · 10% OFF')}
+                  </p>
+                  <p className="text-[10px] text-white/80 truncate">
+                    {t('Freeship từ 500K · Quà 53 Mini-Game', 'Free shipping 500K · 53 Game Rewards')}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleClaimMenuVoucher('ROARWELCOME10', '/shop')}
+                      className="px-2.5 py-1 rounded bg-[#C6A667] text-[#111111] text-[10px] font-bold cursor-pointer"
+                    >
+                      {t('Lưu & Mua', 'Save & Shop')}
+                    </button>
+                    <Link
+                      to={localePath('/coffee/gift-vouchers')}
+                      onClick={closeAll}
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#F3D79B] hover:underline"
+                    >
+                      <Gift className="w-3 h-3" />
+                      <span>{t('Gift Voucher', 'Gift Card')}</span>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <nav className="flex-1 px-4 py-3 space-y-1 text-sm font-medium text-[#202020] dark:text-[#F1EFEA]">
               {headerMenus.map((item) => {

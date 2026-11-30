@@ -30,6 +30,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext';
 import { useStore } from '../../context/StoreContext';
 import { gameSound as roarGamesSound } from '../games/RoarGamesSound';
@@ -91,7 +92,8 @@ const RoarCubeGame: React.FC<RoarCubeGameProps> = ({
   onApplyVoucherToCheckout,
   onWalletSummaryChange,
 }) => {
-  const { lang, t } = useI18n();
+  const { lang, t, localePath } = useI18n();
+  const navigate = useNavigate();
   const { theme, showToast, user: storeUser } = useStore();
   const darkMode = theme === 'dark';
 
@@ -1261,13 +1263,13 @@ const RoarCubeGame: React.FC<RoarCubeGameProps> = ({
                       </p>
                       <p className="font-mono text-base font-bold text-white tabular-nums">{countdown.formatted}</p>
                     </div>
-                    {!fbUser && (
+                    {!storeUser && (
                       <button
                         type="button"
-                        onClick={() => signInGoogle()}
+                        onClick={() => navigate(`${localePath('/account')}?redirect=${encodeURIComponent(localePath('/game'))}`)}
                         className="px-3 py-1.5 rounded-lg bg-[#00552B] text-white font-bold cursor-pointer"
                       >
-                        {t('Đăng nhập Google để lên BXH', 'Sign in Google to Rank')}
+                        {t('Đăng nhập Thành viên để lên BXH', 'Member Sign In to Rank')}
                       </button>
                     )}
                   </div>
@@ -1425,8 +1427,8 @@ const RoarCubeGame: React.FC<RoarCubeGameProps> = ({
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!fbUser) {
-                          await signInGoogle();
+                        if (!storeUser) {
+                          navigate(`${localePath('/account')}?redirect=${encodeURIComponent(localePath('/game'))}`);
                           return;
                         }
                         const res = await createPvpRoom();
@@ -1442,7 +1444,7 @@ const RoarCubeGame: React.FC<RoarCubeGameProps> = ({
                       }}
                       className="px-3.5 py-2 rounded-xl bg-[#C6A667] text-[#0E1512] font-bold cursor-pointer whitespace-nowrap"
                     >
-                      {fbUser ? t('+ Tạo phòng', '+ Create Room') : t('Đăng nhập Google', 'Sign in Google')}
+                      {storeUser ? t('+ Tạo phòng', '+ Create Room') : t('Đăng nhập Thành viên', 'Member Sign In')}
                     </button>
                   </div>
 

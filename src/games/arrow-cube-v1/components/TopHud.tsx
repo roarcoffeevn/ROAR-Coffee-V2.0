@@ -352,15 +352,14 @@ export const TopHud: React.FC<TopHudProps> = ({
               <button
                 type="button"
                 onClick={() => runMobileAction(onSignIn)}
-                disabled={!isOnline}
-                className="col-span-2 flex min-h-[46px] items-center justify-between gap-2.5 rounded-xl bg-blue-600 px-3.5 py-2 text-left text-xs font-bold text-white shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+                className="col-span-2 flex min-h-[46px] items-center justify-between gap-2.5 rounded-xl bg-[#00552B] hover:bg-[#006B37] px-3.5 py-2 text-left text-xs font-bold text-white shadow-sm active:scale-[0.98] transition-all cursor-pointer"
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <LogIn className="h-4 w-4 shrink-0" />
-                  <span className="truncate">Đăng nhập Google (Lưu tiến độ / Admin)</span>
+                  <LogIn className="h-4 w-4 shrink-0 text-[#C6A667]" />
+                  <span className="truncate">{t.signInGoogle} (ROAR Member)</span>
                 </span>
-                <span className="shrink-0 rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-extrabold">
-                  SYNC
+                <span className="shrink-0 rounded-md bg-[#C6A667]/25 text-[#F8F5EF] px-1.5 py-0.5 text-[10px] font-extrabold">
+                  ROAR
                 </span>
               </button>
             )}
@@ -720,13 +719,12 @@ export const TopHud: React.FC<TopHudProps> = ({
           {!isSignedIn && onSignIn && (
             <button
               onClick={onSignIn}
-              disabled={!isOnline}
               aria-label={t.signInGoogle}
-              title="Đăng nhập Google để đồng bộ đa thiết bị & truy cập Admin CMS"
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+              title={t.signInToCompete}
+              className="flex h-9 items-center gap-1.5 rounded-lg bg-[#00552B] px-2.5 text-xs font-bold text-white hover:bg-[#006B37] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <LogIn className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden @[1200px]:inline">Đăng nhập</span>
+              <LogIn className="h-3.5 w-3.5 shrink-0 text-[#C6A667]" />
+              <span className="hidden @[1200px]:inline">{t.signInGoogle}</span>
             </button>
           )}
 

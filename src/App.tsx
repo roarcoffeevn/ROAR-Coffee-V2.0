@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AdaptiveLogo } from './components/AdaptiveLogo';
 import { Breadcrumb } from './components/Breadcrumb';
@@ -18,48 +18,43 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { FloatingGameLauncher } from './components/roarcube/FloatingGameLauncher';
 import { captureReferralFromUrl } from './lib/roarCubeEngine';
+import {
+  isDynamicImportError,
+  lazyNamedWithRetry,
+  triggerGuardedChunkReload,
+} from './lib/lazyWithRetry';
 
-function lazyNamed<T extends Record<string, any>, K extends keyof T>(
-  loader: () => Promise<T>,
-  exportName: K
-) {
-  return lazy(async () => {
-    const mod = await loader();
-    return { default: mod[exportName] as React.ComponentType<any> };
-  });
-}
-
-const AccountPage = lazyNamed(() => import('./pages/AccountPage'), 'AccountPage');
-const AdminCmsPage = lazyNamed(() => import('./pages/AdminCmsPage'), 'AdminCmsPage');
-const ContactPage = lazyNamed(() => import('./pages/B2BPages'), 'ContactPage');
-const LegalPage = lazyNamed(() => import('./pages/B2BPages'), 'LegalPage');
-const OemExportPage = lazyNamed(() => import('./pages/B2BPages'), 'OemExportPage');
-const PartnersPage = lazyNamed(() => import('./pages/B2BPages'), 'PartnersPage');
-const BrewingHandbookPage = lazyNamed(() => import('./pages/BrewingHandbookPage'), 'BrewingHandbookPage');
-const CartPage = lazyNamed(() => import('./pages/CartCheckoutPage'), 'CartPage');
-const CheckoutPage = lazyNamed(() => import('./pages/CartCheckoutPage'), 'CheckoutPage');
-const OrderTrackPage = lazyNamed(() => import('./pages/CartCheckoutPage'), 'OrderTrackPage');
-const CoffeeLabPage = lazyNamed(() => import('./pages/CoffeeLabPage'), 'CoffeeLabPage');
-const CommunityViralPage = lazyNamed(() => import('./pages/CommunityViralPage'), 'CommunityViralPage');
-const GiftUnboxingPage = lazyNamed(() => import('./pages/GiftUnboxingPage'), 'GiftUnboxingPage');
-const GreenCoffeePage = lazyNamed(() => import('./pages/GreenCoffeePage'), 'GreenCoffeePage');
-const JournalArticlePage = lazyNamed(() => import('./pages/JournalPromotionsPages'), 'JournalArticlePage');
-const JournalPage = lazyNamed(() => import('./pages/JournalPromotionsPages'), 'JournalPage');
-const PromotionsPage = lazyNamed(() => import('./pages/JournalPromotionsPages'), 'PromotionsPage');
-const MarketPricesPage = lazyNamed(() => import('./pages/MarketPricesPage'), 'MarketPricesPage');
-const PersonalitiesPage = lazyNamed(() => import('./pages/PersonalitiesPage'), 'PersonalitiesPage');
-const PlayGamesPage = lazyNamed(() => import('./pages/PlayGamesPage'), 'PlayGamesPage');
-const ProductDetailPage = lazyNamed(() => import('./pages/ProductDetailPage'), 'ProductDetailPage');
-const RoastBatchTrackerPage = lazyNamed(() => import('./pages/RoastBatchTrackerPage'), 'RoastBatchTrackerPage');
-const ShopPage = lazyNamed(() => import('./pages/ShopPage'), 'ShopPage');
-const SubscriptionPage = lazyNamed(() => import('./pages/SubscriptionPage'), 'SubscriptionPage');
-const RoarCubePage = lazyNamed(() => import('./pages/RoarCubePage'), 'RoarCubePage');
-const AboutPage = lazyNamed(() => import('./pages/StoryPages'), 'AboutPage');
-const BrewingGuidePage = lazyNamed(() => import('./pages/StoryPages'), 'BrewingGuidePage');
-const FarmMembershipPage = lazyNamed(() => import('./pages/StoryPages'), 'FarmMembershipPage');
-const FarmToCupPage = lazyNamed(() => import('./pages/StoryPages'), 'FarmToCupPage');
-const OriginsPage = lazyNamed(() => import('./pages/StoryPages'), 'OriginsPage');
-const SignatureReservePage = lazyNamed(() => import('./pages/StoryPages'), 'SignatureReservePage');
+const AccountPage = lazyNamedWithRetry(() => import('./pages/AccountPage'), 'AccountPage');
+const AdminCmsPage = lazyNamedWithRetry(() => import('./pages/AdminCmsPage'), 'AdminCmsPage');
+const ContactPage = lazyNamedWithRetry(() => import('./pages/B2BPages'), 'ContactPage');
+const LegalPage = lazyNamedWithRetry(() => import('./pages/B2BPages'), 'LegalPage');
+const OemExportPage = lazyNamedWithRetry(() => import('./pages/B2BPages'), 'OemExportPage');
+const PartnersPage = lazyNamedWithRetry(() => import('./pages/B2BPages'), 'PartnersPage');
+const BrewingHandbookPage = lazyNamedWithRetry(() => import('./pages/BrewingHandbookPage'), 'BrewingHandbookPage');
+const CartPage = lazyNamedWithRetry(() => import('./pages/CartCheckoutPage'), 'CartPage');
+const CheckoutPage = lazyNamedWithRetry(() => import('./pages/CartCheckoutPage'), 'CheckoutPage');
+const OrderTrackPage = lazyNamedWithRetry(() => import('./pages/CartCheckoutPage'), 'OrderTrackPage');
+const CoffeeLabPage = lazyNamedWithRetry(() => import('./pages/CoffeeLabPage'), 'CoffeeLabPage');
+const CommunityViralPage = lazyNamedWithRetry(() => import('./pages/CommunityViralPage'), 'CommunityViralPage');
+const GiftUnboxingPage = lazyNamedWithRetry(() => import('./pages/GiftUnboxingPage'), 'GiftUnboxingPage');
+const GreenCoffeePage = lazyNamedWithRetry(() => import('./pages/GreenCoffeePage'), 'GreenCoffeePage');
+const JournalArticlePage = lazyNamedWithRetry(() => import('./pages/JournalPromotionsPages'), 'JournalArticlePage');
+const JournalPage = lazyNamedWithRetry(() => import('./pages/JournalPromotionsPages'), 'JournalPage');
+const PromotionsPage = lazyNamedWithRetry(() => import('./pages/JournalPromotionsPages'), 'PromotionsPage');
+const MarketPricesPage = lazyNamedWithRetry(() => import('./pages/MarketPricesPage'), 'MarketPricesPage');
+const PersonalitiesPage = lazyNamedWithRetry(() => import('./pages/PersonalitiesPage'), 'PersonalitiesPage');
+const PlayGamesPage = lazyNamedWithRetry(() => import('./pages/PlayGamesPage'), 'PlayGamesPage');
+const ProductDetailPage = lazyNamedWithRetry(() => import('./pages/ProductDetailPage'), 'ProductDetailPage');
+const RoastBatchTrackerPage = lazyNamedWithRetry(() => import('./pages/RoastBatchTrackerPage'), 'RoastBatchTrackerPage');
+const ShopPage = lazyNamedWithRetry(() => import('./pages/ShopPage'), 'ShopPage');
+const SubscriptionPage = lazyNamedWithRetry(() => import('./pages/SubscriptionPage'), 'SubscriptionPage');
+const RoarCubePage = lazyNamedWithRetry(() => import('./pages/RoarCubePage'), 'RoarCubePage');
+const AboutPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'AboutPage');
+const BrewingGuidePage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'BrewingGuidePage');
+const FarmMembershipPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'FarmMembershipPage');
+const FarmToCupPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'FarmToCupPage');
+const OriginsPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'OriginsPage');
+const SignatureReservePage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'SignatureReservePage');
 
 function RouteLoadingFallback() {
   return (
@@ -85,21 +80,43 @@ class AppErrorBoundary extends React.Component<
     return { error };
   }
 
+  componentDidCatch(error: Error) {
+    if (isDynamicImportError(error)) {
+      triggerGuardedChunkReload();
+    }
+  }
+
   render() {
     if (this.state.error) {
+      const isChunkErr = isDynamicImportError(this.state.error);
       return (
         <div className="min-h-screen bg-[#F8F5EF] text-[#202020] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white rounded-xl border border-[#202020]/15 p-6 space-y-3">
+          <div className="max-w-lg w-full bg-white rounded-xl border border-[#202020]/15 p-6 space-y-3 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-widest text-[#00552B]">ROAR COFFEE®</p>
-            <h1 className="text-xl font-bold">Unable to render view</h1>
-            <p className="text-xs font-mono text-red-700 break-words">{this.state.error.message}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-[#00552B] text-white text-xs font-medium rounded cursor-pointer"
-            >
-              Reload Page
-            </button>
+            <h1 className="text-xl font-bold">
+              {isChunkErr ? 'Đang cập nhật phiên bản mới' : 'Không thể hiển thị nội dung'}
+            </h1>
+            <p className="text-xs text-[#202020]/75 leading-relaxed">
+              {isChunkErr
+                ? 'Kết nối mạng tạm gián đoạn hoặc hệ thống vừa cập nhật bản dựng mới. Nhấn tải lại để tiếp tục ngay.'
+                : this.state.error.message}
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold rounded-lg cursor-pointer"
+              >
+                Tải lại trang
+              </button>
+              <button
+                type="button"
+                onClick={() => this.setState({ error: null })}
+                className="px-4 py-2 border border-[#202020]/20 text-[#202020] text-xs font-medium rounded-lg hover:bg-black/5 cursor-pointer"
+              >
+                Thử lại
+              </button>
+            </div>
           </div>
         </div>
       );

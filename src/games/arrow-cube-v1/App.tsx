@@ -76,7 +76,6 @@ import {
   DEFAULT_CMS_CONFIG,
   joinPvPMatch,
   loadCloudProfile,
-  signInWithGoogle,
   signOutUser,
   subscribeAuth,
   subscribeCmsConfig,
@@ -121,8 +120,19 @@ interface UndoEntry {
   combo: number;
 }
 
+export interface RoarMemberSessionUser {
+  id: number | string;
+  fullName?: string;
+  email?: string;
+  memberCode?: string;
+  role?: string;
+}
+
 export interface ArrowCubeAwayV1Props {
   embedded?: boolean;
+  memberUser?: RoarMemberSessionUser | null;
+  onRequireMemberLogin?: () => void;
+  onMemberSignOut?: () => void;
   externalOpenWalletSeq?: number;
   externalOpenAdminSeq?: number;
   onApplyVoucher?: (voucher: RedeemedVoucher) => void;
@@ -155,6 +165,9 @@ function inferRoarVoucherTerms(v: RedeemedVoucher) {
 
 export default function App({
   embedded = true,
+  memberUser = null,
+  onRequireMemberLogin,
+  onMemberSignOut,
   externalOpenWalletSeq = 0,
   externalOpenAdminSeq = 0,
   onApplyVoucher,
@@ -165,6 +178,26 @@ export default function App({
   const [player, setPlayer] = useState<PlayerState>(() => loadLocalPlayerState());
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const effectiveSignedIn = Boolean(memberUser) || Boolean(authUser);
+  const effectiveIsAdmin = memberUser?.role === 'admin' || isAdmin;
+
+  useEffect(() => {
+    if (memberUser) {
+      const memberUid = `roar-member-${memberUser.id}`;
+      const memberName = (memberUser.fullName || '').trim();
+      setPlayer((prev) => {
+        const nextDisplay = memberName || prev.displayName;
+        if (prev.uid === memberUid && prev.displayName === nextDisplay) return prev;
+        return {
+          ...prev,
+          uid: memberUid,
+          displayName: nextDisplay,
+        };
+      });
+    } else if (!authUser) {
+      setPlayer((prev) => (prev.uid.startsWith('roar-member-') ? { ...prev, uid: 'local-player' } : prev));
+    }
+  }, [memberUser, authUser]);
   const [accountBanInfo, setAccountBanInfo] = useState<{ banned: boolean; reason: string } | null>(null);
   const [cmsConfig, setCmsConfig] = useState<CmsGameConfig>(DEFAULT_CMS_CONFIG);
   const [cmsAnnouncements, setCmsAnnouncements] = useState<CmsAnnouncement[]>([]);
@@ -2483,32 +2516,27 @@ export default function App({
     loadPuzzleIntoEngine(lvl, 'endless', null);
   };
 
-  // --- Auth & Backup Handlers ---
+  // --- Auth & Backup Handlers (Unified Single ROAR Member Account) ---
   const handleSignIn = async () => {
-    try {
-      const user = await signInWithGoogle();
-      if (user) {
-        soundEngine.playCoin();
-        showToast(t.cloudSynced);
-      }
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/unauthorized-domain') {
-        const host = typeof window !== 'undefined' ? window.location.hostname : '';
-        showToast(
-          `Domain "${host}" chưa được cấp phép đăng nhập trong Firebase Console (Authorized Domains).`
-        );
-      } else if (code === 'auth/popup-blocked') {
-        showToast('Trình duyệt đang chặn cửa sổ đăng nhập Google. Vui lòng cho phép popup!');
-      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        showToast(`Đăng nhập thất bại (${code || 'network'}). Vui lòng thử lại!`);
-      }
-      console.error('Sign-in cancelled or failed:', err);
+    soundEngine.playClick();
+    if (onRequireMemberLogin) {
+      onRequireMemberLogin();
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.location.assign('/account');
     }
   };
 
   const handleSignOut = async () => {
-    await signOutUser();
+    if (onMemberSignOut) {
+      onMemberSignOut();
+    }
+    try {
+      await signOutUser();
+    } catch {
+      // ignore if Firebase auth wasn't active
+    }
     setAuthUser(null);
     setIsAdmin(false);
     setAccountBanInfo(null);
@@ -2517,7 +2545,7 @@ export default function App({
   };
 
   const handleManualSync = async () => {
-    if (!authUser || !isOnline) return;
+    if (!effectiveSignedIn) return;
     setSyncing(true);
     try {
       const now = Date.now();
@@ -2528,7 +2556,9 @@ export default function App({
         localUpdatedAt: now,
       };
       setPlayer(updated);
-      await syncCloudProfile(authUser.uid, updated);
+      if (authUser && isOnline) {
+        await syncCloudProfile(authUser.uid, updated);
+      }
       showToast(t.cloudSynced);
     } catch (err) {
       console.error('Manual sync error:', err);
@@ -2664,8 +2694,8 @@ export default function App({
           coins={player.coins}
           timeRemainingSec={timeRemainingSec}
           isOnline={isOnline}
-          isSignedIn={!!authUser}
-          isAdmin={isAdmin}
+          isSignedIn={effectiveSignedIn}
+          isAdmin={effectiveIsAdmin}
           unclaimedMissionsCount={unclaimedMissionsCount}
           unclaimedNewsCount={unclaimedNewsCount}
           cmsConfig={cmsConfig}
@@ -2703,7 +2733,7 @@ export default function App({
             setActiveModal('news');
           }}
           onOpenAdmin={
-            isAdmin
+            effectiveIsAdmin
               ? () => {
                   soundEngine.playClick();
                   setActiveModal('admin');
@@ -2889,7 +2919,7 @@ export default function App({
           <LeaderboardModal
             t={t}
             player={player}
-            isSignedIn={!!authUser}
+            isSignedIn={effectiveSignedIn}
             onSignIn={handleSignIn}
             onAddFriend={(friendUid) => {
               setPlayer((p) => {
@@ -2906,7 +2936,7 @@ export default function App({
         {activeModal === 'pvp' && (
           <PvPModal
             t={t}
-            isSignedIn={!!authUser}
+            isSignedIn={effectiveSignedIn}
             isOnline={isOnline}
             playerCoins={player.coins}
             waitingMatch={activePvPMatch?.status === 'waiting' ? activePvPMatch : null}
@@ -2979,10 +3009,10 @@ export default function App({
           />
         )}
 
-        {activeModal === 'admin' && isAdmin && authUser && (
+        {activeModal === 'admin' && effectiveIsAdmin && (
           <AdminCmsModal
-            currentAdminUid={authUser.uid}
-            currentAdminName={player.displayName || authUser.displayName || 'Admin'}
+            currentAdminUid={authUser?.uid || (memberUser ? `roar-member-${memberUser.id}` : 'admin')}
+            currentAdminName={player.displayName || memberUser?.fullName || authUser?.displayName || 'Admin'}
             liveCmsConfig={cmsConfig}
             onPlayFeaturedCube={(cfg) => {
               setActiveModal(null);
@@ -2996,15 +3026,15 @@ export default function App({
           <SettingsModal
             t={t}
             player={player}
-            isSignedIn={!!authUser}
-            isAdmin={isAdmin}
+            isSignedIn={effectiveSignedIn}
+            isAdmin={effectiveIsAdmin}
             isOnline={isOnline}
             syncing={syncing}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onSyncNow={handleManualSync}
             onOpenAdmin={
-              isAdmin
+              effectiveIsAdmin
                 ? () => {
                     soundEngine.playClick();
                     setActiveModal('admin');

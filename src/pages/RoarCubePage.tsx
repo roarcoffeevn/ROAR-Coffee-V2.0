@@ -1,16 +1,15 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Coins,
   Gamepad2,
   LogIn,
-  LogOut,
   Maximize2,
   Minimize2,
   Share2,
   ShieldCheck,
-  Sparkles,
+  UserCheck,
   Ticket,
   X,
 } from 'lucide-react';
@@ -20,17 +19,10 @@ import { buildCanonicalShareUrl } from '../lib/socialShare';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { captureReferralFromUrl, getStoredReferralCode } from '../lib/roarCubeEngine';
-import {
-  consumeGoogleRedirectResult,
-  isFirebaseAdminUser,
-  signInWithGoogleSmart,
-  signOutFirebase,
-  subscribeFirebaseAuth,
-} from '../lib/firebaseClient';
-import type { User as FirebaseUser } from 'firebase/auth';
+import { lazyWithRetry } from '../lib/lazyWithRetry';
 import type { RedeemedVoucher } from '../games/arrow-cube-v1/types/game';
 
-const LazyArrowCubeAwayV1 = lazy(() => import('../games/arrow-cube-v1/App'));
+const LazyArrowCubeAwayV1 = lazyWithRetry(() => import('../games/arrow-cube-v1/App'));
 
 function readInitialArrowSummary() {
   if (typeof window === 'undefined') {
@@ -65,10 +57,8 @@ export const RoarCubePage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { theme, cart, setPendingVoucherCode, showToast, user: storeUser } = useStore();
+  const { theme, cart, setPendingVoucherCode, showToast, user: storeUser, clearAuthSession } = useStore();
 
-  const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
-  const [authBusy, setAuthBusy] = useState(false);
   const [walletSummary, setWalletSummary] = useState(readInitialArrowSummary);
   const [walletSeq, setWalletSeq] = useState(0);
   const [adminSeq, setAdminSeq] = useState(0);
@@ -78,20 +68,24 @@ export const RoarCubePage: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
-  const isAdmin = isFirebaseAdminUser(fbUser);
+  const isAdmin = storeUser?.role === 'admin';
 
-  // Subscribe to shared Firebase Auth + finish any redirect sign-in on mobile WebViews
-  useEffect(() => {
-    void consumeGoogleRedirectResult();
-    return subscribeFirebaseAuth((u) => setFbUser(u));
-  }, []);
+  const handleRequireMemberLogin = useCallback(() => {
+    const returnTo = encodeURIComponent(localePath('/game'));
+    navigate(`${localePath('/account')}?redirect=${returnTo}`);
+  }, [localePath, navigate]);
+
+  const handleMemberSignOut = useCallback(() => {
+    clearAuthSession();
+    showToast(t('Đã đăng xuất tài khoản Thành viên ROAR.', 'Signed out of your ROAR Member Account.'));
+  }, [clearAuthSession, showToast, t]);
 
   // Capture ?ref=CODE if user landed directly on /game?ref=...
   useEffect(() => {
     captureReferralFromUrl();
   }, [searchParams]);
 
-  // Open Admin CMS automatically if ?admin=1 and verified admin
+  // Open Admin CMS automatically if ?admin=1 and verified admin member
   useEffect(() => {
     if (searchParams.get('admin') === '1' && isAdmin) {
       setAdminSeq((s) => s + 1);
@@ -196,8 +190,8 @@ export const RoarCubePage: React.FC = () => {
         type: 'ROAR_HOST_INIT',
         theme,
         ref: getStoredReferralCode(),
-        user: fbUser
-          ? { uid: fbUser.uid, displayName: fbUser.displayName, photoURL: fbUser.photoURL }
+        user: storeUser
+          ? { uid: `member-${storeUser.id}`, displayName: storeUser.fullName, memberCode: storeUser.memberCode }
           : null,
       },
       expectedIframeOrigin
@@ -232,19 +226,6 @@ export const RoarCubePage: React.FC = () => {
     setWalletSeq((s) => s + 1);
   };
 
-  const handleGoogleSignIn = async () => {
-    setAuthBusy(true);
-    try {
-      const res = await signInWithGoogleSmart();
-      if (res.error) showToast(res.error);
-      else if (res.user) {
-        showToast(t('Đã đồng bộ tiến trình & Ví Voucher qua Google!', 'Synced progress & Wallet via Google!'));
-      }
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
   return (
     <div
       ref={containerRef}
@@ -274,7 +255,7 @@ export const RoarCubePage: React.FC = () => {
             className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-xs font-medium text-[#F8F5EF]/85 transition-colors whitespace-nowrap shrink-0"
           >
             <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
-            <span>{t('31 Mini-Game', '31 Games')}</span>
+            <span>{t('53 Mini-Game', '53 Games')}</span>
           </Link>
 
           <Link to={localePath('/')} className="hidden xl:flex items-center shrink-0">
@@ -318,43 +299,30 @@ export const RoarCubePage: React.FC = () => {
             )}
           </button>
 
-          {fbUser ? (
-            <button
-              type="button"
-              onClick={() => void signOutFirebase()}
-              title={t(`Đã đồng bộ: ${fbUser.email || fbUser.displayName} (Bấm để đăng xuất)`, 'Signed in with Google (Click to sign out)')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/14 text-xs font-medium text-[#F8F5EF] cursor-pointer whitespace-nowrap"
+          {storeUser ? (
+            <Link
+              to={localePath('/account')}
+              title={t(`Thành viên ROAR: ${storeUser.fullName} (${storeUser.memberCode})`, `ROAR Member: ${storeUser.fullName} (${storeUser.memberCode})`)}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/14 border border-[#C6A667]/25 text-xs font-semibold text-[#F8F5EF] transition-colors whitespace-nowrap"
             >
-              {fbUser.photoURL ? (
-                <img src={fbUser.photoURL} alt="" className="w-4 h-4 rounded-full object-cover" referrerPolicy="no-referrer" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5 text-[#C6A667]" />
-              )}
-              <span className="max-w-[92px] truncate">{fbUser.displayName || 'ROAR'}</span>
-              <LogOut className="w-3 h-3 opacity-60" />
-            </button>
+              <UserCheck className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+              <span className="max-w-[100px] truncate">{storeUser.fullName || 'ROAR Member'}</span>
+            </Link>
           ) : (
             <button
               type="button"
-              disabled={authBusy}
-              onClick={() => void handleGoogleSignIn()}
+              onClick={handleRequireMemberLogin}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#C6A667]/45 text-[#C6A667] hover:bg-[#C6A667]/12 text-xs font-bold cursor-pointer whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t('Lưu Cloud', 'Sync Google')}</span>
+              <span className="hidden sm:inline">{t('Đăng nhập Thành viên', 'Member Sign In')}</span>
             </button>
           )}
 
-          {(isAdmin || storeUser?.role === 'admin') && (
+          {isAdmin && (
             <button
               type="button"
-              onClick={() => {
-                if (isAdmin) {
-                  setAdminSeq((s) => s + 1);
-                } else {
-                  showToast(t('Vui lòng đăng nhập Google bằng tài khoản Admin để mở CMS Cloud.', 'Sign in with your Admin Google account to open Live CMS.'));
-                }
-              }}
+              onClick={() => setAdminSeq((s) => s + 1)}
               title="ROAR Cube 3D Admin CMS"
               className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#C6A667]/20 border border-[#C6A667]/45 text-[#C6A667] text-xs font-bold cursor-pointer"
             >
@@ -463,6 +431,9 @@ export const RoarCubePage: React.FC = () => {
           >
             <LazyArrowCubeAwayV1
               embedded
+              memberUser={storeUser}
+              onRequireMemberLogin={handleRequireMemberLogin}
+              onMemberSignOut={handleMemberSignOut}
               externalOpenWalletSeq={walletSeq}
               externalOpenAdminSeq={adminSeq}
               onApplyVoucher={handleApplyVoucherObject}

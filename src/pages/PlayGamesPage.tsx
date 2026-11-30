@@ -106,202 +106,127 @@ import {
   type SavedGameProgressEntry,
 } from '../lib/growthCloudService';
 
-const LuckyWheelGame = React.lazy(() =>
-  import('../components/games/LuckyWheelGame').then((m) => ({ default: m.LuckyWheelGame }))
-);
-const ShakePhoneGame = React.lazy(() =>
-  import('../components/games/ShakePhoneGame').then((m) => ({ default: m.ShakePhoneGame }))
-);
-const FortuneStickGame = React.lazy(() =>
-  import('../components/games/FortuneStickGame').then((m) => ({ default: m.FortuneStickGame }))
-);
-const PersonalityQuizGame = React.lazy(() =>
-  import('../components/games/PersonalityQuizGame').then((m) => ({ default: m.PersonalityQuizGame }))
-);
-const MemoryMatchGame = React.lazy(() =>
-  import('../components/games/MemoryMatchGame').then((m) => ({ default: m.MemoryMatchGame }))
-);
-const HighlandHarvestGame = React.lazy(() =>
-  import('../components/games/HighlandHarvestGame').then((m) => ({ default: m.HighlandHarvestGame }))
-);
-const MysteryBoxGame = React.lazy(() =>
-  import('../components/games/MysteryBoxGame').then((m) => ({ default: m.MysteryBoxGame }))
-);
-const BlockBlastGame = React.lazy(() =>
-  import('../components/games/BlockBlastGame').then((m) => ({ default: m.BlockBlastGame }))
-);
+import {
+  isDynamicImportError,
+  lazyNamedWithRetry,
+  lazyWithRetry,
+} from '../lib/lazyWithRetry';
 
-const ArrowCubeAwayV1 = React.lazy(() => import('../games/arrow-cube-v1/App'));
+class GameStageErrorBoundary extends React.Component<
+  { children: React.ReactNode; gameKey: string; lang: string },
+  { error: Error | null; retryCount: number }
+> {
+  constructor(props: { children: React.ReactNode; gameKey: string; lang: string }) {
+    super(props);
+    this.state = { error: null, retryCount: 0 };
+  }
 
-const CandySagaGame = React.lazy(() =>
-  import('../components/games/CandySagaGame').then((m) => ({ default: m.CandySagaGame }))
-);
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
 
-const FruitNinjaGame = React.lazy(() =>
-  import('../components/games/FruitNinjaGame').then((m) => ({ default: m.FruitNinjaGame }))
-);
+  componentDidUpdate(prevProps: { gameKey: string }) {
+    if (prevProps.gameKey !== this.props.gameKey && this.state.error) {
+      this.setState({ error: null });
+    }
+  }
 
-const MergeCupGame = React.lazy(() =>
-  import('../components/games/MergeCupGame').then((m) => ({ default: m.MergeCupGame }))
-);
+  render() {
+    if (this.state.error) {
+      const isEn = this.props.lang === 'en';
+      const isChunk = isDynamicImportError(this.state.error);
+      return (
+        <div className="py-12 px-4 text-center space-y-3 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10">
+          <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">
+            {isChunk
+              ? isEn
+                ? 'Game module is refreshing...'
+                : 'Đang đồng bộ lại mô-đun trò chơi...'
+              : isEn
+                ? 'Unable to load this mini-game'
+                : 'Không thể nạp trò chơi này'}
+          </p>
+          <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 max-w-md mx-auto">
+            {isEn
+              ? 'Please retry loading the game or refresh the page to fetch the latest build.'
+              : 'Kết nối tải game vừa tạm gián đoạn. Nhấn Thử tải lại hoặc làm mới trang để vào game ngay.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => this.setState((s) => ({ error: null, retryCount: s.retryCount + 1 }))}
+              className="px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold cursor-pointer"
+            >
+              {isEn ? 'Retry Game' : 'Thử tải lại game'}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-lg border border-[#202020]/20 dark:border-white/20 text-xs font-semibold cursor-pointer"
+            >
+              {isEn ? 'Reload Page' : 'Tải lại trang'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return <React.Fragment key={this.state.retryCount}>{this.props.children}</React.Fragment>;
+  }
+}
 
-const TripleTileGame = React.lazy(() =>
-  import('../components/games/TripleTileGame').then((m) => ({ default: m.TripleTileGame }))
-);
-
-const CoffeeLayerSortGame = React.lazy(() =>
-  import('../components/games/CoffeeLayerSortGame').then((m) => ({ default: m.CoffeeLayerSortGame }))
-);
-
-const BaristaRushGame = React.lazy(() =>
-  import('../components/games/BaristaRushGame').then((m) => ({ default: m.BaristaRushGame }))
-);
-
-const WoodBoltsGame = React.lazy(() =>
-  import('../components/games/WoodBoltsGame').then((m) => ({ default: m.WoodBoltsGame }))
-);
-
-const LatteArtGame = React.lazy(() =>
-  import('../components/games/LatteArtGame').then((m) => ({ default: m.LatteArtGame }))
-);
-
-const MasterRoasterGame = React.lazy(() =>
-  import('../components/games/MasterRoasterGame').then((m) => ({ default: m.MasterRoasterGame }))
-);
-
-const PhinStackGame = React.lazy(() =>
-  import('../components/games/PhinStackGame').then((m) => ({ default: m.PhinStackGame }))
-);
-
-const PinballGame = React.lazy(() =>
-  import('../components/games/PinballGame').then((m) => ({ default: m.PinballGame }))
-);
-
-const BeanDashGame = React.lazy(() =>
-  import('../components/games/BeanDashGame').then((m) => ({ default: m.BeanDashGame }))
-);
-
-const WordBrewGame = React.lazy(() =>
-  import('../components/games/WordBrewGame').then((m) => ({ default: m.WordBrewGame }))
-);
-
-const Roar2048Game = React.lazy(() =>
-  import('../components/games/Roar2048Game').then((m) => ({ default: m.Roar2048Game }))
-);
-
-const CoffeeConnectGame = React.lazy(() =>
-  import('../components/games/CoffeeConnectGame').then((m) => ({ default: m.CoffeeConnectGame }))
-);
-
-const RoarFarmGame = React.lazy(() =>
-  import('../components/games/RoarFarmGame').then((m) => ({ default: m.RoarFarmGame }))
-);
-
-const PhinDripGame = React.lazy(() =>
-  import('../components/games/PhinDripGame').then((m) => ({ default: m.PhinDripGame }))
-);
-
-const RoarPlinkoGame = React.lazy(() =>
-  import('../components/games/RoarPlinkoGame').then((m) => ({ default: m.RoarPlinkoGame }))
-);
-
-const RoarClawMachineGame = React.lazy(() =>
-  import('../components/games/RoarClawMachineGame').then((m) => ({ default: m.RoarClawMachineGame }))
-);
-
-const RoarCoffeeJamGame = React.lazy(() =>
-  import('../components/games/RoarCoffeeJamGame').then((m) => ({ default: m.RoarCoffeeJamGame }))
-);
-
-const RoarScratchCardGame = React.lazy(() =>
-  import('../components/games/RoarScratchCardGame').then((m) => ({ default: m.RoarScratchCardGame }))
-);
-
-const RoarBeatTapGame = React.lazy(() =>
-  import('../components/games/RoarBeatTapGame').then((m) => ({ default: m.RoarBeatTapGame }))
-);
-
-const RoarBubblePopGame = React.lazy(() =>
-  import('../components/games/RoarBubblePopGame').then((m) => ({ default: m.RoarBubblePopGame }))
-);
-
-const RoarBrickBreakerGame = React.lazy(() =>
-  import('../components/games/RoarBrickBreakerGame').then((m) => ({ default: m.RoarBrickBreakerGame }))
-);
-
-const RoarFlappyEagleGame = React.lazy(() =>
-  import('../components/games/RoarFlappyEagleGame').then((m) => ({ default: m.RoarFlappyEagleGame }))
-);
-
-const RoarSlitherBeanGame = React.lazy(() =>
-  import('../components/games/RoarSlitherBeanGame').then((m) => ({ default: m.RoarSlitherBeanGame }))
-);
-
-const RoarKnifeHitGame = React.lazy(() =>
-  import('../components/games/RoarKnifeHitGame').then((m) => ({ default: m.RoarKnifeHitGame }))
-);
-
-const RoarCutBeanGame = React.lazy(() =>
-  import('../components/games/RoarCutBeanGame').then((m) => ({ default: m.RoarCutBeanGame }))
-);
-
-const RoarZumaGame = React.lazy(() =>
-  import('../components/games/RoarZumaGame').then((m) => ({ default: m.RoarZumaGame }))
-);
-
-const RoarSurvivorGame = React.lazy(() =>
-  import('../components/games/RoarSurvivorGame').then((m) => ({ default: m.RoarSurvivorGame }))
-);
-
-const RoarHelixGame = React.lazy(() =>
-  import('../components/games/RoarHelixGame').then((m) => ({ default: m.RoarHelixGame }))
-);
-
-const RoarGoldMinerGame = React.lazy(() =>
-  import('../components/games/RoarGoldMinerGame').then((m) => ({ default: m.RoarGoldMinerGame }))
-);
-
-const RoarArcherGame = React.lazy(() =>
-  import('../components/games/RoarArcherGame').then((m) => ({ default: m.RoarArcherGame }))
-);
-
-const RoarMahjongGame = React.lazy(() =>
-  import('../components/games/RoarMahjongGame').then((m) => ({ default: m.RoarMahjongGame }))
-);
-
-const RoarMotorGame = React.lazy(() =>
-  import('../components/games/RoarMotorGame').then((m) => ({ default: m.RoarMotorGame }))
-);
-
-const RoarChessGame = React.lazy(() =>
-  import('../components/games/RoarChessGame').then((m) => ({ default: m.RoarChessGame }))
-);
-
-const RoarFishGame = React.lazy(() =>
-  import('../components/games/RoarFishGame').then((m) => ({ default: m.RoarFishGame }))
-);
-
-const RoarTowerGame = React.lazy(() =>
-  import('../components/games/RoarTowerGame').then((m) => ({ default: m.RoarTowerGame }))
-);
-const RoarBilliardsGame = React.lazy(() =>
-  import('../components/games/RoarBilliardsGame').then((m) => ({ default: m.RoarBilliardsGame }))
-);
-const RoarSlingshotGame = React.lazy(() =>
-  import('../components/games/RoarSlingshotGame').then((m) => ({ default: m.RoarSlingshotGame }))
-);
-const RoarSolitaireGame = React.lazy(() =>
-  import('../components/games/RoarSolitaireGame').then((m) => ({ default: m.RoarSolitaireGame }))
-);
-const RoarChessMasterGame = React.lazy(() =>
-  import('../components/games/RoarChessMasterGame').then((m) => ({ default: m.RoarChessMasterGame }))
-);
-const RoarTetrisGame = React.lazy(() =>
-  import('../components/games/RoarTetrisGame').then((m) => ({ default: m.RoarTetrisGame }))
-);
-const RoarDragonFlightGame = React.lazy(() =>
-  import('../components/games/RoarDragonFlightGame').then((m) => ({ default: m.RoarDragonFlightGame }))
-);
+const LuckyWheelGame = lazyNamedWithRetry(() => import('../components/games/LuckyWheelGame'), 'LuckyWheelGame');
+const ShakePhoneGame = lazyNamedWithRetry(() => import('../components/games/ShakePhoneGame'), 'ShakePhoneGame');
+const FortuneStickGame = lazyNamedWithRetry(() => import('../components/games/FortuneStickGame'), 'FortuneStickGame');
+const PersonalityQuizGame = lazyNamedWithRetry(() => import('../components/games/PersonalityQuizGame'), 'PersonalityQuizGame');
+const MemoryMatchGame = lazyNamedWithRetry(() => import('../components/games/MemoryMatchGame'), 'MemoryMatchGame');
+const HighlandHarvestGame = lazyNamedWithRetry(() => import('../components/games/HighlandHarvestGame'), 'HighlandHarvestGame');
+const MysteryBoxGame = lazyNamedWithRetry(() => import('../components/games/MysteryBoxGame'), 'MysteryBoxGame');
+const BlockBlastGame = lazyNamedWithRetry(() => import('../components/games/BlockBlastGame'), 'BlockBlastGame');
+const ArrowCubeAwayV1 = lazyWithRetry(() => import('../games/arrow-cube-v1/App'));
+const CandySagaGame = lazyNamedWithRetry(() => import('../components/games/CandySagaGame'), 'CandySagaGame');
+const FruitNinjaGame = lazyNamedWithRetry(() => import('../components/games/FruitNinjaGame'), 'FruitNinjaGame');
+const MergeCupGame = lazyNamedWithRetry(() => import('../components/games/MergeCupGame'), 'MergeCupGame');
+const TripleTileGame = lazyNamedWithRetry(() => import('../components/games/TripleTileGame'), 'TripleTileGame');
+const CoffeeLayerSortGame = lazyNamedWithRetry(() => import('../components/games/CoffeeLayerSortGame'), 'CoffeeLayerSortGame');
+const BaristaRushGame = lazyNamedWithRetry(() => import('../components/games/BaristaRushGame'), 'BaristaRushGame');
+const WoodBoltsGame = lazyNamedWithRetry(() => import('../components/games/WoodBoltsGame'), 'WoodBoltsGame');
+const LatteArtGame = lazyNamedWithRetry(() => import('../components/games/LatteArtGame'), 'LatteArtGame');
+const MasterRoasterGame = lazyNamedWithRetry(() => import('../components/games/MasterRoasterGame'), 'MasterRoasterGame');
+const PhinStackGame = lazyNamedWithRetry(() => import('../components/games/PhinStackGame'), 'PhinStackGame');
+const PinballGame = lazyNamedWithRetry(() => import('../components/games/PinballGame'), 'PinballGame');
+const BeanDashGame = lazyNamedWithRetry(() => import('../components/games/BeanDashGame'), 'BeanDashGame');
+const WordBrewGame = lazyNamedWithRetry(() => import('../components/games/WordBrewGame'), 'WordBrewGame');
+const Roar2048Game = lazyNamedWithRetry(() => import('../components/games/Roar2048Game'), 'Roar2048Game');
+const CoffeeConnectGame = lazyNamedWithRetry(() => import('../components/games/CoffeeConnectGame'), 'CoffeeConnectGame');
+const RoarFarmGame = lazyNamedWithRetry(() => import('../components/games/RoarFarmGame'), 'RoarFarmGame');
+const PhinDripGame = lazyNamedWithRetry(() => import('../components/games/PhinDripGame'), 'PhinDripGame');
+const RoarPlinkoGame = lazyNamedWithRetry(() => import('../components/games/RoarPlinkoGame'), 'RoarPlinkoGame');
+const RoarClawMachineGame = lazyNamedWithRetry(() => import('../components/games/RoarClawMachineGame'), 'RoarClawMachineGame');
+const RoarCoffeeJamGame = lazyNamedWithRetry(() => import('../components/games/RoarCoffeeJamGame'), 'RoarCoffeeJamGame');
+const RoarScratchCardGame = lazyNamedWithRetry(() => import('../components/games/RoarScratchCardGame'), 'RoarScratchCardGame');
+const RoarBeatTapGame = lazyNamedWithRetry(() => import('../components/games/RoarBeatTapGame'), 'RoarBeatTapGame');
+const RoarBubblePopGame = lazyNamedWithRetry(() => import('../components/games/RoarBubblePopGame'), 'RoarBubblePopGame');
+const RoarBrickBreakerGame = lazyNamedWithRetry(() => import('../components/games/RoarBrickBreakerGame'), 'RoarBrickBreakerGame');
+const RoarFlappyEagleGame = lazyNamedWithRetry(() => import('../components/games/RoarFlappyEagleGame'), 'RoarFlappyEagleGame');
+const RoarSlitherBeanGame = lazyNamedWithRetry(() => import('../components/games/RoarSlitherBeanGame'), 'RoarSlitherBeanGame');
+const RoarKnifeHitGame = lazyNamedWithRetry(() => import('../components/games/RoarKnifeHitGame'), 'RoarKnifeHitGame');
+const RoarCutBeanGame = lazyNamedWithRetry(() => import('../components/games/RoarCutBeanGame'), 'RoarCutBeanGame');
+const RoarZumaGame = lazyNamedWithRetry(() => import('../components/games/RoarZumaGame'), 'RoarZumaGame');
+const RoarSurvivorGame = lazyNamedWithRetry(() => import('../components/games/RoarSurvivorGame'), 'RoarSurvivorGame');
+const RoarHelixGame = lazyNamedWithRetry(() => import('../components/games/RoarHelixGame'), 'RoarHelixGame');
+const RoarGoldMinerGame = lazyNamedWithRetry(() => import('../components/games/RoarGoldMinerGame'), 'RoarGoldMinerGame');
+const RoarArcherGame = lazyNamedWithRetry(() => import('../components/games/RoarArcherGame'), 'RoarArcherGame');
+const RoarMahjongGame = lazyNamedWithRetry(() => import('../components/games/RoarMahjongGame'), 'RoarMahjongGame');
+const RoarMotorGame = lazyNamedWithRetry(() => import('../components/games/RoarMotorGame'), 'RoarMotorGame');
+const RoarChessGame = lazyNamedWithRetry(() => import('../components/games/RoarChessGame'), 'RoarChessGame');
+const RoarFishGame = lazyNamedWithRetry(() => import('../components/games/RoarFishGame'), 'RoarFishGame');
+const RoarTowerGame = lazyNamedWithRetry(() => import('../components/games/RoarTowerGame'), 'RoarTowerGame');
+const RoarBilliardsGame = lazyNamedWithRetry(() => import('../components/games/RoarBilliardsGame'), 'RoarBilliardsGame');
+const RoarSlingshotGame = lazyNamedWithRetry(() => import('../components/games/RoarSlingshotGame'), 'RoarSlingshotGame');
+const RoarSolitaireGame = lazyNamedWithRetry(() => import('../components/games/RoarSolitaireGame'), 'RoarSolitaireGame');
+const RoarChessMasterGame = lazyNamedWithRetry(() => import('../components/games/RoarChessMasterGame'), 'RoarChessMasterGame');
+const RoarTetrisGame = lazyNamedWithRetry(() => import('../components/games/RoarTetrisGame'), 'RoarTetrisGame');
+const RoarDragonFlightGame = lazyNamedWithRetry(() => import('../components/games/RoarDragonFlightGame'), 'RoarDragonFlightGame');
 
 interface RecentWinner {
   id: number;
@@ -373,7 +298,7 @@ const VALID_GAME_KEYS: GameKey[] = [
 
 export const PlayGamesPage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
-  const { user, cart, apiFetch, refreshUser, showToast, addToCart, setPendingVoucherCode, personalities } = useStore();
+  const { user, cart, apiFetch, refreshUser, showToast, addToCart, setPendingVoucherCode, personalities, clearAuthSession } = useStore();
   const navigate = useNavigate();
   const { gameSlug } = useParams<{ gameSlug?: string }>();
   const [searchParams] = useSearchParams();
@@ -1776,6 +1701,7 @@ export const PlayGamesPage: React.FC = () => {
               onCloseComposer={() => setDuelComposerOpen(false)}
             />
 
+            <GameStageErrorBoundary gameKey={activeGame} lang={lang}>
             <React.Suspense
               fallback={
                 <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
@@ -1923,6 +1849,14 @@ export const PlayGamesPage: React.FC = () => {
                   >
                     <ArrowCubeAwayV1
                       embedded
+                      memberUser={user}
+                      onRequireMemberLogin={() =>
+                        navigate(`${localePath('/account')}?redirect=${encodeURIComponent(localePath('/play/cubeaway'))}`)
+                      }
+                      onMemberSignOut={() => {
+                        clearAuthSession();
+                        showToast(t('Đã đăng xuất tài khoản Thành viên ROAR.', 'Signed out of ROAR Member Account.'));
+                      }}
                       onApplyVoucher={(voucher) => {
                         const clean = String(voucher.code || '').trim().toUpperCase();
                         if (!clean) return;
@@ -2934,6 +2868,7 @@ export const PlayGamesPage: React.FC = () => {
               />
             )}
             </React.Suspense>
+            </GameStageErrorBoundary>
 
             {/* Always-Visible Mobile & Desktop Social Share Bar for Active Game */}
             <div className="mt-3 pt-3 border-t border-[#202020]/10 dark:border-white/10">

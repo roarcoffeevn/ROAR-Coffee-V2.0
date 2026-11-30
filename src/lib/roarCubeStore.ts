@@ -989,7 +989,7 @@ export function useRoarCubeStore(storeUser?: { fullName?: string; email?: string
 
   // PvP Room helpers
   const createPvpRoom = useCallback(async (): Promise<{ ok: boolean; room?: PvpRoomItem; error?: string }> => {
-    if (!fbUser) return { ok: false, error: 'Đăng nhập Google để tạo phòng đấu 1v1 PvP.' };
+    if (!fbUser) return { ok: false, error: 'Đăng nhập Tài khoản Thành viên ROAR để tạo phòng đấu 1v1 PvP.' };
     const db = getFirebaseDb();
     const code = Math.random().toString(36).slice(2, 8).toUpperCase();
     const now = new Date().toISOString();
@@ -1015,7 +1015,7 @@ export function useRoarCubeStore(storeUser?: { fullName?: string; email?: string
 
   const joinPvpRoom = useCallback(
     async (room: PvpRoomItem): Promise<{ ok: boolean; error?: string }> => {
-      if (!fbUser) return { ok: false, error: 'Đăng nhập Google để tham gia phòng PvP.' };
+      if (!fbUser) return { ok: false, error: 'Đăng nhập Tài khoản Thành viên ROAR để tham gia phòng PvP.' };
       const db = getFirebaseDb();
       try {
         await updateDoc(doc(db, 'pvp_rooms', room.id), {
@@ -1058,7 +1058,7 @@ export function useRoarCubeStore(storeUser?: { fullName?: string; email?: string
   // 3D Studio Custom Level Publisher
   const publishCustomLevel = useCallback(
     async (title: string, shapeName: string, blocksJson: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!fbUser) return { ok: false, error: 'Đăng nhập Google để xuất bản màn 3D lên cộng đồng.' };
+      if (!fbUser) return { ok: false, error: 'Đăng nhập Tài khoản Thành viên ROAR để xuất bản màn 3D lên cộng đồng.' };
       const db = getFirebaseDb();
       try {
         await addDoc(collection(db, 'custom_levels'), {

@@ -146,8 +146,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {isSignedIn
-                        ? `Đồng bộ đa nền tảng · ${player.lastActivePlatform || 'Cloud'}`
-                        : 'Chưa đăng nhập — Đăng nhập để lưu tiến độ trên mọi thiết bị'}
+                        ? `Tài khoản Thành viên ROAR · ${player.lastActivePlatform || 'Đã đồng bộ'}`
+                        : 'Chưa đăng nhập — Đăng nhập Tài khoản Thành viên ROAR để lưu tiến độ & nhận thưởng'}
                     </p>
                   </div>
                 </div>
@@ -172,10 +172,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ) : (
                   <button
                     onClick={onSignIn}
-                    disabled={!isOnline}
-                    className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1.5 rounded-lg bg-[#00552B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#006B37] cursor-pointer whitespace-nowrap"
                   >
-                    <LogIn className="h-3.5 w-3.5" />
+                    <LogIn className="h-3.5 w-3.5 text-[#C6A667]" />
                     <span>{t.signInGoogle}</span>
                   </button>
                 )}
