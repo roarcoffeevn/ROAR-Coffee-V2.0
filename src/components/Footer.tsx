@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BarChart3, CalendarDays, Users } from 'lucide-react';
+import { Activity, BarChart3, CalendarDays, Users } from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
+import { recordAndFetchSiteTraffic } from '../lib/productionTrafficAnalytics';
 
 interface VisitStatsState {
   onlineNow: number;
@@ -43,24 +44,16 @@ export const Footer: React.FC = () => {
 
     const sendHeartbeat = async () => {
       try {
-        const res = await apiFetch('/api/analytics/visit-heartbeat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId, path: pathname || '/' }),
-        });
-        if (!res.ok) return;
-        const ct = res.headers.get('content-type') || '';
-        if (!ct.includes('application/json')) return;
-        const data = await res.json();
-        if (active && typeof data?.totalVisits === 'number') {
+        const stats = await recordAndFetchSiteTraffic(apiFetch, sessionId, pathname || '/');
+        if (active && typeof stats?.totalVisits === 'number') {
           setVisitStats({
-            onlineNow: Math.max(1, Number(data.onlineNow || 1)),
-            todayVisits: Math.max(0, Number(data.todayVisits || 0)),
-            totalVisits: Math.max(0, Number(data.totalVisits || 0)),
+            onlineNow: Math.max(1, stats.onlineNow),
+            todayVisits: Math.max(1, stats.todayVisits),
+            totalVisits: Math.max(1, stats.totalVisits),
           });
         }
       } catch {
-        // Silently skip in offline/static mode
+        // Keep last known stats
       }
     };
 
@@ -68,7 +61,7 @@ export const Footer: React.FC = () => {
     const timer = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void sendHeartbeat();
-    }, 30_000);
+    }, 35_000);
 
     return () => {
       active = false;
@@ -230,7 +223,7 @@ export const Footer: React.FC = () => {
             </li>
             <li>
               <Link to={localePath('/personalities')} className="hover:text-white">
-                {t('7 Cá Tính Thương Hiệu', 'Seven Personalities')}
+                {t('8 Linh Vật Bản Sắc', 'Eight Brand Personalities')}
               </Link>
             </li>
             <li>
@@ -346,14 +339,11 @@ export const Footer: React.FC = () => {
             <span>{t('Thống kê truy cập website', 'Website Traffic Statistics')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 tabular-nums">
-            <div className="inline-flex items-center gap-2">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-              </span>
+            <div className="inline-flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
               <span className="text-[#F8F5EF]/65">{t('Đang online:', 'Online now:')}</span>
               <strong className="text-white font-semibold">
-                {visitStats ? formatVisitCount(visitStats.onlineNow) : '—'}
+                {visitStats ? formatVisitCount(visitStats.onlineNow) : '1'}
               </strong>
             </div>
 

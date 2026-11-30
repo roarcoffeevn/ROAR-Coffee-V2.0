@@ -17,6 +17,7 @@ import {
   Coins,
   Copy,
   Crosshair,
+  Crown,
   CupSoda,
   Disc3,
   Droplets,
@@ -80,27 +81,55 @@ import {
 } from '../lib/gamesCatalog';
 import { MediaImage } from '../components/MediaImage';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
-import { LuckyWheelGame } from '../components/games/LuckyWheelGame';
-import { ShakePhoneGame } from '../components/games/ShakePhoneGame';
-import { FortuneStickGame } from '../components/games/FortuneStickGame';
-import { PersonalityQuizGame } from '../components/games/PersonalityQuizGame';
-import { MemoryMatchGame } from '../components/games/MemoryMatchGame';
-import { HighlandHarvestGame } from '../components/games/HighlandHarvestGame';
-import { MysteryBoxGame } from '../components/games/MysteryBoxGame';
-import { BlockBlastGame } from '../components/games/BlockBlastGame';
+import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 import { DailyCheckinGame } from '../components/DailyCheckinGame';
 import { GameDuelChallengeBanner, type IncomingDuel } from '../components/GameDuelChallengeBanner';
 import { CommunityReferralHub } from '../components/games/CommunityReferralHub';
+import { RoarArmoryModal } from '../components/games/RoarArmoryModal';
 import { gameSound } from '../components/games/RoarGamesSound';
+import {
+  computeArmoryBuffs,
+  loadArmoryState,
+  saveArmoryState,
+  type ArmoryState,
+} from '../lib/gameArmory';
 import { subscribeFirebaseAuth } from '../lib/firebaseClient';
 import {
+  loadCloudArmoryState,
   loadCloudGameProgressHub,
   loadLocalGameProgressHub,
+  mergeArmoryCloudState,
   mergeGameProgressMaps,
   saveLocalGameProgressHub,
+  syncCloudArmoryState,
   syncCloudGameProgressHub,
   type SavedGameProgressEntry,
 } from '../lib/growthCloudService';
+
+const LuckyWheelGame = React.lazy(() =>
+  import('../components/games/LuckyWheelGame').then((m) => ({ default: m.LuckyWheelGame }))
+);
+const ShakePhoneGame = React.lazy(() =>
+  import('../components/games/ShakePhoneGame').then((m) => ({ default: m.ShakePhoneGame }))
+);
+const FortuneStickGame = React.lazy(() =>
+  import('../components/games/FortuneStickGame').then((m) => ({ default: m.FortuneStickGame }))
+);
+const PersonalityQuizGame = React.lazy(() =>
+  import('../components/games/PersonalityQuizGame').then((m) => ({ default: m.PersonalityQuizGame }))
+);
+const MemoryMatchGame = React.lazy(() =>
+  import('../components/games/MemoryMatchGame').then((m) => ({ default: m.MemoryMatchGame }))
+);
+const HighlandHarvestGame = React.lazy(() =>
+  import('../components/games/HighlandHarvestGame').then((m) => ({ default: m.HighlandHarvestGame }))
+);
+const MysteryBoxGame = React.lazy(() =>
+  import('../components/games/MysteryBoxGame').then((m) => ({ default: m.MysteryBoxGame }))
+);
+const BlockBlastGame = React.lazy(() =>
+  import('../components/games/BlockBlastGame').then((m) => ({ default: m.BlockBlastGame }))
+);
 
 const ArrowCubeAwayV1 = React.lazy(() => import('../games/arrow-cube-v1/App'));
 
@@ -255,6 +284,24 @@ const RoarFishGame = React.lazy(() =>
 const RoarTowerGame = React.lazy(() =>
   import('../components/games/RoarTowerGame').then((m) => ({ default: m.RoarTowerGame }))
 );
+const RoarBilliardsGame = React.lazy(() =>
+  import('../components/games/RoarBilliardsGame').then((m) => ({ default: m.RoarBilliardsGame }))
+);
+const RoarSlingshotGame = React.lazy(() =>
+  import('../components/games/RoarSlingshotGame').then((m) => ({ default: m.RoarSlingshotGame }))
+);
+const RoarSolitaireGame = React.lazy(() =>
+  import('../components/games/RoarSolitaireGame').then((m) => ({ default: m.RoarSolitaireGame }))
+);
+const RoarChessMasterGame = React.lazy(() =>
+  import('../components/games/RoarChessMasterGame').then((m) => ({ default: m.RoarChessMasterGame }))
+);
+const RoarTetrisGame = React.lazy(() =>
+  import('../components/games/RoarTetrisGame').then((m) => ({ default: m.RoarTetrisGame }))
+);
+const RoarDragonFlightGame = React.lazy(() =>
+  import('../components/games/RoarDragonFlightGame').then((m) => ({ default: m.RoarDragonFlightGame }))
+);
 
 interface RecentWinner {
   id: number;
@@ -269,6 +316,12 @@ interface RecentWinner {
 }
 
 const VALID_GAME_KEYS: GameKey[] = [
+  'roarbilliards',
+  'roarangry',
+  'roarsolitaire',
+  'roarchessmaster',
+  'roartetris',
+  'roardragonrun',
   'roarmahjong',
   'roarmotor',
   'roarchess',
@@ -391,6 +444,12 @@ export const PlayGamesPage: React.FC = () => {
     roarchess: 2,
     roarfish: 2,
     roartower: 2,
+    roarbilliards: 2,
+    roarangry: 2,
+    roarsolitaire: 2,
+    roarchessmaster: 2,
+    roartetris: 2,
+    roardragonrun: 2,
   });
   const [gameProgressMap, setGameProgressMap] = useState<
     Record<string, SavedGameProgressEntry>
@@ -403,6 +462,22 @@ export const PlayGamesPage: React.FC = () => {
   const [shareCopied, setShareCopied] = useState(false);
   const [duelComposerOpen, setDuelComposerOpen] = useState(false);
   const [duelDismissed, setDuelDismissed] = useState(false);
+  const [armoryState, setArmoryState] = useState<ArmoryState>(() => loadArmoryState());
+  const [armoryOpen, setArmoryOpen] = useState(false);
+  const [armoryCloudSynced, setArmoryCloudSynced] = useState(false);
+
+  const updateArmoryState = useCallback((updater: (prev: ArmoryState) => ArmoryState) => {
+    setArmoryState((prev) => {
+      const next = updater(prev);
+      saveArmoryState(next);
+      void syncCloudArmoryState(next).then((ok) => {
+        if (ok) setArmoryCloudSynced(true);
+      });
+      return next;
+    });
+  }, []);
+
+  const armoryBuffs = useMemo(() => computeArmoryBuffs(armoryState), [armoryState]);
 
   const incomingDuel = useMemo<IncomingDuel | null>(() => {
     if (duelDismissed) return null;
@@ -514,9 +589,30 @@ export const PlayGamesPage: React.FC = () => {
       if (resolvedLast) setLastPlayedGame(resolvedLast);
     };
 
+    const hydrateArmoryCloud = async () => {
+      const cloudArmory = await loadCloudArmoryState().catch(() => null);
+      if (cloudArmory) {
+        setArmoryState((prev) => {
+          const merged = mergeArmoryCloudState(prev, cloudArmory);
+          saveArmoryState(merged);
+          return merged;
+        });
+        setArmoryCloudSynced(true);
+      } else {
+        const synced = await syncCloudArmoryState(loadArmoryState()).catch(() => false);
+        if (synced) setArmoryCloudSynced(true);
+      }
+    };
+
     void hydrateProgress();
+    void hydrateArmoryCloud();
     const unsubFb = subscribeFirebaseAuth((fbUser) => {
-      if (fbUser) void hydrateProgress();
+      if (fbUser) {
+        void hydrateProgress();
+        void hydrateArmoryCloud();
+      } else {
+        setArmoryCloudSynced(false);
+      }
     });
     return () => unsubFb();
   }, [loadGamesData, user?.id, apiFetch]);
@@ -560,6 +656,16 @@ export const PlayGamesPage: React.FC = () => {
         syncCloudGameProgressHub(nextHub).catch(() => {});
         return nextMap;
       });
+      if (payload.incrementPlay) {
+        const earnedCoins = Math.round(
+          (85 + Math.min(240, Math.floor(Math.max(0, payload.bestScore || 0) / 25))) * armoryBuffs.coinMultiplier
+        );
+        updateArmoryState((prev) => ({
+          ...prev,
+          roarCoins: prev.roarCoins + earnedCoins,
+          guestPoints: user ? prev.guestPoints : prev.guestPoints + 10,
+        }));
+      }
       if (!didChange && !payload.incrementPlay) return;
       try {
         await apiFetch('/api/games/progress', {
@@ -571,7 +677,7 @@ export const PlayGamesPage: React.FC = () => {
         // ignore network hiccup; localStorage & Firestore already synced
       }
     },
-    [apiFetch]
+    [apiFetch, armoryBuffs.coinMultiplier, updateArmoryState, user]
   );
 
   const saveProgressHandlers = useMemo(() => {
@@ -598,27 +704,33 @@ export const PlayGamesPage: React.FC = () => {
     tagEn: string;
     isNew?: boolean;
   }> = [
-    { key: 'roarmahjong', category: GAME_CATEGORY_MAP.roarmahjong, icon: <LayoutGrid className="w-4 h-4" />, shortVi: 'ROAR Mạt Chược Chill', shortEn: 'ROAR Mahjong Chill', tagVi: 'Ghép quân bài trúc tre 3D Zen & nhạc Lo-Fi', tagEn: 'Zen 3D bamboo mahjong solitaire', isNew: true },
-    { key: 'roarmotor', category: GAME_CATEGORY_MAP.roarmotor, icon: <Car className="w-4 h-4" />, shortVi: 'ROAR Lái Xe Cao Nguyên', shortEn: 'ROAR Hill Climb Coffee', tagVi: 'Lái xe Jeep giao cà phê vượt đồi Tây Nguyên', tagEn: 'Highland coffee jeep hill climb', isNew: true },
-    { key: 'roarchess', category: GAME_CATEGORY_MAP.roarchess, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'ROAR Cờ Caro Đấu Trí', shortEn: 'ROAR Gomoku Arena', tagVi: 'Cờ Caro 13×13 đấu trí AI Cao Thủ 3 cấp độ', tagEn: '13×13 tactical Gomoku AI duel', isNew: true },
-    { key: 'roarfish', category: GAME_CATEGORY_MAP.roarfish, icon: <Anchor className="w-4 h-4" />, shortVi: 'ROAR Câu Cá Chill', shortEn: 'ROAR Highland Fishing', tagVi: 'Câu cá hồ Lắk hoàng hôn săn cá Koi vàng', tagEn: 'Sunset highland lake chill fishing', isNew: true },
-    { key: 'roartower', category: GAME_CATEGORY_MAP.roartower, icon: <Shield className="w-4 h-4" />, shortVi: 'ROAR Thủ Thành Cà Phê', shortEn: 'ROAR Highland Defense', tagVi: 'Xây 4 tháp Espresso, Cold Brew & Phin diệt Boss', tagEn: '4-tower coffee highland defense', isNew: true },
+    { key: 'roarbilliards', category: GAME_CATEGORY_MAP.roarbilliards, icon: <Target className="w-4 h-4" />, shortVi: 'ROAR Bida 8 Bi Hoàng Gia', shortEn: 'ROAR Royal Billiards', tagVi: 'Vật lý chuẩn, đường ngắm laser & tiếng bi ngà sống động', tagEn: 'Realistic 8-ball physics & ghost-ball aim', isNew: true },
+    { key: 'roarangry', category: GAME_CATEGORY_MAP.roarangry, icon: <Flame className="w-4 h-4" />, shortVi: 'ROAR Rồng Phá Thành', shortEn: 'ROAR Slingshot Siege', tagVi: 'Kéo ná bắn 4 Linh Vật kích nổ TNT & phá thành đá', tagEn: 'Mascot slingshot destruction & TNT chains', isNew: true },
+    { key: 'roarsolitaire', category: GAME_CATEGORY_MAP.roarsolitaire, icon: <Award className="w-4 h-4" />, shortVi: 'ROAR Bài Tây Hoàng Gia', shortEn: 'ROAR Grand Solitaire', tagVi: 'Klondike nhung lục ngọc, bộ bài 8 Linh Vật 1 chạm', tagEn: 'Luxury Klondike with 8-Mascot court cards', isNew: true },
+    { key: 'roarchessmaster', category: GAME_CATEGORY_MAP.roarchessmaster, icon: <Crown className="w-4 h-4" />, shortVi: 'ROAR Cờ Vua Hoàng Gia', shortEn: 'ROAR Grandmaster Chess', tagVi: 'Cờ Vua chuẩn quốc tế 3 cấp AI Minimax bàn gỗ óc chó', tagEn: 'Full Chess with 3 AI Minimax tiers', isNew: true },
+    { key: 'roartetris', category: GAME_CATEGORY_MAP.roartetris, icon: <Layers className="w-4 h-4" />, shortVi: 'ROAR Xếp Gạch Hoàng Kim', shortEn: 'ROAR Imperial Tetrix', tagVi: 'Khối đá quý 3D, Ghost Piece, Giữ Gạch & tia sét x4', tagEn: '3D jewel Tetrix with Hold, Ghost & lightning', isNew: true },
+    { key: 'roardragonrun', category: GAME_CATEGORY_MAP.roardragonrun, icon: <Zap className="w-4 h-4" />, shortVi: 'ROAR Rồng Không Kích', shortEn: 'ROAR Dragon Sky Raid', tagVi: 'Rồng Thăng Long xuyên mây nâng đạn diệt Chiến Hạm Boss', tagEn: 'Imperial Dragon arcade sky shoot-em-up', isNew: true },
+    { key: 'roarmahjong', category: GAME_CATEGORY_MAP.roarmahjong, icon: <LayoutGrid className="w-4 h-4" />, shortVi: 'ROAR Mạt Chược Chill', shortEn: 'ROAR Mahjong Chill', tagVi: 'Ghép quân bài trúc tre 3D Zen & nhạc Lo-Fi', tagEn: 'Zen 3D bamboo mahjong solitaire' },
+    { key: 'roarmotor', category: GAME_CATEGORY_MAP.roarmotor, icon: <Car className="w-4 h-4" />, shortVi: 'ROAR Lái Xe Cao Nguyên', shortEn: 'ROAR Hill Climb Coffee', tagVi: 'Lái xe Jeep giao cà phê vượt đồi Tây Nguyên', tagEn: 'Highland coffee jeep hill climb' },
+    { key: 'roarchess', category: GAME_CATEGORY_MAP.roarchess, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'ROAR Cờ Caro Đấu Trí', shortEn: 'ROAR Gomoku Arena', tagVi: 'Cờ Caro 13×13 đấu trí AI Cao Thủ 3 cấp độ', tagEn: '13×13 tactical Gomoku AI duel' },
+    { key: 'roarfish', category: GAME_CATEGORY_MAP.roarfish, icon: <Anchor className="w-4 h-4" />, shortVi: 'ROAR Câu Cá Chill', shortEn: 'ROAR Highland Fishing', tagVi: 'Câu cá hồ Lắk hoàng hôn săn cá Koi vàng', tagEn: 'Sunset highland lake chill fishing' },
+    { key: 'roartower', category: GAME_CATEGORY_MAP.roartower, icon: <Shield className="w-4 h-4" />, shortVi: 'ROAR Thủ Thành Cà Phê', shortEn: 'ROAR Highland Defense', tagVi: 'Xây 4 tháp Espresso, Cold Brew & Phin diệt Boss', tagEn: '4-tower coffee highland defense' },
     { key: 'roarzuma', category: GAME_CATEGORY_MAP.roarzuma, icon: <Sparkles className="w-4 h-4" />, shortVi: 'ROAR Zuma Cổ Tự', shortEn: 'ROAR Zuma', tagVi: 'Bắn bi cổ tự nổ Chain x5', tagEn: 'Temple marble chain' },
     { key: 'roarsurvivor', category: GAME_CATEGORY_MAP.roarsurvivor, icon: <Shield className="w-4 h-4" />, shortVi: 'ROAR Survivor.io', shortEn: 'ROAR Survivor', tagVi: 'Sinh tồn 360° nâng chiêu diệt BOSS', tagEn: '360° roguelite survival' },
     { key: 'roarhelix', category: GAME_CATEGORY_MAP.roarhelix, icon: <Layers className="w-4 h-4" />, shortVi: 'ROAR Helix Drop 3D', shortEn: 'ROAR Helix Drop', tagVi: 'Tháp xoắn 3D Cầu Lửa phá tầng', tagEn: '3D tower fireball smash' },
     { key: 'roarminer', category: GAME_CATEGORY_MAP.roarminer, icon: <Pickaxe className="w-4 h-4" />, shortVi: 'ROAR Đào Vàng', shortEn: 'ROAR Gold Miner', tagVi: 'Gắp vàng kim cương & Shop nâng cấp', tagEn: 'Classic gold miner + shop' },
     { key: 'roararcher', category: GAME_CATEGORY_MAP.roararcher, icon: <Crosshair className="w-4 h-4" />, shortVi: 'ROAR Cung Thủ', shortEn: 'ROAR Archer Duel', tagVi: 'Bắn cung gió cao nguyên & Tên Sấm', tagEn: 'Physics bow & wind duel' },
     { key: 'bubblepop', category: GAME_CATEGORY_MAP.bubblepop, icon: <CircleDot className="w-4 h-4" />, shortVi: 'Bubble Pop', shortEn: 'Bubble Pop', tagVi: 'Bắn bóng hương vị nổ chuỗi', tagEn: 'Bank-shot bubble pop' },
-    { key: 'brickbreaker', category: GAME_CATEGORY_MAP.brickbreaker, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'Brick Breaker', shortEn: 'Brick Breaker', tagVi: 'Phá gạch x3 Bi & Laser', tagEn: 'x3 Multi-ball smash', isNew: true },
-    { key: 'flappyeagle', category: GAME_CATEGORY_MAP.flappyeagle, icon: <Bird className="w-4 h-4" />, shortVi: 'Flappy Eagle', shortEn: 'Flappy Eagle', tagVi: 'Đại bàng vượt Phin Cầu Đất', tagEn: 'Highland eagle flight', isNew: true },
-    { key: 'slitherbean', category: GAME_CATEGORY_MAP.slitherbean, icon: <Waves className="w-4 h-4" />, shortVi: 'Slither Bean', shortEn: 'Slither Bean', tagVi: 'Rắn săn hạt đấu trường 360°', tagEn: '360° snake arena', isNew: true },
-    { key: 'knifehit', category: GAME_CATEGORY_MAP.knifehit, icon: <Target className="w-4 h-4" />, shortVi: 'Knife Hit', shortEn: 'Knife Hit', tagVi: 'Phóng dao phá thùng BOSS', tagEn: 'Roaster barrel throw', isNew: true },
-    { key: 'cutbean', category: GAME_CATEGORY_MAP.cutbean, icon: <Scissors className="w-4 h-4" />, shortVi: 'Cut the Bean', shortEn: 'Cut the Bean', tagVi: 'Cắt dây vật lý hứng 3 Sao', tagEn: 'Cut-the-rope physics', isNew: true },
-    { key: 'plinko', category: GAME_CATEGORY_MAP.plinko, icon: <CircleDot className="w-4 h-4" />, shortVi: 'ROAR Plinko', shortEn: 'ROAR Plinko', tagVi: 'Thả hạt vàng nảy x5', tagEn: 'Golden bean x5 drop', isNew: true },
-    { key: 'clawmachine', category: GAME_CATEGORY_MAP.clawmachine, icon: <Hand className="w-4 h-4" />, shortVi: 'Máy Gắp Linh Vật', shortEn: 'Claw Machine', tagVi: 'Gắp 7 linh vật ROAR', tagEn: 'Grab 7 ROAR mascots', isNew: true },
-    { key: 'coffeejam', category: GAME_CATEGORY_MAP.coffeejam, icon: <Truck className="w-4 h-4" />, shortVi: 'Coffee Jam', shortEn: 'Coffee Jam', tagVi: 'Giải cứu xe giao cà phê', tagEn: 'Roastery traffic puzzle', isNew: true },
-    { key: 'scratchcard', category: GAME_CATEGORY_MAP.scratchcard, icon: <Ticket className="w-4 h-4" />, shortVi: 'Thẻ Cào R-O-A-R', shortEn: 'Scratch & Roar', tagVi: 'Cào nhũ vàng săn lộc', tagEn: 'Gold foil scratch win', isNew: true },
-    { key: 'beattap', category: GAME_CATEGORY_MAP.beattap, icon: <Music className="w-4 h-4" />, shortVi: 'ROAR Beat Tap', shortEn: 'ROAR Beat Tap', tagVi: 'Bắt nhịp 4 làn R-O-A-R', tagEn: '4-lane rhythm tap', isNew: true },
+    { key: 'brickbreaker', category: GAME_CATEGORY_MAP.brickbreaker, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'Brick Breaker', shortEn: 'Brick Breaker', tagVi: 'Phá gạch x3 Bi & Laser', tagEn: 'x3 Multi-ball smash' },
+    { key: 'flappyeagle', category: GAME_CATEGORY_MAP.flappyeagle, icon: <Bird className="w-4 h-4" />, shortVi: 'Flappy Eagle', shortEn: 'Flappy Eagle', tagVi: 'Đại bàng vượt Phin Cầu Đất', tagEn: 'Highland eagle flight' },
+    { key: 'slitherbean', category: GAME_CATEGORY_MAP.slitherbean, icon: <Waves className="w-4 h-4" />, shortVi: 'Slither Bean', shortEn: 'Slither Bean', tagVi: 'Rắn săn hạt đấu trường 360°', tagEn: '360° snake arena' },
+    { key: 'knifehit', category: GAME_CATEGORY_MAP.knifehit, icon: <Target className="w-4 h-4" />, shortVi: 'Knife Hit', shortEn: 'Knife Hit', tagVi: 'Phóng dao phá thùng BOSS', tagEn: 'Roaster barrel throw' },
+    { key: 'cutbean', category: GAME_CATEGORY_MAP.cutbean, icon: <Scissors className="w-4 h-4" />, shortVi: 'Cut the Bean', shortEn: 'Cut the Bean', tagVi: 'Cắt dây vật lý hứng 3 Sao', tagEn: 'Cut-the-rope physics' },
+    { key: 'plinko', category: GAME_CATEGORY_MAP.plinko, icon: <CircleDot className="w-4 h-4" />, shortVi: 'ROAR Plinko', shortEn: 'ROAR Plinko', tagVi: 'Thả hạt vàng nảy x5', tagEn: 'Golden bean x5 drop' },
+    { key: 'clawmachine', category: GAME_CATEGORY_MAP.clawmachine, icon: <Hand className="w-4 h-4" />, shortVi: 'Máy Gắp Linh Vật', shortEn: 'Claw Machine', tagVi: 'Gắp 8 linh vật ROAR', tagEn: 'Grab 8 ROAR mascots' },
+    { key: 'coffeejam', category: GAME_CATEGORY_MAP.coffeejam, icon: <Truck className="w-4 h-4" />, shortVi: 'Coffee Jam', shortEn: 'Coffee Jam', tagVi: 'Giải cứu xe giao cà phê', tagEn: 'Roastery traffic puzzle' },
+    { key: 'scratchcard', category: GAME_CATEGORY_MAP.scratchcard, icon: <Ticket className="w-4 h-4" />, shortVi: 'Thẻ Cào R-O-A-R', shortEn: 'Scratch & Roar', tagVi: 'Cào nhũ vàng săn lộc', tagEn: 'Gold foil scratch win' },
+    { key: 'beattap', category: GAME_CATEGORY_MAP.beattap, icon: <Music className="w-4 h-4" />, shortVi: 'ROAR Beat Tap', shortEn: 'ROAR Beat Tap', tagVi: 'Bắt nhịp 4 làn R-O-A-R', tagEn: '4-lane rhythm tap' },
     { key: 'roar2048', category: GAME_CATEGORY_MAP.roar2048, icon: <LayoutGrid className="w-4 h-4" />, shortVi: 'ROAR 2048', shortEn: 'ROAR 2048', tagVi: 'Tiến hóa cà phê 2048', tagEn: '2048 coffee evolution' },
     { key: 'coffeeconnect', category: GAME_CATEGORY_MAP.coffeeconnect, icon: <Sparkles className="w-4 h-4" />, shortVi: 'Coffee Connect', shortEn: 'Coffee Connect', tagVi: 'Nối cặp hương vị Pikachu', tagEn: 'Classic flavor connect' },
     { key: 'roarfarm', category: GAME_CATEGORY_MAP.roarfarm, icon: <Sprout className="w-4 h-4" />, shortVi: 'ROAR Farm', shortEn: 'ROAR Farm', tagVi: 'Nông trại Tây Nguyên', tagEn: 'Idle highland farm' },
@@ -641,7 +753,7 @@ export const PlayGamesPage: React.FC = () => {
     { key: 'wheel', category: GAME_CATEGORY_MAP.wheel, icon: <Disc3 className="w-4 h-4" />, shortVi: 'Vòng Quay', shortEn: 'Lucky Wheel', tagVi: 'Quay trúng quà ngay', tagEn: 'Spin for instant gifts' },
     { key: 'shake', category: GAME_CATEGORY_MAP.shake, icon: <Smartphone className="w-4 h-4" />, shortVi: 'Lắc Điện Thoại', shortEn: 'Shake & Win', tagVi: 'Lắc tay rinh lộc', tagEn: 'Shake for lucky drops' },
     { key: 'fortune', category: GAME_CATEGORY_MAP.fortune, icon: <ScrollText className="w-4 h-4" />, shortVi: 'Xin Xăm Cà Phê', shortEn: 'Fortune Stick', tagVi: 'Rút quẻ gu cà phê', tagEn: 'Draw coffee fortune' },
-    { key: 'quiz', category: GAME_CATEGORY_MAP.quiz, icon: <HelpCircle className="w-4 h-4" />, shortVi: 'Gu 7 Cá Tính', shortEn: 'Taste Quiz', tagVi: 'Khám phá gu vị', tagEn: 'Find your roast profile' },
+    { key: 'quiz', category: GAME_CATEGORY_MAP.quiz, icon: <HelpCircle className="w-4 h-4" />, shortVi: 'Gu 8 Linh Vật', shortEn: 'Taste Quiz', tagVi: 'Khám phá gu vị', tagEn: 'Find your roast profile' },
     { key: 'memory', category: GAME_CATEGORY_MAP.memory, icon: <Brain className="w-4 h-4" />, shortVi: 'Lật Thẻ', shortEn: 'Memory Match', tagVi: 'Thử thách trí nhớ', tagEn: 'Flip & match pairs' },
     { key: 'harvest', category: GAME_CATEGORY_MAP.harvest, icon: <Sprout className="w-4 h-4" />, shortVi: 'Hứng Hạt', shortEn: 'Harvest', tagVi: 'Hứng hạt cao nguyên', tagEn: 'Catch ripe cherries' },
     { key: 'mystery', category: GAME_CATEGORY_MAP.mystery, icon: <PackageOpen className="w-4 h-4" />, shortVi: 'Hộp Bí Ẩn', shortEn: 'Mystery Box', tagVi: 'Mở rương săn quà', tagEn: 'Unbox secret rewards' },
@@ -660,7 +772,10 @@ export const PlayGamesPage: React.FC = () => {
     const counts: Record<GameCategoryKey, number> = {
       all: gameMetaList.length,
       action: 0,
+      arcade: 0,
+      barista: 0,
       puzzle: 0,
+      strategy: 0,
       brain: 0,
       lucky: 0,
     };
@@ -917,10 +1032,12 @@ export const PlayGamesPage: React.FC = () => {
   );
 
   const handlePlayReal = async (gameKey: GameKey, useExtraPoints: boolean, score = 0) => {
+    const activeBuffs = computeArmoryBuffs(armoryState);
+    const boostedScore = score > 0 ? Math.round(score * activeBuffs.scoreMultiplier) : 0;
     const res = await apiFetch('/api/games/play', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ gameKey, useExtraPoints, score }),
+      body: JSON.stringify({ gameKey, useExtraPoints, score: boostedScore }),
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -930,9 +1047,49 @@ export const PlayGamesPage: React.FC = () => {
 
     await Promise.all([loadGamesData(), refreshUser()]);
 
-    // Record saved play/score progress for ALL 22 games (including instant lucky games)
+    // Credit bonus Tiền ROAR & consume armed 1-run consumables from ROAR Armory
+    const resolvedPlayScore = Number(d.score ?? boostedScore ?? 0);
+    const bonusCoins = Math.round(
+      (120 + Math.min(360, Math.floor(Math.max(0, resolvedPlayScore) / 15))) * activeBuffs.coinMultiplier
+    );
+    const consumedCount = armoryState.armedConsumables.length;
+    updateArmoryState((prev) => {
+      const nextConsumables = { ...prev.consumables };
+      for (const cid of prev.armedConsumables) {
+        if ((nextConsumables[cid] || 0) > 0) {
+          nextConsumables[cid] = Math.max(0, (nextConsumables[cid] || 0) - 1);
+        }
+      }
+      return {
+        ...prev,
+        roarCoins: prev.roarCoins + bonusCoins,
+        consumables: nextConsumables,
+        armedConsumables: [],
+        totalBattlesBoosted: prev.totalBattlesBoosted + 1,
+        history: [
+          {
+            id: `run_${Date.now()}`,
+            at: Date.now(),
+            labelVi: `Thưởng chiến đấu (${activeBuffs.equippedWeapon.nameVi})`,
+            labelEn: `Match Loot (${activeBuffs.equippedWeapon.nameEn})`,
+            deltaText: `+${bonusCoins} Tiền ROAR`,
+          },
+          ...prev.history,
+        ].slice(0, 20),
+      };
+    });
+
+    if (consumedCount > 0 && boostedScore > score) {
+      showToast(
+        t(
+          `Vũ khí & Vật phẩm tăng điểm lên ${boostedScore.toLocaleString()} (×${activeBuffs.scoreMultiplier.toFixed(2)}) · +${bonusCoins} Tiền ROAR!`,
+          `Armory boosted score to ${boostedScore.toLocaleString()} (×${activeBuffs.scoreMultiplier.toFixed(2)}) · +${bonusCoins} ROAR Coins!`
+        )
+      );
+    }
+
+    // Record saved play/score progress for ALL games (including instant lucky games)
     const prevProg = gameProgressMap[gameKey];
-    const resolvedPlayScore = Number(d.score ?? score ?? 0);
     void handleSaveGameProgress(gameKey, {
       currentLevel: Math.max(1, prevProg?.current_level || 1),
       maxLevel: Math.max(1, prevProg?.max_level || 1),
@@ -942,7 +1099,7 @@ export const PlayGamesPage: React.FC = () => {
 
     if (d.won && d.reward) {
       const code = d.promoCode || d.claim?.claim_code || '';
-      const resolvedScore = Number(d.score ?? score ?? 0);
+      const resolvedScore = Number(d.score ?? boostedScore ?? 0);
       const delayMs = gameKey === 'wheel' ? 4200 : gameKey === 'fortune' ? 1600 : 250;
       window.setTimeout(() => {
         setShareCopied(false);
@@ -957,8 +1114,8 @@ export const PlayGamesPage: React.FC = () => {
     } else if (!d.won) {
       showToast(
         t(
-          `Bạn đạt ${d.score} điểm (cần ${d.minScoreRequired} điểm để nhận quà). Thử lại nhé!`,
-          `You scored ${d.score} pts (${d.minScoreRequired} needed to win). Try again!`
+          `Bạn đạt ${d.score} điểm (cần ${d.minScoreRequired} điểm để nhận quà). +${bonusCoins} Tiền ROAR!`,
+          `You scored ${d.score} pts (${d.minScoreRequired} needed to win). +${bonusCoins} ROAR Coins!`
         )
       );
     }
@@ -1035,6 +1192,23 @@ export const PlayGamesPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  gameSound.tick();
+                  setArmoryOpen(true);
+                }}
+                className="px-2.5 py-1.5 rounded-lg border border-[#C6A667]/60 bg-[#C6A667]/15 hover:bg-[#C6A667]/28 text-[#FDE68A] text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              >
+                <Swords className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+                <span className="hidden md:inline">{t('Kho Vũ Khí', 'Armory')}</span>
+                <span aria-hidden="true" className="hidden md:inline text-[#C6A667]/50">·</span>
+                <span className="font-mono font-extrabold text-[#FDE68A] tabular-nums">
+                  {armoryState.roarCoins.toLocaleString()}
+                </span>
+                <span className="text-[10px] text-[#C6A667] hidden sm:inline">ROAR</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setCatalogOpen((o) => !o)}
@@ -1448,46 +1622,56 @@ export const PlayGamesPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 mt-2.5 sm:mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(0,0.95fr)] gap-3 sm:gap-5 items-start">
         {/* Left Column: Active Game Arena + Daily Check-in */}
         <div className="space-y-3 sm:space-y-4 min-w-0 w-full">
-          <div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-2.5 sm:p-4 shadow-sm w-full min-w-0 overflow-hidden">
-            <div className="mb-3 pb-2.5 border-b border-[#202020]/10 dark:border-white/10 space-y-1.5 min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <span className="hidden sm:inline-flex shrink-0">
-                    <AdaptiveLogo variant="horizontal" surface="auto" darkTone="gold" size="2xs" />
-                  </span>
-                  <h2 className="font-serif text-[15px] sm:text-lg font-bold text-[#111111] dark:text-[#F8F5EF] leading-snug break-words">
+          <div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-2 sm:p-3 shadow-sm w-full min-w-0 overflow-hidden">
+            <div className="mb-2 pb-2 border-b border-[#202020]/10 dark:border-white/10 space-y-1 min-w-0">
+              {/* Row 1: Single-line Title + Ultra-compact Icon Controls */}
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                  <h2
+                    title={lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
+                    className="font-serif text-[14px] sm:text-[15px] font-bold text-[#111111] dark:text-[#F8F5EF] leading-tight truncate"
+                  >
                     {lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
                   </h2>
+                  {currentConfig.active === 0 ? (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+                      <Lock className="w-2.5 h-2.5" />
+                      <span>{t('Bảo trì', 'Off')}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-mono font-bold text-[#8C6D32] dark:text-[#C6A667] tabular-nums whitespace-nowrap shrink-0">
+                      {activeGameIndex + 1}/{gameMetaList.length}
+                    </span>
+                  )}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={handleToggleGlobalSfx}
                     title={sfxMuted ? t('Bật âm thanh Studio', 'Unmute Studio SFX') : t('Tắt tiếng', 'Mute SFX')}
                     aria-label={sfxMuted ? t('Bật âm thanh', 'Unmute audio') : t('Tắt âm thanh', 'Mute audio')}
-                    className={`inline-flex items-center gap-1 px-2 py-1.5 sm:py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors cursor-pointer ${
                       sfxMuted
                         ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
-                        : 'border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#00552B] dark:text-[#C6A667] hover:border-[#00552B] dark:hover:border-[#C6A667]'
+                        : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#00552B] dark:text-[#C6A667] hover:border-[#00552B] dark:hover:border-[#C6A667]'
                     }`}
                   >
                     {sfxMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                    <span className="hidden xl:inline">{sfxMuted ? t('Tắt tiếng', 'Muted') : t('Âm thanh', 'SFX')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleToggleGlobalLofi}
-                    title={t('Bật / Tắt nhạc Lo-Fi Chill phòng cà phê', 'Toggle Coffeehouse Chill Lo-Fi BGM')}
+                    title={lofiOn ? t('Tắt nhạc Lo-Fi Chill', 'Mute Chill Lo-Fi BGM') : t('Bật nhạc Lo-Fi Chill', 'Play Chill Lo-Fi BGM')}
                     aria-label={t('Nhạc nền Chill Lo-Fi', 'Chill Lo-Fi BGM')}
-                    className={`inline-flex items-center gap-1 px-2 py-1.5 sm:py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors cursor-pointer ${
                       lofiOn
                         ? 'border-[#C6A667] bg-[#C6A667]/20 text-[#8C6D32] dark:text-[#FDE68A]'
-                        : 'border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:border-[#00552B] dark:hover:border-[#C6A667]'
+                        : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:border-[#00552B] dark:hover:border-[#C6A667]'
                     }`}
                   >
                     <Music className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{lofiOn ? t('Lo-Fi Bật', 'Lo-Fi On') : 'Lo-Fi'}</span>
                   </button>
 
                   <button
@@ -1498,31 +1682,29 @@ export const PlayGamesPage: React.FC = () => {
                         lang === 'en' ? currentConfig.title_en : currentConfig.title_vi
                       )
                     }
-                    title={getGameShareUrl(activeGame)}
+                    title={t('Sao chép liên kết game', 'Copy game link')}
                     aria-label={t('Sao chép liên kết game', 'Copy game link')}
-                    className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-1 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[11px] font-semibold text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer whitespace-nowrap"
+                    className="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-md border border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer"
                   >
                     {copiedGameKey === activeGame ? (
                       <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#7CE0A8]" />
                     ) : (
                       <Copy className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
                     )}
-                    <span className="hidden sm:inline">
-                      {copiedGameKey === activeGame ? t('Đã copy', 'Copied') : t('Copy link', 'Copy Link')}
-                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setDuelComposerOpen((open) => !open)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    title={t('Tạo kèo thách đấu 1v1', 'Create 1v1 Duel')}
+                    className={`inline-flex items-center gap-1 h-7 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                       duelComposerOpen
                         ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
-                        : 'border-[#C6A667]/50 bg-[#C6A667]/12 text-[#8C6D32] dark:text-[#FDE68A] hover:bg-[#C6A667]/22'
+                        : 'border-[#C6A667]/45 bg-[#C6A667]/12 text-[#8C6D32] dark:text-[#FDE68A] hover:bg-[#C6A667]/22'
                     }`}
                   >
-                    <Swords className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t('Thách đấu 1v1', '1v1 Duel')}</span>
+                    <Swords className="w-3 h-3 shrink-0" />
+                    <span>1v1</span>
                   </button>
 
                   <button
@@ -1534,27 +1716,54 @@ export const PlayGamesPage: React.FC = () => {
                         lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi
                       )
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    title={t('Chia sẻ trò chơi', 'Share game')}
+                    aria-label={t('Chia sẻ trò chơi', 'Share game')}
+                    className="inline-flex items-center justify-center w-7 h-7 sm:w-auto sm:px-2 sm:gap-1 rounded-md bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Share2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t('Chia sẻ', 'Share')}</span>
+                    <span className="hidden md:inline">{t('Chia sẻ', 'Share')}</span>
                   </button>
-
-                  {currentConfig.active === 0 ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold whitespace-nowrap shrink-0">
-                      <Lock className="w-3 h-3" />
-                      <span>{t('Bảo trì', 'Maintenance')}</span>
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-mono font-bold text-[#8C6D32] dark:text-[#C6A667] tabular-nums whitespace-nowrap shrink-0 pl-0.5">
-                      {activeGameIndex + 1}/{gameMetaList.length}
-                    </span>
-                  )}
                 </div>
               </div>
-              <p className="text-[12px] text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-snug">
-                {lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
-              </p>
+
+              {/* Row 2: Single-line Truncated Subtitle + Inline Compact Armory Loadout Trigger */}
+              <div className="flex items-center justify-between gap-2 min-w-0 text-[11px]">
+                <p
+                  title={lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
+                  className="hidden sm:block text-[#202020]/60 dark:text-[#F1EFEA]/60 truncate min-w-0 flex-1"
+                >
+                  {lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameSound.tick();
+                    setArmoryOpen(true);
+                  }}
+                  title={t('Mở Kho Vũ Khí, Giáp & Cửa Hàng Vật Phẩm ROAR', 'Open ROAR Armory & Item Shop')}
+                  className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-1.5 px-2 py-0.5 rounded-md bg-[#003D25]/90 hover:bg-[#00552B] text-[#FDE68A] border border-[#C6A667]/40 text-[10.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                    <Swords className="w-3 h-3 text-[#C6A667] shrink-0" />
+                    <span className="truncate max-w-[140px]">
+                      {lang === 'en' ? armoryBuffs.equippedWeapon.nameEn : armoryBuffs.equippedWeapon.nameVi}
+                    </span>
+                    <span className="text-[#C6A667]/60">·</span>
+                    <span className="font-mono font-bold text-[#7CE0A8] tabular-nums">
+                      ×{armoryBuffs.scoreMultiplier.toFixed(2)}
+                    </span>
+                    {armoryState.armedConsumables.length > 0 && (
+                      <span className="text-amber-300 font-bold">
+                        +{armoryState.armedConsumables.length}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[#C6A667] font-bold pl-1 border-l border-[#C6A667]/30">
+                    {t('Trang bị', 'Armory')}
+                  </span>
+                </button>
+              </div>
             </div>
 
             <GameDuelChallengeBanner
@@ -1567,6 +1776,14 @@ export const PlayGamesPage: React.FC = () => {
               onCloseComposer={() => setDuelComposerOpen(false)}
             />
 
+            <React.Suspense
+              fallback={
+                <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
+                  <div className="w-7 h-7 rounded-full border-2 border-[#00552B]/25 border-t-[#00552B] dark:border-[#C6A667]/25 dark:border-t-[#C6A667] animate-spin" />
+                  <span className="font-mono">{t('Đang nạp sảnh game ROAR...', 'Loading ROAR game arena...')}</span>
+                </div>
+              }
+            >
             {currentConfig.active === 0 ? (
               <div className="py-12 text-center text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
                 {t(
@@ -2135,7 +2352,7 @@ export const PlayGamesPage: React.FC = () => {
               <React.Suspense
                 fallback={
                   <div className="h-[420px] rounded-2xl bg-[#071E14] text-white flex items-center justify-center text-sm font-bold">
-                    {t('Đang mở Máy Gắp 7 Linh Vật...', 'Opening ROAR Claw Machine...')}
+                    {t('Đang mở Máy Gắp 8 Linh Vật...', 'Opening ROAR Claw Machine...')}
                   </div>
                 }
               >
@@ -2571,6 +2788,138 @@ export const PlayGamesPage: React.FC = () => {
                   onDemoResult={handleDemoResult}
                 />
               </React.Suspense>
+            ) : activeGame === 'roarbilliards' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#0A1D13] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Bida 8 Bi Hoàng Gia...', 'Opening ROAR Royal Billiards...')}
+                  </div>
+                }
+              >
+                <RoarBilliardsGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarbilliards ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarbilliards}
+                  onSaveProgress={saveProgressHandlers.roarbilliards}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarbilliards', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarangry' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#0A1D13] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Rồng Phá Thành...', 'Opening ROAR Slingshot Siege...')}
+                  </div>
+                }
+              >
+                <RoarSlingshotGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarangry ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarangry}
+                  onSaveProgress={saveProgressHandlers.roarangry}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarangry', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarsolitaire' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#0A1D13] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Bài Tây Hoàng Gia...', 'Opening ROAR Grand Solitaire...')}
+                  </div>
+                }
+              >
+                <RoarSolitaireGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarsolitaire ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarsolitaire}
+                  onSaveProgress={saveProgressHandlers.roarsolitaire}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarsolitaire', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarchessmaster' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#1A130D] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Cờ Vua Hoàng Gia...', 'Opening ROAR Grandmaster Chess...')}
+                  </div>
+                }
+              >
+                <RoarChessMasterGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarchessmaster ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarchessmaster}
+                  onSaveProgress={saveProgressHandlers.roarchessmaster}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarchessmaster', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roartetris' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#0A1D13] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Xếp Gạch Hoàng Kim...', 'Opening ROAR Imperial Tetrix...')}
+                  </div>
+                }
+              >
+                <RoarTetrisGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roartetris ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roartetris}
+                  onSaveProgress={saveProgressHandlers.roartetris}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roartetris', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roardragonrun' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#081F17] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Rồng Không Kích...', 'Opening ROAR Dragon Sky Raid...')}
+                  </div>
+                }
+              >
+                <RoarDragonFlightGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roardragonrun ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roardragonrun}
+                  onSaveProgress={saveProgressHandlers.roardragonrun}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roardragonrun', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
             ) : (
               <MysteryBoxGame
                 lang={lang}
@@ -2584,6 +2933,7 @@ export const PlayGamesPage: React.FC = () => {
                 onDemoResult={handleDemoResult}
               />
             )}
+            </React.Suspense>
 
             {/* Always-Visible Mobile & Desktop Social Share Bar for Active Game */}
             <div className="mt-3 pt-3 border-t border-[#202020]/10 dark:border-white/10">
@@ -2658,16 +3008,49 @@ export const PlayGamesPage: React.FC = () => {
                             : 'bg-[#F8F5EF]/70 dark:bg-[#0E1512]/80 border-[#202020]/10 dark:border-white/10'
                         }`}
                       >
-                        <div className="w-11 h-11 rounded-lg overflow-hidden bg-white dark:bg-[#16221C] border border-[#202020]/10 shrink-0 flex items-center justify-center">
+                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 shrink-0 flex items-center justify-center shadow-xs">
                           {r.reward_type === 'product_gift' && r.gift_image_key ? (
                             <MediaImage imageKey={r.gift_image_key} alt={r.label_vi} className="w-full h-full object-cover" />
                           ) : (
-                            <div
-                              className="w-full h-full flex items-center justify-center text-white text-[10px] font-extrabold"
-                              style={{ backgroundColor: r.color_hex || '#00552B' }}
-                            >
-                              {lang === 'en' ? r.badge_en || 'PRIZE' : r.badge_vi || 'QUÀ'}
-                            </div>
+                            (() => {
+                              const compactBadge =
+                                r.reward_type === 'points'
+                                  ? r.reward_value > 0
+                                    ? `+${r.reward_value}${lang === 'en' ? '' : 'đ'}`
+                                    : lang === 'en'
+                                      ? 'PTS'
+                                      : 'ĐIỂM'
+                                  : r.reward_type === 'voucher_percent'
+                                    ? `-${r.reward_value}%`
+                                    : r.reward_type === 'voucher_fixed'
+                                      ? r.reward_value >= 1000
+                                        ? `-${Math.round(r.reward_value / 1000)}K`
+                                        : `-${r.reward_value}`
+                                      : r.reward_type === 'free_shipping'
+                                        ? 'FREE'
+                                        : lang === 'en'
+                                          ? 'GIFT'
+                                          : 'QUÀ';
+                              const IconComp =
+                                r.reward_type === 'points'
+                                  ? Coins
+                                  : r.reward_type === 'free_shipping'
+                                    ? Truck
+                                    : r.reward_type === 'product_gift'
+                                      ? Gift
+                                      : Ticket;
+                              return (
+                                <div
+                                  className="w-full h-full px-1 py-1 flex flex-col items-center justify-center gap-0.5 text-white text-center select-none"
+                                  style={{ backgroundColor: r.color_hex || '#00552B' }}
+                                >
+                                  <IconComp className="w-4 h-4 shrink-0 opacity-95" />
+                                  <span className="text-[9.5px] leading-none font-extrabold tracking-tight whitespace-nowrap">
+                                    {compactBadge}
+                                  </span>
+                                </div>
+                              );
+                            })()
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -2839,6 +3222,11 @@ export const PlayGamesPage: React.FC = () => {
             </div>
           )}
         </aside>
+      </div>
+
+      {/* Explore Interlinks & Quick Coffee Utilities */}
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+        <EcosystemInterlinkHub context="explore" currentId="play" />
       </div>
 
       {/* Win Result Celebration Modal */}
@@ -3023,6 +3411,18 @@ export const PlayGamesPage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* ROAR Armory, Weapons, Vouchers & Item Shop Modal */}
+      <RoarArmoryModal
+        open={armoryOpen}
+        lang={lang}
+        state={armoryState}
+        memberApiPoints={user ? userAvailablePts : null}
+        activeClaims={myClaims}
+        cloudSynced={armoryCloudSynced}
+        onClose={() => setArmoryOpen(false)}
+        onUpdateState={updateArmoryState}
+        onNotify={showToast}
+      />
     </div>
   );
 };

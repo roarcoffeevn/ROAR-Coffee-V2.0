@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AdaptiveLogo } from './components/AdaptiveLogo';
 import { Breadcrumb } from './components/Breadcrumb';
@@ -11,39 +11,66 @@ import { Header } from './components/Header';
 import { LiveActivityToast } from './components/LiveActivityToast';
 import { MemberPushListener } from './components/MemberPushListener';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import { OfflineIndicator } from './components/PWAInstallPrompt';
+import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallPrompt';
 import { StoreProvider } from './context/StoreContext';
 import { I18nProvider, stripLocalePrefix, useI18n } from './i18n/I18nContext';
-import { AccountPage } from './pages/AccountPage';
-import { AdminCmsPage } from './pages/AdminCmsPage';
-import { ContactPage, LegalPage, OemExportPage, PartnersPage } from './pages/B2BPages';
-import { BrewingHandbookPage } from './pages/BrewingHandbookPage';
-import { CartPage, CheckoutPage, OrderTrackPage } from './pages/CartCheckoutPage';
-import { CoffeeLabPage } from './pages/CoffeeLabPage';
-import { CommunityViralPage } from './pages/CommunityViralPage';
-import { GiftUnboxingPage } from './pages/GiftUnboxingPage';
-import { GreenCoffeePage } from './pages/GreenCoffeePage';
 import { HomePage } from './pages/HomePage';
-import { JournalArticlePage, JournalPage, PromotionsPage } from './pages/JournalPromotionsPages';
-import { MarketPricesPage } from './pages/MarketPricesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PersonalitiesPage } from './pages/PersonalitiesPage';
-import { PlayGamesPage } from './pages/PlayGamesPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { RoastBatchTrackerPage } from './pages/RoastBatchTrackerPage';
-import { ShopPage } from './pages/ShopPage';
-import { SubscriptionPage } from './pages/SubscriptionPage';
 import { FloatingGameLauncher } from './components/roarcube/FloatingGameLauncher';
 import { captureReferralFromUrl } from './lib/roarCubeEngine';
-import { RoarCubePage } from './pages/RoarCubePage';
-import {
-  AboutPage,
-  BrewingGuidePage,
-  FarmMembershipPage,
-  FarmToCupPage,
-  OriginsPage,
-  SignatureReservePage,
-} from './pages/StoryPages';
+
+function lazyNamed<T extends Record<string, any>, K extends keyof T>(
+  loader: () => Promise<T>,
+  exportName: K
+) {
+  return lazy(async () => {
+    const mod = await loader();
+    return { default: mod[exportName] as React.ComponentType<any> };
+  });
+}
+
+const AccountPage = lazyNamed(() => import('./pages/AccountPage'), 'AccountPage');
+const AdminCmsPage = lazyNamed(() => import('./pages/AdminCmsPage'), 'AdminCmsPage');
+const ContactPage = lazyNamed(() => import('./pages/B2BPages'), 'ContactPage');
+const LegalPage = lazyNamed(() => import('./pages/B2BPages'), 'LegalPage');
+const OemExportPage = lazyNamed(() => import('./pages/B2BPages'), 'OemExportPage');
+const PartnersPage = lazyNamed(() => import('./pages/B2BPages'), 'PartnersPage');
+const BrewingHandbookPage = lazyNamed(() => import('./pages/BrewingHandbookPage'), 'BrewingHandbookPage');
+const CartPage = lazyNamed(() => import('./pages/CartCheckoutPage'), 'CartPage');
+const CheckoutPage = lazyNamed(() => import('./pages/CartCheckoutPage'), 'CheckoutPage');
+const OrderTrackPage = lazyNamed(() => import('./pages/CartCheckoutPage'), 'OrderTrackPage');
+const CoffeeLabPage = lazyNamed(() => import('./pages/CoffeeLabPage'), 'CoffeeLabPage');
+const CommunityViralPage = lazyNamed(() => import('./pages/CommunityViralPage'), 'CommunityViralPage');
+const GiftUnboxingPage = lazyNamed(() => import('./pages/GiftUnboxingPage'), 'GiftUnboxingPage');
+const GreenCoffeePage = lazyNamed(() => import('./pages/GreenCoffeePage'), 'GreenCoffeePage');
+const JournalArticlePage = lazyNamed(() => import('./pages/JournalPromotionsPages'), 'JournalArticlePage');
+const JournalPage = lazyNamed(() => import('./pages/JournalPromotionsPages'), 'JournalPage');
+const PromotionsPage = lazyNamed(() => import('./pages/JournalPromotionsPages'), 'PromotionsPage');
+const MarketPricesPage = lazyNamed(() => import('./pages/MarketPricesPage'), 'MarketPricesPage');
+const PersonalitiesPage = lazyNamed(() => import('./pages/PersonalitiesPage'), 'PersonalitiesPage');
+const PlayGamesPage = lazyNamed(() => import('./pages/PlayGamesPage'), 'PlayGamesPage');
+const ProductDetailPage = lazyNamed(() => import('./pages/ProductDetailPage'), 'ProductDetailPage');
+const RoastBatchTrackerPage = lazyNamed(() => import('./pages/RoastBatchTrackerPage'), 'RoastBatchTrackerPage');
+const ShopPage = lazyNamed(() => import('./pages/ShopPage'), 'ShopPage');
+const SubscriptionPage = lazyNamed(() => import('./pages/SubscriptionPage'), 'SubscriptionPage');
+const RoarCubePage = lazyNamed(() => import('./pages/RoarCubePage'), 'RoarCubePage');
+const AboutPage = lazyNamed(() => import('./pages/StoryPages'), 'AboutPage');
+const BrewingGuidePage = lazyNamed(() => import('./pages/StoryPages'), 'BrewingGuidePage');
+const FarmMembershipPage = lazyNamed(() => import('./pages/StoryPages'), 'FarmMembershipPage');
+const FarmToCupPage = lazyNamed(() => import('./pages/StoryPages'), 'FarmToCupPage');
+const OriginsPage = lazyNamed(() => import('./pages/StoryPages'), 'OriginsPage');
+const SignatureReservePage = lazyNamed(() => import('./pages/StoryPages'), 'SignatureReservePage');
+
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-[52vh] flex flex-col items-center justify-center px-6 py-16 text-center space-y-3">
+      <div className="w-8 h-8 rounded-full border-2 border-[#00552B]/25 border-t-[#00552B] dark:border-[#C6A667]/25 dark:border-t-[#C6A667] animate-spin" />
+      <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+        ROAR COFFEE® · Loading
+      </p>
+    </div>
+  );
+}
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -286,25 +313,29 @@ function AppLayout() {
 
   if (isAdminRoute) {
     return (
-      <Routes>
-        <Route path="/admin" element={<AdminCmsPage />} />
-        <Route path="/admin/*" element={<AdminCmsPage />} />
-      </Routes>
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Routes>
+          <Route path="/admin" element={<AdminCmsPage />} />
+          <Route path="/admin/*" element={<AdminCmsPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
   if (isFullscreenGameRoute) {
     return (
-      <Routes>
-        <Route path="/game" element={<RoarCubePage />} />
-        <Route path="/game/*" element={<RoarCubePage />} />
-        <Route path="/roar-cube" element={<RoarCubePage />} />
-        <Route path="/roar-cube/*" element={<RoarCubePage />} />
-        <Route path="/vi/game" element={<RoarCubePage />} />
-        <Route path="/vi/roar-cube" element={<RoarCubePage />} />
-        <Route path="/en/game" element={<RoarCubePage />} />
-        <Route path="/en/roar-cube" element={<RoarCubePage />} />
-      </Routes>
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Routes>
+          <Route path="/game" element={<RoarCubePage />} />
+          <Route path="/game/*" element={<RoarCubePage />} />
+          <Route path="/roar-cube" element={<RoarCubePage />} />
+          <Route path="/roar-cube/*" element={<RoarCubePage />} />
+          <Route path="/vi/game" element={<RoarCubePage />} />
+          <Route path="/vi/roar-cube" element={<RoarCubePage />} />
+          <Route path="/en/game" element={<RoarCubePage />} />
+          <Route path="/en/roar-cube" element={<RoarCubePage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
@@ -314,12 +345,14 @@ function AppLayout() {
       <Header />
       <Breadcrumb />
       <main className="flex-1 min-w-0 w-full">
-        <Routes>
-          <Route path="/">{renderPublicRoutes()}</Route>
-          <Route path="/vi">{renderPublicRoutes()}</Route>
-          <Route path="/en">{renderPublicRoutes()}</Route>
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
+            <Route path="/">{renderPublicRoutes()}</Route>
+            <Route path="/vi">{renderPublicRoutes()}</Route>
+            <Route path="/en">{renderPublicRoutes()}</Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
       <MobileBottomNav />
@@ -328,6 +361,7 @@ function AppLayout() {
       <MemberPushListener />
       <FloatingGameLauncher />
       <FloatingAssistDock />
+      <PWAInstallBanner />
       <OfflineIndicator />
       <CoffeeCompareDock />
       <CartDrawer />

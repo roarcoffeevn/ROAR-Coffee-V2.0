@@ -294,9 +294,9 @@ export const MascotClanWarHub: React.FC = () => {
   const recruitUrl = myClan ? `${sharePageUrl}?clan=${myClan.slug}` : sharePageUrl;
 
   return (
-    <section className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
+    <section className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-4 sm:p-6 space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#202020]/10 dark:border-white/10 pb-4">
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
             <Trophy className="w-4 h-4" />
@@ -330,7 +330,7 @@ export const MascotClanWarHub: React.FC = () => {
 
       {/* Active Clan Command Bar */}
       {myClan && (
-        <div className="rounded-2xl bg-[#003D25] text-[#F8F5EF] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="rounded-xl bg-[#003D25] text-[#F8F5EF] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1">
             <p className="text-xs font-semibold text-[#C6A667]">
               {t('Bộ Lạc của bạn', 'Your Active Clan')} · #{rankedClans.findIndex((c) => c.slug === myClan.slug) + 1} / 8
@@ -359,7 +359,7 @@ export const MascotClanWarHub: React.FC = () => {
               onClick={async () => {
                 await copyShareText(
                   isVi
-                    ? `Vào ${myClan.nameVi} tiếp sức đua Top 7 ROAR COFFEE với mình nhé (+50 điểm cho team): ${recruitUrl}`
+                    ? `Vào ${myClan.nameVi} tiếp sức đua Top 8 Bộ Lạc ROAR COFFEE với mình nhé (+50 điểm cho team): ${recruitUrl}`
                     : `Join ${myClan.nameEn} in the ROAR Coffee Clan War (+50 bonus points): ${recruitUrl}`
                 );
                 setCopiedKey('recruit');
@@ -376,54 +376,59 @@ export const MascotClanWarHub: React.FC = () => {
       )}
 
       {/* Leaderboard + Missions Grid */}
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
-        {/* Top 7 Standings */}
-        <div className="lg:col-span-8 space-y-3">
+      <div className="grid lg:grid-cols-12 gap-4 items-start">
+        {/* Top 8 Standings — Compact Tight Spacing */}
+        <div className="lg:col-span-8 space-y-1.5">
           {rankedClans.map((clan, idx) => {
             const pct = Math.max(25, Math.round((clan.score / topScore) * 100));
             return (
               <div
                 key={clan.slug}
-                className={`p-4 rounded-xl border transition-colors ${
+                className={`px-3.5 py-2.5 rounded-xl border transition-colors ${
                   clan.isMine
                     ? 'bg-[#00552B]/6 dark:bg-[#00552B]/25 border-[#00552B] dark:border-[#C6A667]'
                     : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/10 dark:border-white/10'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono text-sm font-bold shrink-0 tabular-nums ${
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 tabular-nums ${
                         idx === 0
                           ? 'bg-[#C6A667] text-[#111111]'
                           : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] border border-[#202020]/10 dark:border-white/10'
                       }`}
                     >
-                      {idx === 0 ? <Crown className="w-4 h-4" /> : `#${idx + 1}`}
+                      {idx === 0 ? <Crown className="w-3.5 h-3.5" /> : `#${idx + 1}`}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
-                        {isVi ? clan.nameVi : clan.nameEn}
-                      </p>
-                      <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                          {isVi ? clan.nameVi : clan.nameEn}
+                        </p>
+                        <span className="hidden sm:inline text-[11px] text-[#202020]/55 dark:text-[#F1EFEA]/55 truncate">
+                          · {isVi ? clan.signatureVi : clan.signatureEn}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
                         {isVi ? clan.mottoVi : clan.mottoEn}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-2.5 shrink-0">
                     <div className="text-right">
-                      <p className="text-sm font-bold font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums">
+                      <p className="text-xs sm:text-sm font-bold font-mono text-[#00552B] dark:text-[#C6A667] tabular-nums leading-tight">
                         {clan.score.toLocaleString('vi-VN')} pts
                       </p>
-                      <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 tabular-nums">
+                      <p className="text-[10px] text-[#202020]/60 dark:text-[#F1EFEA]/60 tabular-nums">
                         {clan.membersCount.toLocaleString('vi-VN')} {t('chiến binh', 'members')}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleJoinClan(clan.slug)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
                         clan.isMine
                           ? 'bg-[#00552B] text-white'
                           : 'bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-[#202020] dark:text-[#F1EFEA]'
@@ -434,23 +439,21 @@ export const MascotClanWarHub: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Progress Bar */}
-                <div className="mt-3 h-2 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      idx === 0 ? 'bg-[#C6A667]' : 'bg-[#00552B] dark:bg-[#3EA672]'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65">
-                  <span>{isVi ? clan.signatureVi : clan.signatureEn}</span>
+                {/* Compact Progress Bar & Direct Product Link */}
+                <div className="mt-2 flex items-center gap-3">
+                  <div className="flex-1 h-1.5 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        idx === 0 ? 'bg-[#C6A667]' : 'bg-[#00552B] dark:bg-[#3EA672]'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                   <Link
                     to={localePath(`/product/${clan.productSlug}`)}
-                    className="font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
+                    className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0"
                   >
-                    {t('Xem hạt đặc trưng →', 'Signature Coffee →')}
+                    {t('Hạt đặc trưng →', 'Coffee →')}
                   </Link>
                 </div>
               </div>
@@ -459,7 +462,7 @@ export const MascotClanWarHub: React.FC = () => {
         </div>
 
         {/* Right Sidebar: Weekly Missions & Champion Reward */}
-        <div className="lg:col-span-4 space-y-4">
+        <div className="lg:col-span-4 space-y-3.5">
           <div className="p-5 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 space-y-3.5">
             <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] flex items-center gap-2">
               <Shield className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />

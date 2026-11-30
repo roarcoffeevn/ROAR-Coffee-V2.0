@@ -792,7 +792,7 @@ export async function handleStaticApiFallback(
       reply = isEn
         ? 'For smooth Espresso, aromatic Arabica, or executive gifting, explore Black Panther Signature Reserve, Fox Espresso, or Arabica S18 CBU:'
         : 'Với gu Espresso hậu ngọt, thơm thanh hoặc làm quà biếu, bạn xem Báo Đen Signature Reserve, Cáo Espresso hoặc Arabica S18 CBU bên dưới nhé:';
-      quickLinks = [{ label: isEn ? '7 Brand Personalities' : 'Khám phá 7 Cá tính ROAR', to: '/personalities' }];
+      quickLinks = [{ label: isEn ? '8 Brand Personalities' : 'Khám phá 8 Linh Vật ROAR', to: '/personalities' }];
     } else {
       matched = allProds.filter((p: any) => p.category === 'roasted' || p.category === 'roasted_beans').slice(0, 3);
       reply = isEn

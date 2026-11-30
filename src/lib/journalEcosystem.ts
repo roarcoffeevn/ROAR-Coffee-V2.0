@@ -194,7 +194,7 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
     quickLinks: [
       { labelVi: 'Khám phá Vùng trồng Việt Nam', labelEn: 'Explore Vietnam Origins Map', to: '/origins', kind: 'origin' },
       { labelVi: 'Bộ sưu tập Cà phê Rang Xay', labelEn: 'Roasted Coffee Collection', to: '/coffee/roasted', kind: 'shop' },
-      { labelVi: '7 Cá tính ROAR COFFEE®', labelEn: '7 ROAR Personalities', to: '/personalities', kind: 'personality' },
+      { labelVi: '8 Linh Vật Bản Sắc ROAR COFFEE®', labelEn: '8 ROAR Personalities', to: '/personalities', kind: 'personality' },
     ],
     glossaryVi: [
       { term: 'Coffea arabica', def: 'Loài cà phê có nguồn gốc tự nhiên từ vùng cao nguyên rừng Tây Nam Ethiopia.' },
@@ -605,7 +605,7 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
     ],
     quickLinks: [
       { labelVi: 'Đối chiếu Signature Reserve', labelEn: 'Compare Signature Reserve', to: '/product/signature-reserve', kind: 'product' },
-      { labelVi: 'Khám phá 7 Cá tính Hương vị', labelEn: '7 Flavor Archetypes', to: '/personalities', kind: 'personality' },
+      { labelVi: 'Khám phá 8 Linh Vật Bản Sắc', labelEn: '8 Flavor Archetypes', to: '/personalities', kind: 'personality' },
     ],
     glossaryVi: [
       { term: 'Fragrance vs. Aroma', def: 'Fragrance là hương bột khô vừa xay; Aroma là mùi hương bốc lên khi bột tiếp xúc nước nóng.' },
@@ -1341,32 +1341,32 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
     code: 'B030',
     pillarId: '06',
     batch: 6,
-    titleVi: '7 Cá Tính ROAR COFFEE®: Bản Lĩnh Trong Từng Hạt Cà Phê',
-    titleEn: 'Character in Every Bean: The 7 ROAR Personalities & Philosophy',
+    titleVi: '8 Linh Vật Bản Sắc ROAR COFFEE®: Bản Lĩnh Trong Từng Hạt Cà Phê',
+    titleEn: 'Character in Every Bean: The 8 ROAR Personalities & Philosophy',
     slug: '7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban',
     canonicalCategory: 'Coffee knowledge',
     role: 'pillar',
-    searchIntentVi: 'Kết nối 7 hình tượng linh thú ROAR với gu pha chế và Brand DNA R – O – A – R (Roots · Originality · Artistry · Refinement)',
-    searchIntentEn: 'Connecting ROAR’s Seven Personalities to Roots, Originality, Artistry, and Refinement',
+    searchIntentVi: 'Kết nối 8 hình tượng linh thú ROAR với gu pha chế và Brand DNA R – O – A – R (Roots · Originality · Artistry · Refinement)',
+    searchIntentEn: 'Connecting ROAR’s Eight Personalities to Roots, Originality, Artistry, and Refinement',
     relatedCodes: ['B001', 'B022', 'B028', 'B050'],
     nextCode: 'B031',
     relatedProductSlugs: ['signature-reserve', 'roar-dam-bold', 'roar-phin-heritage', 'roar-espresso', 'roar-espresso-gold'],
     recommendationReasonVi:
-      'Mỗi biểu tượng linh thú gắn liền với một dòng sản phẩm chủ lực: Hổ (Đậm), Sư Tử (Phin), Cáo (Espresso), Đại Bàng (Espresso Gold) và Báo Đen (Signature Reserve).',
+      'Mỗi biểu tượng linh thú gắn liền với một dòng sản phẩm chủ lực: Hổ (Đậm), Sư Tử (Phin), Cáo (Espresso), Đại Bàng (Espresso Gold), Báo Đen & Rồng Thăng Long.',
     recommendationReasonEn:
-      'Each ROAR archetype anchors a dedicated roast line—from Tiger (Bold) and Lion (Phin) to Black Panther (Signature Reserve).',
+      'Each ROAR archetype anchors a dedicated roast line—from Tiger (Bold) and Lion (Phin) to Black Panther & Imperial Dragon.',
     actionTipsVi: [
-      'Khám phá trang 7 Cá Tính để đọc câu chuyện và tìm biểu tượng phản ánh đúng nhịp sống của bạn.',
-      'Chọn Hổ/Sư Tử cho buổi sáng Phin đậm bản lĩnh; Cáo/Đại Bàng cho nhịp Espresso hiện đại; Báo Đen cho những cột mốc trọng đại.',
+      'Khám phá trang 8 Linh Vật để đọc câu chuyện và tìm biểu tượng phản ánh đúng nhịp sống của bạn.',
+      'Chọn Hổ/Sư Tử cho buổi sáng Phin đậm bản lĩnh; Cáo/Đại Bàng cho nhịp Espresso hiện đại; Báo Đen & Rồng cho những cột mốc trọng đại.',
       'Đọc tiếp B050 để kết nối toàn bộ hệ thống tri thức với bốn trụ cột Brand DNA R – O – A – R.',
     ],
     actionTipsEn: [
-      'Visit the 7 Personalities showcase to match your daily temperament to its signature roast curve.',
-      'Choose Tiger/Lion for classic Phin command, Fox/Eagle for agile Espresso, or Black Panther for flagship gifting.',
+      'Visit the 8 Personalities showcase to match your daily temperament to its signature roast curve.',
+      'Choose Tiger/Lion for classic Phin command, Fox/Eagle for agile Espresso, or Black Panther & Imperial Dragon for flagship gifting.',
       'Read B050 to see how all 50 guides unite behind Roots · Originality · Artistry · Refinement.',
     ],
     quickLinks: [
-      { labelVi: 'Trang 7 Cá Tính ROAR', labelEn: '7 ROAR Personalities Page', to: '/personalities', kind: 'personality' },
+      { labelVi: 'Trang 8 Linh Vật ROAR', labelEn: '8 ROAR Personalities Page', to: '/personalities', kind: 'personality' },
       { labelVi: 'ROAR Signature Reserve', labelEn: 'Signature Reserve', to: '/product/signature-reserve', kind: 'product' },
     ],
     references: [
@@ -2124,7 +2124,7 @@ export const JOURNAL_CURRICULUM_B001_B050: JournalNodeMeta[] = [
     ],
     quickLinks: [
       { labelVi: 'Khám phá Cửa hàng ROAR', labelEn: 'Explore ROAR Storefront', to: '/shop', kind: 'shop' },
-      { labelVi: '7 Cá tính ROAR COFFEE®', labelEn: '7 ROAR Personalities', to: '/personalities', kind: 'personality' },
+      { labelVi: '8 Linh Vật Bản Sắc ROAR COFFEE®', labelEn: '8 ROAR Personalities', to: '/personalities', kind: 'personality' },
       { labelVi: 'Quay lại B001 (Khởi nguồn)', labelEn: 'Restart at B001', to: '/journal/hanh-trinh-ca-phe-tu-ethiopia-den-viet-nam', kind: 'journal' },
     ],
     references: [

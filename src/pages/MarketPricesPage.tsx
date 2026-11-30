@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { MarketLineChart } from '../components/market/MarketLineChart';
 import { TradingViewChartWidget } from '../components/market/TradingViewChartWidget';
+import { DailyCoffeeHistoryArchive } from '../components/market/DailyCoffeeHistoryArchive';
+import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 import { useStore } from '../context/StoreContext';
 import { useI18n } from '../i18n/I18nContext';
 import {
@@ -473,6 +475,9 @@ export const MarketPricesPage: React.FC = () => {
               <FuturesTableCard meta={data.futures.arabicaNewYork} decimals={2} lang={lang} t={t} />
               <FuturesTableCard meta={data.futures.arabicaB3Brazil} decimals={2} lang={lang} t={t} />
             </div>
+
+            {/* Batch Visual Daily Historical Coffee Prices */}
+            <DailyCoffeeHistoryArchive data={data} />
           </div>
         )}
 
@@ -576,6 +581,9 @@ export const MarketPricesPage: React.FC = () => {
               series={data.vietnam.coffeeRegions.history || []}
               decimals={0}
             />
+
+            {/* Batch Visual Daily Historical Coffee Prices */}
+            <DailyCoffeeHistoryArchive data={data} />
 
             {/* Properly Classified Separate Groups: Domestic Pepper & Exchange Rate */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -999,6 +1007,8 @@ export const MarketPricesPage: React.FC = () => {
             )}
           </div>
         )}
+
+        <EcosystemInterlinkHub context="explore" currentId="prices" />
       </div>
     </div>
   );

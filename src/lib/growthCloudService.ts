@@ -603,7 +603,7 @@ export async function syncCloudGameProgressHub(hub: UnifiedGameProgressHub): Pro
     const ref = doc(db, 'game_progress', uid);
     // Strip overly large nested state_json before writing to Firestore (keep clean compact fields)
     const compactMap: Record<string, SavedGameProgressEntry> = {};
-    for (const [k, v] of Object.entries(hub.progressByGame || {}).slice(0, 30)) {
+    for (const [k, v] of Object.entries(hub.progressByGame || {}).slice(0, 60)) {
       compactMap[k.slice(0, 32)] = {
         current_level: Math.max(1, Math.floor(Number(v.current_level || 1))),
         max_level: Math.max(1, Math.floor(Number(v.max_level || 1))),
@@ -632,3 +632,154 @@ export async function syncCloudGameProgressHub(hub: UnifiedGameProgressHub): Pro
     handleFirestoreError(err, OperationType.WRITE, `game_progress/${uid}`);
   }
 }
+
+// ============================================================================
+// 5. ROAR GAME ARMORY & TIỀN ROAR CLOUD SYNC (LocalStorage + Cloud Firestore)
+// ============================================================================
+
+export interface CloudArmoryPayload {
+  roarCoins: number;
+  guestPoints: number;
+  pointsSpentLocal: number;
+  ownedIds: string[];
+  equipped: {
+    weapon: string;
+    armor: string | null;
+    relic: string | null;
+  };
+  consumables: Record<string, number>;
+  armedConsumables: string[];
+  redeemedVouchers: string[];
+  totalBattlesBoosted: number;
+}
+
+export function mergeArmoryCloudState<T extends CloudArmoryPayload>(
+  local: T,
+  cloud: Partial<CloudArmoryPayload> | null | undefined
+): T {
+  if (!cloud) return local;
+  const ownedSet = new Set<string>([
+    'wpn_ebony_cue',
+    ...(Array.isArray(local.ownedIds) ? local.ownedIds : []),
+    ...(Array.isArray(cloud.ownedIds) ? cloud.ownedIds : []),
+  ]);
+  const voucherSet = new Set<string>([
+    ...(Array.isArray(local.redeemedVouchers) ? local.redeemedVouchers : []),
+    ...(Array.isArray(cloud.redeemedVouchers) ? cloud.redeemedVouchers : []),
+  ]);
+  const mergedConsumables: Record<string, number> = { ...(local.consumables || {}) };
+  if (cloud.consumables && typeof cloud.consumables === 'object') {
+    for (const [k, v] of Object.entries(cloud.consumables)) {
+      const n = Math.max(0, Math.floor(Number(v) || 0));
+      mergedConsumables[k] = Math.max(mergedConsumables[k] || 0, n);
+    }
+  }
+  const cloudEq = cloud.equipped;
+  return {
+    ...local,
+    roarCoins: Math.max(
+      Math.floor(Number(local.roarCoins || 0)),
+      Math.floor(Number(cloud.roarCoins || 0))
+    ),
+    guestPoints: Math.max(
+      Math.floor(Number(local.guestPoints || 0)),
+      Math.floor(Number(cloud.guestPoints || 0))
+    ),
+    pointsSpentLocal: Math.max(
+      Math.floor(Number(local.pointsSpentLocal || 0)),
+      Math.floor(Number(cloud.pointsSpentLocal || 0))
+    ),
+    ownedIds: Array.from(ownedSet).slice(0, 40),
+    equipped: {
+      weapon:
+        cloudEq?.weapon && ownedSet.has(cloudEq.weapon)
+          ? cloudEq.weapon
+          : local.equipped.weapon || 'wpn_ebony_cue',
+      armor:
+        cloudEq?.armor && ownedSet.has(cloudEq.armor)
+          ? cloudEq.armor
+          : local.equipped.armor,
+      relic:
+        cloudEq?.relic && ownedSet.has(cloudEq.relic)
+          ? cloudEq.relic
+          : local.equipped.relic,
+    },
+    consumables: mergedConsumables,
+    armedConsumables: Array.from(
+      new Set([
+        ...(Array.isArray(local.armedConsumables) ? local.armedConsumables : []),
+        ...(Array.isArray(cloud.armedConsumables) ? cloud.armedConsumables : []),
+      ])
+    ).slice(0, 10),
+    redeemedVouchers: Array.from(voucherSet).slice(0, 50),
+    totalBattlesBoosted: Math.max(
+      Math.floor(Number(local.totalBattlesBoosted || 0)),
+      Math.floor(Number(cloud.totalBattlesBoosted || 0))
+    ),
+  };
+}
+
+export async function loadCloudArmoryState(): Promise<Partial<CloudArmoryPayload> | null> {
+  const auth = getFirebaseAuth();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return null;
+  try {
+    const db = getFirebaseDb();
+    const snap = await getDoc(doc(db, 'game_armory', uid));
+    if (!snap.exists()) return null;
+    return snap.data() as Partial<CloudArmoryPayload>;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `game_armory/${uid}`);
+    return null;
+  }
+}
+
+export async function syncCloudArmoryState(state: CloudArmoryPayload): Promise<boolean> {
+  const auth = getFirebaseAuth();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return false;
+  try {
+    const db = getFirebaseDb();
+    const ref = doc(db, 'game_armory', uid);
+    const cleanConsumables: Record<string, number> = {};
+    for (const [k, v] of Object.entries(state.consumables || {}).slice(0, 20)) {
+      cleanConsumables[k.slice(0, 40)] = Math.max(0, Math.min(9999, Math.floor(Number(v) || 0)));
+    }
+    const payload = {
+      roarCoins: Math.max(0, Math.min(50000000, Math.floor(Number(state.roarCoins) || 0))),
+      guestPoints: Math.max(0, Math.min(5000000, Math.floor(Number(state.guestPoints) || 0))),
+      pointsSpentLocal: Math.max(0, Math.min(5000000, Math.floor(Number(state.pointsSpentLocal) || 0))),
+      ownedIds: Array.from(new Set(['wpn_ebony_cue', ...(state.ownedIds || [])]))
+        .map((s) => String(s).slice(0, 48))
+        .slice(0, 40),
+      equipped: {
+        weapon: String(state.equipped?.weapon || 'wpn_ebony_cue').slice(0, 48),
+        armor: state.equipped?.armor ? String(state.equipped.armor).slice(0, 48) : null,
+        relic: state.equipped?.relic ? String(state.equipped.relic).slice(0, 48) : null,
+      },
+      consumables: cleanConsumables,
+      armedConsumables: (state.armedConsumables || []).map((s) => String(s).slice(0, 48)).slice(0, 10),
+      redeemedVouchers: (state.redeemedVouchers || []).map((s) => String(s).slice(0, 48)).slice(0, 50),
+      totalBattlesBoosted: Math.max(0, Math.min(1000000, Math.floor(Number(state.totalBattlesBoosted) || 0))),
+    };
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        uid,
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        ...payload,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `game_armory/${uid}`);
+    return false;
+  }
+}
+

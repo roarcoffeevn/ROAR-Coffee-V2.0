@@ -1,16 +1,16 @@
 import heroRoarCoffee from '../assets/images/hero_roar_coffee_1794800571279.jpg';
 import heroSignatureReserveBanner from '../assets/images/hero_signature_reserve_banner_1794802732903.jpg';
 import heroHighlandHarvestBanner from '../assets/images/hero_highland_harvest_banner_1794802732989.jpg';
-import productRobustaHouse from '../assets/images/product_robusta_house_1794800572896.jpg';
-import productArabicaSelection from '../assets/images/product_arabica_selection_1794800572345.jpg';
-import productSignatureReserve from '../assets/images/product_signature_reserve_1794800571854.jpg';
+import productRobustaHouse from '../assets/images/product_robusta_house_branded_1796016949301.jpg';
+import productArabicaSelection from '../assets/images/product_arabica_selection_branded_1796016951527.jpg';
+import productSignatureReserve from '../assets/images/product_signature_reserve_branded_1796016950896.jpg';
 import productInstantSilverGold from '../assets/images/product_instant_silver_gold_1794800573232.jpg';
 import productGreenCoffeeBeans from '../assets/images/product_green_coffee_beans_1794800574134.jpg';
 import productRoastingDrumClean from '../assets/images/product_roasting_drum_clean_1794802751194.jpg';
 import productBrewingRitual from '../assets/images/product_brewing_ritual_1794802753460.jpg';
-import productWolfRoast from '../assets/images/product_wolf_roast_1795963415753.jpg';
-import productOwlRoast from '../assets/images/product_owl_roast_1795963415949.jpg';
-import productDragonRoast from '../assets/images/product_dragon_roast_1795963416577.jpg';
+import productWolfRoast from '../assets/images/product_wolf_roast_branded_1796016942995.jpg';
+import productOwlRoast from '../assets/images/product_owl_roast_branded_1796016944813.jpg';
+import productDragonRoast from '../assets/images/product_dragon_roast_branded_1796016946865.jpg';
 import originCentralHighlands from '../assets/images/origin_central_highlands_1794800574387.jpg';
 import mascotTiger from '../assets/images/mascot_tiger_1794800573783.jpg';
 import mascotLion from '../assets/images/mascot_lion_head_1795846056798.jpg';
@@ -196,7 +196,7 @@ export const BUILTIN_MEDIA_ITEMS: BuiltinMediaItem[] = [
   { key: 'journal_caudat_arabica', labelVi: 'Tạp chí: Arabica Cầu Đất 1.500m', labelEn: 'Journal: Cau Dat Highland Arabica', category: 'Tạp chí', url: journalCaudatArabica },
   { key: 'journal_coffee_processes', labelVi: 'Tạp chí: Phân biệt Natural, Honey & CBU', labelEn: 'Journal: Natural vs Honey vs CBU', category: 'Tạp chí', url: journalCoffeeProcesses },
   { key: 'journal_s18_roastery', labelVi: 'Tạp chí: Rang hạt S18 cho quán Espresso', labelEn: 'Journal: S18 Roastery & Espresso Bar', category: 'Tạp chí', url: journalS18Roastery },
-  { key: 'journal_tasting_archetypes', labelVi: 'Tạp chí: 7 Cá tính & Gu thưởng thức', labelEn: 'Journal: 7 Personalities Tasting Flight', category: 'Tạp chí', url: journalTastingArchetypes },
+  { key: 'journal_tasting_archetypes', labelVi: 'Tạp chí: 8 Linh Vật & Gu thưởng thức', labelEn: 'Journal: 8 Personalities Tasting Flight', category: 'Tạp chí', url: journalTastingArchetypes },
   { key: 'journal_coldbrew_gifting', labelVi: 'Tạp chí: Cold Brew 16h & Quà tặng Cao cấp', labelEn: 'Journal: Cold Brew & Executive Gifting', category: 'Tạp chí', url: journalColdbrewGifting },
   { key: 'journal_coffee_botany', labelVi: 'Tạp chí: Hoa & Quả chín Cà phê Cao nguyên', labelEn: 'Journal: Highland Coffee Blossom & Cherries', category: 'Tạp chí', url: journalCoffeeBotany },
   { key: 'journal_defect_sorting', labelVi: 'Tạp chí: Sàng lọc S18 & Máy đo độ ẩm nhân xanh', labelEn: 'Journal: Green Bean Sieve & Moisture Analysis', category: 'Tạp chí', url: journalDefectSorting },

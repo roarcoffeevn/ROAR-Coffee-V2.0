@@ -55,12 +55,12 @@ export const DEFAULT_CATEGORY_BANNERS: CmsCategoryBanner[] = [
     titleVi: 'Tinh hoa Cà phê Việt từ Nông trại đến Quầy bar',
     titleEn: 'Vietnamese Coffee Mastery From Highland Farm to Bar',
     subtitleVi:
-      'Khám phá trọn vẹn các dòng rang xay 7 cá tính, hạt rang 5 mốc giá kg cho quán, 27 cấu hình nhân xanh B2B và thẻ quà tặng sang trọng.',
+      'Khám phá trọn vẹn các dòng rang xay 8 linh vật bản sắc, hạt rang 5 mốc giá kg cho quán, 27 cấu hình nhân xanh B2B và thẻ quà tặng sang trọng.',
     subtitleEn:
-      'Explore signature roasted collections, 5-tier kg roasted beans for cafés, 27-SKU commercial green lots, instant blends, and executive gift vouchers.',
+      'Explore 8-archetype roasted collections, 5-tier kg roasted beans for cafés, 27-SKU commercial green lots, instant blends, and executive gift vouchers.',
     imageUrl: 'hero_roar_coffee',
-    ctaLabelVi: 'Trải nghiệm 7 Cá tính',
-    ctaLabelEn: 'Explore 7 Personalities',
+    ctaLabelVi: 'Trải nghiệm 8 Linh Vật',
+    ctaLabelEn: 'Explore 8 Personalities',
     ctaPath: '/personalities',
     visible: true,
   },

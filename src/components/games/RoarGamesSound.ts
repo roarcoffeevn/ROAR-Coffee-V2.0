@@ -125,15 +125,79 @@ class RoarGameSoundEngine {
     this.playTone(135, 0.2, 'sawtooth', 0.055, 0.08);
   }
 
-  rattle() {
-    this.playTone(320, 0.035, 'triangle', 0.04, 0);
-    this.playTone(460, 0.035, 'triangle', 0.035, 0.04);
+  rattle(intensity = 1) {
+    // Realistic multi-stick hollow bamboo clatter inside a wooden lacquer cylinder
+    const level = Math.max(0.55, Math.min(1.5, intensity));
+    const clacks = level > 1.05 ? 6 : 4;
+    for (let i = 0; i < clacks; i++) {
+      const delay = i * 0.032 + Math.random() * 0.018;
+      const woodFreq = 520 + Math.random() * 540;
+      const hollowFreq = 1250 + Math.random() * 1100;
+      // Hollow wood resonance tap
+      this.playPitchSweep(
+        woodFreq * 1.18,
+        woodFreq * 0.72,
+        0.042,
+        'triangle',
+        0.055 * level,
+        delay
+      );
+      // Dry bamboo stick-on-stick transient click
+      this.playNoiseBurst(0.024, hollowFreq, 'bandpass', 0.075 * level, delay, hollowFreq * 0.65);
+    }
+    // Subtle wooden cylinder body knock
+    this.playPitchSweep(245, 138, 0.065, 'sine', 0.06 * level, 0.015);
+  }
+
+  bambooStickPop() {
+    // Tactile bamboo stick sliding and popping cleanly out of the tube
+    this.playNoiseBurst(0.08, 1650, 'bandpass', 0.055, 0, 2400);
+    this.playPitchSweep(460, 740, 0.075, 'triangle', 0.07, 0.03);
+    this.playTone(987.77, 0.09, 'sine', 0.05, 0.065);
   }
 
   fortuneReveal() {
-    this.playTone(587.33, 0.14, 'sine', 0.07, 0);
-    this.playTone(783.99, 0.18, 'sine', 0.07, 0.1);
-    this.playTone(1174.66, 0.28, 'triangle', 0.08, 0.2);
+    // Warm bronze temple singing bowl + Vietnamese pentatonic đàn tranh chime + parchment whisper
+    this.playTone(293.66, 1.35, 'sine', 0.065, 0); // D4 singing bowl fundamental
+    this.playTone(296.4, 1.25, 'sine', 0.038, 0.01); // warm shimmer beating overtone
+    this.playTone(587.33, 0.85, 'sine', 0.045, 0.03); // D5 harmonic
+    // Soft scroll unfurl rustle
+    this.playNoiseBurst(0.18, 1900, 'bandpass', 0.032, 0.02, 900);
+    // Chill pentatonic arpeggio (D4 -> F#4 -> A4 -> B4 -> D5 -> F#5)
+    const pentatonic = [293.66, 369.99, 440.0, 493.88, 587.33, 739.99];
+    pentatonic.forEach((freq, idx) => {
+      this.playTone(
+        freq,
+        idx === pentatonic.length - 1 ? 0.95 : 0.42,
+        idx % 2 === 0 ? 'triangle' : 'sine',
+        0.055,
+        0.08 + idx * 0.068
+      );
+    });
+  }
+
+  tarotShuffle() {
+    // Soft linen/parchment card riffle
+    for (let i = 0; i < 5; i++) {
+      this.playNoiseBurst(0.03, 1400 + i * 240, 'bandpass', 0.045, i * 0.035, 950);
+    }
+    this.playTone(440, 0.14, 'sine', 0.035, 0.14);
+  }
+
+  tarotFlip() {
+    // Crisp card turn + mystical highland chime
+    this.playNoiseBurst(0.06, 2200, 'bandpass', 0.045, 0, 1200);
+    this.playTone(523.25, 0.24, 'sine', 0.055, 0.03);
+    this.playTone(783.99, 0.36, 'triangle', 0.05, 0.09);
+    this.playTone(1046.5, 0.48, 'sine', 0.04, 0.16);
+  }
+
+  zenChime() {
+    // Gentle chill temple wind-chime note
+    const notes = [440, 523.25, 587.33, 659.25, 783.99];
+    const base = notes[Math.floor(Math.random() * notes.length)];
+    this.playTone(base, 0.95, 'sine', 0.032, 0);
+    this.playTone(base * 1.5, 0.75, 'sine', 0.018, 0.06);
   }
 
   pickupBlock() {
@@ -1133,13 +1197,118 @@ class RoarGameSoundEngine {
     }
   }
 
-  private tickGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer' | 'mahjong' | 'motor' | 'chess' | 'fish' | 'tower') {
+  private tickGameBgm(
+    track:
+      | 'zuma'
+      | 'survivor'
+      | 'helix'
+      | 'miner'
+      | 'archer'
+      | 'mahjong'
+      | 'motor'
+      | 'chess'
+      | 'fish'
+      | 'tower'
+      | 'billiards'
+      | 'slingshot'
+      | 'solitaire'
+      | 'chessmaster'
+      | 'tetris'
+      | 'dragonflight'
+  ) {
     if (this.muted || this.activeBgmTrack !== track) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const step = this.bgmStep % 16;
     const bar = Math.floor(this.bgmStep / 16) % 4;
     this.bgmStep += 1;
+
+    if (track === 'billiards' || track === 'solitaire') {
+      // Velvet Jazz Lounge & Upright Bass Groove (94 BPM)
+      const bassWalk = [130.81, 146.83, 164.81, 196.0, 174.61, 164.81, 146.83, 123.47];
+      const chords = [
+        [261.63, 329.63, 392.0, 493.88],
+        [220.0, 261.63, 329.63, 392.0],
+        [174.61, 220.0, 261.63, 329.63],
+        [196.0, 246.94, 293.66, 349.23],
+      ];
+      if (step % 4 === 0) {
+        this.playTone(bassWalk[(bar * 2 + Math.floor(step / 8)) % bassWalk.length], 0.36, 'triangle', 0.044, 0);
+      }
+      if (step === 0 || step === 10) {
+        chords[bar].forEach((f, idx) => this.playTone(f, 0.56, 'sine', 0.014, idx * 0.022));
+      }
+      if (step % 4 === 2) {
+        this.playNoiseBurst(0.028, 5200, 'highpass', 0.012, 0, 2900);
+      }
+      return;
+    }
+
+    if (track === 'slingshot') {
+      // Playful Highland Percussion & Plucked Acoustic March (120 BPM)
+      const roots = [146.83, 164.81, 174.61, 196.0];
+      const melody = [587.33, 0, 659.25, 783.99, 880, 0, 783.99, 659.25, 587.33, 0, 523.25, 587.33, 659.25, 0, 440, 0];
+      if (step % 4 === 0) {
+        this.playPitchSweep(130, 46, 0.12, 'sine', 0.06, 0);
+        this.playTone(roots[bar], 0.2, 'triangle', 0.042, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.045, 2500, 'bandpass', 0.022, 0, 950);
+      }
+      const m = melody[step];
+      if (m > 0) this.playTone(m, 0.14, 'triangle', 0.028, 0);
+      return;
+    }
+
+    if (track === 'chessmaster') {
+      // Noble Royal Chamber Strings & Harpsichord (84 BPM)
+      const roots = [146.83, 130.81, 116.54, 130.81];
+      const arp = [293.66, 349.23, 440.0, 587.33, 523.25, 440.0, 349.23, 440.0];
+      if (step === 0 || step === 8) {
+        this.playTone(roots[bar], 0.85, 'sine', 0.032, 0);
+        this.playTone(roots[bar] * 1.5, 0.7, 'triangle', 0.016, 0.02);
+      }
+      if (step % 2 === 0) {
+        const f = arp[(step / 2 + bar) % arp.length];
+        this.playTone(f, 0.26, 'triangle', 0.02, 0);
+      }
+      return;
+    }
+
+    if (track === 'tetris') {
+      // Iconic Neo-Classical Eastern European Synth-Marimba Groove (132 BPM)
+      const lead = [659.25, 0, 493.88, 523.25, 587.33, 0, 523.25, 493.88, 440.0, 0, 440.0, 523.25, 659.25, 0, 587.33, 523.25];
+      const bass = [164.81, 123.47, 110.0, 130.81];
+      if (step % 4 === 0) {
+        this.playPitchSweep(140, 44, 0.12, 'sine', 0.068, 0);
+        this.playTone(bass[bar], 0.2, 'triangle', 0.044, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.055, 2900, 'highpass', 0.026, 0, 1100);
+      }
+      const n = lead[step];
+      if (n > 0) {
+        this.playTone(n, 0.14, 'triangle', 0.032, 0);
+        this.playTone(n * 2, 0.06, 'sine', 0.01, 0.01);
+      }
+      return;
+    }
+
+    if (track === 'dragonflight') {
+      // Heroic Imperial Dragon Synth-Orchestral Sky Raid (138 BPM)
+      const bass = [146.83, 116.54, 130.81, 110.0];
+      const heroic = [587.33, 587.33, 0, 698.46, 880.0, 0, 783.99, 698.46, 659.25, 0, 587.33, 523.25, 587.33, 0, 880.0, 0];
+      this.playTone(bass[bar] * (step % 2 === 1 ? 2 : 1), 0.11, 'sawtooth', 0.022, 0);
+      if (step % 4 === 0) {
+        this.playPitchSweep(155, 40, 0.13, 'sine', 0.075, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.075, 2600, 'highpass', 0.03, 0, 1000);
+      }
+      const h = heroic[step];
+      if (h > 0) {
+        this.playTone(h, 0.15, 'triangle', 0.034, 0);
+        this.playTone(h * 1.5, 0.09, 'sine', 0.012, 0.015);
+      }
+      return;
+    }
 
     if (track === 'mahjong') {
       // Zen Guqin / Bamboo Kalimba Chill Pentatonic (96 BPM)
@@ -1347,7 +1516,25 @@ class RoarGameSoundEngine {
     }
   }
 
-  startGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer' | 'mahjong' | 'motor' | 'chess' | 'fish' | 'tower'): boolean {
+  startGameBgm(
+    track:
+      | 'zuma'
+      | 'survivor'
+      | 'helix'
+      | 'miner'
+      | 'archer'
+      | 'mahjong'
+      | 'motor'
+      | 'chess'
+      | 'fish'
+      | 'tower'
+      | 'billiards'
+      | 'slingshot'
+      | 'solitaire'
+      | 'chessmaster'
+      | 'tetris'
+      | 'dragonflight'
+  ): boolean {
     if (this.activeBgmTrack === track) return true;
     this.stopLofi();
     this.stopDojoBgm();
@@ -1368,6 +1555,12 @@ class RoarGameSoundEngine {
       chess: 215,
       fish: 235,
       tower: 145,
+      billiards: 195,
+      slingshot: 145,
+      solitaire: 205,
+      chessmaster: 230,
+      tetris: 122,
+      dragonflight: 115,
     };
     this.tickGameBgm(track);
     this.bgmTimer = window.setInterval(() => {
@@ -1376,7 +1569,25 @@ class RoarGameSoundEngine {
     return true;
   }
 
-  toggleGameBgm(track: 'zuma' | 'survivor' | 'helix' | 'miner' | 'archer' | 'mahjong' | 'motor' | 'chess' | 'fish' | 'tower'): boolean {
+  toggleGameBgm(
+    track:
+      | 'zuma'
+      | 'survivor'
+      | 'helix'
+      | 'miner'
+      | 'archer'
+      | 'mahjong'
+      | 'motor'
+      | 'chess'
+      | 'fish'
+      | 'tower'
+      | 'billiards'
+      | 'slingshot'
+      | 'solitaire'
+      | 'chessmaster'
+      | 'tetris'
+      | 'dragonflight'
+  ): boolean {
     if (this.activeBgmTrack === track) {
       this.stopGameBgm();
       return false;
@@ -1577,10 +1788,190 @@ class RoarGameSoundEngine {
     }
   }
 
+  // --- 6 Flagship Blockbuster Games Studio SFX Pack ---
+  // 1. Royal Coffee Billiards
+  billiardCueHit(power = 0.7) {
+    const p = Math.min(1.2, Math.max(0.25, power));
+    this.playPitchSweep(260 + p * 120, 95, 0.065, 'triangle', 0.085 * p, 0);
+    this.playNoiseBurst(0.032, 2200, 'bandpass', 0.055 * p, 0, 850);
+    this.playTone(980, 0.028, 'sine', 0.025 * p, 0.005);
+  }
+
+  billiardBallClack(intensity = 0.7) {
+    // Authentic phenolic-resin ivory ball impact click
+    const p = Math.min(1.2, Math.max(0.18, intensity));
+    this.playNoiseBurst(0.018, 4600, 'bandpass', 0.075 * p, 0, 2100);
+    this.playTone(2480, 0.024, 'triangle', 0.065 * p, 0);
+    this.playTone(3720, 0.016, 'sine', 0.035 * p, 0.003);
+  }
+
+  billiardRailBounce(intensity = 0.6) {
+    const p = Math.min(1, Math.max(0.2, intensity));
+    this.playPitchSweep(155, 68, 0.075, 'sine', 0.07 * p, 0);
+    this.playNoiseBurst(0.03, 720, 'lowpass', 0.04 * p, 0, 220);
+  }
+
+  billiardPocket(isEightBall = false) {
+    // Leather pocket drop rattle + triumphant chime
+    this.playPitchSweep(240, 85, 0.14, 'triangle', 0.09, 0);
+    this.playNoiseBurst(0.12, 1100, 'lowpass', 0.07, 0.02, 260);
+    if (isEightBall) {
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+        this.playTone(f, 0.24, 'triangle', 0.08, 0.06 + i * 0.045);
+      });
+    } else {
+      this.playTone(659.25, 0.14, 'triangle', 0.065, 0.06);
+      this.playTone(987.77, 0.18, 'sine', 0.065, 0.11);
+    }
+  }
+
+  // 2. Highland Slingshot Siege
+  slingshotStretch() {
+    this.playPitchSweep(140, 210, 0.07, 'triangle', 0.03, 0);
+  }
+
+  slingshotLaunch(isDragon = false) {
+    this.playPitchSweep(190, 560, 0.15, 'triangle', 0.085, 0);
+    this.playNoiseBurst(0.12, 1800, 'bandpass', 0.06, 0, 620);
+    if (isDragon) {
+      this.playPitchSweep(420, 140, 0.28, 'sawtooth', 0.06, 0.04);
+      this.playTone(880, 0.18, 'triangle', 0.06, 0.05);
+    }
+  }
+
+  slingshotSkill() {
+    this.playPitchSweep(540, 1320, 0.14, 'sawtooth', 0.055, 0);
+    this.playTone(1046.5, 0.16, 'triangle', 0.07, 0.02);
+  }
+
+  slingshotMaterialBreak(mat: 'wood' | 'glass' | 'stone' | 'tnt') {
+    if (mat === 'tnt') {
+      this.megaBombBlast();
+    } else if (mat === 'glass') {
+      this.playNoiseBurst(0.14, 5400, 'highpass', 0.075, 0, 2600);
+      this.playTone(2340, 0.09, 'sine', 0.05, 0);
+      this.playTone(3120, 0.11, 'triangle', 0.04, 0.02);
+    } else if (mat === 'stone') {
+      this.playPitchSweep(150, 48, 0.18, 'triangle', 0.1, 0);
+      this.playNoiseBurst(0.16, 980, 'lowpass', 0.09, 0, 180);
+    } else {
+      this.playPitchSweep(260, 95, 0.11, 'triangle', 0.085, 0);
+      this.playNoiseBurst(0.09, 1750, 'bandpass', 0.07, 0, 520);
+    }
+  }
+
+  // 3. Grand Coffee Solitaire
+  cardDeal() {
+    this.playNoiseBurst(0.045, 3400, 'bandpass', 0.048, 0, 1400);
+    this.playPitchSweep(460, 260, 0.04, 'sine', 0.032, 0);
+  }
+
+  cardSnap(toFoundation = false, rank = 1) {
+    this.playNoiseBurst(0.035, 2900, 'bandpass', 0.052, 0, 1200);
+    if (toFoundation) {
+      const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+      const f = notes[Math.min(notes.length - 1, Math.max(0, rank - 1))];
+      this.playTone(f, 0.15, 'triangle', 0.07, 0.01);
+      this.playTone(f * 1.5, 0.2, 'sine', 0.055, 0.05);
+    } else {
+      this.playTone(420, 0.045, 'triangle', 0.045, 0);
+    }
+  }
+
+  // 4. Grandmaster Coffee Chess
+  chessMove(isPlayer = true) {
+    const f = isPlayer ? 240 : 195;
+    this.playPitchSweep(f * 1.4, f * 0.52, 0.085, 'triangle', 0.095, 0);
+    this.playNoiseBurst(0.038, 1450, 'lowpass', 0.055, 0, 380);
+  }
+
+  chessCapture() {
+    this.playPitchSweep(310, 82, 0.11, 'triangle', 0.11, 0);
+    this.playNoiseBurst(0.065, 2100, 'bandpass', 0.08, 0, 620);
+    this.playTone(587.33, 0.11, 'sine', 0.05, 0.025);
+  }
+
+  chessCheck() {
+    this.playTone(783.99, 0.16, 'triangle', 0.08, 0);
+    this.playTone(1046.5, 0.24, 'sine', 0.08, 0.07);
+    this.playTone(1567.98, 0.28, 'triangle', 0.06, 0.14);
+  }
+
+  // 5. Imperial Coffee Tetrix
+  tetrisMove() {
+    this.playTone(360, 0.028, 'triangle', 0.035, 0);
+  }
+
+  tetrisRotate() {
+    this.playPitchSweep(460, 680, 0.05, 'sine', 0.048, 0);
+  }
+
+  tetrisDrop() {
+    this.playPitchSweep(175, 58, 0.095, 'triangle', 0.1, 0);
+    this.playNoiseBurst(0.045, 1300, 'lowpass', 0.06, 0, 260);
+  }
+
+  tetrisLineClear(lines = 1, combo = 1) {
+    const base = lines >= 4 ? 659.25 : 523.25 + Math.min(combo, 6) * 45;
+    const steps = lines >= 4 ? [1, 1.25, 1.5, 2, 2.5] : lines >= 2 ? [1, 1.25, 1.5, 2] : [1, 1.25, 1.5];
+    steps.forEach((mult, idx) => {
+      this.playTone(base * mult, lines >= 4 ? 0.28 : 0.18, idx % 2 === 0 ? 'triangle' : 'sine', 0.078, idx * 0.045);
+    });
+    if (lines >= 4) {
+      this.playPitchSweep(150, 36, 0.34, 'sine', 0.13, 0);
+      this.playNoiseBurst(0.26, 3800, 'highpass', 0.065, 0.03, 1400);
+    }
+  }
+
+  // 6. Imperial Dragon Sky Raid
+  dragonPlasma(overdrive = false) {
+    this.playPitchSweep(overdrive ? 1520 : 1140, overdrive ? 460 : 380, 0.06, overdrive ? 'sawtooth' : 'triangle', overdrive ? 0.042 : 0.032, 0);
+  }
+
+  dragonHit() {
+    this.playNoiseBurst(0.03, 2100, 'bandpass', 0.035, 0, 700);
+    this.playTone(310, 0.035, 'square', 0.022, 0);
+  }
+
+  dragonPowerup() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+      this.playTone(f, 0.15, 'triangle', 0.072, i * 0.038);
+    });
+  }
+
+  dragonBossWarning() {
+    this.playPitchSweep(280, 140, 0.32, 'sawtooth', 0.07, 0);
+    this.playPitchSweep(280, 140, 0.32, 'sawtooth', 0.07, 0.36);
+  }
+
   referralCelebrate() {
     [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51].forEach((f, idx) => {
       this.playTone(f, 0.26, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.055);
     });
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    if (muted) {
+      this.stopGameBgm();
+      this.stopLofi();
+    }
+  }
+
+  playFail() {
+    this.gameOver();
+  }
+
+  coin() {
+    this.coinClink();
+  }
+
+  reward() {
+    this.catchGolden();
+  }
+
+  stageClear() {
+    this.victoryFanfare();
   }
 
   toggleLofi(): boolean {

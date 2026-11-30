@@ -578,7 +578,7 @@ const HOME_GAMES_SHOWCASE: HomeGameShowcaseItem[] = [
     shortEn: 'Fortune Stick',
     badgeVi: 'QUẺ VUI & GỢI Ý GU',
     badgeEn: 'FORTUNE & PAIRING',
-    descVi: 'Lắc ống xăm tre rút quẻ may mắn theo 7 cá tính hương vị ROAR kèm lời khuyên thưởng thức và quà tặng ẩn bên trong.',
+    descVi: 'Lắc ống xăm tre rút quẻ may mắn theo 8 linh vật bản sắc ROAR kèm lời khuyên thưởng thức và quà tặng ẩn bên trong.',
     descEn: 'Shake the bamboo cylinder to draw your daily fortune paired with ROAR tasting notes and hidden gift rewards.',
     highlightVi: 'Quẻ thơ tiếng Việt/Anh + Gợi ý sản phẩm hợp gu',
     highlightEn: 'Bilingual fortune notes + Smart coffee pairing',
@@ -590,14 +590,14 @@ const HOME_GAMES_SHOWCASE: HomeGameShowcaseItem[] = [
   },
   {
     key: 'quiz',
-    titleVi: 'Trắc Nghiệm Gu 7 Cá Tính Cà Phê',
-    titleEn: '7 Roast Personalities Taste Quiz',
-    shortVi: 'Gu 7 Cá Tính',
+    titleVi: 'Trắc Nghiệm Gu 8 Linh Vật Cà Phê',
+    titleEn: '8 Roast Personalities Taste Quiz',
+    shortVi: 'Gu 8 Linh Vật',
     shortEn: 'Taste Quiz',
     badgeVi: 'KHÁM PHÁ GU VỊ',
     badgeEn: 'TASTE DISCOVERY',
-    descVi: 'Trả lời vài câu hỏi ngắn về thói quen uống cà phê để tìm ra dòng hạt hợp khẩu vị nhất trong 7 cá tính ROAR và nhận quà.',
-    descEn: 'Answer quick flavor-preference questions to discover your signature match across ROAR’s 7 coffee personalities and claim a gift.',
+    descVi: 'Trả lời vài câu hỏi ngắn về thói quen uống cà phê để tìm ra dòng hạt hợp khẩu vị nhất trong 8 linh vật ROAR và nhận quà.',
+    descEn: 'Answer quick flavor-preference questions to discover your signature match across ROAR’s 8 coffee personalities and claim a gift.',
     highlightVi: 'Gợi ý chính xác sản phẩm & thêm giỏ 1 chạm',
     highlightEn: 'Personalized roast match + 1-tap add to cart',
     rewardVi: 'Điểm thưởng + Voucher trải nghiệm vị mới',
@@ -990,14 +990,14 @@ export const HomePage: React.FC = () => {
               </span>
             </div>
 
-            <div className="space-y-2 min-h-[144px] sm:min-h-[162px] flex flex-col justify-center">
-              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#C6A667]">
+            <div className="space-y-2.5 min-h-[148px] sm:min-h-[168px] flex flex-col justify-center">
+              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#C6A667] leading-snug pt-0.5">
                 {lang === 'vi' ? activeSlide.badgeVi : activeSlide.badgeEn}
               </p>
-              <h1 className="text-[clamp(1.65rem,2.9vw,2.55rem)] leading-[1.14] font-bold tracking-tight text-balance line-clamp-2">
+              <h1 className="text-[clamp(1.6rem,2.85vw,2.5rem)] leading-[1.28] font-bold tracking-tight text-balance pt-1 pb-0.5">
                 {lang === 'vi' ? activeSlide.titleVi : activeSlide.titleEn}
               </h1>
-              <p className="text-xs sm:text-sm text-[#F8F5EF]/80 leading-relaxed max-w-xl line-clamp-3">
+              <p className="text-xs sm:text-sm text-[#F8F5EF]/80 leading-relaxed max-w-xl pt-0.5 line-clamp-3">
                 {lang === 'vi' ? activeSlide.descVi : activeSlide.descEn}
               </p>
             </div>
@@ -1275,7 +1275,53 @@ export const HomePage: React.FC = () => {
           return (
             <div className="space-y-3">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Left 7 Cols: ROAR Play & Win */}
+                {/* First (Left 5 Cols): ROAR Gift Vouchers & Daily Check-in */}
+                <div className="lg:col-span-5 rounded-2xl border border-[#C6A667]/35 bg-[#FAF7F0] dark:bg-[#16221C] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C6D32] dark:text-[#C6A667]">
+                      <Gift className="w-4 h-4 shrink-0" />
+                      <span>{t('QUÀ TẶNG & ĐIỂM THƯỞNG', 'GIFTS & MEMBER REWARDS')}</span>
+                    </span>
+                    <h2 className="text-base sm:text-xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                      {t('Thẻ Quà Tặng ROAR Gift Voucher', 'ROAR Coffee Gift Vouchers')}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                      {t(
+                        'Mệnh giá 50.000 · 100.000 · 500.000 · 1.000.000₫ · E-Voucher gửi tức thì & Thẻ cứng ép kim sang trọng.',
+                        'Denominations 50.000 · 100.000 · 500.000 · 1.000.000 VND · Instant digital E-Voucher & foil-stamped physical card.'
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    {giftVouchers.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGiftOpen((prev) => {
+                            const next = !prev;
+                            if (next) setGamesShowcaseOpen(false);
+                            return next;
+                          });
+                        }}
+                        aria-expanded={giftOpen}
+                        className="px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <span>{giftOpen ? t('Đóng danh sách', 'Hide Vouchers') : t('Xem 4 mệnh giá', 'View 4 Values')}</span>
+                        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${giftOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                    )}
+                    <Link
+                      to={localePath('/account?tab=rewards')}
+                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#00552B] dark:text-[#C6A667] hover:underline underline-offset-4 whitespace-nowrap py-1.5"
+                    >
+                      <Award className="w-4 h-4 shrink-0" />
+                      <span>{t('Điểm danh +100đ →', 'Daily Check-in +100 pts →')}</span>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Second (Right 7 Cols): ROAR Play & Win — directly above the full expandable game showcase */}
                 <div className="lg:col-span-7 rounded-2xl border border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#14201A] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -1343,52 +1389,6 @@ export const HomePage: React.FC = () => {
                       </span>
                       <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${gamesShowcaseOpen ? 'rotate-180' : ''}`} />
                     </button>
-                  </div>
-                </div>
-
-                {/* Right 5 Cols: ROAR Gift Vouchers & Daily Check-in */}
-                <div className="lg:col-span-5 rounded-2xl border border-[#C6A667]/35 bg-[#FAF7F0] dark:bg-[#16221C] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
-                  <div className="space-y-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C6D32] dark:text-[#C6A667]">
-                      <Gift className="w-4 h-4 shrink-0" />
-                      <span>{t('QUÀ TẶNG & ĐIỂM THƯỞNG', 'GIFTS & MEMBER REWARDS')}</span>
-                    </span>
-                    <h2 className="text-base sm:text-xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
-                      {t('Thẻ Quà Tặng ROAR Gift Voucher', 'ROAR Coffee Gift Vouchers')}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
-                      {t(
-                        'Mệnh giá 50.000 · 100.000 · 500.000 · 1.000.000₫ · E-Voucher gửi tức thì & Thẻ cứng ép kim sang trọng.',
-                        'Denominations 50.000 · 100.000 · 500.000 · 1.000.000 VND · Instant digital E-Voucher & foil-stamped physical card.'
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    {giftVouchers.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setGiftOpen((prev) => {
-                            const next = !prev;
-                            if (next) setGamesShowcaseOpen(false);
-                            return next;
-                          });
-                        }}
-                        aria-expanded={giftOpen}
-                        className="px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <span>{giftOpen ? t('Đóng danh sách', 'Hide Vouchers') : t('Xem 4 mệnh giá', 'View 4 Values')}</span>
-                        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${giftOpen ? 'rotate-180' : ''}`} />
-                      </button>
-                    )}
-                    <Link
-                      to={localePath('/account?tab=rewards')}
-                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#00552B] dark:text-[#C6A667] hover:underline underline-offset-4 whitespace-nowrap py-1.5"
-                    >
-                      <Award className="w-4 h-4 shrink-0" />
-                      <span>{t('Điểm danh +100đ →', 'Daily Check-in +100 pts →')}</span>
-                    </Link>
                   </div>
                 </div>
               </div>
@@ -2037,11 +2037,11 @@ export const HomePage: React.FC = () => {
               id: 'badges',
               to: '/badges',
               icon: <Award className="w-4 h-4" />,
-              kickerVi: '7 linh vật · PNG',
-              kickerEn: '7 Mascots · PNG',
-              titleVi: 'Huy Hiệu 7 Linh Vật',
-              titleEn: '7 Mascot Badges',
-              descVi: 'Mở khóa khung avatar Sư Tử, Hổ, Sói… tải ảnh PNG.',
+              kickerVi: '8 linh vật · PNG',
+              kickerEn: '8 Mascots · PNG',
+              titleVi: 'Huy Hiệu 8 Linh Vật',
+              titleEn: '8 Mascot Badges',
+              descVi: 'Mở khóa khung avatar Hổ, Sư Tử, Báo Đen, Rồng… tải PNG.',
               descEn: 'Unlock mascot avatar frames & export collector PNG.',
               groups: ['community'],
             },
@@ -2288,15 +2288,18 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. SEVEN BRAND PERSONALITIES — ATELIER COLLECTOR SHOWCASE */}
+      {/* 4. EIGHT BRAND PERSONALITIES — COMPACT ATELIER & DUAL FLAGSHIP SHOWCASE */}
       {(() => {
         const activeIdx = Math.max(
           0,
           personalities.findIndex((p) => p.slug === activePersonalitySlug)
         );
         const activePersonality = personalities[activeIdx] || personalities[0];
-        const heritageSpirits = personalities.filter((p) => p.slug !== 'black-panther');
+        const standardSpirits = personalities.filter(
+          (p) => p.slug !== 'black-panther' && p.slug !== 'dragon'
+        );
         const pantherSpirit = personalities.find((p) => p.slug === 'black-panther');
+        const dragonSpirit = personalities.find((p) => p.slug === 'dragon');
 
         const stepPersonality = (dir: -1 | 1) => {
           if (!personalities.length) return;
@@ -2305,96 +2308,119 @@ export const HomePage: React.FC = () => {
         };
 
         const isActivePanther = activePersonality?.slug === 'black-panther';
+        const isActiveDragon = activePersonality?.slug === 'dragon';
+        const isActiveSovereign = isActivePanther || isActiveDragon;
         const activeStoryPreview = activePersonality
           ? (lang === 'vi' ? activePersonality.story_vi : activePersonality.story_en).split('\n\n')[0]
           : '';
 
+        const pantherPreview = pantherSpirit
+          ? (lang === 'vi' ? pantherSpirit.story_vi : pantherSpirit.story_en).split('\n\n')[0]
+          : '';
+        const dragonPreview = dragonSpirit
+          ? (lang === 'vi' ? dragonSpirit.story_vi : dragonSpirit.story_en).split('\n\n')[0]
+          : '';
+
         return (
-          <section className="bg-[#EFECE4] dark:bg-[#0B120E] border-y border-[#202020]/10 dark:border-[#C6A667]/15 py-5 sm:py-7">
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-6">
-              <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div className="space-y-2 max-w-2xl">
+          <section className="bg-[#EFECE4] dark:bg-[#0B120E] border-y border-[#202020]/10 dark:border-[#C6A667]/15 py-6 sm:py-8">
+            <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-5">
+              <ScrollReveal variant="header" className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                <div className="space-y-1.5 max-w-2xl">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-                    {t('01–07 · Bản Sắc Linh Vật ROAR', '01–07 · Seven Brand Archetypes')}
+                    {t('01–08 · 8 Linh Vật Bản Sắc ROAR', '01–08 · Eight Brand Archetypes')}
                   </p>
-                  <h2 className="text-3xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance tracking-tight">
-                    {t('Khám phá Linh Vật Bản Sắc ROAR COFFEE', 'Meet the Seven ROAR Characters')}
+                  <h2 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance tracking-tight">
+                    {t('Khám phá Linh Vật Bản Sắc ROAR COFFEE', 'Discover the Eight ROAR Archetypes')}
                   </h2>
-                  <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
                     {t(
-                      'Mỗi mẻ rang là một khí chất riêng biệt — chọn hoặc lướt qua từng biểu tượng để khám phá câu chuyện và gu thưởng thức tương ứng.',
-                      'Each roast profile embodies a distinct temperament — hover or select any crest to explore its story and paired coffee.'
+                      'Sáu linh vật di sản hội tụ cùng song đỉnh Báo Đen độc bản và Rồng Thăng Long hào khí — chạm để chiêm nghiệm câu chuyện và gu cà phê tương ứng.',
+                      'Six heritage archetypes united beneath our dual sovereign crests — the Black Panther and Imperial Dragon. Hover or select any emblem to explore its story.'
                     )}
                   </p>
                 </div>
                 <Link
                   to={localePath('/personalities')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0"
                 >
-                  <span>{t('Trải nghiệm đầy đủ', 'Explore All Seven')}</span>
+                  <span>{t('Xem trọn bộ 8 Linh Vật', 'Explore All Eight')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </ScrollReveal>
 
               {activePersonality && (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                   {/* Left: Editorial Spirit Spotlight */}
                   <div
-                    className={`lg:col-span-5 rounded-2xl border p-6 sm:p-8 flex flex-col justify-between transition-colors duration-200 ${
+                    className={`lg:col-span-5 rounded-2xl border p-5 sm:p-6 flex flex-col justify-between transition-colors duration-200 ${
                       isActivePanther
-                        ? 'bg-[#101211] text-[#F8F5EF] border-[#C6A667]/40'
-                        : 'bg-[#FAF8F3] dark:bg-[#121C17] text-[#202020] dark:text-[#F1EFEA] border-[#202020]/10 dark:border-white/10'
+                        ? 'bg-[#101211] text-[#F8F5EF] border-[#C6A667]/45'
+                        : isActiveDragon
+                          ? 'bg-gradient-to-br from-[#072015] via-[#0B2C1D] to-[#0D1A13] text-[#FBF7EE] border-[#D8B66E]/55'
+                          : 'bg-[#FAF8F3] dark:bg-[#121C17] text-[#202020] dark:text-[#F1EFEA] border-[#202020]/10 dark:border-white/10'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3 pb-5 border-b border-current/10">
-                      <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-between gap-2 pb-4 border-b border-current/10">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`font-mono text-xs font-semibold tabular-nums tracking-wider ${
-                            isActivePanther ? 'text-[#C6A667]' : 'text-[#00552B] dark:text-[#C6A667]'
+                          className={`font-mono text-xs font-semibold tabular-nums tracking-wider shrink-0 ${
+                            isActiveDragon
+                              ? 'text-[#E2C175]'
+                              : isActivePanther
+                                ? 'text-[#C6A667]'
+                                : 'text-[#00552B] dark:text-[#C6A667]'
                           }`}
                         >
                           {String(activeIdx + 1).padStart(2, '0')} / {String(personalities.length).padStart(2, '0')}
                         </span>
                         <span className="text-xs opacity-40">·</span>
                         <span
-                          className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${
-                            isActivePanther ? 'text-[#C6A667]' : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'
+                          className={`text-[11px] font-semibold uppercase tracking-[0.12em] truncate ${
+                            isActiveDragon
+                              ? 'text-[#E2C175]'
+                              : isActivePanther
+                                ? 'text-[#C6A667]'
+                                : 'text-[#202020]/65 dark:text-[#F1EFEA]/65'
                           }`}
                         >
-                          {activePersonality.is_future_collection === 1
-                            ? t('Bộ sưu tập tương lai', 'Future Release')
-                            : lang === 'vi'
-                              ? activePersonality.product_association_vi
-                              : activePersonality.product_association_en}
+                          {isActivePanther
+                            ? t('Song Đỉnh · Độc Bản Thượng Lưu', 'Flagship · Quiet Luxury')
+                            : isActiveDragon
+                              ? t('Song Đỉnh · Hào Khí Việt Nam', 'Flagship · Imperial Heritage')
+                              : lang === 'vi'
+                                ? activePersonality.product_association_vi
+                                : activePersonality.product_association_en}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => stepPersonality(-1)}
                           aria-label={t('Linh vật trước', 'Previous archetype')}
-                          className="w-8 h-8 rounded-lg border border-current/15 flex items-center justify-center hover:border-current/40 transition-colors cursor-pointer"
+                          className="w-7 h-7 rounded-lg border border-current/15 flex items-center justify-center hover:border-current/40 transition-colors cursor-pointer"
                         >
-                          <ChevronLeft className="w-4 h-4" />
+                          <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => stepPersonality(1)}
                           aria-label={t('Linh vật tiếp theo', 'Next archetype')}
-                          className="w-8 h-8 rounded-lg border border-current/15 flex items-center justify-center hover:border-current/40 transition-colors cursor-pointer"
+                          className="w-7 h-7 rounded-lg border border-current/15 flex items-center justify-center hover:border-current/40 transition-colors cursor-pointer"
                         >
-                          <ChevronRight className="w-4 h-4" />
+                          <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
 
-                    <div key={activePersonality.slug} className="py-6 space-y-6 flex-1 flex flex-col justify-center">
+                    <div key={activePersonality.slug} className="py-5 space-y-4 flex-1 flex flex-col justify-center">
                       <div
-                        className={`relative aspect-square w-full max-w-[260px] mx-auto rounded-xl overflow-hidden border ${
+                        className={`relative aspect-square w-full max-w-[215px] mx-auto rounded-xl overflow-hidden border ${
                           isActivePanther
-                            ? 'bg-[#090A09] border-[#C6A667]/35'
-                            : 'bg-[#F3EFE5] border-[#202020]/10 dark:border-[#C6A667]/20'
+                            ? 'bg-[#090A09] border-[#C6A667]/40'
+                            : isActiveDragon
+                              ? 'bg-[#061810] border-[#D8B66E]/45'
+                              : 'bg-[#F3EFE5] border-[#202020]/10 dark:border-[#C6A667]/20'
                         }`}
                       >
                         <MediaImage
@@ -2404,31 +2430,35 @@ export const HomePage: React.FC = () => {
                         />
                       </div>
 
-                      <div className="space-y-2.5">
+                      <div className="space-y-2">
                         <div className="flex items-baseline justify-between gap-2">
-                          <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                          <h3 className="text-2xl font-bold tracking-tight">
                             {lang === 'vi'
                               ? activePersonality.animal_vi
                               : `${activePersonality.animal_en} · ${activePersonality.animal_vi}`}
                           </h3>
                           {lang === 'vi' && (
-                            <span className="text-xs font-mono uppercase tracking-[0.14em] opacity-50">
+                            <span className="text-[11px] font-mono uppercase tracking-[0.14em] opacity-55">
                               {activePersonality.animal_en}
                             </span>
                           )}
                         </div>
 
                         <p
-                          className={`text-xs font-medium tracking-wide ${
-                            isActivePanther ? 'text-[#C6A667]' : 'text-[#00552B] dark:text-[#C6A667]'
+                          className={`text-xs font-semibold tracking-wide ${
+                            isActiveDragon
+                              ? 'text-[#E2C175]'
+                              : isActivePanther
+                                ? 'text-[#C6A667]'
+                                : 'text-[#00552B] dark:text-[#C6A667]'
                           }`}
                         >
                           {lang === 'vi' ? activePersonality.traits_vi : activePersonality.traits_en}
                         </p>
 
                         <p
-                          className={`text-sm leading-relaxed line-clamp-3 pt-1 ${
-                            isActivePanther ? 'text-[#F8F5EF]/80' : 'text-[#202020]/75 dark:text-[#F1EFEA]/75'
+                          className={`text-sm leading-relaxed line-clamp-4 pt-1 ${
+                            isActiveSovereign ? 'text-[#F8F5EF]/82' : 'text-[#202020]/75 dark:text-[#F1EFEA]/75'
                           }`}
                         >
                           {activeStoryPreview}
@@ -2436,17 +2466,19 @@ export const HomePage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="pt-5 border-t border-current/10 flex flex-wrap items-center gap-3">
+                    <div className="pt-4 border-t border-current/10 flex flex-wrap items-center gap-3">
                       <Link
                         to={localePath(`/personalities/${activePersonality.slug}`)}
-                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap ${
-                          isActivePanther
-                            ? 'bg-[#C6A667] text-[#111111]'
-                            : 'bg-[#00552B] text-white dark:bg-[#C6A667] dark:text-[#111111]'
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap ${
+                          isActiveDragon
+                            ? 'bg-[#D8B66E] text-[#081A11]'
+                            : isActivePanther
+                              ? 'bg-[#C6A667] text-[#111111]'
+                              : 'bg-[#00552B] text-white dark:bg-[#C6A667] dark:text-[#111111]'
                         }`}
                       >
                         <span>
-                          {t(`Khám phá bản sắc ${activePersonality.animal_vi}`, `Explore ${activePersonality.animal_en}`)}
+                          {t(`Đọc trường ca ${activePersonality.animal_vi}`, `Read ${activePersonality.animal_en} Story`)}
                         </span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
@@ -2458,7 +2490,7 @@ export const HomePage: React.FC = () => {
                               ? '/signature-reserve'
                               : `/product/${activePersonality.associated_product_slug}`
                           )}
-                          className="text-xs font-semibold underline-offset-4 hover:underline opacity-80 hover:opacity-100 whitespace-nowrap"
+                          className="text-xs font-semibold underline-offset-4 hover:underline opacity-85 hover:opacity-100 whitespace-nowrap"
                         >
                           {t('Xem dòng cà phê gắn kết →', 'View paired coffee →')}
                         </Link>
@@ -2466,10 +2498,11 @@ export const HomePage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Right: Balanced 6 Heritage Crests + Full-Width Flagship Reserve Plate */}
-                  <div className="lg:col-span-7 flex flex-col justify-between gap-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
-                      {heritageSpirits.map((m) => {
+                  {/* Right: Compact 2-per-row (6 Heritage Mascots) + Dual Full-Width Flagships (Panther & Dragon, 1 per row) */}
+                  <div className="lg:col-span-7 flex flex-col justify-between gap-3">
+                    {/* 6 Standard Mascots: 2 per row, compact horizontal atelier strips */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {standardSpirits.map((m) => {
                         const globalIdx = personalities.findIndex((p) => p.slug === m.slug);
                         const isSelected = activePersonality.slug === m.slug;
                         return (
@@ -2478,41 +2511,37 @@ export const HomePage: React.FC = () => {
                             to={localePath(`/personalities/${m.slug}`)}
                             onMouseEnter={() => setActivePersonalitySlug(m.slug)}
                             onFocus={() => setActivePersonalitySlug(m.slug)}
-                            className={`group rounded-xl border p-3.5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 ${
+                            className={`group rounded-xl border p-2.5 flex items-center gap-3 transition-all duration-200 hover:-translate-y-0.5 ${
                               isSelected
-                                ? 'bg-white dark:bg-[#17251E] border-[#00552B]/60 dark:border-[#C6A667]/60 ring-1 ring-[#00552B]/25 dark:ring-[#C6A667]/25'
+                                ? 'bg-white dark:bg-[#17251E] border-[#00552B]/65 dark:border-[#C6A667]/65 ring-1 ring-[#00552B]/20 dark:ring-[#C6A667]/25'
                                 : 'bg-[#FAF8F3] dark:bg-[#121C17] border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]/40 dark:hover:border-[#C6A667]/40'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2 mb-2.5">
-                              <span
-                                className={`font-mono text-[11px] font-semibold tabular-nums ${
-                                  isSelected ? 'text-[#00552B] dark:text-[#C6A667]' : 'text-[#202020]/45 dark:text-[#F1EFEA]/45'
-                                }`}
-                              >
-                                {String((globalIdx >= 0 ? globalIdx : 0) + 1).padStart(2, '0')}
-                              </span>
-                              <span className="text-[10px] font-medium uppercase tracking-wider text-[#202020]/45 dark:text-[#F1EFEA]/45">
-                                {m.is_future_collection === 1 ? t('Sắp ra mắt', 'Upcoming') : m.animal_en}
-                              </span>
-                            </div>
-
-                            <div className="aspect-square rounded-lg overflow-hidden bg-[#F3EFE5] border border-[#202020]/8 dark:border-[#C6A667]/15 mb-3">
+                            <div className="w-16 h-16 shrink-0 rounded-lg overflow-hidden bg-[#F3EFE5] border border-[#202020]/8 dark:border-[#C6A667]/15">
                               <MediaImage
                                 imageKey={m.custom_image_url || m.image_key}
                                 alt={`${m.animal_en} — ${m.animal_vi}`}
-                                className="w-full h-full object-cover scale-[1.09] group-hover:scale-[1.13] transition-transform duration-200"
+                                className="w-full h-full object-cover scale-[1.09] group-hover:scale-[1.14] transition-transform duration-200"
                               />
                             </div>
 
-                            <div className="space-y-1">
-                              <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight">
-                                {lang === 'vi' ? m.animal_vi : `${m.animal_en} · ${m.animal_vi}`}
-                              </h3>
-                              <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-1">
+                            <div className="flex-1 min-w-0 space-y-0.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                                  {lang === 'vi' ? m.animal_vi : m.animal_en}
+                                </h3>
+                                <span
+                                  className={`font-mono text-[10px] font-semibold tabular-nums shrink-0 ${
+                                    isSelected ? 'text-[#00552B] dark:text-[#C6A667]' : 'text-[#202020]/40 dark:text-[#F1EFEA]/40'
+                                  }`}
+                                >
+                                  {String((globalIdx >= 0 ? globalIdx : 0) + 1).padStart(2, '0')}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
                                 {lang === 'vi' ? m.traits_vi : m.traits_en}
                               </p>
-                              <p className="text-[10px] pt-1 font-semibold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] truncate">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] truncate pt-0.5">
                                 {lang === 'vi' ? m.product_association_vi : m.product_association_en}
                               </p>
                             </div>
@@ -2521,46 +2550,105 @@ export const HomePage: React.FC = () => {
                       })}
                     </div>
 
+                    {/* Sovereign Divider */}
+                    <div className="flex items-center gap-3 pt-1">
+                      <span className="h-px flex-1 bg-[#202020]/12 dark:bg-[#C6A667]/20" />
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#00552B] dark:text-[#C6A667] whitespace-nowrap">
+                        {t('Song Đỉnh Linh Vật · Báo Đen & Rồng Thăng Long', 'Dual Sovereign Crests · Panther & Dragon')}
+                      </span>
+                      <span className="h-px flex-1 bg-[#202020]/12 dark:bg-[#C6A667]/20" />
+                    </div>
+
+                    {/* Flagship Row 1 (1 per row): Black Panther — Obsidian & Champagne Gold */}
                     {pantherSpirit && (
                       <Link
                         to={localePath(`/personalities/${pantherSpirit.slug}`)}
                         onMouseEnter={() => setActivePersonalitySlug(pantherSpirit.slug)}
                         onFocus={() => setActivePersonalitySlug(pantherSpirit.slug)}
-                        className={`group rounded-xl border p-4 sm:p-5 bg-[#101211] text-[#F8F5EF] flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 transition-all duration-200 hover:-translate-y-0.5 ${
+                        className={`group rounded-xl border p-3.5 sm:p-4 bg-[#101211] text-[#F8F5EF] flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 transition-all duration-200 hover:-translate-y-0.5 ${
                           isActivePanther
-                            ? 'border-[#C6A667] ring-1 ring-[#C6A667]/35'
-                            : 'border-[#C6A667]/30 hover:border-[#C6A667]/70'
+                            ? 'border-[#C6A667] ring-1 ring-[#C6A667]/40'
+                            : 'border-[#C6A667]/35 hover:border-[#C6A667]/75'
                         }`}
                       >
-                        <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-lg overflow-hidden bg-[#090A09] border border-[#C6A667]/30">
+                        <div className="w-20 h-20 sm:w-22 sm:h-22 shrink-0 rounded-lg overflow-hidden bg-[#090A09] border border-[#C6A667]/35">
                           <MediaImage
                             imageKey={pantherSpirit.custom_image_url || pantherSpirit.image_key}
                             alt={`${pantherSpirit.animal_en} — ${pantherSpirit.animal_vi}`}
-                            className="w-full h-full object-cover scale-[1.07] group-hover:scale-[1.11] transition-transform duration-200"
+                            className="w-full h-full object-cover scale-[1.08] group-hover:scale-[1.13] transition-transform duration-200"
                           />
                         </div>
 
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C6A667]">
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C6A667]">
                             <span className="font-mono tabular-nums">07</span>
                             <span className="opacity-45">·</span>
-                            <span>
+                            <span>{t('Tuyệt Tác Độc Bản', 'Quiet Luxury Reserve')}</span>
+                            <span className="opacity-45">·</span>
+                            <span className="truncate">
                               {lang === 'vi' ? pantherSpirit.product_association_vi : pantherSpirit.product_association_en}
                             </span>
                           </div>
-                          <h3 className="text-lg sm:text-xl font-bold text-[#F8F5EF] tracking-tight">
+                          <h3 className="text-base sm:text-lg font-bold text-[#F8F5EF] tracking-tight">
                             {lang === 'vi'
-                              ? `${pantherSpirit.animal_vi} (${pantherSpirit.animal_en})`
-                              : `${pantherSpirit.animal_en} · ${pantherSpirit.animal_vi}`}
+                              ? `${pantherSpirit.animal_vi} — Huyền Thoại Ẩn Mình`
+                              : `${pantherSpirit.animal_en} — The Silent Sovereign`}
                           </h3>
-                          <p className="text-xs text-[#F8F5EF]/75 leading-relaxed">
-                            {lang === 'vi' ? pantherSpirit.traits_vi : pantherSpirit.traits_en}
+                          <p className="text-xs text-[#F8F5EF]/75 leading-relaxed line-clamp-2">
+                            {pantherPreview}
                           </p>
                         </div>
 
-                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6A667] whitespace-nowrap sm:self-center">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6A667] whitespace-nowrap shrink-0 sm:self-center">
                           <span>{t('Signature Reserve', 'Signature Reserve')}</span>
-                          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" />
+                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-200" />
+                        </div>
+                      </Link>
+                    )}
+
+                    {/* Flagship Row 2 (1 per row): Imperial Dragon — Imperial Emerald & Burnished Gold */}
+                    {dragonSpirit && (
+                      <Link
+                        to={localePath(`/personalities/${dragonSpirit.slug}`)}
+                        onMouseEnter={() => setActivePersonalitySlug(dragonSpirit.slug)}
+                        onFocus={() => setActivePersonalitySlug(dragonSpirit.slug)}
+                        className={`group rounded-xl border p-3.5 sm:p-4 bg-gradient-to-r from-[#072015] via-[#0B2B1C] to-[#0E1E15] text-[#FBF7EE] flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 transition-all duration-200 hover:-translate-y-0.5 ${
+                          isActiveDragon
+                            ? 'border-[#E2C175] ring-1 ring-[#D8B66E]/45'
+                            : 'border-[#D8B66E]/40 hover:border-[#E2C175]/80'
+                        }`}
+                      >
+                        <div className="w-20 h-20 sm:w-22 sm:h-22 shrink-0 rounded-lg overflow-hidden bg-[#061810] border border-[#D8B66E]/40">
+                          <MediaImage
+                            imageKey={dragonSpirit.custom_image_url || dragonSpirit.image_key}
+                            alt={`${dragonSpirit.animal_en} — ${dragonSpirit.animal_vi}`}
+                            className="w-full h-full object-cover scale-[1.08] group-hover:scale-[1.13] transition-transform duration-200"
+                          />
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E2C175]">
+                            <span className="font-mono tabular-nums">08</span>
+                            <span className="opacity-45">·</span>
+                            <span>{t('Biểu Tượng Hào Khí Việt', 'Imperial Heritage Crest')}</span>
+                            <span className="opacity-45">·</span>
+                            <span className="truncate">
+                              {lang === 'vi' ? dragonSpirit.product_association_vi : dragonSpirit.product_association_en}
+                            </span>
+                          </div>
+                          <h3 className="text-base sm:text-lg font-bold text-[#FBF7EE] tracking-tight">
+                            {lang === 'vi'
+                              ? `${dragonSpirit.animal_vi} — Khí Phách Vươn Tầm`
+                              : `${dragonSpirit.animal_en} — Sovereign Ascent`}
+                          </h3>
+                          <p className="text-xs text-[#FBF7EE]/78 leading-relaxed line-clamp-2">
+                            {dragonPreview}
+                          </p>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E2C175] whitespace-nowrap shrink-0 sm:self-center">
+                          <span>{t('Rồng Thăng Long', 'Imperial Dragon')}</span>
+                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-200" />
                         </div>
                       </Link>
                     )}
@@ -2786,7 +2874,7 @@ export const HomePage: React.FC = () => {
                     to={localePath('/personalities')}
                     className="px-2.5 py-1 rounded-md bg-[#F8F5EF] dark:bg-white/6 border border-[#202020]/10 dark:border-white/10 font-medium text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]"
                   >
-                    {t('Chọn gu theo 7 Linh vật', '7 Personalities')}
+                    {t('Chọn gu theo 8 Linh vật', '8 Personalities')}
                   </Link>
                 </div>
               </div>
@@ -3209,7 +3297,7 @@ export const HomePage: React.FC = () => {
               eyebrowEn: '01 · 9:16 STORY CARD',
               titleVi: 'Thẻ Gu Cà Phê Cá Nhân',
               titleEn: 'Coffee Identity Card',
-              descVi: 'Chọn 1 trong 7 cá tính ROAR, xuất ảnh chuẩn Instagram/TikTok kèm mã QR mời bạn.',
+              descVi: 'Chọn 1 trong 8 linh vật bản sắc ROAR, xuất ảnh chuẩn Instagram/TikTok kèm mã QR mời bạn.',
               descEn: 'Pick your ROAR archetype & export a 1080×1920 PNG Story card with embedded invite QR.',
               ctaVi: 'Tạo thẻ ngay',
               ctaEn: 'Create Card',

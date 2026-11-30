@@ -11,6 +11,7 @@ import { FarmToCupExperience } from '../components/FarmToCupExperience';
 import { MediaImage } from '../components/MediaImage';
 import { RoastedCatalogGuideSection } from '../components/RoastedCatalogGuideSection';
 import { VietnamOriginMap } from '../components/VietnamOriginMap';
+import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 
@@ -49,6 +50,7 @@ export const OriginsPage: React.FC = () => {
         <AdminPageEditLink slug="origins" />
       </div>
       <VietnamOriginMap />
+      <EcosystemInterlinkHub context="explore" currentId="origins" />
     </div>
   );
 };

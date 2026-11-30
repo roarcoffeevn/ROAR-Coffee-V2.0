@@ -367,7 +367,7 @@ export const AboutBrandContent: React.FC = () => {
                 R – O – A – R (Roots · Originality · Artistry · Refinement)
               </a>
               <span className="opacity-40">·</span>
-              <span>{t('7 Cá Tính Thương Hiệu', '7 Brand Personalities')}</span>
+              <span>{t('8 Linh Vật Bản Sắc', '8 Brand Personalities')}</span>
             </div>
           </div>
 
@@ -1225,15 +1225,15 @@ export const AboutBrandContent: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-3xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6A667]">
-                {t('08 · 7 CÁ TÍNH THƯƠNG HIỆU ROAR COFFEE', '08 · THE 7 ROAR COFFEE PERSONALITIES')}
+                {t('08 · 8 LINH VẬT BẢN SẮC ROAR COFFEE', '08 · THE 8 ROAR COFFEE PERSONALITIES')}
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold text-white">
-                {t('Mỗi Gu Thưởng Thức Là Một Bản Sắc Cá Nhân', 'Seven Character Expressions. One Distinct Universe.')}
+                {t('Mỗi Gu Thưởng Thức Là Một Bản Sắc Cá Nhân', 'Eight Character Expressions. One Distinct Universe.')}
               </h2>
               <p className="text-sm text-[#F8F5EF]/80 leading-relaxed">
                 {t(
-                  'ROAR COFFEE chuyển hóa đa dạng gu thưởng thức thành 7 biểu tượng cá tính — giúp bạn chọn đúng dòng cà phê phản chiếu khí chất và khoảnh khắc của riêng mình.',
-                  'ROAR COFFEE translates diverse flavor preferences into seven symbolic personalities — connecting your taste profile directly with the character of your cup.'
+                  'ROAR COFFEE chuyển hóa đa dạng gu thưởng thức thành 8 biểu tượng linh vật bản sắc — từ Hổ, Sư Tử, Sói, Cáo, Đại Bàng, Cú đến Song Đỉnh Báo Đen & Rồng Thăng Long.',
+                  'ROAR COFFEE translates diverse flavor preferences into eight symbolic personalities — from Tiger, Lion, Wolf, Fox, Eagle, and Owl to Sovereign Black Panther & Imperial Dragon.'
                 )}
               </p>
             </div>
@@ -1241,7 +1241,7 @@ export const AboutBrandContent: React.FC = () => {
               to={localePath('/personalities')}
               className="px-5 py-2.5 bg-[#C6A667] hover:bg-[#d4b67a] text-[#111111] text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1.5 min-h-[44px]"
             >
-              <span>{t('Khám phá 7 Cá Tính', 'Explore All 7 Personalities')}</span>
+              <span>{t('Khám phá 8 Linh Vật', 'Explore All 8 Personalities')}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -1409,8 +1409,8 @@ export const AboutBrandContent: React.FC = () => {
             </h2>
             <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75">
               {t(
-                'Bắt đầu từ sản phẩm thưởng thức hàng ngày, bộ sưu tập 7 cá tính, cẩm nang pha chế hoặc kết nối hợp tác B2B trực tiếp.',
-                'Discover daily coffee collections, explore the seven brand personalities, refine your brew with our handbook, or start a B2B conversation.'
+                'Bắt đầu từ sản phẩm thưởng thức hàng ngày, bộ sưu tập 8 linh vật bản sắc, cẩm nang pha chế hoặc kết nối hợp tác B2B trực tiếp.',
+                'Discover daily coffee collections, explore the eight brand personalities, refine your brew with our handbook, or start a B2B conversation.'
               )}
             </p>
           </div>
@@ -1428,7 +1428,7 @@ export const AboutBrandContent: React.FC = () => {
               className="px-5 py-3 rounded-lg bg-[#C6A667] hover:bg-[#d4b67a] text-[#111111] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px]"
             >
               <Sparkles className="w-4 h-4" />
-              <span>{t('Xem 7 cá tính cà phê', 'View 7 Personalities')}</span>
+              <span>{t('Xem 8 linh vật cà phê', 'View 8 Personalities')}</span>
             </Link>
             <Link
               to={localePath('/brewing-handbook')}

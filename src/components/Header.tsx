@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronDown, Menu, Monitor, Moon, Search, ShoppingBag, Sun, User, X, Phone, Mail } from 'lucide-react';
+import { Bell, ChevronDown, ChevronRight, Menu, Monitor, Moon, Search, ShoppingBag, Sun, User, X, Phone, Mail } from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { stripLocalePrefix, useI18n } from '../i18n/I18nContext';
@@ -19,11 +19,17 @@ export const Header: React.FC = () => {
   const cleanPath = stripLocalePrefix(pathname);
 
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
+  const [activeLevel2GroupKey, setActiveLevel2GroupKey] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerExpanded, setDrawerExpanded] = useState<string | null>('m-coffee');
+  const [drawerSubExpanded, setDrawerSubExpanded] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickbarPaused, setQuickbarPaused] = useState(false);
+
+  useEffect(() => {
+    setActiveLevel2GroupKey(null);
+  }, [openMegaId]);
 
   const allMenus = useMemo(() => parseCmsMenus(settings.cms_menus_json), [settings.cms_menus_json]);
 
@@ -60,6 +66,7 @@ export const Header: React.FC = () => {
 
   const closeAll = () => {
     setOpenMegaId(null);
+    setActiveLevel2GroupKey(null);
     setDrawerOpen(false);
   };
 
@@ -185,7 +192,9 @@ export const Header: React.FC = () => {
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton variant="header" />
+
             <button
               type="button"
               onClick={() => setSearchOpen((s) => !s)}
@@ -454,69 +463,154 @@ export const Header: React.FC = () => {
         )}
 
         {/* Dynamic Desktop Level-2 Mega Menu Dropdown (Managed via Admin CMS) */}
-        {activeMegaItem && activeMegaGroups.length > 0 && (
-          <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
-            <div className={`max-w-[1280px] mx-auto px-6 py-8 grid ${desktopMegaGridCols} gap-8`}>
-              {activeMegaGroups.map((group) => {
-                const useTwoColGrid = group.items.length >= 9 && activeMegaGroups.length >= 2;
-                return (
-                  <div key={group.key}>
-                    {(group.groupVi || group.groupEn) && (
-                      <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
-                        {lang === 'vi' ? group.groupVi : group.groupEn}
-                      </p>
-                    )}
-                    <ul
-                      className={
-                        useTwoColGrid
-                          ? 'grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
-                          : 'space-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
-                      }
-                    >
-                      {group.items.map((sub) => (
-                        <li key={sub.id} className={useTwoColGrid && sub.highlight ? 'col-span-2 pt-1.5 border-t border-[#202020]/10 dark:border-white/10' : ''}>
-                          {renderSubLink(sub)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
+        {activeMegaItem && activeMegaGroups.length > 0 && (() => {
+          const isCompactLevel2Flyout =
+            activeMegaItem.id === 'm-discover' ||
+            (activeMegaGroups.length >= 3 && (activeMegaItem.children?.length || 0) >= 12);
 
-              {showCoffeeCatalogCard && (
-                <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-lg flex flex-col justify-between">
-                  <div>
-                    <p className="text-xs text-[#00552B] dark:text-[#C6A667] font-semibold uppercase tracking-wider mb-1">
-                      {t('Danh mục toàn diện', 'Full Catalog')}
-                    </p>
-                    <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
-                      {t(
-                        'Khám phá toàn bộ sản phẩm bán lẻ, nhân xanh 27 cấu hình B2B và ưu đãi thành viên.',
-                        'Explore retail roasts, the 27-variant B2B green coffee matrix, and member offers.'
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2 mt-4">
-                    <Link
-                      to={localePath('/shop')}
-                      onClick={closeAll}
-                      className="inline-flex justify-center px-4 py-2 bg-[#00552B] text-white text-xs font-medium rounded hover:bg-[#003D25] transition-colors"
-                    >
-                      {t('Tất cả sản phẩm', 'All Products')}
-                    </Link>
-                    <Link
-                      to={localePath('/promotions')}
-                      onClick={closeAll}
-                      className="inline-flex justify-center px-4 py-2 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-xs font-medium rounded hover:bg-[#00552B]/5 transition-colors"
-                    >
-                      {t('Ưu đãi & Voucher', 'Promotions & Vouchers')}
-                    </Link>
+          if (isCompactLevel2Flyout) {
+            const expandedGroup =
+              activeMegaGroups.find((g) => g.key === activeLevel2GroupKey) || null;
+            return (
+              <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
+                <div className="max-w-[1280px] mx-auto px-6 py-4">
+                  <div className="flex items-start gap-5">
+                    {/* Compact Level-2 Category Column (Children hidden until hover or click) */}
+                    <div className="w-[270px] shrink-0 space-y-1">
+                      <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#202020]/50 dark:text-[#F1EFEA]/50">
+                        {t('Chọn danh mục để xổ mục con', 'Hover or click a category')}
+                      </p>
+                      {activeMegaGroups.map((group) => {
+                        const isSelected = activeLevel2GroupKey === group.key;
+                        return (
+                          <button
+                            key={group.key}
+                            type="button"
+                            onMouseEnter={() => setActiveLevel2GroupKey(group.key)}
+                            onClick={() =>
+                              setActiveLevel2GroupKey((prev) => (prev === group.key ? null : group.key))
+                            }
+                            aria-expanded={isSelected}
+                            className={`w-full px-3 py-2.5 rounded-lg text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#00552B] text-white'
+                                : 'text-[#202020] dark:text-[#F1EFEA] hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                            }`}
+                          >
+                            <span className="truncate">{lang === 'vi' ? group.groupVi : group.groupEn}</span>
+                            <span className="inline-flex items-center gap-1 shrink-0">
+                              <span
+                                className={`text-[10px] font-mono tabular-nums ${
+                                  isSelected ? 'text-white/80' : 'text-[#202020]/45 dark:text-[#F1EFEA]/45'
+                                }`}
+                              >
+                                {group.items.length}
+                              </span>
+                              <ChevronRight
+                                className={`w-3.5 h-3.5 transition-transform ${
+                                  isSelected ? 'translate-x-0.5 text-[#C6A667]' : 'opacity-60'
+                                }`}
+                              />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Right Panel: Revealed ONLY when a Level-2 category is hovered or clicked */}
+                    {expandedGroup ? (
+                      <div className="flex-1 min-w-0 pl-5 border-l border-[#202020]/10 dark:border-white/10 py-1">
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] mb-3">
+                          {lang === 'vi' ? expandedGroup.groupVi : expandedGroup.groupEn}
+                        </p>
+                        <ul className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
+                          {expandedGroup.items.map((sub) => (
+                            <li key={sub.id} className="py-0.5">
+                              {renderSubLink(sub, 'block')}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <div className="flex-1 min-w-0 pl-5 border-l border-[#202020]/10 dark:border-white/10 py-6 flex items-center">
+                        <p className="text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55 leading-relaxed max-w-md">
+                          {t(
+                            'Di chuột hoặc nhấn vào từng danh mục bên trái để mở nhanh các trang Bản sắc, Pha chế, ROAR Coffee Lab, Tạp chí & Cộng đồng.',
+                            'Hover or click any category on the left to reveal Brand Identity, Brewing, ROAR Coffee Lab, Journal, and Community pages.'
+                          )}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
+              </div>
+            );
+          }
+
+          return (
+            <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-lg">
+              <div className={`max-w-[1280px] mx-auto px-6 py-8 grid ${desktopMegaGridCols} gap-8`}>
+                {activeMegaGroups.map((group) => {
+                  const useTwoColGrid = group.items.length >= 9 && activeMegaGroups.length >= 2;
+                  return (
+                    <div key={group.key}>
+                      {(group.groupVi || group.groupEn) && (
+                        <p className="text-xs font-semibold tracking-wider uppercase text-[#00552B] dark:text-[#C6A667] mb-3">
+                          {lang === 'vi' ? group.groupVi : group.groupEn}
+                        </p>
+                      )}
+                      <ul
+                        className={
+                          useTwoColGrid
+                            ? 'grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
+                            : 'space-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85'
+                        }
+                      >
+                        {group.items.map((sub) => (
+                          <li key={sub.id} className={useTwoColGrid && sub.highlight ? 'col-span-2 pt-1.5 border-t border-[#202020]/10 dark:border-white/10' : ''}>
+                            {renderSubLink(sub)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+
+                {showCoffeeCatalogCard && (
+                  <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-5 rounded-lg flex flex-col justify-between">
+                    <div>
+                      <p className="text-xs text-[#00552B] dark:text-[#C6A667] font-semibold uppercase tracking-wider mb-1">
+                        {t('Danh mục toàn diện', 'Full Catalog')}
+                      </p>
+                      <p className="text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
+                        {t(
+                          'Khám phá toàn bộ sản phẩm bán lẻ, nhân xanh 27 cấu hình B2B và ưu đãi thành viên.',
+                          'Explore retail roasts, the 27-variant B2B green coffee matrix, and member offers.'
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-2 mt-4">
+                      <Link
+                        to={localePath('/shop')}
+                        onClick={closeAll}
+                        className="inline-flex justify-center px-4 py-2 bg-[#00552B] text-white text-xs font-medium rounded hover:bg-[#003D25] transition-colors"
+                      >
+                        {t('Tất cả sản phẩm', 'All Products')}
+                      </Link>
+                      <Link
+                        to={localePath('/promotions')}
+                        onClick={closeAll}
+                        className="inline-flex justify-center px-4 py-2 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-[#00552B] dark:text-[#C6A667] text-xs font-medium rounded hover:bg-[#00552B]/5 transition-colors"
+                      >
+                        {t('Ưu đãi & Voucher', 'Promotions & Vouchers')}
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </header>
 
       {/* Mobile Slide-in Navigation Drawer (Synchronized with Admin CMS Level-1 & Level-2 Menus) */}
@@ -576,23 +670,44 @@ export const Header: React.FC = () => {
                       <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                     </button>
                     {expanded && (
-                      <div className="pb-3 pl-3 space-y-3 text-[13px] font-normal text-[#202020]/80 dark:text-[#F1EFEA]/80">
-                        {groups.map((grp) => (
-                          <div key={grp.key} className="space-y-1.5">
-                            {groups.length > 1 && (grp.groupVi || grp.groupEn) && (
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] pt-1">
-                                {lang === 'vi' ? grp.groupVi : grp.groupEn}
-                              </p>
-                            )}
-                            <div className="space-y-1.5 pl-1 border-l border-[#00552B]/20 dark:border-[#C6A667]/25">
-                              {grp.items.map((sub) => (
-                                <div key={sub.id} className="pl-2 py-0.5">
-                                  {renderSubLink(sub, 'block')}
+                      <div className="pb-3 pl-2 space-y-2 text-[13px] font-normal text-[#202020]/80 dark:text-[#F1EFEA]/80">
+                        {groups.map((grp) => {
+                          const useNestedAccordion = item.id === 'm-discover' || (groups.length >= 3 && visibleChildren.length >= 12);
+                          const subKey = `${item.id}:${grp.key}`;
+                          const isSubOpen = !useNestedAccordion || drawerSubExpanded === subKey;
+                          return (
+                            <div key={grp.key} className="space-y-1">
+                              {groups.length > 1 && (grp.groupVi || grp.groupEn) && (
+                                useNestedAccordion ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDrawerSubExpanded((prev) => (prev === subKey ? null : subKey))}
+                                    className="w-full py-2 px-2.5 rounded-lg bg-white/70 dark:bg-white/[0.04] flex items-center justify-between gap-2 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] cursor-pointer"
+                                  >
+                                    <span>{lang === 'vi' ? grp.groupVi : grp.groupEn}</span>
+                                    <span className="inline-flex items-center gap-1 text-[10px] opacity-75">
+                                      <span className="font-mono">{grp.items.length}</span>
+                                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSubOpen ? 'rotate-180' : ''}`} />
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] pt-1">
+                                    {lang === 'vi' ? grp.groupVi : grp.groupEn}
+                                  </p>
+                                )
+                              )}
+                              {isSubOpen && (
+                                <div className="space-y-1.5 pl-1.5 ml-1 border-l border-[#00552B]/20 dark:border-[#C6A667]/25 py-1">
+                                  {grp.items.map((sub) => (
+                                    <div key={sub.id} className="pl-2 py-0.5">
+                                      {renderSubLink(sub, 'block')}
+                                    </div>
+                                  ))}
                                 </div>
-                              ))}
+                              )}
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

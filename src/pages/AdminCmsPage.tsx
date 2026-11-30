@@ -2604,7 +2604,7 @@ export const AdminCmsPage: React.FC = () => {
               <div className="bg-white dark:bg-[#16221D] p-6 rounded-xl border border-slate-200 dark:border-[#2C4238] space-y-4">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                    {t('Quản lý hình ảnh 7 Linh vật Cá tính', 'Seven Personalities Artwork')}
+                    {t('Quản lý hình ảnh 8 Linh Vật Bản Sắc', 'Eight Personalities Artwork')}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {t('Chọn ảnh mới từ Thư viện hoặc dán đường dẫn ảnh tùy chỉnh cho từng linh vật.', 'Choose custom artwork from Media Library or paste image URL.')}

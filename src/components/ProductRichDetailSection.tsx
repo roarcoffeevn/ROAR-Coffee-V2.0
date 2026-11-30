@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Coffee, Flame, Info, ShieldCheck, Snowflake, ThermometerSun } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Coffee, Flame, Info, ShieldCheck, Snowflake, ThermometerSun } from 'lucide-react';
 import type { Product } from '../context/StoreContext';
 import { useI18n } from '../i18n/I18nContext';
 import { getProductRichDossier } from '../lib/productRichDetails';
@@ -13,6 +13,7 @@ interface Props {
 export const ProductRichDetailSection: React.FC<Props> = ({ product }) => {
   const { lang, t } = useI18n();
   const [activeTab, setActiveTab] = useState<DossierTabKey>('overview');
+  const tabBtnRefs = useRef<Partial<Record<DossierTabKey, HTMLButtonElement | null>>>({});
   const dossier = getProductRichDossier(product);
 
   useEffect(() => {
@@ -32,43 +33,86 @@ export const ProductRichDetailSection: React.FC<Props> = ({ product }) => {
     { key: 'specs', label: pick(lbl.tabSpecsVi, lbl.tabSpecsEn, 'Thông số & Bảo quản', 'Specs & Storage') },
   ];
 
+  const activeIdx = Math.max(0, tabs.findIndex((tb) => tb.key === activeTab));
+
+  const selectTab = (key: DossierTabKey) => {
+    setActiveTab(key);
+    const btn = tabBtnRefs.current[key];
+    if (btn) {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  };
+
+  const stepTab = (delta: -1 | 1) => {
+    const nextIdx = (activeIdx + delta + tabs.length) % tabs.length;
+    selectTab(tabs[nextIdx].key);
+  };
+
   return (
-    <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 sm:p-6 space-y-4">
-      {/* Compact Header + Segmented Tabs */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pb-3 border-b border-[#202020]/10 dark:border-white/10">
-        <div className="space-y-1 min-w-0">
-          <p className="text-[11px] font-medium text-[#00552B] dark:text-[#C6A667]">
-            {lang === 'vi' ? dossier.categoryLabelVi : dossier.categoryLabelEn}
-          </p>
-          <h2 className="text-lg sm:text-xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug text-balance">
-            {t('Thông tin chi tiết sản phẩm', 'Detailed Product Dossier')}
-          </h2>
+    <section className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-3 sm:p-6 space-y-3 sm:space-y-4">
+      {/* Compact Header + Single-Row Horizontal Carousel Tabs */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-2 sm:gap-3 pb-2.5 sm:pb-3 border-b border-[#202020]/10 dark:border-white/10">
+        <div className="flex items-baseline justify-between gap-2 lg:block lg:space-y-0.5 min-w-0">
+          <div className="min-w-0">
+            <p className="text-[10.5px] sm:text-[11px] font-medium text-[#00552B] dark:text-[#C6A667] truncate">
+              {lang === 'vi' ? dossier.categoryLabelVi : dossier.categoryLabelEn}
+            </p>
+            <h2 className="text-base sm:text-xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug text-balance">
+              {t('Thông tin chi tiết sản phẩm', 'Detailed Product Dossier')}
+            </h2>
+          </div>
+          <span className="lg:hidden font-mono text-[10.5px] font-semibold text-[#00552B] dark:text-[#C6A667] tabular-nums shrink-0">
+            {activeIdx + 1}/{tabs.length}
+          </span>
         </div>
 
-        <div
-          role="tablist"
-          aria-label={t('Mục thông tin chi tiết sản phẩm', 'Product detail sections')}
-          className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 shrink-0"
-        >
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.key)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-[#00552B] text-white'
-                    : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#00552B] dark:hover:text-[#C6A667]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-1 min-w-0 lg:shrink-0">
+          <button
+            type="button"
+            onClick={() => stepTab(-1)}
+            aria-label={t('Mục trước', 'Previous tab')}
+            className="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-md bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/12 dark:border-white/12 text-[#00552B] dark:text-[#C6A667] shrink-0 cursor-pointer hover:border-[#00552B]"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div
+            role="tablist"
+            aria-label={t('Mục thông tin chi tiết sản phẩm', 'Product detail sections')}
+            className="flex flex-nowrap items-center gap-1 p-1 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth min-w-0 flex-1 lg:flex-initial"
+          >
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  ref={(el) => {
+                    tabBtnRefs.current[tab.key] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectTab(tab.key)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-md text-[11.5px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 snap-center cursor-pointer ${
+                    isActive
+                      ? 'bg-[#00552B] text-white shadow-xs'
+                      : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#00552B] dark:hover:text-[#C6A667]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => stepTab(1)}
+            aria-label={t('Mục tiếp theo', 'Next tab')}
+            className="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-md bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/12 dark:border-white/12 text-[#00552B] dark:text-[#C6A667] shrink-0 cursor-pointer hover:border-[#00552B]"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
@@ -379,6 +423,26 @@ export const ProductRichDetailSection: React.FC<Props> = ({ product }) => {
           </div>
         </div>
       )}
+
+      {/* Compact Mobile Bottom Tab Carousel Pager */}
+      <div className="lg:hidden pt-2 border-t border-[#202020]/8 dark:border-white/8 flex items-center justify-between gap-2 text-[11px]">
+        <button
+          type="button"
+          onClick={() => stepTab(-1)}
+          className="inline-flex items-center gap-1 font-semibold text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer truncate"
+        >
+          <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{tabs[(activeIdx - 1 + tabs.length) % tabs.length].label}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => stepTab(1)}
+          className="inline-flex items-center gap-1 font-semibold text-[#00552B] dark:text-[#C6A667] cursor-pointer truncate"
+        >
+          <span className="truncate">{tabs[(activeIdx + 1) % tabs.length].label}</span>
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+        </button>
+      </div>
     </section>
   );
 };

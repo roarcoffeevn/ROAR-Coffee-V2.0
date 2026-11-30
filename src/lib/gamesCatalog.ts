@@ -45,58 +45,91 @@ export type GameKey =
   | 'roarmotor'
   | 'roarchess'
   | 'roarfish'
-  | 'roartower';
+  | 'roartower'
+  | 'roarbilliards'
+  | 'roarangry'
+  | 'roarsolitaire'
+  | 'roarchessmaster'
+  | 'roartetris'
+  | 'roardragonrun';
 
-export type GameCategoryKey = 'all' | 'action' | 'puzzle' | 'brain' | 'lucky';
+export type GameCategoryKey =
+  | 'all'
+  | 'action'
+  | 'arcade'
+  | 'barista'
+  | 'puzzle'
+  | 'strategy'
+  | 'brain'
+  | 'lucky';
 
 export const GAME_CATEGORY_MAP: Record<GameKey, Exclude<GameCategoryKey, 'all'>> = {
-  latteart: 'action',
-  roaster: 'action',
-  phinstack: 'action',
-  pinball: 'action',
-  beandash: 'action',
+  // Hành động & Bắn súng (9)
+  roardragonrun: 'action',
+  roarsurvivor: 'action',
+  roararcher: 'action',
+  roarangry: 'action',
   fruitninja: 'action',
-  baristarush: 'action',
-  mergecup: 'action',
-  harvest: 'action',
-  roarfarm: 'action',
-  phindrip: 'action',
+  knifehit: 'action',
+  beandash: 'action',
+  flappyeagle: 'action',
+  slitherbean: 'action',
+
+  // Arcade & Thể thao (9)
+  roarbilliards: 'arcade',
+  roarmotor: 'arcade',
+  pinball: 'arcade',
+  brickbreaker: 'arcade',
+  roarhelix: 'arcade',
+  roarminer: 'arcade',
+  beattap: 'arcade',
+  clawmachine: 'arcade',
+  harvest: 'arcade',
+
+  // Pha chế & Thư giãn (7)
+  baristarush: 'barista',
+  latteart: 'barista',
+  roaster: 'barista',
+  phindrip: 'barista',
+  phinstack: 'barista',
+  roarfarm: 'barista',
+  roarfish: 'barista',
+
+  // Xếp hình & Ghép khối (11)
+  roartetris: 'puzzle',
   candysaga: 'puzzle',
   blockblast: 'puzzle',
   cubeaway: 'puzzle',
-  woodbolts: 'puzzle',
-  layersort: 'puzzle',
+  roarmahjong: 'puzzle',
+  roarzuma: 'puzzle',
+  bubblepop: 'puzzle',
   roar2048: 'puzzle',
-  wordbrew: 'brain',
-  coffeeconnect: 'brain',
+  mergecup: 'puzzle',
+  layersort: 'puzzle',
+  woodbolts: 'puzzle',
+
+  // Cờ, Bài & Chiến thuật (5)
+  roarchessmaster: 'strategy',
+  roarchess: 'strategy',
+  roarsolitaire: 'strategy',
+  roartower: 'strategy',
+  coffeejam: 'strategy',
+
+  // Trí tuệ & Giải mã (6)
+  cutbean: 'brain',
   tripletile: 'brain',
+  coffeeconnect: 'brain',
+  wordbrew: 'brain',
   memory: 'brain',
   quiz: 'brain',
+
+  // Săn Lộc & Quay thưởng (6)
   wheel: 'lucky',
   mystery: 'lucky',
   fortune: 'lucky',
   shake: 'lucky',
   plinko: 'lucky',
   scratchcard: 'lucky',
-  clawmachine: 'action',
-  beattap: 'action',
-  coffeejam: 'puzzle',
-  bubblepop: 'puzzle',
-  brickbreaker: 'action',
-  flappyeagle: 'action',
-  slitherbean: 'action',
-  knifehit: 'action',
-  cutbean: 'puzzle',
-  roarzuma: 'puzzle',
-  roarsurvivor: 'action',
-  roarhelix: 'action',
-  roarminer: 'action',
-  roararcher: 'action',
-  roarmahjong: 'puzzle',
-  roarmotor: 'action',
-  roarchess: 'brain',
-  roarfish: 'action',
-  roartower: 'action',
 };
 
 export const GAME_URL_SLUGS: Record<GameKey, string> = {
@@ -147,6 +180,12 @@ export const GAME_URL_SLUGS: Record<GameKey, string> = {
   roarchess: 'roar-gomoku',
   roarfish: 'roar-chill-fishing',
   roartower: 'roar-tower-defense',
+  roarbilliards: 'roar-royal-billiards',
+  roarangry: 'roar-slingshot-siege',
+  roarsolitaire: 'roar-grand-solitaire',
+  roarchessmaster: 'roar-grandmaster-chess',
+  roartetris: 'roar-imperial-tetrix',
+  roardragonrun: 'roar-dragon-sky-raid',
 };
 
 export function resolveGameKeyFromParam(raw?: string | null): GameKey | null {
@@ -180,44 +219,71 @@ export const GAME_CATEGORIES: Array<{
     labelEn: 'All Games',
     shortVi: 'Tất cả',
     shortEn: 'All',
-    descVi: 'Toàn bộ 42 mini-game săn quà ROAR',
-    descEn: 'All 42 ROAR reward mini-games',
+    descVi: 'Toàn bộ 53 mini-game săn quà & trang bị ROAR',
+    descEn: 'All 53 ROAR reward & armory mini-games',
   },
   {
     key: 'action',
-    labelVi: 'Hành động & Pha chế',
-    labelEn: 'Action & Barista',
+    labelVi: 'Hành động & Bắn súng',
+    labelEn: 'Action & Combat',
     shortVi: 'Hành động',
     shortEn: 'Action',
-    descVi: 'Vẽ Latte Art, Rang hạt Cư M\'gar, Xếp Tháp Phin, Pinball, Bean Dash & Pha chế',
-    descEn: 'Latte Art, Master Roaster, Phin Stack, Pinball, Bean Dash & Barista Rush',
+    descVi: 'Rồng Không Kích, Rồng Phá Thành, Bắn Cung, Đấu Trường Sinh Tồn, Chém Trái Cây & Phi Dao',
+    descEn: 'Dragon Sky Raid, Slingshot Siege, Archer, Survivor, Fruit Ninja & Knife Hit',
+  },
+  {
+    key: 'arcade',
+    labelVi: 'Arcade & Thể thao',
+    labelEn: 'Arcade & Sports',
+    shortVi: 'Arcade',
+    shortEn: 'Arcade',
+    descVi: 'Bida 8 Bi Hoàng Gia, Lái Xe Cao Nguyên, Đào Vàng, Pinball, Đập Gạch, Máy Gắp & Nhịp Điệu',
+    descEn: 'Royal Billiards, Hill Climb, Gold Miner, Pinball, Brick Breaker, Claw & Beat Tap',
+  },
+  {
+    key: 'barista',
+    labelVi: 'Pha chế & Thư giãn',
+    labelEn: 'Barista & Chill',
+    shortVi: 'Pha chế',
+    shortEn: 'Barista',
+    descVi: 'Barista Rush, Vẽ Latte Art, Rang Hạt Master Roaster, Canh Giọt Phin, Nông Trại & Câu Cá Chill',
+    descEn: 'Barista Rush, Latte Art, Master Roaster, Phin Drip, Highland Farm & Chill Fishing',
   },
   {
     key: 'puzzle',
-    labelVi: 'Giải đố & Logic',
-    labelEn: 'Puzzle & Logic',
-    shortVi: 'Giải đố',
+    labelVi: 'Xếp hình & Ghép khối',
+    labelEn: 'Puzzle & Match-3',
+    shortVi: 'Xếp hình',
     shortEn: 'Puzzle',
-    descVi: 'Nối kẹo, xếp khối, Rubik 3D, rót tầng cà phê & tháo ốc gỗ',
-    descEn: 'Match-3, block puzzle, 3D Rubik, liquid sort & wood bolts',
+    descVi: 'Xếp Gạch Hoàng Kim, Mạt Chược 3D, Nối Kẹo, Block Blast, Rubik 3D, Zuma, 2048 & Rót Tầng',
+    descEn: 'Imperial Tetrix, Mahjong 3D, Candy Saga, Block Blast, Cube 3D, Zuma, 2048 & Layer Sort',
+  },
+  {
+    key: 'strategy',
+    labelVi: 'Cờ, Bài & Chiến thuật',
+    labelEn: 'Board, Cards & TD',
+    shortVi: 'Chiến thuật',
+    shortEn: 'Strategy',
+    descVi: 'Cờ Vua Hoàng Gia, Cờ Caro Đấu Trí AI, Bài Tây Solitaire, Thủ Thành Cà Phê & Coffee Jam',
+    descEn: 'Grandmaster Chess, Gomoku AI, Grand Solitaire, Tower Defense & Coffee Jam',
   },
   {
     key: 'brain',
-    labelVi: 'Chiến thuật & Ngôn từ',
-    labelEn: 'Strategy & Word',
+    labelVi: 'Trí tuệ & Giải mã',
+    labelEn: 'Brain & Logic',
     shortVi: 'Trí tuệ',
     shortEn: 'Brain',
-    descVi: 'Ô chữ Word Brew mỗi ngày, ghép 3 tầng, lật thẻ 7 linh vật & chọn gu cà phê',
-    descEn: 'Daily Word Brew puzzle, 3-tier tile match, memory flip & flavor quiz',
+    descVi: 'Cắt Dây Vật Lý, Triple Tile, Coffee Connect Pikachu, Ô Chữ Word Brew, Lật Thẻ & Đoán Gu',
+    descEn: 'Cut Bean Physics, Triple Tile, Coffee Connect, Word Brew, Memory Match & Taste Quiz',
   },
   {
     key: 'lucky',
-    labelVi: 'Săn Lộc & Quay Thưởng',
+    labelVi: 'Săn Lộc & Quay thưởng',
     labelEn: 'Lucky & Rewards',
-    shortVi: 'May mắn',
+    shortVi: 'Săn lộc',
     shortEn: 'Lucky',
-    descVi: 'Vòng quay, hộp quà bí ẩn, xin xăm đầu ngày & lắc điện thoại',
-    descEn: 'Prize wheel, mystery box, daily fortune & shake & win',
+    descVi: 'Vòng Quay May Mắn, Plinko Hạt Vàng, Thẻ Cào R-O-A-R, Hộp Bí Ẩn, Xin Xăm & Lắc Rinh Lộc',
+    descEn: 'Lucky Wheel, ROAR Plinko, Scratch & Roar, Mystery Box, Fortune Stick & Shake & Win',
   },
 ];
 
@@ -328,8 +394,8 @@ export const DEFAULT_GAME_CONFIGS: GameConfigRecord[] = [
   },
   {
     game_key: 'quiz',
-    title_vi: 'Trắc Nghiệm Gu 7 Cá Tính',
-    title_en: '7 Personalities Taste Quiz',
+    title_vi: 'Trắc Nghiệm Gu 8 Linh Vật',
+    title_en: '8 Personalities Taste Quiz',
     subtitle_vi: 'Trả lời 4 câu hỏi tìm linh vật hợp gu của bạn và nhận quà tặng thử nếm.',
     subtitle_en: 'Answer 4 quick flavor questions to match your ROAR archetype and unlock a tasting reward.',
     daily_free_plays: 1,
@@ -339,8 +405,8 @@ export const DEFAULT_GAME_CONFIGS: GameConfigRecord[] = [
   },
   {
     game_key: 'memory',
-    title_vi: 'Lật Thẻ Ghép Đôi 7 Linh Vật',
-    title_en: '7 Personalities Memory Match',
+    title_vi: 'Lật Thẻ Ghép Đôi 8 Linh Vật',
+    title_en: '8 Personalities Memory Match',
     subtitle_vi: 'Tìm 8 cặp thẻ cà phê & linh vật ROAR để mở khóa phần thưởng từ kho quà.',
     subtitle_en: 'Flip and match 8 pairs of ROAR archetypes and beans to claim a prize from the reward pool.',
     daily_free_plays: 1,
@@ -614,10 +680,10 @@ export const DEFAULT_GAME_CONFIGS: GameConfigRecord[] = [
   },
   {
     game_key: 'clawmachine',
-    title_vi: 'ROAR Claw Machine · Máy Gắp 7 Linh Vật',
-    title_en: 'ROAR Claw Machine · 7 Mascot Grab',
-    subtitle_vi: 'Điều khiển cần gắp săn Báo Đen, Hổ, Sư Tử & Hộp Quà Signature Reserve trong tủ kính!',
-    subtitle_en: 'Pilot the arcade claw to grab the 7 ROAR Personalities & Reserve Gift Boxes!',
+    title_vi: 'ROAR Claw Machine · Máy Gắp 8 Linh Vật',
+    title_en: 'ROAR Claw Machine · 8 Mascot Grab',
+    subtitle_vi: 'Điều khiển cần gắp săn Rồng Thăng Long, Báo Đen, Hổ, Sư Tử & Hộp Quà Signature Reserve!',
+    subtitle_en: 'Pilot the arcade claw to grab all 8 ROAR Personalities & Reserve Gift Boxes!',
     daily_free_plays: 2,
     extra_play_cost_points: 20,
     min_score_to_win: 220,
@@ -830,6 +896,72 @@ export const DEFAULT_GAME_CONFIGS: GameConfigRecord[] = [
     daily_free_plays: 2,
     extra_play_cost_points: 20,
     min_score_to_win: 350,
+    active: 1,
+  },
+  {
+    game_key: 'roarbilliards',
+    title_vi: 'ROAR Bida 8 Bi Hoàng Gia · Royal Billiards',
+    title_en: 'ROAR Royal 8-Ball Billiards',
+    subtitle_vi: 'Bàn nỉ lục ngọc viền gỗ gụ hoàng gia, đường ngắm bóng ma laser, vật lý va chạm đàn hồi chuẩn xác & âm thanh tiếng bi ngà sống động!',
+    subtitle_en: 'Championship emerald felt & mahogany rails, laser ghost-ball trajectory preview, realistic 2D physics & crisp ivory clacks!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 350,
+    active: 1,
+  },
+  {
+    game_key: 'roarangry',
+    title_vi: 'ROAR Rồng Phá Thành · Highland Slingshot',
+    title_en: 'ROAR Highland Slingshot Siege',
+    subtitle_vi: 'Kéo ná bắn 4 Linh Vật (Hổ, Cáo Tam Phân, Đại Bàng Lao Đỉnh, Rồng Long Hỏa) phá sập thành gỗ, kính, đá & chuỗi nổ TNT!',
+    subtitle_en: 'Launch 4 ROAR Mascot Orbs with mid-air skills into wood, glass, basalt stone & TNT chain-reaction fortresses!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 400,
+    active: 1,
+  },
+  {
+    game_key: 'roarsolitaire',
+    title_vi: 'ROAR Bài Tây Hoàng Gia · Grand Solitaire',
+    title_en: 'ROAR Grand Coffee Solitaire',
+    subtitle_vi: 'Klondike Solitaire trên bàn nhung lục ngọc với bộ bài 8 Linh Vật Hoàng Kim, chạm 1 lần tự bay chuẩn, Gợi Ý, Đi Lại & Tự Về Đích!',
+    subtitle_en: 'Luxury velvet Klondike Solitaire featuring 8-Mascot Royal Court cards, 1-tap smart moves, Hints, Undo & Auto-Complete!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roarchessmaster',
+    title_vi: 'ROAR Cờ Vua Hoàng Gia · Grandmaster Chess',
+    title_en: 'ROAR Grandmaster Coffee Chess',
+    subtitle_vi: 'Đấu trí Cờ Vua chuẩn quốc tế trên bàn gỗ óc chó hoàng gia với 3 cấp độ AI Minimax, Nhập thành, Phong Hậu & tiếng quân gỗ chân thực!',
+    subtitle_en: 'Full international Chess on a sculpted walnut board against 3 AI Minimax tiers with castling, promotion & wood audio!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roartetris',
+    title_vi: 'ROAR Xếp Gạch Hoàng Kim · Imperial Tetrix',
+    title_en: 'ROAR Imperial Coffee Tetrix',
+    subtitle_vi: 'Xếp khối đá quý cà phê 3D với Ghost Piece, ô Giữ Gạch, Hard Drop rung chấn & tia sét ROAR TETRIX khi phá 4 hàng cùng lúc!',
+    subtitle_en: 'Jewel-beveled coffee Tetrix with Ghost projection, Hold slot, SRS wall kicks, trauma shake & 4-line ROAR TETRIX lightning!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 400,
+    active: 1,
+  },
+  {
+    game_key: 'roardragonrun',
+    title_vi: 'ROAR Rồng Thăng Long · Sky Raid Không Kích',
+    title_en: 'ROAR Imperial Dragon · Sky Raid',
+    subtitle_vi: 'Hóa thân Rồng Thăng Long xuyên mây Tây Nguyên, nâng cấp Đạn Tỏa, Khiên Ngọc, Long Hỏa Overdrive & diệt Chiến Hạm Boss!',
+    subtitle_en: 'Soar as the Imperial Dragon over highland clouds, collect Spread, Shield & Overdrive power-ups, and defeat Sky Bosses!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 500,
     active: 1,
   },
 ];
@@ -1070,8 +1202,8 @@ export const DEFAULT_GAME_REWARDS: Omit<GameRewardRecord, 'id'>[] = [
     slot_order: 2,
     label_vi: '+25 Điểm Khám Phá',
     label_en: '+25 Explorer Points',
-    description_vi: 'Cộng 25 điểm thưởng sau khi hoàn thành trắc nghiệm 7 Cá Tính.',
-    description_en: '25 bonus loyalty points awarded upon finishing the 7 Personalities quiz.',
+    description_vi: 'Cộng 25 điểm thưởng sau khi hoàn thành trắc nghiệm 8 Linh Vật.',
+    description_en: '25 bonus loyalty points awarded upon finishing the 8 Personalities quiz.',
     reward_type: 'points',
     reward_value: 25,
     min_order_value: 0,
@@ -4703,6 +4835,12 @@ export const DEFAULT_GAME_REWARDS: Omit<GameRewardRecord, 'id'>[] = [
     'roarchess',
     'roarfish',
     'roartower',
+    'roarbilliards',
+    'roarangry',
+    'roarsolitaire',
+    'roarchessmaster',
+    'roartetris',
+    'roardragonrun',
   ] as const).flatMap((gk) => [
     {
       game_key: gk,

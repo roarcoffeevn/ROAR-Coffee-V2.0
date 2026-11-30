@@ -49,7 +49,7 @@ const GAME_LABELS: Record<GameKey, string> = {
   fruitninja: 'ROAR Fruit Ninja · Chém Trái Cây',
   shake: 'Lắc Điện Thoại Săn Quà',
   fortune: 'Xin Xăm Cà Phê Đầu Ngày',
-  quiz: 'Trắc Nghiệm Gu 7 Cá Tính',
+  quiz: 'Trắc Nghiệm Gu 8 Cá Tính',
   memory: 'Lật Thẻ Ghép Đôi',
   harvest: 'Hứng Hạt Tây Nguyên',
   mystery: 'Hộp Quà Bí Ẩn',
@@ -58,7 +58,7 @@ const GAME_LABELS: Record<GameKey, string> = {
   roarfarm: 'ROAR Farm Mini · Nông Trại Tây Nguyên',
   phindrip: 'Phin Drip Master · Canh Nhịp Chiết Xuất',
   plinko: 'ROAR Plinko · Thả Hạt Cao Nguyên',
-  clawmachine: 'ROAR Claw Machine · Máy Gắp 7 Linh Vật',
+  clawmachine: 'ROAR Claw Machine · Máy Gắp 8 Linh Vật',
   coffeejam: 'ROAR Coffee Jam · Giải Cứu Xe Giao Cà Phê',
   scratchcard: 'Scratch & Roar · Thẻ Cào Nhũ Vàng R-O-A-R',
   beattap: 'ROAR Beat Tap · Bắt Nhịp Rang Xay',
@@ -78,6 +78,12 @@ const GAME_LABELS: Record<GameKey, string> = {
   roarchess: 'ROAR Cờ Caro Đấu Trí · Gomoku Arena',
   roarfish: 'ROAR Câu Cá Chill · Hồ Cao Nguyên',
   roartower: 'ROAR Thủ Thành Cà Phê · Highland Defense',
+  roarbilliards: 'ROAR Bida 8 Bi Hoàng Gia · Royal 8-Ball',
+  roarangry: 'ROAR Ná Cao Su Phá Thành · Highland Slingshot',
+  roarsolitaire: 'ROAR Bài Solitaire Hoàng Gia · Grand Coffee Solitaire',
+  roarchessmaster: 'ROAR Cờ Vua Đại Kiện Tướng · Grandmaster Chess',
+  roartetris: 'ROAR Xếp Gạch Hoàng Kim · Imperial Coffee Tetrix',
+  roardragonrun: 'ROAR Rồng Thăng Long Không Chiến · Imperial Sky Raid',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

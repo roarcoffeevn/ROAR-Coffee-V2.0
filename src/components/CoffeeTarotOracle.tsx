@@ -9,11 +9,14 @@ import {
   ShoppingBag,
   Sparkles,
   Tag,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { type Product, useStore } from '../context/StoreContext';
 import { useI18n } from '../i18n/I18nContext';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { MediaImage } from './MediaImage';
+import { gameSound } from './games/RoarGamesSound';
 
 interface TarotCardDef {
   id: string;
@@ -179,6 +182,24 @@ const TAROT_DECK: TarotCardDef[] = [
     productMatchKeywords: ['signature-reserve', 'panther', 'reserve'],
     accentHex: '#C6A667',
   },
+  {
+    id: 'imperial-dragon',
+    roman: 'IX',
+    mood: 'power',
+    titleVi: 'Rồng Thăng Long Khí Phách',
+    titleEn: 'The Imperial Dragon',
+    archetypeVi: 'Hưng Thịnh · Bứt Phá',
+    archetypeEn: 'Sovereign · Ascending',
+    fortuneVi: 'Vận khí đang lên như rồng gặp mây. Mọi dự định lớn bạn ấp ủ suốt thời gian qua đã hội tụ đủ thiên thời — hãy bước lên và dẫn dắt cuộc chơi!',
+    fortuneEn: 'Your momentum ascends like a dragon through golden clouds. Every ambition you prepared now aligns — step forward and command the moment.',
+    brewTipVi: 'Pour-Over V60 hoặc Espresso nguyên bản từ ROAR Rồng Thăng Long · Nước 92°C.',
+    brewTipEn: 'V60 Pour-Over or Single Espresso with ROAR Imperial Dragon · 92°C water.',
+    luckyTime: '08:00 – 10:30',
+    flavorVi: 'Mật hoa rừng · Quả mọng đỏ · Cacao nhung mượt · Hậu ngọt vương giả',
+    flavorEn: 'Wildflower honey · Red berries · Velvety cacao · Regal sweet finish',
+    productMatchKeywords: ['rong-thang-long', 'dragon', 'signature-reserve'],
+    accentHex: '#E6C272',
+  },
 ];
 
 const MOOD_FILTERS = [
@@ -250,6 +271,7 @@ export const CoffeeTarotOracle: React.FC = () => {
   const [isFlipping, setIsFlipping] = useState(false);
   const [copiedVoucher, setCopiedVoucher] = useState(false);
   const [downloadingPng, setDownloadingPng] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(gameSound.muted);
 
   useEffect(() => {
     fetchProductsWithFallback()
@@ -277,12 +299,18 @@ export const CoffeeTarotOracle: React.FC = () => {
 
   const handleDrawCard = (specificCard?: TarotCardDef) => {
     setIsFlipping(true);
+    if (specificCard) {
+      gameSound.tarotFlip();
+    } else {
+      gameSound.tarotShuffle();
+    }
     const pool = visibleDeck.length > 0 ? visibleDeck : TAROT_DECK;
     const chosen = specificCard || pool[Math.floor(Math.random() * pool.length)];
     window.setTimeout(() => {
       setDrawnCard(chosen);
       setIsFlipping(false);
-    }, 260);
+      gameSound.fortuneReveal();
+    }, 320);
   };
 
   const handleApplyVoucher = () => {
@@ -504,14 +532,28 @@ export const CoffeeTarotOracle: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => handleDrawCard()}
-          className="px-5 py-3 rounded-xl bg-[#00552B] hover:bg-[#003D25] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition shrink-0"
-        >
-          <RefreshCw className={`w-4 h-4 ${isFlipping ? 'animate-spin' : ''}`} />
-          <span>{drawnCard ? t('Rút Lá Bài Khác', 'Draw Another Card') : t('Rút Quẻ Ngẫu Nhiên', 'Draw Random Card')}</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              gameSound.muted = !soundMuted;
+              setSoundMuted(gameSound.muted);
+            }}
+            title={soundMuted ? t('Bật âm thanh lật bài', 'Unmute tarot audio') : t('Tắt âm thanh', 'Mute audio')}
+            className="p-3 rounded-xl border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#C6A667] hover:border-[#C6A667] cursor-pointer transition"
+            aria-label={t('Bật tắt âm thanh', 'Toggle sound')}
+          >
+            {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDrawCard()}
+            className="px-5 py-3 rounded-xl bg-[#00552B] hover:bg-[#003D25] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
+          >
+            <RefreshCw className={`w-4 h-4 ${isFlipping ? 'animate-spin' : ''}`} />
+            <span>{drawnCard ? t('Rút Lá Bài Khác', 'Draw Another Card') : t('Rút Quẻ Ngẫu Nhiên', 'Draw Random Card')}</span>
+          </button>
+        </div>
       </div>
 
       {/* Mood Filter Bar */}
@@ -537,8 +579,8 @@ export const CoffeeTarotOracle: React.FC = () => {
 
       {/* Interactive Card Spread + Revealed Reading */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: 8-card Mystery Deck */}
-        <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3">
+        {/* Left: 9-card Celestial Highland Mystery Deck */}
+        <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-3 gap-3">
           {visibleDeck.map((card) => {
             const isSelected = drawnCard?.id === card.id;
             return (
@@ -546,25 +588,36 @@ export const CoffeeTarotOracle: React.FC = () => {
                 key={card.id}
                 type="button"
                 onClick={() => handleDrawCard(card)}
-                className={`group relative rounded-xl p-4 text-left border transition-all duration-300 cursor-pointer overflow-hidden ${
+                className={`group relative rounded-xl p-3.5 text-left border transition-all duration-300 cursor-pointer overflow-hidden ${
                   isSelected
-                    ? 'bg-gradient-to-br from-[#003D25] to-[#0E1512] text-[#F8F5EF] border-[#C6A667] shadow-lg scale-[1.01]'
-                    : 'bg-gradient-to-br from-[#131F19] to-[#0B120F] text-[#F8F5EF] border-[#C6A667]/30 hover:border-[#C6A667] hover:-translate-y-0.5'
+                    ? 'bg-gradient-to-br from-[#0A3A24] via-[#0F241A] to-[#1A150B] text-[#F8F5EF] border-[#E6C783] shadow-[0_10px_24px_rgba(198,166,103,0.22)] -translate-y-0.5'
+                    : 'bg-gradient-to-br from-[#13201A] via-[#0D1713] to-[#0A110E] text-[#F8F5EF] border-[#C6A667]/30 hover:border-[#E6C783] hover:-translate-y-1 hover:shadow-lg'
                 }`}
               >
-                <div className="flex items-center justify-between text-[11px] font-mono text-[#C6A667]">
-                  <span>{card.roman}</span>
-                  <span>ROAR TAROT</span>
+                {/* Delicate Gold Corner Filigree */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-1.5 rounded-lg border border-[#C6A667]/20 group-hover:border-[#C6A667]/45 transition-colors"
+                />
+                <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-[#E6C783]">
+                  <span className="font-bold">{card.roman}</span>
+                  <span className="opacity-75">✦</span>
                 </div>
-                <div className="my-5 flex flex-col items-center text-center space-y-1.5">
-                  <div className="w-11 h-11 rounded-full border border-[#C6A667]/50 bg-[#C6A667]/10 flex items-center justify-center font-serif text-base font-bold text-[#E6CC93]">
+                <div className="relative z-10 my-4 flex flex-col items-center text-center space-y-1.5">
+                  <div
+                    className={`w-11 h-11 rounded-full border flex items-center justify-center font-serif text-base font-bold transition-transform duration-300 group-hover:scale-105 ${
+                      isSelected
+                        ? 'border-[#E6C783] bg-[#C6A667]/25 text-[#FFF2CE]'
+                        : 'border-[#C6A667]/50 bg-[#C6A667]/10 text-[#E6CC93]'
+                    }`}
+                  >
                     {card.roman}
                   </div>
-                  <p className="text-xs font-bold leading-snug line-clamp-2">
+                  <p className="text-[11px] font-bold leading-snug line-clamp-2 min-h-[28px] flex items-center">
                     {isSelected ? t(card.titleVi, card.titleEn) : t('Chạm để lật quẻ', 'Tap to Reveal')}
                   </p>
                 </div>
-                <p className="text-[10px] font-mono text-center uppercase tracking-wider text-white/55">
+                <p className="relative z-10 text-[9px] font-mono text-center uppercase tracking-wider text-white/60 truncate">
                   {t(card.archetypeVi, card.archetypeEn)}
                 </p>
               </button>

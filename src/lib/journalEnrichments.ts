@@ -235,8 +235,8 @@ const FIGURE_POOLS_BY_PILLAR: Record<string, JournalFigure[]> = {
     },
     {
       imageKey: 'hero_signature_reserve_banner',
-      captionVi: '7 Cá tính ROAR COFFEE® kết nối biểu tượng linh thú với hồ sơ rang thực tế.',
-      captionEn: 'Seven ROAR Wildlife Archetypes mapped to calibrated roast curves.',
+      captionVi: '8 Linh Vật Bản Sắc ROAR COFFEE® kết nối biểu tượng linh thú với hồ sơ rang thực tế.',
+      captionEn: 'Eight ROAR Wildlife Archetypes mapped to calibrated roast curves.',
     },
     {
       imageKey: 'mascot_panther',
@@ -907,9 +907,9 @@ function buildDefaultFlowchart(node: JournalNodeMeta): JournalFlowchartSpec {
           stepCode: '04',
           titleVi: 'Khớp đúng Cá tính ROAR',
           titleEn: 'Match ROAR Archetype',
-          detailVi: 'Chọn Phin (Hổ/Sư Tử), Espresso (Cáo/Đại Bàng) hay Signature (Báo Đen).',
-          detailEn: 'Pair Phin (Tiger/Lion), Espresso (Fox/Eagle), or Signature (Panther).',
-          targetMetric: '7 Cá tính',
+          detailVi: 'Chọn Phin (Hổ/Sư Tử), Espresso (Cáo/Đại Bàng) hay Song Đỉnh (Báo Đen/Rồng).',
+          detailEn: 'Pair Phin (Tiger/Lion), Espresso (Fox/Eagle), or Sovereign (Panther/Dragon).',
+          targetMetric: '8 Linh Vật',
         },
       ],
     };

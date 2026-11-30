@@ -44,9 +44,9 @@ export const DEFAULT_HERO_SLIDES: HeroSlideConfig[] = [
     titleVi: 'KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.',
     titleEn: 'IGNITING COURAGE. DEFINING CHARACTER.',
     descVi:
-      'Kết tinh vùng nguyên liệu Việt Nam đích thực, nghệ thuật rang xay tinh tuyển, 7 cá tính thương hiệu riêng biệt và nền tảng thương mại cà phê nhân xanh S14/S16/S18 chuẩn quốc tế.',
+      'Kết tinh vùng nguyên liệu Việt Nam đích thực, nghệ thuật rang xay tinh tuyển, 8 linh vật bản sắc riêng biệt và nền tảng thương mại cà phê nhân xanh S14/S16/S18 chuẩn quốc tế.',
     descEn:
-      'Uniting authentic Vietnamese coffee origins, disciplined roast craftsmanship, seven distinctive brand personalities, and a commercial S14/S16/S18 green coffee portal.',
+      'Uniting authentic Vietnamese coffee origins, disciplined roast craftsmanship, eight distinctive brand personalities, and a commercial S14/S16/S18 green coffee portal.',
     captionVi: 'Hình ảnh minh họa nghệ thuật pha Phin Việt Nam — KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.',
     captionEn: 'Editorial concept of Vietnamese Phin extraction — IGNITING COURAGE. DEFINING CHARACTER.',
     primaryCtaVi: 'Khám phá cà phê',
@@ -207,8 +207,8 @@ export const DEFAULT_HERO_METRICS: HeroMetricConfig[] = [
     dot: 'bg-[#C6A667]',
     titleVi: 'Rang mới chuẩn COA',
     titleEn: 'Fresh Roast · COA Verified',
-    subVi: '7 cá tính · Không tẩm ướp',
-    subEn: '7 archetypes · Pure roast',
+    subVi: '8 linh vật · Không tẩm ướp',
+    subEn: '8 archetypes · Pure roast',
     to: '/personalities',
   },
 ];

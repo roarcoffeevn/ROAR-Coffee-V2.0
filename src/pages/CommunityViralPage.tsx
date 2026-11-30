@@ -1,16 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Award,
   Bell,
   CalendarCheck2,
   Check,
+  ChevronDown,
   Coffee,
   Compass,
   Flame,
   FlaskConical,
   Gift,
   HeartHandshake,
+  LayoutGrid,
   MapPin,
   Share2,
   Sparkles,
@@ -38,6 +40,7 @@ import { SmartRestockBirthdayHub } from '../components/SmartRestockBirthdayHub';
 import { StoryCardGenerator } from '../components/StoryCardGeneratorModal';
 import { SuspendedCoffeeWall } from '../components/SuspendedCoffeeWall';
 import { VietnamCheckinMapHub } from '../components/VietnamCheckinMapHub';
+import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 
 export type CommunityHubTab =
   | 'feed'
@@ -79,6 +82,9 @@ const TAB_CANONICAL_PATH: Record<CommunityHubTab, string> = {
 };
 
 const VALID_TABS = new Set<string>(Object.keys(TAB_CANONICAL_PATH));
+const FEATURED_TABS: CommunityHubTab[] = ['feed', 'match', 'clan', 'cupping'];
+
+type TabGroupKey = 'community' | 'play' | 'rewards' | 'tools';
 
 export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({ defaultTab = 'feed' }) => {
   const { t, localePath } = useI18n();
@@ -86,6 +92,8 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const resolveTab = (): CommunityHubTab => {
     const param = searchParams.get('tab');
@@ -109,30 +117,63 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
     setActiveTab(resolveTab());
   }, [searchParams, defaultTab]);
 
-  const tabs: Array<{ id: CommunityHubTab; vi: string; en: string; icon: React.ReactNode }> = [
-    { id: 'feed', vi: 'Khoe Ly Sáng', en: 'Brew Feed', icon: <Coffee className="w-4 h-4" /> },
-    { id: 'match', vi: 'Hợp Gu 2 Người', en: 'Coffee Match', icon: <HeartHandshake className="w-4 h-4" /> },
-    { id: 'clan', vi: 'Đại Chiến 8 Bộ Lạc', en: '8 Clan War', icon: <Trophy className="w-4 h-4" /> },
-    { id: 'suspended', vi: 'Cà Phê Treo', en: 'Suspended Cup', icon: <Gift className="w-4 h-4" /> },
-    { id: 'habit7', vi: 'Thử Thách 7 Ngày', en: '7-Day Habit', icon: <CalendarCheck2 className="w-4 h-4" /> },
-    { id: 'cupping', vi: 'Phòng Thử Nếm', en: 'Cupping Radar', icon: <FlaskConical className="w-4 h-4" /> },
-    { id: 'poll', vi: 'Bình Chọn Gu', en: 'Daily Poll', icon: <Flame className="w-4 h-4" /> },
-    { id: 'lucky', vi: 'Bao Lì Xì', en: 'Lucky Envelope', icon: <Gift className="w-4 h-4" /> },
-    { id: 'recipes', vi: 'Thi Công Thức', en: 'Recipe Contest', icon: <Flame className="w-4 h-4" /> },
-    { id: 'map', vi: 'Bản Đồ VN', en: 'Vietnam Map', icon: <MapPin className="w-4 h-4" /> },
-    { id: 'badges', vi: '8 Huy Hiệu', en: '8 Badges', icon: <Award className="w-4 h-4" /> },
-    { id: 'tarot', vi: 'Rút Quẻ Cà Phê', en: 'Coffee Tarot', icon: <Wand2 className="w-4 h-4" /> },
-    { id: 'group', vi: 'Đơn Nhóm Live', en: 'Group Order', icon: <Users className="w-4 h-4" /> },
-    { id: 'passport', vi: 'Hộ Chiếu 8 Vùng', en: 'Coffee Passport', icon: <Compass className="w-4 h-4" /> },
-    { id: 'restock', vi: 'Nhắc Hết Hạt & SN', en: 'Restock & B-Day', icon: <Bell className="w-4 h-4" /> },
-    { id: 'referral', vi: 'Mời Bạn', en: 'Referral', icon: <Gift className="w-4 h-4" /> },
-    { id: 'story', vi: 'Thẻ Story 9:16', en: '9:16 Story', icon: <Sparkles className="w-4 h-4" /> },
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
+
+  const tabs: Array<{ id: CommunityHubTab; vi: string; en: string; group: TabGroupKey; icon: React.ReactNode }> = [
+    { id: 'feed', vi: 'Khoe Ly Sáng', en: 'Brew Feed', group: 'community', icon: <Coffee className="w-3.5 h-3.5" /> },
+    { id: 'cupping', vi: 'Phòng Thử Nếm', en: 'Cupping Radar', group: 'community', icon: <FlaskConical className="w-3.5 h-3.5" /> },
+    { id: 'map', vi: 'Bản Đồ VN', en: 'Vietnam Map', group: 'community', icon: <MapPin className="w-3.5 h-3.5" /> },
+    { id: 'suspended', vi: 'Cà Phê Treo', en: 'Suspended Cup', group: 'community', icon: <Gift className="w-3.5 h-3.5" /> },
+    { id: 'recipes', vi: 'Thi Công Thức', en: 'Recipe Contest', group: 'community', icon: <Flame className="w-3.5 h-3.5" /> },
+    { id: 'match', vi: 'Hợp Gu 2 Người', en: 'Coffee Match', group: 'play', icon: <HeartHandshake className="w-3.5 h-3.5" /> },
+    { id: 'clan', vi: 'Đại Chiến 8 Bộ Lạc', en: '8 Clan War', group: 'play', icon: <Trophy className="w-3.5 h-3.5" /> },
+    { id: 'tarot', vi: 'Rút Quẻ Cà Phê', en: 'Coffee Tarot', group: 'play', icon: <Wand2 className="w-3.5 h-3.5" /> },
+    { id: 'poll', vi: 'Bình Chọn Gu', en: 'Daily Poll', group: 'play', icon: <Flame className="w-3.5 h-3.5" /> },
+    { id: 'habit7', vi: 'Thử Thách 7 Ngày', en: '7-Day Habit', group: 'rewards', icon: <CalendarCheck2 className="w-3.5 h-3.5" /> },
+    { id: 'lucky', vi: 'Bao Lì Xì', en: 'Lucky Envelope', group: 'rewards', icon: <Gift className="w-3.5 h-3.5" /> },
+    { id: 'badges', vi: '8 Huy Hiệu', en: '8 Badges', group: 'rewards', icon: <Award className="w-3.5 h-3.5" /> },
+    { id: 'referral', vi: 'Mời Bạn', en: 'Referral', group: 'rewards', icon: <Gift className="w-3.5 h-3.5" /> },
+    { id: 'group', vi: 'Đơn Nhóm Live', en: 'Group Order', group: 'tools', icon: <Users className="w-3.5 h-3.5" /> },
+    { id: 'passport', vi: 'Hộ Chiếu 8 Vùng', en: 'Coffee Passport', group: 'tools', icon: <Compass className="w-3.5 h-3.5" /> },
+    { id: 'restock', vi: 'Nhắc Hết Hạt & SN', en: 'Restock & B-Day', group: 'tools', icon: <Bell className="w-3.5 h-3.5" /> },
+    { id: 'story', vi: 'Thẻ Story 9:16', en: '9:16 Story', group: 'tools', icon: <Sparkles className="w-3.5 h-3.5" /> },
+  ];
+
+  const tabGroups: Array<{ key: TabGroupKey; vi: string; en: string }> = [
+    { key: 'community', vi: 'Cộng Đồng & Thử Nếm', en: 'Community & Cupping' },
+    { key: 'play', vi: 'Trò Chơi & Hợp Gu', en: 'Games & Taste Match' },
+    { key: 'rewards', vi: 'Thử Thách & Quà Tặng', en: 'Challenges & Perks' },
+    { key: 'tools', vi: 'Tiện Ích & Chia Sẻ', en: 'Utilities & Sharing' },
   ];
 
   const activeTabMeta = useMemo(
     () => tabs.find((item) => item.id === activeTab) || tabs[0],
     [activeTab]
   );
+
+  const quickTabs = useMemo(() => {
+    const base = FEATURED_TABS.map((id) => tabs.find((item) => item.id === id)!).filter(Boolean);
+    if (!FEATURED_TABS.includes(activeTab)) {
+      return [...base, activeTabMeta];
+    }
+    return base;
+  }, [activeTab, activeTabMeta]);
 
   useEffect(() => {
     setCustomBreadcrumb([
@@ -146,6 +187,7 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
 
   const switchTab = (next: CommunityHubTab) => {
     setActiveTab(next);
+    setMenuOpen(false);
     const targetPath = localePath(TAB_CANONICAL_PATH[next]);
     navigate(targetPath, { replace: false });
   };
@@ -156,10 +198,10 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
   }, [activeTab, localePath]);
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-5 sm:py-10 space-y-4 sm:space-y-8">
       {/* Editorial Header */}
-      <header className="space-y-4 border-b border-[#202020]/10 dark:border-white/10 pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <header className="space-y-3 sm:space-y-4 border-b border-[#202020]/10 dark:border-white/10 pb-3.5 sm:pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
             {t('ROAR COFFEE® · Hệ sinh thái cộng đồng & lan tỏa tự nhiên', 'ROAR COFFEE® · Community & Viral Experience Hub')}
           </p>
@@ -176,48 +218,121 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
               );
               window.setTimeout(() => setCopiedLink(false), 2200);
             }}
-            className="px-3 py-1.5 rounded-lg bg-[#F8F5EF] dark:bg-[#16221C] border border-[#202020]/12 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            title={currentShareUrl}
+            className="px-2.5 py-1.5 rounded-lg bg-[#F8F5EF] dark:bg-[#16221C] border border-[#202020]/12 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" /> : <Share2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />}
-            <span>
-              {copiedLink
-                ? t('Đã chép link!', 'Copied!')
-                : `${t('Chép link mục này', 'Copy Direct Link')} (${TAB_CANONICAL_PATH[activeTab]})`}
-            </span>
+            <span>{copiedLink ? t('Đã chép link!', 'Copied!') : t('Chép link mục này', 'Copy Link')}</span>
           </button>
         </div>
 
-        <div className="flex flex-col gap-4">
-          <div className="space-y-1.5 max-w-3xl">
-            <h1 className="text-2xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
-              {t('Cộng Đồng Yêu Cà Phê & Trải Nghiệm Tương Tác ROAR', 'ROAR Coffee Community & Interactive Ritual Hub')}
-            </h1>
-            <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
-              {t(
-                'Mỗi tính năng đều có đường dẫn riêng để bạn chia sẻ trực tiếp lên Facebook, Zalo, TikTok: So độ hợp gu 2 người, Đại chiến 8 Bộ Lạc Linh Vật, Bức tường Cà Phê Treo, Thử thách 7 ngày và Phòng thử nếm Radar cộng đồng.',
-                'Every feature has its own shareable URL: Two-Person Coffee Match, 8-Mascot Clan War, Suspended Coffee Wall, 7-Day Ritual Challenge, Community Cupping Radar, and more.'
-              )}
-            </p>
+        <div className="space-y-1.5 max-w-3xl">
+          <h1 className="text-2xl sm:text-4xl font-bold text-[#202020] dark:text-[#F1EFEA] text-balance">
+            {t('Cộng Đồng Yêu Cà Phê & Trải Nghiệm Tương Tác ROAR', 'ROAR Coffee Community & Interactive Ritual Hub')}
+          </h1>
+          <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+            {t(
+              'Mỗi tính năng có đường dẫn riêng dễ chia sẻ lên Facebook, Zalo, TikTok — chọn nhanh mục nổi bật hoặc mở danh sách đầy đủ bên dưới.',
+              'Every feature has a direct shareable link — pick a featured tab or open the full directory below.'
+            )}
+          </p>
+        </div>
+
+        {/* Compact Single-Row Navigation (Desktop & Mobile) */}
+        <div ref={menuRef} className="relative">
+          <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#16221C] p-1.5 rounded-xl border border-[#202020]/10 dark:border-white/10">
+            {/* Mobile: Compact Active Tab Display */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="md:hidden flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#00552B] text-white text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                {activeTabMeta.icon}
+                <span className="truncate">{t(activeTabMeta.vi, activeTabMeta.en)}</span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] text-white/85 shrink-0">
+                <span>{t(`Đổi mục (${tabs.length})`, `Switch (${tabs.length})`)}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+
+            {/* Desktop: 4 Quick Featured Tabs (+ active tab if outside featured) */}
+            <div className="hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {quickTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => switchTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    activeTab === tab.id
+                      ? 'bg-[#00552B] text-white'
+                      : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{t(tab.vi, tab.en)}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Desktop: Compact Categorized All-Tabs Trigger */}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                menuOpen
+                  ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/15 border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667]'
+                  : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/10 dark:border-white/10 text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>{t(`Tất cả (${tabs.length})`, `All (${tabs.length})`)}</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+            </button>
           </div>
 
-          {/* Segmented Navigation */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#16221C] p-1.5 rounded-xl border border-[#202020]/10 dark:border-white/10">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => switchTab(tab.id)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'bg-[#00552B] text-white'
-                    : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:bg-[#F8F5EF] dark:hover:bg-white/5'
-                }`}
-              >
-                {tab.icon}
-                <span>{t(tab.vi, tab.en)}</span>
-              </button>
-            ))}
-          </div>
+          {/* Categorized Popover Directory */}
+          {menuOpen && (
+            <div className="absolute left-0 right-0 mt-2 z-30 bg-white dark:bg-[#131F19] rounded-2xl border border-[#202020]/12 dark:border-white/12 shadow-xl p-4 sm:p-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {tabGroups.map((group) => {
+                  const groupItems = tabs.filter((item) => item.group === group.key);
+                  return (
+                    <div key={group.key} className="space-y-1.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] px-2">
+                        {t(group.vi, group.en)}
+                      </p>
+                      <div className="space-y-0.5">
+                        {groupItems.map((tab) => {
+                          const isActive = activeTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => switchTab(tab.id)}
+                              className={`w-full px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                                isActive
+                                  ? 'bg-[#00552B] text-white'
+                                  : 'text-[#202020]/80 dark:text-[#F1EFEA]/85 hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2 min-w-0">
+                                {tab.icon}
+                                <span className="truncate">{t(tab.vi, tab.en)}</span>
+                              </span>
+                              {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </header>
 
@@ -249,6 +364,9 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
           initialArchetypeSlug={searchParams.get('gu') || 'tiger'}
         />
       )}
+
+      {/* Community Same-Category & Cross-Category Interlinks + Utilities */}
+      <EcosystemInterlinkHub context="community" currentId={activeTab} />
     </div>
   );
 };

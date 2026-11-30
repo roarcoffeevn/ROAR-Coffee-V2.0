@@ -35,7 +35,7 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   fruitninja: 'Fruit Ninja',
   shake: 'Lắc Máy',
   fortune: 'Xin Xăm',
-  quiz: 'Gu 7 Cá Tính',
+  quiz: 'Gu 8 Cá Tính',
   memory: 'Lật Thẻ',
   harvest: 'Hứng Hạt',
   mystery: 'Hộp Bí Ẩn',
@@ -64,6 +64,12 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   roarchess: 'ROAR Cờ Caro Đấu Trí',
   roarfish: 'ROAR Câu Cá Chill',
   roartower: 'ROAR Thủ Thành Cà Phê',
+  roarbilliards: 'ROAR Bida 8 Bi Hoàng Gia',
+  roarangry: 'ROAR Ná Cao Su Phá Thành',
+  roarsolitaire: 'ROAR Bài Solitaire Hoàng Gia',
+  roarchessmaster: 'ROAR Cờ Vua Đại Kiện Tướng',
+  roartetris: 'ROAR Xếp Gạch Hoàng Kim',
+  roardragonrun: 'ROAR Rồng Thăng Long Không Chiến',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

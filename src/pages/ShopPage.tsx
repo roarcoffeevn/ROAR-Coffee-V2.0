@@ -13,7 +13,7 @@ import { parseCategoryBanners } from '../lib/categoryBanners';
 import { useCompareProducts } from '../lib/compareStore';
 import { localizeCoffeeType, localizeVariantLabel } from '../lib/i18nHelpers';
 import { getTierPriceRange, resolveVolumeTier } from '../lib/pricing';
-import { printB2BQuoteSheet } from '../lib/printDocuments';
+import { printB2BQuoteSheet, printBrandCatalogue } from '../lib/printDocuments';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { TOTAL_GAMES_COUNT } from '../lib/gamesCatalog';
 
@@ -152,26 +152,39 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
               </button>
             </div>
 
-            {category === 'roasted_beans' && products.length > 0 && (
+            {products.length > 0 && (
               <button
                 type="button"
-                onClick={() =>
-                  printB2BQuoteSheet({
-                    titleVi: 'Bảng Báo Giá Cà Phê Hạt Rang 5 Mức Sản Lượng (kg)',
-                    titleEn: 'Roasted Coffee Beans — 5-Tier Volume Quotation (kg)',
-                    subtitleVi: 'Áp dụng cho Quán Cà Phê, HORECA, Văn Phòng & Khách Sỉ ROAR COFFEE',
-                    subtitleEn: 'Commercial wholesale schedule for Cafes, HORECA & Offices',
-                    products: products.filter((p) => (p.pricing_tiers?.length || 0) > 0),
+                onClick={() => {
+                  if (category === 'roasted_beans') {
+                    printB2BQuoteSheet({
+                      titleVi: 'Bảng Báo Giá Cà Phê Hạt Rang 5 Mức Sản Lượng (kg)',
+                      titleEn: 'Roasted Coffee Beans — 5-Tier Volume Quotation (kg)',
+                      subtitleVi: 'Áp dụng cho Quán Cà Phê, HORECA, Văn Phòng & Khách Sỉ ROAR COFFEE',
+                      subtitleEn: 'Commercial wholesale schedule for Cafes, HORECA & Offices',
+                      products: products.filter((p) => (p.pricing_tiers?.length || 0) > 0),
+                      lang,
+                      mode: 'roasted_beans',
+                      formatPrice,
+                      companySettings: settings,
+                    });
+                    return;
+                  }
+                  printBrandCatalogue({
+                    products,
                     lang,
-                    mode: 'roasted_beans',
                     formatPrice,
                     companySettings: settings,
-                  })
-                }
+                  });
+                }}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-[11px] sm:text-xs font-semibold rounded hover:bg-[#00552B]/8 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>{t('In Báo Giá Kg (PDF)', 'Export Kg Quote')}</span>
+                <span>
+                  {category === 'roasted_beans'
+                    ? t('In Báo Giá Kg (PDF)', 'Export Kg Quote')
+                    : t('Xuất Catalogue PDF', 'Export Catalogue PDF')}
+                </span>
               </button>
             )}
 

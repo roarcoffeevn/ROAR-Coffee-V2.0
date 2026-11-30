@@ -42,7 +42,7 @@ export const TRADINGVIEW_COFFEE_SYMBOLS: TradingViewSymbolMeta[] = [
     unitEn: 'USD/MT',
     contractNoteVi: 'Biểu đồ tham chiếu trực tiếp Robusta London (ROBCOFFEE)',
     contractNoteEn: 'Live London Robusta reference chart (ROBCOFFEE)',
-    tradingViewUrl: 'https://www.tradingview.com/symbols/ROBCOFFEE/',
+    tradingViewUrl: 'https://www.tradingview.com/chart/?symbol=CMCMARKETS%3AROBCOFFEE',
   },
   {
     symbol: 'CMCMARKETS:USCOFFEE',
@@ -56,7 +56,7 @@ export const TRADINGVIEW_COFFEE_SYMBOLS: TradingViewSymbolMeta[] = [
     unitEn: 'US cent/lb',
     contractNoteVi: 'Biểu đồ tham chiếu trực tiếp Arabica New York (USCOFFEE)',
     contractNoteEn: 'Live New York Arabica reference chart (USCOFFEE)',
-    tradingViewUrl: 'https://www.tradingview.com/symbols/USCOFFEE/',
+    tradingViewUrl: 'https://www.tradingview.com/chart/?symbol=CMCMARKETS%3AUSCOFFEE',
   },
   {
     symbol: 'BMFBOVESPA:ICF1!',

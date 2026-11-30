@@ -227,7 +227,7 @@ const STAGE_ENRICHMENTS: StageMetadata[] = [
       'ROAR Drip Bags pack calibrated 10g single servings sealed individually for peak aroma.',
     ],
     links: [
-      { labelVi: 'Cà phê Rang xay 7 Cá tính', labelEn: '7-Personality Ground Coffee', to: '/coffee/roasted', kind: 'route' },
+      { labelVi: 'Cà phê Rang xay 8 Linh Vật', labelEn: '8-Personality Ground Coffee', to: '/coffee/roasted', kind: 'route' },
       { labelVi: 'Cà phê Phin giấy tiện lợi', labelEn: 'Single-Serve Drip Bags', to: '/coffee/ca-phe-phin-giay', kind: 'route' },
       { labelVi: 'Hiểu về Degassing & Bloom CO₂', labelEn: 'CO₂ Degassing Guide', to: '/journal/ca-phe-sau-khi-rang-degassing-co2-va-thoi-diem-pha', kind: 'journal' },
     ],
@@ -271,27 +271,27 @@ const STAGE_ENRICHMENTS: StageMetadata[] = [
     title_vi: '08. Thử nếm Cupping & Thưởng thức Bản lĩnh Riêng',
     title_en: '08. Q-Standard Cupping & Defining Your Character',
     body_vi:
-      'Trước khi tới tay bạn, mỗi lô đều trải qua phiên thử nếm mù (Blind Cupping) trên 4 trục cảm quan: Độ đậm, Hương thơm, Độ chua thanh và Hậu ngọt — gắn liền với 7 Linh Vật Cá Tính ROAR để bạn tìm đúng tách cà phê của chính mình.',
+      'Trước khi tới tay bạn, mỗi lô đều trải qua phiên thử nếm mù (Blind Cupping) trên 4 trục cảm quan: Độ đậm, Hương thơm, Độ chua thanh và Hậu ngọt — gắn liền với 8 Linh Vật Bản Sắc ROAR để bạn tìm đúng tách cà phê của chính mình.',
     body_en:
-      'Before release, every lot undergoes blind cupping across four sensory axes—Body, Aroma, Acidity, and Sweet Finish—mapped to ROAR’s 7 Brand Personalities so every drinker finds their signature cup.',
+      'Before release, every lot undergoes blind cupping across four sensory axes—Body, Aroma, Acidity, and Sweet Finish—mapped to ROAR’s 8 Brand Personalities so every drinker finds their signature cup.',
     imageKey: 'journal_cupping_lab',
     captionVi: 'Phòng Lab thử nếm mù kiểm định độ sạch, cân bằng và hậu vị trước khi phát hành',
     captionEn: 'Blind sensory lab cupping validates cleanliness, balance, and aftertaste',
     specs: [
       { labelVi: 'Thử nếm mù', labelEn: 'Lab Protocol', valueVi: '100% lô rang mới', valueEn: '100% of roast lots' },
-      { labelVi: 'Hệ quy chiếu', labelEn: 'Identity System', valueVi: '7 Linh Vật ROAR', valueEn: '7 ROAR Personalities' },
-      { labelVi: 'Đỉnh cao', labelEn: 'Flagship', valueVi: 'Signature Reserve', valueEn: 'Signature Reserve' },
+      { labelVi: 'Hệ quy chiếu', labelEn: 'Identity System', valueVi: '8 Linh Vật ROAR', valueEn: '8 ROAR Personalities' },
+      { labelVi: 'Đỉnh cao', labelEn: 'Flagship', valueVi: 'Báo Đen & Rồng', valueEn: 'Panther & Dragon' },
     ],
     checkpointsVi: [
       'Đánh giá tách cà phê ở cả 3 dải nhiệt độ: Nóng (hương bùng nổ), Ấm (vị ngọt mở) và Nguội (kiểm chứng độ sạch).',
-      'Khám phá bài trắc nghiệm 30 giây hoặc 7 Linh Vật để chọn đúng gu từ Hổ đậm mạnh đến Báo Đen Reserve.',
+      'Khám phá bài trắc nghiệm 30 giây hoặc 8 Linh Vật để chọn đúng gu từ Hổ đậm mạnh đến Báo Đen & Rồng Thăng Long.',
     ],
     checkpointsEn: [
       'Cupped across hot, warm, and cool stages to prove zero harsh astringency even as it cools.',
-      'Explore the 7 Brand Personalities to match your palate from bold Tiger Phin to Black Panther Reserve.',
+      'Explore the 8 Brand Personalities to match your palate from bold Tiger Phin to Black Panther & Imperial Dragon.',
     ],
     links: [
-      { labelVi: 'Khám phá 7 Cá tính & Linh vật', labelEn: 'Explore 7 Personalities', to: '/personalities', kind: 'route' },
+      { labelVi: 'Khám phá 8 Linh Vật Bản Sắc', labelEn: 'Explore 8 Personalities', to: '/personalities', kind: 'route' },
       { labelVi: 'ROAR Signature Reserve (Báo Đen)', labelEn: 'Signature Reserve Edition', to: '/signature-reserve', kind: 'route' },
       { labelVi: 'Cupping — Cách chuyên gia chấm điểm', labelEn: 'How Experts Cup Coffee', to: '/journal/cupping-cach-chuyen-gia-danh-gia-chat-luong-ca-phe', kind: 'journal' },
     ],

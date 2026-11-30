@@ -11,6 +11,7 @@ import { CustomBlendStudio } from '../components/CustomBlendStudio';
 import { FlavorWheelExplorer } from '../components/FlavorWheelExplorer';
 import { GiftBoxBuilder } from '../components/GiftBoxBuilder';
 import { LiveBrewTimer } from '../components/LiveBrewTimer';
+import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 
 export type LabTab = 'quiz' | 'blend' | 'troubleshoot' | 'caffeine' | 'wheel' | 'giftbox' | 'timer';
 
@@ -135,7 +136,7 @@ export const CoffeeLabPage: React.FC<{ defaultTab?: LabTab }> = ({ defaultTab = 
         </div>
       </div>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-5 sm:py-10">
         {activeTab === 'quiz' && <CoffeeTasteQuiz />}
         {activeTab === 'blend' && <CustomBlendStudio />}
         {activeTab === 'troubleshoot' && <BaristaTroubleshooter />}
@@ -143,6 +144,8 @@ export const CoffeeLabPage: React.FC<{ defaultTab?: LabTab }> = ({ defaultTab = 
         {activeTab === 'wheel' && <FlavorWheelExplorer />}
         {activeTab === 'giftbox' && <GiftBoxBuilder />}
         {activeTab === 'timer' && <LiveBrewTimer />}
+
+        <EcosystemInterlinkHub context="explore" currentId="lab" />
       </div>
     </div>
   );

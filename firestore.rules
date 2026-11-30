@@ -428,7 +428,43 @@ service cloud.firestore {
         data.uid == userId &&
         (!('lastPlayedGame' in data) || data.lastPlayedGame == null || isValidString(data.lastPlayedGame, 0, 40)) &&
         data.progressByGame is map &&
-        data.progressByGame.size() <= 40 &&
+        data.progressByGame.size() <= 65 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGameArmory(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'roarCoins', 'ownedIds', 'equipped', 'consumables',
+          'armedConsumables', 'redeemedVouchers', 'totalBattlesBoosted',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'roarCoins', 'guestPoints', 'pointsSpentLocal', 'ownedIds',
+          'equipped', 'consumables', 'armedConsumables', 'redeemedVouchers',
+          'totalBattlesBoosted', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        isValidInt(data.roarCoins, 0, 50000000) &&
+        (!('guestPoints' in data) || isValidInt(data.guestPoints, 0, 5000000)) &&
+        (!('pointsSpentLocal' in data) || isValidInt(data.pointsSpentLocal, 0, 5000000)) &&
+        data.ownedIds is list &&
+        data.ownedIds.size() <= 40 &&
+        (data.ownedIds.size() == 0 || (data.ownedIds[0] is string && data.ownedIds[0].size() <= 48)) &&
+        data.equipped is map &&
+        data.equipped.keys().hasAll(['weapon', 'armor', 'relic']) &&
+        data.equipped.keys().hasOnly(['weapon', 'armor', 'relic']) &&
+        isValidString(data.equipped.weapon, 1, 48) &&
+        (data.equipped.armor == null || isValidString(data.equipped.armor, 1, 48)) &&
+        (data.equipped.relic == null || isValidString(data.equipped.relic, 1, 48)) &&
+        data.consumables is map &&
+        data.consumables.size() <= 20 &&
+        data.armedConsumables is list &&
+        data.armedConsumables.size() <= 10 &&
+        data.redeemedVouchers is list &&
+        data.redeemedVouchers.size() <= 50 &&
+        isValidInt(data.totalBattlesBoosted, 0, 1000000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -517,7 +553,7 @@ service cloud.firestore {
         data.keys().hasOnly(['uid', 'equippedFrame', 'unlockedBadges', 'customTitle', 'createdAt', 'updatedAt']) &&
         isValidId(data.uid) &&
         data.uid == userId &&
-        data.equippedFrame in ['none', 'tiger', 'lion', 'fox', 'eagle', 'wolf', 'owl', 'panther'] &&
+        data.equippedFrame in ['none', 'tiger', 'lion', 'fox', 'eagle', 'wolf', 'owl', 'panther', 'dragon'] &&
         data.unlockedBadges is list &&
         data.unlockedBadges.size() <= 12 &&
         (data.unlockedBadges.size() == 0 || (data.unlockedBadges[0] is string && data.unlockedBadges[0].size() <= 32)) &&
@@ -589,6 +625,37 @@ service cloud.firestore {
         isValidString(data.actorEmail, 3, 120) &&
         isValidString(data.summaryText, 1, 500) &&
         data.createdAt is timestamp;
+    }
+
+    function isValidSiteTraffic(data, siteId) {
+      return data.keys().hasAll(['siteId', 'totalVisits', 'todayDate', 'todayVisits', 'isPublic', 'updatedAt']) &&
+        data.keys().hasOnly(['siteId', 'totalVisits', 'todayDate', 'todayVisits', 'isPublic', 'updatedAt']) &&
+        isValidId(data.siteId) &&
+        data.siteId == siteId &&
+        data.siteId.size() >= 4 &&
+        data.siteId.size() <= 40 &&
+        isValidInt(data.totalVisits, 1, 1000000000) &&
+        data.todayDate is string &&
+        data.todayDate.size() == 10 &&
+        data.todayDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        isValidInt(data.todayVisits, 1, 100000000) &&
+        data.isPublic == true &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSitePresence(data, sessionId) {
+      return data.keys().hasAll(['sessionId', 'dayKey', 'lastSeenMs', 'isPublic', 'updatedAt']) &&
+        data.keys().hasOnly(['sessionId', 'dayKey', 'lastSeenMs', 'isPublic', 'updatedAt']) &&
+        isValidId(data.sessionId) &&
+        data.sessionId == sessionId &&
+        data.sessionId.size() >= 8 &&
+        data.sessionId.size() <= 64 &&
+        data.dayKey is string &&
+        data.dayKey.size() == 10 &&
+        data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        isValidInt(data.lastSeenMs, 1700000000000, 9999999999999) &&
+        data.isPublic == true &&
+        data.updatedAt is timestamp;
     }
 
     // --- Collection: /users/{userId} (Owner-Isolated & Admin-Managed) ---
@@ -1212,6 +1279,93 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if isVerified() && isValidId(runId) && isAdmin();
+    }
+
+    // --- Collection: /site_traffic/{siteId} (Production Website Traffic Counter for roarcoffee.vn) ---
+    match /site_traffic/{siteId} {
+      allow get: if isValidId(siteId) && (siteId == 'roarcoffee_vn' || isAdmin());
+      allow list: if false;
+
+      allow create: if isValidId(siteId) &&
+        siteId == 'roarcoffee_vn' &&
+        isValidSiteTraffic(incoming(), siteId) &&
+        incoming().totalVisits >= 1 &&
+        incoming().totalVisits <= 20000 &&
+        incoming().todayVisits >= 1 &&
+        incoming().todayVisits <= 500 &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(siteId) &&
+        siteId == 'roarcoffee_vn' &&
+        isValidSiteTraffic(incoming(), siteId) &&
+        incoming().siteId == existing().siteId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['totalVisits', 'todayDate', 'todayVisits', 'updatedAt']) && (
+          isAdmin() ||
+          (
+            incoming().totalVisits >= existing().totalVisits &&
+            incoming().totalVisits <= existing().totalVisits + 1 &&
+            (
+              (incoming().todayDate == existing().todayDate &&
+                incoming().todayVisits >= existing().todayVisits &&
+                incoming().todayVisits <= existing().todayVisits + 1) ||
+              (incoming().todayDate != existing().todayDate && incoming().todayVisits == 1)
+            )
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(siteId) && isAdmin();
+    }
+
+    // --- Collection: /site_presence/{sessionId} (Anonymous Live Online Presence Heartbeat) ---
+    match /site_presence/{sessionId} {
+      allow get: if isValidId(sessionId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true && request.query.limit <= 100;
+
+      allow create: if isValidId(sessionId) &&
+        isValidSitePresence(incoming(), sessionId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(sessionId) &&
+        isValidSitePresence(incoming(), sessionId) &&
+        incoming().sessionId == existing().sessionId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['dayKey', 'lastSeenMs', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(sessionId) && isAdmin();
+    }
+
+    // --- Collection: /game_armory/{userId} (Owner-Isolated ROAR Armory & Tiền ROAR Wallet) ---
+    match /game_armory/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidGameArmory(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidGameArmory(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'roarCoins', 'guestPoints', 'pointsSpentLocal', 'ownedIds',
+              'equipped', 'consumables', 'armedConsumables', 'redeemedVouchers',
+              'totalBattlesBoosted', 'updatedAt'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
     }
   }
 }

@@ -239,18 +239,18 @@ Transparent roasters publish concrete specifications rather than vague buzzwords
   {
     slug: '7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban',
     category: 'Coffee knowledge',
-    tags: ['B030', '7 Cá tính', 'Signature Reserve', 'Gu uống'],
-    titleVi: '7 Cá Tính ROAR COFFEE®: Bản Lĩnh Trong Từng Hạt Cà Phê',
-    titleEn: 'Character in Every Bean: The 7 ROAR Personalities & Philosophy',
+    tags: ['B030', '8 Linh Vật', 'Signature Reserve', 'Gu uống'],
+    titleVi: '8 Linh Vật Bản Sắc ROAR COFFEE®: Bản Lĩnh Trong Từng Hạt Cà Phê',
+    titleEn: 'Character in Every Bean: The 8 ROAR Personalities & Philosophy',
     excerptVi:
-      'Kết nối 7 hình tượng linh thú ROAR với từng hồ sơ rang, phương pháp pha chế và triết lý Roots · Originality · Artistry.',
+      'Kết nối 8 hình tượng linh thú ROAR với từng hồ sơ rang, phương pháp pha chế và triết lý Roots · Originality · Artistry.',
     excerptEn:
-      'Mapping ROAR’s Seven Wildlife Archetypes directly to roast curves, brew styles, and our Roots · Originality · Artistry ethos.',
-    contentVi: `## 1. Tại sao ROAR gắn hương vị cà phê với 7 biểu tượng linh thú?
+      'Mapping ROAR’s Eight Wildlife Archetypes directly to roast curves, brew styles, and our Roots · Originality · Artistry ethos.',
+    contentVi: `## 1. Tại sao ROAR gắn hương vị cà phê với 8 biểu tượng linh thú?
 
-Thay vì ép người thưởng thức phải ghi nhớ hàng loạt thuật ngữ kỹ thuật khô khan ngay từ lần đầu, ROAR COFFEE® khắc họa **7 Cá Tính Linh Thú** tượng trưng cho từng nhịp sống, cá tính lãnh đạo và gu thưởng thức khác nhau — nhưng phía sau mỗi biểu tượng vẫn là kỷ luật [chất lượng rang mộc chuẩn mực](/journal/nhan-dien-ca-phe-rang-moc-100-phan-tram).
+Thay vì ép người thưởng thức phải ghi nhớ hàng loạt thuật ngữ kỹ thuật khô khan ngay từ lần đầu, ROAR COFFEE® khắc họa **8 Linh Vật Bản Sắc** tượng trưng cho từng nhịp sống, cá tính lãnh đạo và gu thưởng thức khác nhau — nhưng phía sau mỗi biểu tượng vẫn là kỷ luật [chất lượng rang mộc chuẩn mực](/journal/nhan-dien-ca-phe-rang-moc-100-phan-tram).
 
-## 2. Bản đồ 7 Cá Tính & Dòng sản phẩm tương ứng
+## 2. Bản đồ 8 Linh Vật & Dòng sản phẩm tương ứng
 
 | Linh thú biểu tượng | Khí chất đại diện | Phong cách pha & Hồ sơ hương vị | Sản phẩm tương ứng |
 |---|---|---|---|
@@ -258,22 +258,23 @@ Thay vì ép người thưởng thức phải ghi nhớ hàng loạt thuật ng�
 | **Sư Tử (Lion)** | Lãnh đạo · Uy nghi | Chuẩn mực pha Phin truyền thống, hậu ngọt sâu | [ROAR COFFEE PHIN](/product/roar-phin-heritage) |
 | **Cáo (Fox)** | Thông minh · Linh hoạt | Espresso cân bằng hương hạt dẻ, bơ caramel | [ROAR COFFEE ESPRESSO](/product/roar-espresso) |
 | **Đại Bàng (Eagle)** | Tầm nhìn · Đỉnh cao | Espresso Gold sàng S18 crema óng mượt chuẩn quán | [ROAR ESPRESSO GOLD](/product/roar-espresso-gold) |
-| **Sói (Wolf)** | Kiên định · Bền bỉ | Bộ sưu tập thử nghiệm tương lai (Single Origin núi cao) | [Xem trang Cá tính](/personalities) |
-| **Cú Mèo (Owl)** | Trí tuệ · Chiêm nghiệm | Bộ sưu tập tương lai (Rang sáng Pour-over & Cold Brew) | [Xem trang Cá tính](/personalities) |
+| **Sói (Wolf)** | Kiên định · Bền bỉ | Gu chịu đá bền vị, đầm sâu suốt hành trình dài | [Xem trang Linh Vật](/personalities) |
+| **Cú Mèo (Owl)** | Trí tuệ · Chiêm nghiệm | Rang sáng – trung bình cho Pour-over & Cold Brew | [Xem trang Linh Vật](/personalities) |
 | **Báo Đen (Black Panther)** | Quý hiếm · Độc bản | 60% Robusta · 20% Culi · 20% Arabica CBU sang trọng | [Signature Reserve](/product/signature-reserve) |
+| **Rồng Thăng Long (Dragon)** | Hào khí · Vương giả | Song đỉnh di sản Việt, hậu ngọt dài và khí phách vươn tầm | [ROAR Rồng Thăng Long](/personalities/dragon) |
 
-## 3. Chọn nhanh Cá tính theo Nhịp sống & Dụng cụ pha
+## 3. Chọn nhanh Linh Vật theo Nhịp sống & Dụng cụ pha
 
 - **Buổi sáng cần sự quyết đoán với Phin Sữa Đá / Đen Đá:** Hãy chọn **Hổ** ([ROAR Đậm](/product/roar-dam-bold)) hoặc **Sư Tử** ([ROAR Phin](/product/roar-phin-heritage)) để có khung cacao đậm và sức bật tỉnh táo ngay từ ngụm đầu.
 - **Nhịp làm việc năng động với máy Espresso / Moka Pot:** Hãy chọn **Cáo** ([ROAR Espresso](/product/roar-espresso)) hoặc **Đại Bàng** ([ROAR Espresso Gold](/product/roar-espresso-gold)) cho lớp crema dày mịn cân bằng cả Americano lẫn Latte nóng.
-- **Khoảnh khắc chiêu đãi đối tác & thưởng thức đa tầng:** Chọn **Báo Đen** ([Signature Reserve](/product/signature-reserve)) — kết tinh của nghệ thuật phối trộn [Roots · Originality · Artistry](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).
+- **Khoảnh khắc chiêu đãi đối tác & thưởng thức đỉnh cao:** Chọn Song Đỉnh **Báo Đen** ([Signature Reserve](/product/signature-reserve)) hoặc **Rồng Thăng Long** — kết tinh của nghệ thuật phối trộn [Roots · Originality · Artistry](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).
 
-> **Gợi ý khám phá sâu hơn:** Đọc câu chuyện đầy đủ của từng linh thú tại [trang 7 Cá Tính ROAR COFFEE®](/personalities) và kết thúc hành trình tri thức với [B050 — Tuyên Ngôn Thương Hiệu ROAR](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).`,
+> **Gợi ý khám phá sâu hơn:** Đọc câu chuyện đầy đủ của từng linh thú tại [trang 8 Linh Vật ROAR COFFEE®](/personalities) và kết thúc hành trình tri thức với [B050 — Tuyên Ngôn Thương Hiệu ROAR](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).`,
     contentEn: `## 1. Turning Technical Roast Science Into Memorable Character
 
-Rather than greeting everyday coffee drinkers with intimidating lab jargon, ROAR COFFEE® anchors **Seven Wildlife Personalities** to distinct daily mindsets and flavor architectures—backed by rigorous [100% pure roast standards](/journal/nhan-dien-ca-phe-rang-moc-100-phan-tram).
+Rather than greeting everyday coffee drinkers with intimidating lab jargon, ROAR COFFEE® anchors **Eight Wildlife Personalities** to distinct daily mindsets and flavor architectures—backed by rigorous [100% pure roast standards](/journal/nhan-dien-ca-phe-rang-moc-100-phan-tram).
 
-## 2. Mapping the Seven Archetypes to ROAR Roasts
+## 2. Mapping the Eight Archetypes to ROAR Roasts
 
 | Archetype | Core Traits | Brew Focus & Profile | Matching Line |
 |---|---|---|---|
@@ -281,17 +282,18 @@ Rather than greeting everyday coffee drinkers with intimidating lab jargon, ROAR
 | **Lion** | Leadership · Heritage | Traditional Vietnamese Phin richness & long finish | [ROAR Phin Heritage](/product/roar-phin-heritage) |
 | **Fox** | Intelligence · Agility | Balanced Espresso with toasted almond & butterscotch | [ROAR Espresso](/product/roar-espresso) |
 | **Eagle** | Vision · Mastery | Screen 18 Espresso Gold with silky tiger-striped crema | [ROAR Espresso Gold](/product/roar-espresso-gold) |
-| **Wolf** | Endurance · Loyalty | Upcoming collection: high-altitude single-origin R&D | [Personalities Hub](/personalities) |
-| **Owl** | Wisdom · Reflection | Upcoming collection: light-medium V60 & Cold Brew | [Personalities Hub](/personalities) |
+| **Wolf** | Endurance · Loyalty | Ice-resilient deep cacao structure for long sprints | [Personalities Hub](/personalities) |
+| **Owl** | Wisdom · Reflection | Light-medium V60 Pour-over & Velvet Cold Brew | [Personalities Hub](/personalities) |
 | **Black Panther** | Distinction · Prestige | Flagship 60% Robusta · 20% Culi · 20% Washed Arabica | [Signature Reserve](/product/signature-reserve) |
+| **Imperial Dragon** | Heritage · Sovereignty | Vietnamese Highland Triad with royal golden finish | [Imperial Dragon](/personalities/dragon) |
 
 ## 3. Choosing Your Archetype by Daily Ritual & Brewer
 
 - **Bold Morning Phin & Iced Milk Focus:** Pick **Tiger** ([ROAR Bold](/product/roar-dam-bold)) or **Lion** ([ROAR Phin](/product/roar-phin-heritage)) for deep cocoa structure that endures ice.
 - **Fast Modern Espresso & Steamed Milk:** Pick **Fox** ([ROAR Espresso](/product/roar-espresso)) or **Eagle** ([ROAR Espresso Gold](/product/roar-espresso-gold)) for crisp crema stability.
-- **Executive Hosting & Gifting:** Pick **Black Panther** ([Signature Reserve](/product/signature-reserve))—embodying [Roots · Originality · Artistry](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).
+- **Executive Hosting & Gifting:** Pick **Black Panther** ([Signature Reserve](/product/signature-reserve)) or **Imperial Dragon**—embodying [Roots · Originality · Artistry](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).
 
-> **Explore Next:** Dive into every archetype’s full narrative on our [7 Personalities Showcase](/personalities) and complete the curriculum in [B050 — The ROAR Manifesto](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).`,
+> **Explore Next:** Dive into every archetype’s full narrative on our [8 Personalities Showcase](/personalities) and complete the curriculum in [B050 — The ROAR Manifesto](/journal/roar-coffee-khoi-ban-linh-dam-chat-rieng).`,
     author: 'ROAR Editorial',
     readMinutes: 6,
     imageKey: 'journal_tasting_archetypes',
@@ -692,7 +694,7 @@ Nhiều thương hiệu cà phê tung ra hàng chục sản phẩm có bao bì n
 
 | Tầng danh mục | Đối tượng phục vụ | Giá trị cốt lõi | Liên kết khám phá |
 |---|---|---|---|
-| **1. Rang xay & Phin Cá tính** | Gia đình, người uống mỗi sáng | Đóng gói 250g/500g chia rõ theo [7 Cá tính & dụng cụ pha](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | [Cà phê Rang Xay ROAR](/coffee/roasted) |
+| **1. Rang xay & Phin Cá tính** | Gia đình, người uống mỗi sáng | Đóng gói 250g/500g chia rõ theo [8 Cá tính & dụng cụ pha](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | [Cà phê Rang Xay ROAR](/coffee/roasted) |
 | **2. Hạt rang Sàng S18 (Theo kg)** | Quán cà phê, Văn phòng, HORECA | 6 dòng [S18 nguyên chất / CBU / Honey](/journal/tieu-chuan-sang-s14-s16-s18-trong-thuong-mai) kèm giá 5 nấc kg | [Hạt rang S18 5 nấc giá](/coffee/roasted-beans) |
 | **3. Hòa tan Silver · Gold · 3in1 · Muối** | Dân công sở, du lịch, tiện lợi nhanh | Chuẩn vị Việt trong 15 giây với thiết kế hộp thanh lịch | [Cà phê Hòa Tan ROAR](/coffee/instant) |
 | **4. Nhân xanh 27 mã B2B & Quà tặng Reserve** | Xưởng rang, xuất khẩu & Quà doanh nghiệp | Ma trận **RO/AR/CU × S14/S16/S18 × NAT/HON/CBU** & [Gift Voucher](/product/gift-voucher-500k) | [Nhân xanh 27 mã B2B](/coffee/green-beans) |
@@ -712,7 +714,7 @@ Confusing shoppers with ten near-identical bags creates hesitation rather than d
 
 | Portfolio Tier | Primary Audience | Core Proposition | Browse Collection |
 |---|---|---|---|
-| **1. Retail Ground & Personality Roasts** | Home brewers & daily drinkers | 250g/500g pouches organized around [7 Personalities & brewers](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | [Roasted Coffee Line](/coffee/roasted) |
+| **1. Retail Ground & Personality Roasts** | Home brewers & daily drinkers | 250g/500g pouches organized around [8 Personalities & brewers](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | [Roasted Coffee Line](/coffee/roasted) |
 | **2. Grade S18 Whole Beans (By Kg)** | Cafés, offices & HORECA | Six [S18 Natural/CBU/Honey lots](/journal/tieu-chuan-sang-s14-s16-s18-trong-thuong-mai) with automatic 5-tier pricing | [S18 Roasted Beans](/coffee/roasted-beans) |
 | **3. Soluble Silver, Gold, 3in1 & Salted** | Travel, office desks & speed | Authentic Vietnamese flavor ready in 15 seconds | [Instant Collections](/coffee/instant) |
 | **4. 27-SKU Green Matrix & Reserve Gifts** | Roasters, exporters & gifting | Full **RO/AR/CU × S14/16/18 × NAT/HON/CBU** matrix + [Vouchers](/product/gift-voucher-500k) | [B2B Green Matrix](/coffee/green-beans) |
@@ -1355,7 +1357,7 @@ Từ rừng cao nguyên Ethiopia trong [B001](/journal/hanh-trinh-ca-phe-tu-ethi
 |---|---|---|
 | **ROOTS** *(Cội nguồn Đất Việt)* | Tôn trọng [đất đỏ bazan Tây Nguyên](/journal/tho-nhuong-dat-do-bazan-dak-lak-va-dak-nong), sương mù Cầu Đất & mồ hôi người nông dân | Thu mua minh bạch vùng trồng, tôn trọng độ chín và tính [bền vững (B045)](/journal/ca-phe-ben-vung-nuoc-dat-khi-hau-va-sinh-ke) |
 | **ORIGINALITY** *(Bản sắc Nguyên bản)* | Tôn vinh giá trị riêng của từng loài **RO**busta – Culi – **AR**abica không rập khuôn | Rang mộc 100% không tẩm bơ hóa chất, phát triển chuẩn [Fine Robusta S18 CBU](/product/roasted-beans-robusta-s18-cbu) |
-| **ARTISTRY** *(Nghệ thuật Chế tác)* | Kỷ luật đường nhiệt rang, kiểm định QC và [7 Cá Tính (B030)](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | Biến tách cà phê mỗi sáng thành khoảnh khắc khơi dậy bản lĩnh và sự sáng suốt |
+| **ARTISTRY** *(Nghệ thuật Chế tác)* | Kỷ luật đường nhiệt rang, kiểm định QC và [8 Cá Tính (B030)](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | Biến tách cà phê mỗi sáng thành khoảnh khắc khơi dậy bản lĩnh và sự sáng suốt |
 
 ## 2. Lộ trình tổng kết 10 Trụ cột Tri thức B001–B050
 
@@ -1368,7 +1370,7 @@ Từ rừng cao nguyên Ethiopia trong [B001](/journal/hanh-trinh-ca-phe-tu-ethi
 Kiến thức cà phê chỉ thực sự trọn vẹn khi được chuyển hóa thành trải nghiệm trên chính đầu lưỡi của bạn mỗi buổi sáng. Dù bạn là người yêu nét chậm rãi bên chiếc Phin nhôm, một Barista tỉ mỉ với từng shot Espresso Gold hay đối tác tìm kiếm nguồn hạt S18 / nhân xanh ổn định:
 
 - Khám phá bộ sưu tập rang xay & hạt rang tại [Cửa hàng ROAR COFFEE®](/shop).
-- Tìm biểu tượng linh thú đồng điệu với nhịp sống của bạn tại [7 Cá Tính ROAR](/personalities).
+- Tìm biểu tượng linh thú đồng điệu với nhịp sống của bạn tại [8 Cá Tính ROAR](/personalities).
 - Khám phá vùng nguyên liệu Việt Nam trên [Bản đồ Vùng trồng](/origins).
 
 > **KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.** — Cảm ơn bạn đã đồng hành cùng **ROAR Coffee Journal B001–B050**. Chúc mỗi tách cà phê bạn tự tay pha chế đều trong trẻo, đậm đà và đầy cảm hứng.`,
@@ -1380,7 +1382,7 @@ From wild Ethiopian forests in [B001](/journal/hanh-trinh-ca-phe-tu-ethiopia-den
 |---|---|---|
 | **ROOTS** | Honoring [Central Highlands basalt](/journal/tho-nhuong-dat-do-bazan-dak-lak-va-dak-nong), Cầu Đất mist & farming families | Regional transparency, ripe picking, and [ecological stewardship (B045)](/journal/ca-phe-ben-vung-nuoc-dat-khi-hau-va-sinh-ke) |
 | **ORIGINALITY** | Celebrating the authentic voice of **RO**busta, Culi, and **AR**abica | 100% pure unflavored roasting & elevated [Fine Robusta S18 CBU](/product/roasted-beans-robusta-s18-cbu) |
-| **ARTISTRY** | Disciplined thermal curves, Agtron QC & [Seven Personalities (B030)](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | Turning every daily cup into a grounded ritual of courage and clarity |
+| **ARTISTRY** | Disciplined thermal curves, Agtron QC & [Eight Personalities (B030)](/journal/7-ca-tinh-roar-va-gu-thuong-thuc-cua-ban) | Turning every daily cup into a grounded ritual of courage and clarity |
 
 ## 2. Synthesizing All 10 Curriculum Pillars (B001–B050)
 
@@ -1392,7 +1394,7 @@ From wild Ethiopian forests in [B001](/journal/hanh-trinh-ca-phe-tu-ethiopia-den
 
 Knowledge comes alive the moment hot water meets freshly ground beans in your own kitchen or bar:
 - Browse pure retail blends, 5-tier S18 beans, and B2B green lots in the [ROAR Storefront](/shop).
-- Discover your archetype across the [7 ROAR Personalities](/personalities).
+- Discover your archetype across the [8 ROAR Personalities](/personalities).
 - Trace every Vietnamese growing corridor on our [Interactive Origins Map](/origins).
 
 > **IGNITING COURAGE. DEFINING CHARACTER.** — Thank you for reading **ROAR Coffee Journal B001–B050**. May every cup you brew be clean, balanced, and unmistakably yours.`,

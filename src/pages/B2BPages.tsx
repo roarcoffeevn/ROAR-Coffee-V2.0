@@ -1,23 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Check, Coffee, Globe2, Package } from 'lucide-react';
+import { Building2, Check, Coffee, FileText, Globe2, Package, Printer } from 'lucide-react';
 import { AdminPageEditLink } from '../components/AdminPageEditBar';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
 import { CafeMarginCalculator } from '../components/CafeMarginCalculator';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
+import { printB2BQuoteSheet, printBrandCatalogue } from '../lib/printDocuments';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 
 export const PartnersPage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
-  const { cmsPages } = useStore();
+  const { cmsPages, formatPrice, settings } = useStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'wholesale_partner' | 'green_quotation' | 'sample_request'>('wholesale_partner');
+  const [allCatalogProducts, setAllCatalogProducts] = useState<Product[]>([]);
   const [b2bProducts, setB2bProducts] = useState<Product[]>([]);
 
   useEffect(() => {
-    fetchProductsWithFallback(new URLSearchParams({ category: 'roasted_beans' }))
-      .then((list) => setB2bProducts(Array.isArray(list) ? list : []))
+    fetchProductsWithFallback()
+      .then((list) => {
+        const items = Array.isArray(list) ? list : [];
+        setAllCatalogProducts(items);
+        setB2bProducts(items.filter((p) => p.category === 'roasted_beans'));
+      })
       .catch(() => {});
   }, []);
 
@@ -61,7 +67,28 @@ export const PartnersPage: React.FC = () => {
             {body}
           </p>
         </div>
-        <AdminPageEditLink slug="partners" />
+        <div className="flex flex-wrap items-center gap-2">
+          {allCatalogProducts.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                printBrandCatalogue({
+                  products: allCatalogProducts,
+                  lang,
+                  formatPrice,
+                  companySettings: settings,
+                  editionLabelVi: 'CATALOGUE HỒ SƠ NĂNG LỰC B2B',
+                  editionLabelEn: 'B2B COMMERCIAL CATALOGUE',
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#003D25] text-[#C6A667] hover:bg-[#00552B] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>{t('Xuất Catalogue ROAR (PDF)', 'Export Brand Catalogue (PDF)')}</span>
+            </button>
+          )}
+          <AdminPageEditLink slug="partners" />
+        </div>
       </div>
 
       {/* Two Distinct Commercial Sales Journeys */}
@@ -109,6 +136,28 @@ export const PartnersPage: React.FC = () => {
             <Link to={localePath('/coffee/roasted')} className="px-5 py-2.5 border border-[#202020]/20 dark:border-white/20 text-xs font-medium rounded">
               {t('Xem danh mục Rang xay', 'View Roasted Catalog')}
             </Link>
+            {b2bProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  printB2BQuoteSheet({
+                    titleVi: 'Bảng Báo Giá Sỉ Hạt Rang S18 · HORECA & Quán Cà Phê',
+                    titleEn: 'Wholesale Grade S18 Roasted Beans · HORECA Schedule',
+                    subtitleVi: 'Bảng giá 5 bậc sản lượng dành cho Quán Cà Phê, Nhà Hàng, Khách Sạn & Đại Lý',
+                    subtitleEn: '5-Tier volume pricing for Cafes, Hotels, Offices & Distributors',
+                    products: b2bProducts,
+                    lang,
+                    mode: 'roasted_beans',
+                    formatPrice,
+                    companySettings: settings,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:bg-[#00552B]/8 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{t('In Báo Giá Hạt Rang PDF', 'Export Roasted Quote PDF')}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -168,7 +217,13 @@ export const PartnersPage: React.FC = () => {
 
 export const OemExportPage: React.FC = () => {
   const { lang, t } = useI18n();
-  const { cmsPages, showToast, apiFetch } = useStore();
+  const { cmsPages, showToast, apiFetch, formatPrice, settings } = useStore();
+  const [exportProducts, setExportProducts] = useState<Product[]>([]);
+  useEffect(() => {
+    fetchProductsWithFallback()
+      .then((list) => setExportProducts(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, []);
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
@@ -240,7 +295,28 @@ export const OemExportPage: React.FC = () => {
             {body}
           </p>
         </div>
-        <AdminPageEditLink slug="oem-export" />
+        <div className="flex flex-wrap items-center gap-2">
+          {exportProducts.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                printBrandCatalogue({
+                  products: exportProducts,
+                  lang,
+                  formatPrice,
+                  companySettings: settings,
+                  editionLabelVi: 'HỒ SƠ OEM & XUẤT KHẨU QUỐC TẾ',
+                  editionLabelEn: 'OEM & INTERNATIONAL EXPORT CATALOGUE',
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#003D25] text-[#C6A667] hover:bg-[#00552B] text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>{t('Xuất Catalogue OEM / Xuất Khẩu (PDF)', 'Export OEM / Export Catalogue (PDF)')}</span>
+            </button>
+          )}
+          <AdminPageEditLink slug="oem-export" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5">

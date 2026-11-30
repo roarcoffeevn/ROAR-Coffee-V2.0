@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Clock, Coffee, Droplets, Search, Shopp
 import { LiveBrewTimer } from '../components/LiveBrewTimer';
 import { MediaImage } from '../components/MediaImage';
 import { MyTastingNotebook } from '../components/MyTastingNotebook';
+import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { fetchBrewingHandbookWithFallback, fetchProductsWithFallback } from '../lib/staticFallback';
@@ -635,6 +636,9 @@ export const BrewingHandbookPage: React.FC = () => {
 
       {/* Personal Brew & Tasting Diary */}
       <MyTastingNotebook />
+
+      {/* Explore Interlinks & Coffee Utilities */}
+      <EcosystemInterlinkHub context="explore" currentId="brew-guide" />
     </div>
   );
 };

@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Clock, Flame, SlidersHorizontal, Thermometer } from 'lucide-react';
+import { ArrowRight, ChevronDown, Clock, Flame, SlidersHorizontal, Thermometer } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import type { Product } from '../context/StoreContext';
-import { getRoastedGuidelineForProduct } from '../lib/dossiers/roastedGuidelineTasting';
+import {
+  getRoastedGuidelineForProduct,
+  ROASTED_GUIDELINE_PROFILES,
+} from '../lib/dossiers/roastedGuidelineTasting';
 
 interface RoastedGuidelineTastingCardProps {
   product: Product;
@@ -31,10 +34,12 @@ export const RoastedGuidelineTastingCard: React.FC<RoastedGuidelineTastingCardPr
 
   const [activeMethodIdx, setActiveMethodIdx] = useState<number>(defaultMethodIdx);
   const [servings, setServings] = useState<1 | 2 | 4>(1);
+  const [expanded, setExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     setActiveMethodIdx(defaultMethodIdx);
     setServings(1);
+    setExpanded(false);
   }, [product.slug, defaultMethodIdx]);
 
   if (!profile) return null;
@@ -94,7 +99,52 @@ export const RoastedGuidelineTastingCard: React.FC<RoastedGuidelineTastingCardPr
       aria-labelledby="roasted-guideline-heading"
       className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 overflow-hidden"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x divide-y lg:divide-y-0 divide-[#202020]/10 dark:divide-white/10">
+      {/* Compact Click-to-Expand Summary Bar */}
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        aria-controls="roasted-guideline-panel"
+        className="w-full px-5 py-4 sm:px-6 sm:py-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-[#F8F5EF]/70 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
+      >
+        <div className="space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-[#202020]/60 dark:text-[#F1EFEA]/65">
+            <span className="font-semibold text-[#00552B] dark:text-[#C6A667]">
+              {isVi ? profile.lineBadgeVi : profile.lineBadgeEn}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">{profile.sku}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">{profile.agtronRef}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">
+              {t('Rang', 'Roast')} {profile.roastLevel.toFixed(1)}/5.0
+            </span>
+          </div>
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <h2
+              id="roasted-guideline-heading"
+              className="text-base sm:text-lg font-bold text-[#202020] dark:text-[#F1EFEA] tracking-tight"
+            >
+              {t('Tasting Notes & Công Thức Pha Chuẩn Barista', 'Tasting Notes & Barista Brewing Guideline')}
+            </h2>
+          </div>
+          <p className="text-xs font-medium text-[#00552B] dark:text-[#C6A667] truncate">
+            {displayKeyNotes.join(' · ')}
+          </p>
+        </div>
+
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#00552B]/25 dark:border-[#C6A667]/35 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs font-semibold text-[#00552B] dark:text-[#C6A667] whitespace-nowrap shrink-0 self-start sm:self-center">
+          <span>{expanded ? t('Thu gọn', 'Collapse') : t('Xem chi tiết', 'View Details')}</span>
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+
+      {expanded && (
+      <div
+        id="roasted-guideline-panel"
+        className="border-t border-[#202020]/10 dark:border-white/10 grid grid-cols-1 lg:grid-cols-12 lg:divide-x divide-y lg:divide-y-0 divide-[#202020]/10 dark:divide-white/10"
+      >
         {/* LEFT COLUMN: Tasting Notes & Roast Architecture */}
         <div className="lg:col-span-5 p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
@@ -410,11 +460,15 @@ export const RoastedGuidelineTastingCard: React.FC<RoastedGuidelineTastingCardPr
               to={localePath('/brewing')}
               className="font-medium text-[#202020]/65 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors whitespace-nowrap"
             >
-              {t('So sánh Guideline 11 dòng rang xay →', 'Compare All 11 Roasted Guidelines →')}
+              {t(
+                `So sánh Guideline ${ROASTED_GUIDELINE_PROFILES.length} dòng rang xay →`,
+                `Compare All ${ROASTED_GUIDELINE_PROFILES.length} Roasted Guidelines →`
+              )}
             </Link>
           </div>
         </div>
       </div>
+      )}
     </section>
   );
 };

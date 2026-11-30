@@ -32,6 +32,7 @@ import { JournalFlowchart } from '../components/JournalFlowchart';
 import { MediaImage } from '../components/MediaImage';
 import { roarCafeAudio, type CafeAudioState } from '../components/RoarCafeAudioEngine';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { localizeBrewingMethod, localizeJournalCategory } from '../lib/i18nHelpers';
@@ -821,6 +822,8 @@ export const JournalPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      <EcosystemInterlinkHub context="explore" currentId="journal" />
     </div>
   );
 };

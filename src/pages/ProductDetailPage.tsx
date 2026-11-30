@@ -449,7 +449,7 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6 pb-20 space-y-7">
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-3 sm:pt-6 pb-16 sm:pb-20 space-y-4 sm:space-y-6">
       <Link
         to={localePath(
           isGreen
@@ -464,7 +464,7 @@ export const ProductDetailPage: React.FC = () => {
                     ? '/coffee/pepper'
                     : '/shop'
         )}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]"
+        className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>
@@ -487,9 +487,12 @@ export const ProductDetailPage: React.FC = () => {
         const gallery = getProductGallery({ ...product, image_key: effectiveImageKey });
         const safeIdx = activeImageIdx < gallery.length ? activeImageIdx : 0;
         const currentSlide = gallery[safeIdx];
+        const otherSlides = gallery
+          .map((slide, idx) => ({ slide, idx }))
+          .filter(({ idx }) => idx !== safeIdx);
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-6 space-y-3 max-w-[520px] w-full mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-10 items-start">
+            <div className="lg:col-span-6 space-y-2 sm:space-y-2.5 max-w-[520px] w-full mx-auto">
               <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 group">
                 <MediaImage
                   imageKey={currentSlide.imageKey}
@@ -497,11 +500,11 @@ export const ProductDetailPage: React.FC = () => {
                   brandMark="top-left"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 py-3 flex items-end justify-between gap-3">
-                  <p className="text-xs text-white/95 font-medium">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3 py-2 flex items-end justify-between gap-2">
+                  <p className="text-[11px] sm:text-xs text-white/95 font-medium truncate">
                     {lang === 'vi' ? currentSlide.captionVi : currentSlide.captionEn}
                   </p>
-                  <span className="font-mono text-[11px] text-[#C6A667] shrink-0 tabular-nums">
+                  <span className="font-mono text-[10px] sm:text-[11px] text-[#C6A667] shrink-0 tabular-nums">
                     {safeIdx + 1} / {gallery.length}
                   </span>
                 </div>
@@ -509,52 +512,59 @@ export const ProductDetailPage: React.FC = () => {
                   type="button"
                   onClick={() => setActiveImageIdx((i) => (i - 1 + gallery.length) % gallery.length)}
                   aria-label="Previous product image"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveImageIdx((i) => (i + 1) % gallery.length)}
                   aria-label="Next product image"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(true)}
                   aria-label="Expand gallery image"
-                  className="absolute top-3 right-3 w-9 h-9 rounded-lg bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="absolute top-2.5 right-2.5 w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <Expand className="w-4 h-4" />
+                  <Expand className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
               </div>
 
-              {/* Thumbnail Strip */}
-              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
-                {gallery.map((slide, idx) => (
-                  <button
-                    key={`${slide.imageKey}-${idx}`}
-                    type="button"
-                    onClick={() => setActiveImageIdx(idx)}
-                    className={`aspect-[4/5] rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-                      idx === safeIdx
-                        ? 'border-[#00552B] ring-2 ring-[#00552B]/20'
-                        : 'border-transparent opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <MediaImage
-                      imageKey={slide.imageKey}
-                      alt={lang === 'vi' ? slide.captionVi : slide.captionEn}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
+              {/* Single-Row Thumbnail Strip: excludes the active image shown above (4-col row or horizontal 1-row carousel) */}
+              {otherSlides.length > 0 && (
+                <div
+                  className={
+                    otherSlides.length <= 4
+                      ? 'grid grid-cols-4 gap-2'
+                      : 'flex flex-nowrap gap-2 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-0.5'
+                  }
+                >
+                  {otherSlides.map(({ slide, idx }) => (
+                    <button
+                      key={`${slide.imageKey}-${idx}`}
+                      type="button"
+                      onClick={() => setActiveImageIdx(idx)}
+                      aria-label={lang === 'vi' ? slide.captionVi : slide.captionEn}
+                      className={`${
+                        otherSlides.length <= 4 ? 'w-full' : 'w-[23.5%] shrink-0 snap-start'
+                      } aspect-[4/5] rounded-lg overflow-hidden border border-[#202020]/10 dark:border-white/10 opacity-85 hover:opacity-100 hover:border-[#00552B] dark:hover:border-[#C6A667] transition-all cursor-pointer`}
+                    >
+                      <MediaImage
+                        imageKey={slide.imageKey}
+                        alt={lang === 'vi' ? slide.captionVi : slide.captionEn}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {product.is_demo_data === 1 && (
-                <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75">
+                <div className="flex items-start gap-2 p-2.5 sm:p-3.5 rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 text-[11px] sm:text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75">
                   <ShieldAlert className="w-4 h-4 text-[#C6A667] shrink-0 mt-0.5" />
                   <span>
                     {t(
@@ -613,10 +623,10 @@ export const ProductDetailPage: React.FC = () => {
 
         <div
           ref={buyBoxRef}
-          className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-6"
+          className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-3.5 sm:p-6 lg:p-7 space-y-3.5 sm:space-y-5"
         >
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#00552B] dark:text-[#C6A667] font-mono">
+          <div className="space-y-1 sm:space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs text-[#00552B] dark:text-[#C6A667] font-mono">
               <span>
                 {t('Mã SP:', 'SKU:')} {effectiveSku}
                 {product.sub_category && hasVolumeTiers ? ` (${product.sub_category})` : ''}
@@ -624,36 +634,36 @@ export const ProductDetailPage: React.FC = () => {
                 {' · '}
                 {localizeCoffeeType(product.coffee_type, lang)}
               </span>
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 <CoffeeCompareButton product={product} compact />
                 <button
                   type="button"
                   onClick={() => toggleWishlist(product.slug)}
                   className="inline-flex items-center gap-1 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
                 >
-                  <Heart className={`w-4 h-4 ${wished ? 'fill-[#00552B] dark:fill-[#C6A667] text-[#00552B] dark:text-[#C6A667]' : ''}`} />
+                  <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${wished ? 'fill-[#00552B] dark:fill-[#C6A667] text-[#00552B] dark:text-[#C6A667]' : ''}`} />
                   <span>{wished ? t('Đã lưu', 'Saved') : t('Lưu lại', 'Wishlist')}</span>
                 </button>
               </div>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+            <h1 className="text-lg sm:text-xl lg:text-2xl font-bold leading-snug text-[#202020] dark:text-[#F1EFEA]">
               {lang === 'vi' ? product.name_vi : product.name_en}
             </h1>
-            <p className="text-sm text-[#00552B] dark:text-[#C6A667] font-medium">
+            <p className="text-xs sm:text-sm text-[#00552B] dark:text-[#C6A667] font-medium leading-snug">
               {lang === 'vi' ? product.subtitle_vi : product.subtitle_en}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-y border-[#202020]/10 dark:border-white/10 py-4">
-            <div>
-              <span className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-y border-[#202020]/10 dark:border-white/10 py-2.5 sm:py-3.5">
+            <div className="space-y-1">
+              <div className="text-xl sm:text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums leading-tight">
                 {formatPrice(effectiveUnitVnd, effectiveUnitUsd)}
                 {hasVolumeTiers && <span className="text-sm font-medium opacity-75"> / kg</span>}
-              </span>
+              </div>
               {activeTier && (
-                <span className="block text-xs font-semibold text-[#00552B] dark:text-[#C6A667] mt-0.5">
+                <div className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
                   {t('Mức áp dụng:', 'Active Tier:')} {lang === 'vi' ? activeTier.labelVi : activeTier.labelEn}
-                </span>
+                </div>
               )}
               {!isGreen && !isGiftVoucher && product.category !== 'pepper' && (() => {
                 let estCups = 0;
@@ -678,7 +688,7 @@ export const ProductDetailPage: React.FC = () => {
                 const perCupVnd = Math.round(effectiveUnitVnd / estCups);
                 const perCupUsd = Number((effectiveUnitUsd / estCups).toFixed(2));
                 return (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#00552B] dark:text-[#C6A667] font-medium mt-1 tabular-nums">
+                  <div className="flex items-center gap-1.5 text-xs text-[#00552B] dark:text-[#C6A667] font-medium pt-0.5 tabular-nums">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {t(
@@ -686,7 +696,7 @@ export const ProductDetailPage: React.FC = () => {
                         `Est. Yield: ~${estCups} cups · ${formatPrice(perCupVnd, perCupUsd)}/cup`
                       )}
                     </span>
-                  </span>
+                  </div>
                 );
               })()}
             </div>

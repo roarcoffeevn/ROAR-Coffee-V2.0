@@ -666,7 +666,7 @@ export const RoarClawMachineGame: React.FC<RoarClawMachineGameProps> = ({
       ctx.fillStyle = '#FDE68A';
       ctx.font = '900 13px ui-monospace, SFMono-Regular, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('ROAR UFO CATCHER · 7 LINH VẬT', W / 2, 31);
+      ctx.fillText('ROAR UFO CATCHER · 8 LINH VẬT', W / 2, 31);
 
       // Chrome Horizontal Gantry Rail
       const railGrad = ctx.createLinearGradient(0, RAIL_Y - 7, 0, RAIL_Y + 7);

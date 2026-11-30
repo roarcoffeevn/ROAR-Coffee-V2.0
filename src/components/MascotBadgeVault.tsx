@@ -249,7 +249,7 @@ export const MascotBadgeVault: React.FC = () => {
 
     ctx.fillStyle = '#E8C984';
     ctx.font = 'bold 20px monospace';
-    ctx.fillText('ROAR COFFEE® · 7 MASCOT COLLECTOR PASS', 64, 86);
+    ctx.fillText('ROAR COFFEE® · 8 MASCOT COLLECTOR PASS', 64, 86);
 
     ctx.fillStyle = '#F8F5EF';
     ctx.font = 'bold 46px sans-serif';
@@ -261,7 +261,7 @@ export const MascotBadgeVault: React.FC = () => {
 
     ctx.fillStyle = 'rgba(248,245,239,0.78)';
     ctx.font = '22px sans-serif';
-    ctx.fillText(`Huy hiệu đã sở hữu: ${unlockedSet.size} / 7 Linh Vật ROAR`, 64, 286);
+    ctx.fillText(`Huy hiệu đã sở hữu: ${unlockedSet.size} / 8 Linh Vật ROAR`, 64, 286);
     ctx.fillText(`Mini-games đã chơi: ${metrics.gamesPlayed} · Hộ chiếu vùng: ${metrics.passportStamps}/8`, 64, 326);
     ctx.fillText(`Bản đồ Việt Nam Check-in: ${metrics.checkinsCount} · Công thức bình chọn: ${metrics.recipesVoted}`, 64, 366);
 
@@ -273,7 +273,7 @@ export const MascotBadgeVault: React.FC = () => {
     a.href = canvas.toDataURL('image/png');
     a.download = `roar-collector-${activeBadge.id}.png`;
     a.click();
-    showToast(t('Đã tải thẻ Bộ Sưu Tập 7 Linh Vật (PNG)!', 'Downloaded Collector Card PNG!'));
+    showToast(t('Đã tải thẻ Bộ Sưu Tập 8 Linh Vật (PNG)!', 'Downloaded 8-Mascot Collector Card PNG!'));
   };
 
   return (
@@ -295,7 +295,7 @@ export const MascotBadgeVault: React.FC = () => {
           <div className="space-y-1.5">
             <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#E8C984] flex items-center justify-center sm:justify-start gap-1.5">
               <Crown className="w-3.5 h-3.5" />
-              {t(`BỘ SƯU TẬP 7 LINH VẬT · ${unlockedSet.size}/7 ĐÃ MỞ`, `7-MASCOT VAULT · ${unlockedSet.size}/7 UNLOCKED`)}
+              {t(`BỘ SƯU TẬP 8 LINH VẬT · ${unlockedSet.size}/8 ĐÃ MỞ`, `8-MASCOT VAULT · ${unlockedSet.size}/8 UNLOCKED`)}
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold">
               {user?.fullName || t('Thành Viên ROAR Club', 'ROAR Club Member')}
@@ -316,7 +316,7 @@ export const MascotBadgeVault: React.FC = () => {
         </button>
       </section>
 
-      {/* 7 Mascot Crests Grid */}
+      {/* 8 Mascot Crests Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {MASCOT_BADGES.map((badge) => {
           const unlocked = unlockedSet.has(badge.id);

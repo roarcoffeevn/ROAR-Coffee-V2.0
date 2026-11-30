@@ -29,18 +29,18 @@ const STATIC_ROUTE_SEO: Record<string, RouteSeoMeta> = {
       'Shop roasted ground coffee, 5-tier volume roasted beans, B2B green coffee, instant collections, and ROAR digital gift vouchers.',
   },
   '/coffee/roasted': {
-    titleVi: 'Cà Phê Rang Xay & Phối Trộn 7 Cá Tính | ROAR COFFEE®',
-    titleEn: 'Roasted Coffee & Seven Personalities Blends | ROAR COFFEE®',
+    titleVi: 'Cà Phê Rang Xay & Phối Trộn 8 Linh Vật Bản Sắc | ROAR COFFEE®',
+    titleEn: 'Roasted Coffee & Eight Personalities Blends | ROAR COFFEE®',
     descVi:
-      'Tuyển chọn Robusta House Blend, Arabica Selection, Espresso và Espresso Gold rang mộc theo 7 cá tính hương vị ROAR COFFEE.',
+      'Tuyển chọn Robusta House Blend, Arabica Selection, Espresso và Espresso Gold rang mộc theo 8 linh vật bản sắc ROAR COFFEE.',
     descEn:
       'Explore Robusta House Blend, Arabica Selection, Espresso and Espresso Gold freshly roasted for Vietnam brewing rituals.',
   },
   '/category/roasted-coffee': {
-    titleVi: 'Cà Phê Rang Xay & Phối Trộn 7 Cá Tính | ROAR COFFEE®',
-    titleEn: 'Roasted Coffee & Seven Personalities Blends | ROAR COFFEE®',
+    titleVi: 'Cà Phê Rang Xay & Phối Trộn 8 Linh Vật Bản Sắc | ROAR COFFEE®',
+    titleEn: 'Roasted Coffee & Eight Personalities Blends | ROAR COFFEE®',
     descVi:
-      'Tuyển chọn Robusta House Blend, Arabica Selection, Espresso và Espresso Gold rang mộc theo 7 cá tính hương vị ROAR COFFEE.',
+      'Tuyển chọn Robusta House Blend, Arabica Selection, Espresso và Espresso Gold rang mộc theo 8 linh vật bản sắc ROAR COFFEE.',
     descEn:
       'Explore Robusta House Blend, Arabica Selection, Espresso and Espresso Gold freshly roasted for Vietnam brewing rituals.',
   },
@@ -181,12 +181,12 @@ const STATIC_ROUTE_SEO: Record<string, RouteSeoMeta> = {
       'Discover RO (Robusta) + AR (Arabica) = ROAR, our four R – O – A – R Brand DNA pillars (Roots, Originality, Artistry, Refinement), and Vietnamese coffee craft.',
   },
   '/personalities': {
-    titleVi: '7 Cá Tính Hương Vị ROAR COFFEE® | Chọn Gu Cà Phê Của Bạn',
-    titleEn: 'Seven ROAR Coffee Personalities | Find Your Flavor Profile',
+    titleVi: '8 Linh Vật Bản Sắc ROAR COFFEE® | Chọn Gu Cà Phê Của Bạn',
+    titleEn: 'Eight ROAR Coffee Personalities | Find Your Flavor Profile',
     descVi:
-      'Khám phá 7 biểu tượng hương vị từ Hổ đậm bản lĩnh, Sư tử chuẩn Phin, Cáo Espresso, Đại bàng Gold đến Báo đen Signature Reserve.',
+      'Khám phá 8 linh vật bản sắc từ Hổ đậm bản lĩnh, Sư tử chuẩn Phin, Cáo Espresso, Đại bàng Gold đến Song Đỉnh Báo Đen & Rồng Thăng Long.',
     descEn:
-      'Explore the seven signature flavor archetypes from bold Tiger and Lion Phin blends to Eagle Gold and Black Panther Reserve.',
+      'Explore the eight signature flavor archetypes from bold Tiger and Lion Phin blends to Eagle Gold, Black Panther & Imperial Dragon.',
   },
   '/origins': {
     titleVi: 'Bản Đồ 10+ Vùng Nguyên Liệu Cà Phê Việt Nam | ROAR COFFEE®',

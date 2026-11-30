@@ -255,7 +255,7 @@ export const TasteFinderSection: React.FC<TasteFinderSectionProps> = ({ products
                 ))}
               </div>
               <Link to={localePath('/personalities')} className="font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap">
-                {t('Xem 7 Cá tính Rang →', 'Explore 7 Personalities →')}
+                {t('Xem 8 Linh Vật Bản Sắc →', 'Explore 8 Personalities →')}
               </Link>
             </div>
           </div>

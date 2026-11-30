@@ -55,7 +55,7 @@ function getQuickInterlinks(cleanPath: string): QuickLink[] {
   return [
     { labelVi: 'Cửa hàng ROAR', labelEn: 'Shop', to: '/shop' },
     { labelVi: 'Bản đồ vùng trồng', labelEn: 'Origins Map', to: '/origins' },
-    { labelVi: '7 Cá tính', labelEn: '7 Characters', to: '/personalities' },
+    { labelVi: '8 Linh Vật', labelEn: '8 Archetypes', to: '/personalities' },
     { labelVi: 'Quy trình 8 bước', labelEn: 'Farm to Cup', to: '/farm-to-cup' },
     { labelVi: 'Tạp chí', labelEn: 'Journal', to: '/journal' },
   ];
@@ -110,13 +110,13 @@ function getDefaultTrail(cleanPath: string): BreadcrumbNode[] {
   if (cleanPath === '/personalities') {
     return [
       { labelVi: 'Về ROAR COFFEE', labelEn: 'About ROAR', to: '/about' },
-      { labelVi: '7 Cá Tính Thương Hiệu', labelEn: 'Seven Personalities' },
+      { labelVi: '8 Linh Vật Bản Sắc', labelEn: 'Eight Brand Personalities' },
     ];
   }
   if (cleanPath.startsWith('/personalities/')) {
     return [
-      { labelVi: '7 Cá Tính Thương Hiệu', labelEn: 'Seven Personalities', to: '/personalities' },
-      { labelVi: 'Hồ sơ Cá tính', labelEn: 'Character Profile' },
+      { labelVi: '8 Linh Vật Bản Sắc', labelEn: 'Eight Brand Personalities', to: '/personalities' },
+      { labelVi: 'Hồ sơ Linh Vật', labelEn: 'Archetype Profile' },
     ];
   }
   if (cleanPath === '/origins') {
@@ -256,36 +256,37 @@ export const Breadcrumb: React.FC = () => {
           : 'bg-white/80 dark:bg-[#131E18]/90 text-[#202020] dark:text-[#F1EFEA] border-b border-[#202020]/10 dark:border-white/10 transition-colors'
       }
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-1.5 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
           {backNode.to && (
             <Link
               to={localePath(backNode.to)}
               title={t(`Quay lại ${backNode.labelVi}`, `Back to ${backNode.labelEn}`)}
-              className={`sm:hidden inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded border shrink-0 ${
+              aria-label={t(`Quay lại ${backNode.labelVi}`, `Back to ${backNode.labelEn}`)}
+              className={`sm:hidden inline-flex items-center justify-center w-6 h-6 rounded border shrink-0 ${
                 isPantherTheme
                   ? 'border-[#C6A667]/40 text-[#C6A667]'
                   : 'border-[#202020]/15 dark:border-white/15 text-[#00552B] dark:text-[#C6A667]'
               }`}
             >
-              <ArrowLeft className="w-3 h-3" />
-              <span>{t('Quay lại', 'Back')}</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
             </Link>
           )}
 
-          <nav aria-label="Breadcrumb" className="min-w-0">
-            <ol className="flex flex-wrap items-center gap-1 sm:gap-1.5 text-xs">
-              <li className="inline-flex items-center">
+          <nav aria-label="Breadcrumb" className="min-w-0 flex-1 overflow-x-auto no-scrollbar">
+            <ol className="flex flex-nowrap items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs whitespace-nowrap">
+              <li className="inline-flex items-center shrink-0">
                 <Link
                   to={localePath('/')}
-                  className={`inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  aria-label={t('Trang chủ', 'Home')}
+                  className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
                     isPantherTheme
                       ? 'text-[#F8F5EF]/70 hover:text-[#C6A667]'
                       : 'text-[#202020]/65 dark:text-[#F1EFEA]/65 hover:text-[#00552B] dark:hover:text-[#C6A667]'
                   }`}
                 >
                   <Home className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('Trang chủ', 'Home')}</span>
+                  <span className="hidden sm:inline">{t('Trang chủ', 'Home')}</span>
                 </Link>
               </li>
 
@@ -293,16 +294,16 @@ export const Breadcrumb: React.FC = () => {
                 const isLast = index === trail.length - 1;
                 const label = t(node.labelVi, node.labelEn);
                 return (
-                  <li key={`${label}-${index}`} className="inline-flex items-center gap-1 sm:gap-1.5 min-w-0">
+                  <li key={`${label}-${index}`} className="inline-flex items-center gap-1 sm:gap-1.5 shrink-0">
                     <ChevronRight
-                      className={`w-3.5 h-3.5 shrink-0 ${
+                      className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${
                         isPantherTheme ? 'text-white/35' : 'text-[#202020]/35 dark:text-[#F1EFEA]/35'
                       }`}
                     />
                     {!isLast && node.to ? (
                       <Link
                         to={localePath(node.to)}
-                        className={`transition-colors truncate max-w-[160px] sm:max-w-[220px] ${
+                        className={`transition-colors truncate max-w-[115px] sm:max-w-[220px] ${
                           isPantherTheme
                             ? 'text-[#F8F5EF]/75 hover:text-[#C6A667]'
                             : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]'
@@ -313,7 +314,7 @@ export const Breadcrumb: React.FC = () => {
                     ) : (
                       <span
                         aria-current="page"
-                        className={`font-semibold truncate max-w-[190px] sm:max-w-[340px] ${
+                        className={`font-semibold truncate max-w-[175px] sm:max-w-[340px] ${
                           isPantherTheme ? 'text-[#C6A667]' : 'text-[#00552B] dark:text-[#C6A667]'
                         }`}
                       >

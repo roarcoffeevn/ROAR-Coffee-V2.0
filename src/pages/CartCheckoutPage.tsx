@@ -441,6 +441,114 @@ const PaymentQRPanel: React.FC<{
 
 const CART_TIER1_FREESHIP_VND = 500000;
 const CART_TIER2_GIFT_VND = 900000;
+const DELIVERY_PLAN_KEY = 'roar_cart_delivery_plan';
+
+type DeliveryPlan = 'once' | 'biweekly' | 'monthly';
+
+function readDeliveryPlan(): DeliveryPlan {
+  try {
+    const raw = window.sessionStorage.getItem(DELIVERY_PLAN_KEY);
+    if (raw === 'biweekly' || raw === 'monthly') return raw;
+  } catch {
+    // ignore storage access issues
+  }
+  return 'once';
+}
+
+function saveDeliveryPlan(plan: DeliveryPlan) {
+  try {
+    if (plan === 'once') {
+      window.sessionStorage.removeItem(DELIVERY_PLAN_KEY);
+    } else {
+      window.sessionStorage.setItem(DELIVERY_PLAN_KEY, plan);
+    }
+  } catch {
+    // ignore storage access issues
+  }
+}
+
+function getDeliveryPlanLabel(plan: DeliveryPlan, lang: 'vi' | 'en'): string {
+  if (plan === 'biweekly') {
+    return lang === 'vi' ? 'Giao định kỳ mỗi 2 tuần (-10%)' : 'Auto-Deliver every 2 weeks (-10%)';
+  }
+  if (plan === 'monthly') {
+    return lang === 'vi' ? 'Giao định kỳ mỗi tháng (-10%)' : 'Auto-Deliver monthly (-10%)';
+  }
+  return lang === 'vi' ? 'Giao 1 lần' : 'One-time purchase';
+}
+
+const DeliveryPlanToggle: React.FC<{
+  plan: DeliveryPlan;
+  onChange: (next: DeliveryPlan) => void;
+  savingsVnd: number;
+  formatPrice: (vnd: number, usd?: number) => string;
+  t: (vi: string, en: string) => string;
+}> = ({ plan, onChange, savingsVnd, formatPrice, t }) => {
+  const options: Array<{ id: DeliveryPlan; titleVi: string; titleEn: string; badge?: string }> = [
+    { id: 'once', titleVi: 'Giao 1 lần', titleEn: 'One-Time' },
+    { id: 'biweekly', titleVi: 'Mỗi 2 tuần', titleEn: 'Every 2 Wks', badge: '-10%' },
+    { id: 'monthly', titleVi: 'Mỗi tháng', titleEn: 'Monthly', badge: '-10%' },
+  ];
+
+  return (
+    <div className="rounded-xl border border-[#00552B]/20 dark:border-[#C6A667]/25 bg-[#F8F5EF]/80 dark:bg-[#0E1512] p-3.5 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#003D25] dark:text-[#C6A667]">
+          <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+          <span>{t('Chế độ giao hàng', 'Delivery Frequency')}</span>
+        </span>
+        <span className="px-2 py-0.5 rounded bg-[#00552B] text-[#F3D79B] text-[10px] font-bold tracking-wide">
+          {t('Định kỳ -10%', 'Subscribe -10%')}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5">
+        {options.map((opt) => {
+          const active = plan === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChange(opt.id)}
+              className={`px-2 py-2 rounded-lg border text-center transition-all cursor-pointer ${
+                active
+                  ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B] text-white dark:bg-[#C6A667] dark:text-[#111111] font-bold shadow-xs'
+                  : 'border-[#202020]/12 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/40'
+              }`}
+            >
+              <span className="block text-[11px] leading-tight">{t(opt.titleVi, opt.titleEn)}</span>
+              {opt.badge && (
+                <span
+                  className={`block text-[10px] font-mono mt-0.5 ${
+                    active ? 'text-[#F3D79B] dark:text-[#003D25]' : 'text-[#00552B] dark:text-[#C6A667] font-semibold'
+                  }`}
+                >
+                  {opt.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {plan !== 'once' ? (
+        <p className="text-[11px] text-[#00552B] dark:text-[#C6A667] font-medium leading-snug">
+          {t(
+            `Tiết kiệm ngay ${formatPrice(savingsVnd)} (-10%) · Ưu tiên mẻ rang mới nhất, đổi lịch hoặc tạm dừng miễn phí bất cứ lúc nào.`,
+            `Saving ${formatPrice(savingsVnd)} (-10%) · Priority fresh roast batches, pause or reschedule anytime.`
+          )}
+        </p>
+      ) : (
+        <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 leading-snug">
+          {t(
+            'Chọn Giao định kỳ (2 tuần hoặc 1 tháng) để giảm thêm 10% mọi đơn và không bao giờ hết hạt rang mới.',
+            'Switch to Auto-Deliver (every 2 weeks or monthly) to save an extra 10% on every batch.'
+          )}
+        </p>
+      )}
+    </div>
+  );
+};
 
 export const CartPage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
@@ -470,6 +578,12 @@ export const CartPage: React.FC = () => {
   const [previewDiscountVnd, setPreviewDiscountVnd] = useState(0);
   const [previewVoucherType, setPreviewVoucherType] = useState('');
   const [previewVoucherMsg, setPreviewVoucherMsg] = useState('');
+  const [deliveryPlan, setDeliveryPlanState] = useState<DeliveryPlan>(() => readDeliveryPlan());
+
+  const handleDeliveryPlanChange = (next: DeliveryPlan) => {
+    setDeliveryPlanState(next);
+    saveDeliveryPlan(next);
+  };
 
   useEffect(() => {
     fetchProductsWithFallback(new URLSearchParams())
@@ -555,13 +669,14 @@ export const CartPage: React.FC = () => {
   const effectiveShippingFee = previewVoucherType === 'free_shipping' ? 0 : cartShipping.feeVnd;
   const effectiveDiscount =
     previewVoucherType === 'free_shipping' || previewVoucherType === 'product_gift' ? 0 : previewDiscountVnd;
-  const estimatedGrandTotal = Math.max(0, cartSubtotalVnd - effectiveDiscount + effectiveShippingFee);
+  const subscriptionDiscount = deliveryPlan === 'once' ? 0 : Math.round(cartSubtotalVnd * 0.1);
+  const estimatedGrandTotal = Math.max(0, cartSubtotalVnd - effectiveDiscount - subscriptionDiscount + effectiveShippingFee);
 
   const freeShipRemaining = Math.max(0, CART_TIER1_FREESHIP_VND - cartSubtotalVnd);
   const giftTierRemaining = Math.max(0, CART_TIER2_GIFT_VND - cartSubtotalVnd);
   const progressPct = Math.min(100, Math.round((cartSubtotalVnd / CART_TIER2_GIFT_VND) * 100));
   const totalUnitQty = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const estEarnPoints = Math.floor(Math.max(0, cartSubtotalVnd - effectiveDiscount) / 10000);
+  const estEarnPoints = Math.floor(Math.max(0, cartSubtotalVnd - effectiveDiscount - subscriptionDiscount) / 10000);
 
   const upsellPicks = useMemo(() => {
     if (upsellCatalog.length === 0) return [];
@@ -672,8 +787,8 @@ export const CartPage: React.FC = () => {
             </h2>
             <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
               {t(
-                'Khám phá các dòng rang mộc 7 Cá Tính, hạt rang 5 bậc giá kg hoặc ghé Tạp chí để tìm đúng gu thưởng thức của bạn.',
-                'Explore 7-Personality single-origin roasts, 5-tier volume beans, or visit our Journal to discover your brew style.'
+                'Khám phá các dòng rang mộc 8 Linh Vật, hạt rang 5 bậc giá kg hoặc ghé Tạp chí để tìm đúng gu thưởng thức của bạn.',
+                'Explore 8-Personality single-origin roasts, 5-tier volume beans, or visit our Journal to discover your brew style.'
               )}
             </p>
           </div>
@@ -878,8 +993,8 @@ export const CartPage: React.FC = () => {
                     <div className="space-y-0.5">
                       <h2 className="text-sm sm:text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
                         {freeShipRemaining > 0
-                          ? t('Gợi ý bù đơn đủ Freeship 500k', 'Smart Add-Ons to Reach 500k Free Shipping')
-                          : t('Thường được mua kèm cùng mẻ rang mới', 'Popular Pairings With Fresh Roasts')}
+                          ? t('Mua Kèm Tiết Kiệm · Bù Đơn Đủ Freeship 500k', 'Smart Add-Ons · Reach 500k Free Shipping')
+                          : t('Mua Kèm Tiết Kiệm · Thường Chọn Cùng Mẻ Rang Mới', 'Popular Pairings With Fresh Roasts')}
                       </h2>
                       <p className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60">
                         {t(
@@ -968,6 +1083,15 @@ export const CartPage: React.FC = () => {
                   {t('Tóm tắt đơn hàng', 'Order Summary')}
                 </h2>
 
+                {/* Auto-Delivery Recurring Toggle (-10%) */}
+                <DeliveryPlanToggle
+                  plan={deliveryPlan}
+                  onChange={handleDeliveryPlanChange}
+                  savingsVnd={subscriptionDiscount}
+                  formatPrice={formatPrice}
+                  t={t}
+                />
+
                 {/* Voucher & Game Reward Input */}
                 <div className="space-y-2.5 pt-1 border-t border-[#202020]/8 dark:border-white/10">
                   <label className="text-xs font-semibold text-[#202020]/75 dark:text-[#F1EFEA]/75 flex items-center gap-1.5 pt-2">
@@ -1047,6 +1171,12 @@ export const CartPage: React.FC = () => {
                     <div className="flex justify-between text-[#00552B] dark:text-[#C6A667]">
                       <span>{t('Giảm giá voucher', 'Voucher Savings')}</span>
                       <span className="font-semibold tabular-nums">-{formatPrice(effectiveDiscount)}</span>
+                    </div>
+                  )}
+                  {subscriptionDiscount > 0 && (
+                    <div className="flex justify-between text-[#00552B] dark:text-[#C6A667]">
+                      <span>{t('Ưu đãi giao định kỳ (-10%)', 'Auto-Deliver Savings (-10%)')}</span>
+                      <span className="font-semibold tabular-nums">-{formatPrice(subscriptionDiscount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
@@ -1163,6 +1293,14 @@ export const CheckoutPage: React.FC = () => {
   const [confirmedOrder, setConfirmedOrder] = useState<any>(null);
   const [confirmedItems, setConfirmedItems] = useState<any[]>([]);
   const [confirmedMembership, setConfirmedMembership] = useState<any>(null);
+  const [deliveryPlan, setDeliveryPlanState] = useState<DeliveryPlan>(() => readDeliveryPlan());
+  const [confirmedDeliveryPlan, setConfirmedDeliveryPlan] = useState<DeliveryPlan>('once');
+  const [confirmedSubDiscount, setConfirmedSubDiscount] = useState<number>(0);
+
+  const handleDeliveryPlanChange = (next: DeliveryPlan) => {
+    setDeliveryPlanState(next);
+    saveDeliveryPlan(next);
+  };
 
   useEffect(() => {
     try {
@@ -1230,7 +1368,8 @@ export const CheckoutPage: React.FC = () => {
   const shippingFee = appliedVoucherType === 'free_shipping' ? 0 : shippingCalc.feeVnd;
   const effectiveVoucherDiscount =
     appliedVoucherType === 'free_shipping' || appliedVoucherType === 'product_gift' ? 0 : voucherDiscount;
-  const grandTotal = Math.max(0, cartSubtotalVnd - effectiveVoucherDiscount - pointsDiscount + shippingFee);
+  const subscriptionDiscount = deliveryPlan === 'once' ? 0 : Math.round(cartSubtotalVnd * 0.1);
+  const grandTotal = Math.max(0, cartSubtotalVnd - effectiveVoucherDiscount - subscriptionDiscount - pointsDiscount + shippingFee);
   const selectedPaymentOption = getPaymentOption(paymentMethod);
 
   const applyVoucher = useCallback(async (overrideCode?: string) => {
@@ -1320,6 +1459,11 @@ export const CheckoutPage: React.FC = () => {
     if (cart.length === 0) return;
     setSubmitting(true);
     try {
+      const planNote =
+        deliveryPlan === 'once'
+          ? ''
+          : `[Giao định kỳ -10%: ${getDeliveryPlanLabel(deliveryPlan, 'vi')}]`;
+      const submittedNotes = [notes.trim(), planNote].filter(Boolean).join(' | ');
       const res = await apiFetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1336,7 +1480,9 @@ export const CheckoutPage: React.FC = () => {
               : '',
           pointsToRedeem,
           paymentMethod,
-          notes,
+          deliveryPlan,
+          subscriptionDiscount,
+          notes: submittedNotes,
           invoiceInfo: requireInvoice
             ? {
                 required: true,
@@ -1364,6 +1510,8 @@ export const CheckoutPage: React.FC = () => {
         }
         setConfirmedItems(snapshotItems);
         setConfirmedOrder(d.order);
+        setConfirmedDeliveryPlan(deliveryPlan);
+        setConfirmedSubDiscount(subscriptionDiscount);
         setConfirmedMembership(d.membership || null);
         setPendingVoucherCode('');
         clearCart();
@@ -1371,6 +1519,7 @@ export const CheckoutPage: React.FC = () => {
           window.sessionStorage.removeItem('roar_gift_box_note');
           window.sessionStorage.removeItem('roar_gift_card_note');
           window.sessionStorage.removeItem('roar_use_points_discount');
+          window.sessionStorage.removeItem(DELIVERY_PLAN_KEY);
         } catch {
           // ignore
         }
@@ -1394,6 +1543,9 @@ export const CheckoutPage: React.FC = () => {
   };
 
   if (confirmedOrder) {
+    const finalConfirmedTotal = Math.max(0, Number(confirmedOrder.total || 0) - confirmedSubDiscount);
+    const confirmedDeliveryLabel =
+      confirmedDeliveryPlan !== 'once' ? getDeliveryPlanLabel(confirmedDeliveryPlan, lang) : undefined;
     return (
       <div className="max-w-[760px] mx-auto px-6 py-12">
         <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#00552B]/20 dark:border-white/10 p-6 sm:p-8 text-center space-y-5">
@@ -1479,8 +1631,14 @@ export const CheckoutPage: React.FC = () => {
           <div className="bg-[#F8F5EF] dark:bg-[#0E1512] p-4 rounded-lg text-sm space-y-1 text-left">
             <div className="flex justify-between">
               <span>{t('Tổng thanh toán:', 'Total Due:')}</span>
-              <span className="font-bold tabular-nums text-[#00552B] dark:text-[#C6A667]">{formatPrice(confirmedOrder.total)}</span>
+              <span className="font-bold tabular-nums text-[#00552B] dark:text-[#C6A667]">{formatPrice(finalConfirmedTotal)}</span>
             </div>
+            {confirmedDeliveryLabel && confirmedSubDiscount > 0 && (
+              <div className="flex justify-between text-xs text-[#00552B] dark:text-[#C6A667]">
+                <span>{confirmedDeliveryLabel}</span>
+                <span className="font-mono font-semibold tabular-nums">-{formatPrice(confirmedSubDiscount)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
               <span>{t('Phương thức:', 'Method:')}</span>
               <span className="font-semibold">
@@ -1506,7 +1664,7 @@ export const CheckoutPage: React.FC = () => {
             orderNumber={confirmedOrder.orderNumber}
             customerEmail={confirmedOrder.customerEmail || customerEmail}
             paymentMethod={confirmedOrder.paymentMethod || paymentMethod}
-            totalVnd={confirmedOrder.total}
+            totalVnd={finalConfirmedTotal}
           />
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -1523,9 +1681,11 @@ export const CheckoutPage: React.FC = () => {
                     paymentMethod: confirmedOrder.paymentMethod || paymentMethod,
                     subtotal: confirmedOrder.subtotal ?? cartSubtotalVnd,
                     discountAmount: confirmedOrder.discountAmount ?? 0,
+                    subscriptionDiscount: confirmedSubDiscount,
+                    deliveryPlanLabel: confirmedDeliveryLabel,
                     pointsDiscount: confirmedOrder.pointsDiscount ?? 0,
                     shippingFee: confirmedOrder.shippingFee ?? 0,
-                    total: confirmedOrder.total,
+                    total: finalConfirmedTotal,
                     items: confirmedItems,
                     invoiceInfo: confirmedOrder.invoiceInfo,
                   },
@@ -1795,6 +1955,14 @@ export const CheckoutPage: React.FC = () => {
               </div>
             ))}
           </div>
+
+          <DeliveryPlanToggle
+            plan={deliveryPlan}
+            onChange={handleDeliveryPlanChange}
+            savingsVnd={subscriptionDiscount}
+            formatPrice={formatPrice}
+            t={t}
+          />
 
           <div className="space-y-2.5">
             {/* Dynamic Upsell & Discount Milestone Status Bar */}
@@ -2123,6 +2291,12 @@ export const CheckoutPage: React.FC = () => {
               <div className="flex justify-between text-[#00552B] dark:text-[#C6A667]">
                 <span>{t('Giảm giá voucher', 'Voucher Discount')}</span>
                 <span className="tabular-nums">-{formatPrice(voucherDiscount)}</span>
+              </div>
+            )}
+            {subscriptionDiscount > 0 && (
+              <div className="flex justify-between text-[#00552B] dark:text-[#C6A667]">
+                <span>{t('Ưu đãi giao định kỳ (-10%)', 'Auto-Deliver Savings (-10%)')}</span>
+                <span className="tabular-nums">-{formatPrice(subscriptionDiscount)}</span>
               </div>
             )}
             {appliedVoucherType === 'product_gift' && appliedPromoMeta && (
