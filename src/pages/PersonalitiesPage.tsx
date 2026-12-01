@@ -59,7 +59,7 @@ export const PersonalitiesPage: React.FC = () => {
               : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020] dark:text-[#F1EFEA]'
         }
       >
-        <div className="max-w-[1100px] mx-auto px-6 py-12 space-y-10">
+        <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
           <Link
             to={localePath('/personalities')}
             className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline ${accentColor}`}
@@ -371,7 +371,7 @@ export const PersonalitiesPage: React.FC = () => {
   const dragonPersonality = personalities.find((p) => p.slug === 'dragon');
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10">
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-3xl space-y-2.5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">

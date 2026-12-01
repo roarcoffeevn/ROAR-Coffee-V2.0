@@ -55,6 +55,7 @@ const FarmMembershipPage = lazyNamedWithRetry(() => import('./pages/StoryPages')
 const FarmToCupPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'FarmToCupPage');
 const OriginsPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'OriginsPage');
 const SignatureReservePage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'SignatureReservePage');
+const AffiliateMiniShopPage = lazyNamedWithRetry(() => import('./pages/AffiliateMiniShopPage'), 'AffiliateMiniShopPage');
 
 function RouteLoadingFallback() {
   return (
@@ -242,6 +243,11 @@ function renderPublicRoutes() {
     <Route path="category/green-coffee" element={<ShopPage defaultCategory="green_bean" />} />
     <Route path="b2b" element={<PartnersPage />} />
     <Route path="track-order" element={<OrderTrackPage />} />
+    <Route path="tra-cuu-don-hang" element={<OrderTrackPage />} />
+    <Route path="dai-su" element={<AffiliateMiniShopPage />} />
+    <Route path="dai-su/:code" element={<AffiliateMiniShopPage />} />
+    <Route path="ambassador" element={<AffiliateMiniShopPage />} />
+    <Route path="ambassador/:code" element={<AffiliateMiniShopPage />} />
     <Route path="product/:slug" element={<ProductDetailPage />} />
     <Route path="personalities" element={<PersonalitiesPage />} />
     <Route path="personalities/:slug" element={<PersonalitiesPage />} />

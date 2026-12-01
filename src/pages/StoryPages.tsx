@@ -202,7 +202,7 @@ export const BrewingGuidePage: React.FC = () => {
     );
 
   return (
-    <div className="max-w-[1100px] mx-auto px-6 py-14 space-y-10">
+    <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
@@ -388,7 +388,7 @@ export const SignatureReservePage: React.FC = () => {
 
   return (
     <div className="bg-[#0B0B0B] text-[#F8F5EF]">
-      <section className="max-w-[1280px] mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-9 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#C6A667]">
@@ -435,7 +435,7 @@ export const SignatureReservePage: React.FC = () => {
       </section>
 
       {/* Interactive Digital Booklet */}
-      <section id="gifting" className="border-t border-white/10 py-16">
+      <section id="gifting" className="border-t border-white/10 py-7 sm:py-9">
         <div className="max-w-[960px] mx-auto px-6 space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-[#C6A667]">
@@ -527,7 +527,7 @@ export const FarmMembershipPage: React.FC = () => {
     );
 
   return (
-    <div className="max-w-[1100px] mx-auto px-6 py-14 space-y-10">
+    <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-3 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">

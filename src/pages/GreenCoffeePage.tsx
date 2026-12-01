@@ -77,9 +77,9 @@ export const GreenCoffeePage: React.FC = () => {
   return (
     <div className="bg-[#F8F5EF] dark:bg-[#0E1512]">
       {/* B2B Green Coffee Banner */}
-      <section className="bg-[#003D25] text-white py-14">
-        <div className="max-w-[1280px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <ScrollReveal variant="header" className="lg:col-span-7 space-y-4">
+      <section className="bg-[#003D25] text-white py-7 sm:py-9">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <ScrollReveal variant="header" className="lg:col-span-7 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6A667]">
               {t('Cà phê Nhân xanh B2B & Xuất khẩu', 'Green Coffee Beans · B2B Commercial Matrix')}
             </p>
@@ -141,9 +141,9 @@ export const GreenCoffeePage: React.FC = () => {
         </div>
       </section>
 
-      <div className="max-w-[1280px] mx-auto px-6 py-12 space-y-8">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
         {/* Terminology & Accuracy Banner */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10 text-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white dark:bg-[#16221C] p-4 rounded-xl border border-[#202020]/10 dark:border-white/10 text-xs">
           <div>
             <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] block">NAT · Natural Process</span>
             <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Chế biến khô nguyên quả', 'Dry sun-dried whole cherry')}</span>

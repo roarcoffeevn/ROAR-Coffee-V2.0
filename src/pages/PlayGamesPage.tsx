@@ -38,6 +38,7 @@ import {
   PackageOpen,
   Palette,
   Pickaxe,
+  Play,
   Scissors,
   ScrollText,
   Search,
@@ -91,8 +92,18 @@ import { GameDuelChallengeBanner, type IncomingDuel } from '../components/GameDu
 import { ReferralMilestoneBar } from '../components/ReferralMilestoneBar';
 import { WeeklyTournamentHub } from '../components/WeeklyTournamentHub';
 import { CommunityReferralHub } from '../components/games/CommunityReferralHub';
+import { FireworksOverlay } from '../components/games/FireworksOverlay';
 import { RoarArmoryModal } from '../components/games/RoarArmoryModal';
-import { gameSound } from '../components/games/RoarGamesSound';
+import {
+  DJ_SOUNDTRACKS,
+  gameSound,
+  type DjTrackId,
+} from '../components/games/RoarGamesSound';
+import {
+  LiveAudioEqBars,
+  RoarStageVfxOverlay,
+  type GraphicsQualityMode,
+} from '../components/games/RoarStageVfxOverlay';
 import {
   computeArmoryBuffs,
   loadArmoryState,
@@ -329,12 +340,23 @@ export const PlayGamesPage: React.FC = () => {
       : 'wheel');
 
   const [activeGame, setActiveGame] = useState<GameKey>(resolvedInitialGame);
+  const [startedGameSession, setStartedGameSession] = useState<GameKey | null>(null);
   const [lastPlayedGame, setLastPlayedGame] = useState<string>(initialLocalHub.lastPlayedGame || '');
+
+  useEffect(() => {
+    setStartedGameSession(null);
+  }, [activeGame]);
   const [copiedGameKey, setCopiedGameKey] = useState<GameKey | null>(null);
   const [activeCategory, setActiveCategory] = useState<GameCategoryKey>('all');
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [sfxMuted, setSfxMuted] = useState<boolean>(() => gameSound.muted);
   const [lofiOn, setLofiOn] = useState<boolean>(false);
+  const [activeDjTrack, setActiveDjTrack] = useState<DjTrackId | null>(null);
+  const [hifiBoostOn, setHifiBoostOn] = useState<boolean>(() => gameSound.hifiMode);
+  const [audioVolume, setAudioVolume] = useState<number>(() => Math.round(gameSound.masterVolume * 100));
+  const [graphicsMode, setGraphicsMode] = useState<GraphicsQualityMode>('ultra');
+  const [studioDeckOpen, setStudioDeckOpen] = useState<boolean>(false);
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const [configs, setConfigs] = useState<GameConfigRecord[]>(DEFAULT_GAME_CONFIGS);
   const [rewards, setRewards] = useState<GameRewardRecord[]>(
     DEFAULT_GAME_REWARDS.map((r, idx) => ({ ...r, id: idx + 1 }))
@@ -1056,18 +1078,18 @@ export const PlayGamesPage: React.FC = () => {
   useEffect(() => {
     return () => {
       gameSound.stopLofi();
+      gameSound.stopDjTrack();
       gameSound.stopGameBgm();
     };
   }, []);
 
   const handleToggleGlobalSfx = useCallback(() => {
     const nextMuted = !sfxMuted;
-    gameSound.muted = nextMuted;
+    gameSound.setMuted(nextMuted);
     setSfxMuted(nextMuted);
     if (nextMuted) {
-      gameSound.stopLofi();
-      gameSound.stopGameBgm();
       setLofiOn(false);
+      setActiveDjTrack(null);
     } else {
       gameSound.tick();
     }
@@ -1078,9 +1100,60 @@ export const PlayGamesPage: React.FC = () => {
       gameSound.muted = false;
       setSfxMuted(false);
     }
-    const nowPlaying = gameSound.toggleLofi();
-    setLofiOn(nowPlaying);
-  }, [sfxMuted]);
+    if (lofiOn || activeDjTrack) {
+      gameSound.stopLofi();
+      gameSound.stopDjTrack();
+      setLofiOn(false);
+      setActiveDjTrack(null);
+    } else {
+      const started = gameSound.startDjTrack('neon_edm');
+      setLofiOn(started);
+      setActiveDjTrack(started ? 'neon_edm' : null);
+    }
+  }, [sfxMuted, lofiOn, activeDjTrack]);
+
+  const handleSelectDjTrack = useCallback(
+    (trackId: DjTrackId) => {
+      if (sfxMuted) {
+        gameSound.muted = false;
+        setSfxMuted(false);
+      }
+      if (activeDjTrack === trackId) {
+        gameSound.stopDjTrack();
+        gameSound.stopLofi();
+        setActiveDjTrack(null);
+        setLofiOn(false);
+        return;
+      }
+      const ok = gameSound.startDjTrack(trackId);
+      setActiveDjTrack(ok ? trackId : null);
+      setLofiOn(ok);
+      if (ok) {
+        const meta = DJ_SOUNDTRACKS.find((tr) => tr.id === trackId);
+        if (meta) {
+          gameSound.emitVfx('combo', 1.1, meta.accent);
+        }
+      }
+    },
+    [sfxMuted, activeDjTrack]
+  );
+
+  const handleToggleHifiMode = useCallback(() => {
+    const next = !hifiBoostOn;
+    gameSound.setHifiMode(next);
+    setHifiBoostOn(next);
+    gameSound.tick();
+  }, [hifiBoostOn]);
+
+  const handleVolumeChange = useCallback((pct: number) => {
+    setAudioVolume(pct);
+    gameSound.setVolume(pct / 100);
+  }, []);
+
+  const activeDjMeta = useMemo(
+    () => DJ_SOUNDTRACKS.find((tr) => tr.id === activeDjTrack) || null,
+    [activeDjTrack]
+  );
 
   const handleSelectCategory = useCallback(
     (cat: GameCategoryKey) => {
@@ -1941,17 +2014,46 @@ export const PlayGamesPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleToggleGlobalLofi}
-                    title={lofiOn ? t('Tắt nhạc Lo-Fi Chill', 'Mute Chill Lo-Fi BGM') : t('Bật nhạc Lo-Fi Chill', 'Play Chill Lo-Fi BGM')}
-                    aria-label={t('Nhạc nền Chill Lo-Fi', 'Chill Lo-Fi BGM')}
-                    className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors cursor-pointer ${
+                    title={
+                      lofiOn
+                        ? t('Đang phát nhạc Game · Nhấn để dừng', 'Playing Game Music · Click to stop')
+                        : t('Bật nhanh nhạc Arcade EDM sôi động', 'Quick-play Neon Arcade EDM')
+                    }
+                    aria-label={t('Bật/tắt nhạc game', 'Toggle game soundtrack')}
+                    className={`inline-flex items-center justify-center gap-1 h-7 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                       lofiOn
                         ? 'border-[#C6A667] bg-[#C6A667]/20 text-[#8C6D32] dark:text-[#FDE68A]'
                         : isGameFullscreen
-                          ? 'border-white/15 bg-white/5 text-white/75 hover:border-[#C6A667]'
-                          : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:border-[#00552B] dark:hover:border-[#C6A667]'
+                          ? 'border-white/15 bg-white/5 text-white/80 hover:border-[#C6A667]'
+                          : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B] dark:hover:border-[#C6A667]'
                     }`}
                   >
-                    <Music className="w-3.5 h-3.5" />
+                    <LiveAudioEqBars active={lofiOn} accent={activeDjMeta?.accent || '#C6A667'} />
+                    <span className="hidden md:inline">
+                      {activeDjMeta ? activeDjMeta.nameVi.split(' ')[0] : t('Nhạc', 'DJ')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameSound.tick();
+                      setStudioDeckOpen((v) => !v);
+                    }}
+                    title={t('Mở Bảng Âm Thanh Hi-Fi, 6 Nhạc Game & Đồ Họa VFX', 'Open Hi-Fi Studio Audio, 6 DJ Tracks & VFX Deck')}
+                    aria-label={t('Âm thanh Hi-Fi & Đồ họa VFX', 'Hi-Fi Audio & VFX Studio')}
+                    className={`inline-flex items-center justify-center gap-1 h-7 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      studioDeckOpen
+                        ? 'bg-[#00552B] text-[#FDE68A] border-[#C6A667]'
+                        : isGameFullscreen
+                          ? 'border-[#C6A667]/45 bg-[#C6A667]/15 text-[#FDE68A] hover:bg-[#C6A667]/25'
+                          : 'border-[#00552B]/30 dark:border-[#C6A667]/40 bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#FDE68A] hover:bg-[#00552B]/20'
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3 shrink-0" />
+                    <span className="hidden sm:inline">
+                      {graphicsMode === 'ultra' ? 'Hi-Fi · HD+' : 'Hi-Fi · FX'}
+                    </span>
                   </button>
 
                   {!isGameFullscreen && (
@@ -2096,13 +2198,209 @@ export const PlayGamesPage: React.FC = () => {
               )}
             </div>
 
+            {/* Expandable ROAR Hi-Fi Studio Audio, 6 Pumping DJ Tracks & Ultra HD+ VFX Deck */}
+            {studioDeckOpen && (
+              <div className="mb-2.5 p-3 rounded-xl bg-[#071B13] text-[#F8F5EF] border border-[#C6A667]/45 shadow-lg space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg bg-[#C6A667]/20 border border-[#C6A667]/50 text-[#FDE68A] flex items-center justify-center">
+                      <Music className="w-3.5 h-3.5" />
+                    </span>
+                    <div>
+                      <div className="text-xs font-bold text-[#FDE68A]">
+                        {t('ROAR Hi-Fi Studio Audio & Đồ Họa VFX', 'ROAR Hi-Fi Studio Audio & VFX Deck')}
+                      </div>
+                      <div className="text-[10.5px] text-white/65">
+                        {t(
+                          '6 bản nhạc game sôi động · Stereo Hall Reverb · Sub-Bass EQ · Hiệu ứng ánh sáng & sét đồng bộ',
+                          '6 pumping soundtracks · Stereo Hall Reverb · Sub-Bass EQ · Synced cinema VFX'
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (sfxMuted) {
+                          gameSound.muted = false;
+                          setSfxMuted(false);
+                        }
+                        gameSound.triggerEpicShowcase();
+                      }}
+                      className="px-2.5 py-1 rounded-md bg-[#C6A667] hover:bg-[#d8ba7c] text-[#111111] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Zap className="w-3 h-3" />
+                      <span>{t('Thử VFX Hoành Tráng', 'Test Epic VFX')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStudioDeckOpen(false)}
+                      aria-label={t('Đóng bảng Studio', 'Close Studio Deck')}
+                      className="w-6 h-6 rounded-md bg-white/10 hover:bg-white/20 text-white/80 inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 6 Multi-Genre Energetic Game Soundtracks */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold uppercase tracking-wider text-[#C6A667]">
+                      {t('Chọn Nhạc Nền Game Sôi Động (6 Phong Cách)', 'Choose Game Soundtrack (6 Genres)')}
+                    </span>
+                    {activeDjTrack && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameSound.stopDjTrack();
+                          gameSound.stopLofi();
+                          setActiveDjTrack(null);
+                          setLofiOn(false);
+                        }}
+                        className="text-red-300 hover:text-red-200 font-semibold cursor-pointer"
+                      >
+                        {t('Tắt nhạc', 'Stop Music')}
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5">
+                    {DJ_SOUNDTRACKS.map((tr) => {
+                      const isPlaying = activeDjTrack === tr.id;
+                      return (
+                        <button
+                          key={tr.id}
+                          type="button"
+                          onClick={() => handleSelectDjTrack(tr.id)}
+                          className={`px-2.5 py-2 rounded-lg border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                            isPlaying
+                              ? 'bg-[#C6A667]/20 border-[#C6A667] text-white shadow-sm'
+                              : 'bg-white/[0.05] hover:bg-white/[0.11] border-white/10 text-white/85'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: tr.accent }}
+                              />
+                              <span className="text-[11px] font-bold truncate">
+                                {lang === 'en' ? tr.nameEn : tr.nameVi}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-white/60 truncate mt-0.5">
+                              {lang === 'en' ? tr.vibeEn : tr.vibeVi}
+                            </div>
+                          </div>
+                          <div className="shrink-0 flex flex-col items-end gap-0.5">
+                            <span className="font-mono text-[9.5px] font-bold text-[#C6A667] tabular-nums">
+                              {tr.bpm} BPM
+                            </span>
+                            {isPlaying && <LiveAudioEqBars active accent={tr.accent} />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Hi-Fi Mastering & Graphics Quality Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1.5 border-t border-white/10 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 bg-white/[0.05] rounded-lg px-2.5 py-1.5 border border-white/10">
+                    <div>
+                      <div className="font-bold text-white">{t('Hi-Fi Bass + 3D Reverb', 'Hi-Fi Bass + 3D Hall')}</div>
+                      <div className="text-[10px] text-white/60">{t('Âm thanh vòm sắc nét', 'Studio EQ & stereo depth')}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleHifiMode}
+                      className={`px-2.5 py-1 rounded-md font-extrabold text-[10.5px] cursor-pointer transition-colors ${
+                        hifiBoostOn
+                          ? 'bg-emerald-500 text-[#04170F]'
+                          : 'bg-white/10 text-white/75'
+                      }`}
+                    >
+                      {hifiBoostOn ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 bg-white/[0.05] rounded-lg px-2.5 py-1.5 border border-white/10">
+                    <span className="font-bold text-white whitespace-nowrap">
+                      {t('Âm lượng', 'Volume')} {audioVolume}%
+                    </span>
+                    <input
+                      type="range"
+                      min={15}
+                      max={100}
+                      step={5}
+                      value={audioVolume}
+                      onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                      aria-label={t('Âm lượng tổng', 'Master volume')}
+                      className="w-24 accent-[#C6A667] cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1.5 bg-white/[0.05] rounded-lg px-2.5 py-1.5 border border-white/10">
+                    <span className="font-bold text-white whitespace-nowrap">{t('Đồ họa VFX', 'VFX')}</span>
+                    <div className="inline-flex items-center gap-1">
+                      {(
+                        [
+                          { id: 'ultra' as const, vi: 'Ultra HD+', en: 'Ultra+' },
+                          { id: 'balanced' as const, vi: 'Chuẩn', en: 'Std' },
+                          { id: 'minimal' as const, vi: 'Tắt', en: 'Off' },
+                        ]
+                      ).map((mode) => (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => {
+                            gameSound.tick();
+                            setGraphicsMode(mode.id);
+                          }}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
+                            graphicsMode === mode.id
+                              ? 'bg-[#C6A667] text-[#111111]'
+                              : 'bg-white/10 text-white/70 hover:text-white'
+                          }`}
+                        >
+                          {lang === 'en' ? mode.en : mode.vi}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div
+              ref={stageContainerRef}
               className={
                 isGameFullscreen
-                  ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain px-1.5 sm:px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col justify-start'
-                  : 'min-w-0'
+                  ? 'relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-1.5 sm:px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col justify-start'
+                  : `relative min-w-0 rounded-xl transition-all ${
+                      graphicsMode === 'ultra'
+                        ? 'p-1 sm:p-1.5 bg-gradient-to-b from-[#071D14] via-[#0B241A] to-[#071811] border border-[#C6A667]/35 shadow-[0_12px_36px_-14px_rgba(0,85,43,0.55),inset_0_1px_0_rgba(253,230,138,0.22)]'
+                        : ''
+                    }`
               }
             >
+            {graphicsMode === 'ultra' && !isGameFullscreen && (
+              <>
+                <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#C6A667]/80 rounded-tl-xl z-20" />
+                <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#C6A667]/80 rounded-tr-xl z-20" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#C6A667]/80 rounded-bl-xl z-20" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#C6A667]/80 rounded-br-xl z-20" />
+              </>
+            )}
+
+            <RoarStageVfxOverlay
+              quality={graphicsMode}
+              musicActive={lofiOn || Boolean(activeDjTrack)}
+              accentColor={activeDjMeta?.accent || '#C6A667'}
+              containerRef={stageContainerRef}
+            />
+
             {!isGameFullscreen && (
               <GameDuelChallengeBanner
                 activeGame={activeGame}
@@ -2115,6 +2413,7 @@ export const PlayGamesPage: React.FC = () => {
               />
             )}
 
+            <div className={graphicsMode === 'ultra' ? 'relative z-10 [&_canvas]:contrast-[1.05] [&_canvas]:saturate-[1.12]' : 'relative z-10'}>
             <GameStageErrorBoundary gameKey={activeGame} lang={lang}>
             <React.Suspense
               fallback={
@@ -2131,6 +2430,105 @@ export const PlayGamesPage: React.FC = () => {
                   'This mini-game is currently being updated with fresh rewards. Please try another game!'
                 )}
               </div>
+            ) : startedGameSession !== activeGame ? (
+              (() => {
+                const activeMeta = gameMetaList.find((g) => g.key === activeGame);
+                const freeLeft = remainingFreeToday[activeGame] ?? 0;
+                const bestScore = gameProgressMap[activeGame]?.best_score || 0;
+                const activeTitle = lang === 'en' ? currentConfig.title_en : currentConfig.title_vi;
+                const activeDesc =
+                  (lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi) ||
+                  (activeMeta ? (lang === 'en' ? activeMeta.tagEn : activeMeta.tagVi) : '');
+                const musicPlaying = Boolean(activeDjTrack) || lofiOn;
+                return (
+                  <div className="relative overflow-hidden rounded-xl bg-gradient-to-b from-[#071F16] via-[#0B2A1E] to-[#061710] border border-[#C6A667]/35 px-4 py-5 sm:px-6 sm:py-7 text-center text-[#F8F5EF] min-h-[250px] sm:min-h-[300px] flex flex-col items-center justify-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(198,166,103,0.18),transparent_58%)]"
+                    />
+                    <div className="relative z-10 w-full max-w-md mx-auto flex flex-col items-center">
+                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#C6A667]/15 border border-[#C6A667]/45 text-[#C6A667] flex items-center justify-center shadow-[0_0_22px_rgba(198,166,103,0.22)] mb-2.5">
+                        <span className="scale-110">{activeMeta?.icon || <Gamepad2 className="w-5 h-5" />}</span>
+                      </div>
+
+                      <h3 className="text-lg sm:text-xl font-serif font-bold text-white leading-tight">
+                        {activeTitle}
+                      </h3>
+
+                      {activeDesc && (
+                        <p className="mt-1.5 text-xs text-[#F8F5EF]/80 leading-snug max-w-sm line-clamp-2">
+                          {activeDesc}
+                        </p>
+                      )}
+
+                      <div className="mt-3.5 w-full grid grid-cols-3 gap-2 border-y border-white/10 py-2 text-center">
+                        <div>
+                          <div className="text-[10px] text-white/55">
+                            {t('Lượt miễn phí', 'Free Today')}
+                          </div>
+                          <div className="text-sm font-extrabold text-[#C6A667] tabular-nums">
+                            {freeLeft}
+                          </div>
+                        </div>
+                        <div className="border-x border-white/10">
+                          <div className="text-[10px] text-white/55">
+                            {t('Kỷ lục', 'Best')}
+                          </div>
+                          <div className="text-sm font-extrabold text-white tabular-nums">
+                            {bestScore > 0 ? bestScore.toLocaleString('vi-VN') : '—'}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-white/55">
+                            {t('Âm thanh', 'Audio')}
+                          </div>
+                          <div className="text-xs font-bold text-emerald-300 truncate px-1">
+                            {sfxMuted
+                              ? t('Tắt tiếng', 'Muted')
+                              : musicPlaying
+                              ? t('Nhạc + SFX', 'Music + SFX')
+                              : t('SFX bật', 'SFX On')}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2 w-full">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            gameSound.dojoGong();
+                            gameSound.emitVfx('combo', 1.15, '#C6A667');
+                            setStartedGameSession(activeGame);
+                          }}
+                          className="w-full sm:w-auto min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#C6A667] hover:bg-[#d8b878] active:scale-[0.98] text-[#111111] font-extrabold text-sm shadow-[0_8px_22px_-6px_rgba(198,166,103,0.55)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                          <Play className="w-4 h-4 fill-current" />
+                          <span>{t('Bắt đầu chơi ngay', 'Start Game Now')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (musicPlaying) {
+                              setStudioDeckOpen(true);
+                            } else {
+                              handleSelectDjTrack(DJ_SOUNDTRACKS[0].id);
+                            }
+                          }}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+                        >
+                          <Music className="w-3.5 h-3.5 text-[#C6A667]" />
+                          <span>
+                            {musicPlaying
+                              ? t('Đổi nhạc DJ', 'Switch DJ')
+                              : t('Bật nhạc DJ', 'DJ Music')}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()
             ) : activeGame === 'wheel' ? (
               <LuckyWheelGame
                 lang={lang}
@@ -3416,6 +3814,7 @@ export const PlayGamesPage: React.FC = () => {
             </React.Suspense>
             </GameStageErrorBoundary>
             </div>
+            </div>
 
             {/* Share-to-Unlock Extra Play (+1 Free Play across all 59 games, up to 2/day) + Social Share Bar */}
             {!isGameFullscreen && (
@@ -3818,8 +4217,9 @@ export const PlayGamesPage: React.FC = () => {
 
       {/* Win Result Celebration Modal */}
       {resultModal && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white dark:bg-[#16221C] border border-[#C6A667]/50 rounded-2xl max-w-md w-full max-h-[90svh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-3.5 sm:space-y-5 relative">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <FireworksOverlay active={!resultModal.isDemo && graphicsMode !== 'minimal'} withSound={!sfxMuted} />
+          <div className="bg-white dark:bg-[#16221C] border-2 border-[#C6A667]/65 rounded-2xl max-w-md w-full max-h-[90svh] overflow-y-auto p-4 sm:p-6 shadow-[0_24px_60px_-12px_rgba(198,166,103,0.45)] space-y-3.5 sm:space-y-5 relative z-30">
             <button
               type="button"
               onClick={() => setResultModal(null)}

@@ -94,28 +94,28 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-[#003D25] text-[#F8F5EF] pb-20 lg:pb-0">
-      <div className="max-w-[1280px] mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 border-b border-white/10">
+    <footer className="bg-[#003D25] text-[#F8F5EF] pb-16 lg:pb-0">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-x-5 gap-y-6 border-b border-white/10">
         {/* Brand Column with Adaptive Logo (vertical on desktop, horizontal on mobile) */}
-        <div className="lg:col-span-4 space-y-5">
+        <div className="col-span-2 sm:col-span-3 lg:col-span-4 space-y-2.5">
           <AdaptiveLogo variant="auto" surface="dark" size="sm" />
-          <p className="text-xs tracking-[0.16em] uppercase text-[#C6A667] font-medium">
+          <p className="text-[11px] tracking-[0.14em] uppercase text-[#C6A667] font-medium">
             {lang === 'vi'
               ? settings.tagline_vi || 'KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.'
               : settings.tagline_en || 'IGNITING COURAGE. DEFINING CHARACTER.'}
           </p>
-          <p className="text-sm text-[#F8F5EF]/75 leading-relaxed max-w-sm">
+          <p className="text-xs text-[#F8F5EF]/75 leading-relaxed max-w-sm">
             {t(
-              'Thương hiệu cà phê Việt Nam kết nối bản sắc vùng nguyên liệu Tây Nguyên, quy chuẩn nhân xanh chuyên nghiệp và trải nghiệm thưởng thức đương đại.',
-              'A distinctive Vietnamese coffee brand uniting authentic highland origins, disciplined green bean sourcing, and modern coffee culture.'
+              'Thương hiệu cà phê Việt Nam kết nối bản sắc vùng nguyên liệu Tây Nguyên và quy chuẩn rang xay chuyên nghiệp.',
+              'Vietnamese coffee brand uniting authentic highland origins and disciplined craft roasting.'
             )}
           </p>
 
-          <form onSubmit={handleSubscribe} className="pt-2 space-y-2 max-w-sm">
-            <label htmlFor="footer-newsletter" className="block text-xs font-medium text-[#F8F5EF]/90">
-              {t('Đăng ký Bản tin Cà phê & Lô thu hoạch mới', 'Subscribe for Roast Releases & Harvest Notes')}
+          <form onSubmit={handleSubscribe} className="pt-1 space-y-1.5 max-w-sm">
+            <label htmlFor="footer-newsletter" className="block text-[11px] font-medium text-[#F8F5EF]/85">
+              {t('Đăng ký nhận bản tin & lô thu hoạch mới', 'Subscribe for Roast Releases & Harvest Notes')}
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <input
                 id="footer-newsletter"
                 type="email"
@@ -123,12 +123,12 @@ export const Footer: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="email@domain.com"
-                className="flex-1 bg-white/10 border border-white/20 rounded px-3 py-2 text-sm text-white placeholder:text-white/45 focus:outline-none focus:border-[#C6A667]"
+                className="flex-1 bg-white/10 border border-white/20 rounded px-2.5 py-1.5 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-[#C6A667]"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 bg-[#C6A667] text-[#111111] text-xs font-semibold rounded hover:bg-[#d4b67a] transition-colors cursor-pointer disabled:opacity-60"
+                className="px-3.5 py-1.5 bg-[#C6A667] text-[#111111] text-xs font-semibold rounded hover:bg-[#d4b67a] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
                 {t('Đăng ký', 'Join')}
               </button>
@@ -137,11 +137,11 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Products */}
-        <div className="lg:col-span-2 space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#C6A667]">
+        <div className="col-span-1 lg:col-span-2 space-y-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
             {t('Sản phẩm', 'Products')}
           </h3>
-          <ul className="space-y-2 text-sm text-[#F8F5EF]/80">
+          <ul className="space-y-1 text-xs text-[#F8F5EF]/80 leading-snug">
             <li>
               <Link to={localePath('/coffee/roasted')} className="hover:text-white">
                 {t('Cà phê rang xay', 'Roasted Coffee')}
@@ -211,11 +211,11 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Brand & Discovery */}
-        <div className="lg:col-span-2 space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#C6A667]">
+        <div className="col-span-1 lg:col-span-2 space-y-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
             {t('Khám phá', 'Discover')}
           </h3>
-          <ul className="space-y-2 text-sm text-[#F8F5EF]/80">
+          <ul className="space-y-1 text-xs text-[#F8F5EF]/80 leading-snug">
             <li>
               <Link to={localePath('/about')} className="hover:text-white">
                 {t('Về ROAR COFFEE', 'About ROAR COFFEE')}
@@ -265,11 +265,11 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* B2B & Customer Care */}
-        <div className="lg:col-span-2 space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#C6A667]">
+        <div className="col-span-1 lg:col-span-2 space-y-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
             {t('Đối tác & Dịch vụ', 'Partners & Care')}
           </h3>
-          <ul className="space-y-2 text-sm text-[#F8F5EF]/80">
+          <ul className="space-y-1 text-xs text-[#F8F5EF]/80 leading-snug">
             <li>
               <Link to={localePath('/partners')} className="hover:text-white">
                 {t('Bán sỉ & HORECA', 'Wholesale & HORECA')}
@@ -283,6 +283,11 @@ export const Footer: React.FC = () => {
             <li>
               <Link to={localePath('/account')} className="hover:text-white">
                 {t('Thành viên ROAR COFFEE', 'ROAR COFFEE Members')}
+              </Link>
+            </li>
+            <li>
+              <Link to={localePath('/dai-su')} className="hover:text-white text-[#C6A667] font-medium">
+                {t('Đại Sứ ROAR (Hoa hồng 8%)', 'ROAR Ambassador (8% Comm.)')}
               </Link>
             </li>
             <li>
@@ -309,22 +314,22 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Contact */}
-        <div className="lg:col-span-2 space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#C6A667]">
+        <div className="col-span-1 lg:col-span-2 space-y-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
             {t('Liên hệ', 'Contact')}
           </h3>
-          <div className="space-y-2 text-sm text-[#F8F5EF]/80">
-            <p>{settings.contact_email || 'hello@roarcoffee.vn'}</p>
-            <p>{settings.b2b_email || 'b2b@roarcoffee.vn'}</p>
-            <p className="text-xs text-[#F8F5EF]/60">
+          <div className="space-y-1 text-xs text-[#F8F5EF]/80">
+            <p className="truncate">{settings.contact_email || 'hello@roarcoffee.vn'}</p>
+            <p className="truncate">{settings.b2b_email || 'b2b@roarcoffee.vn'}</p>
+            <p className="text-[11px] text-[#F8F5EF]/60">
               {lang === 'vi'
                 ? settings.office_address_vi || 'TP. Hồ Chí Minh, Việt Nam'
                 : settings.office_address_en || 'Ho Chi Minh City, Vietnam'}
             </p>
           </div>
-          <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-[#F8F5EF]/75">
+          <div className="pt-1 flex flex-wrap items-center gap-2.5 text-[11px] text-[#F8F5EF]/75">
             <Link to={localePath('/contact')} className="underline underline-offset-4 hover:text-white">
-              {t('Gửi yêu cầu liên hệ', 'Contact Form')}
+              {t('Gửi liên hệ', 'Contact Form')}
             </Link>
             <PWAInstallButton variant="footer" />
           </div>
@@ -333,7 +338,7 @@ export const Footer: React.FC = () => {
 
       {/* Website Visitor & Live Online Counter Bar */}
       <div className="border-b border-white/10 bg-[#002D1B]/60">
-        <div className="max-w-[1280px] mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#F8F5EF]/80">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#F8F5EF]/80">
           <div className="flex items-center gap-2 font-medium text-[#C6A667]">
             <BarChart3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('Thống kê truy cập website', 'Website Traffic Statistics')}</span>
@@ -434,7 +439,7 @@ export const Footer: React.FC = () => {
         ].filter((item) => item.enabled);
 
         return (
-          <div className="max-w-[1280px] mx-auto px-6 sm:pr-20 lg:pr-24 pt-5 pb-24 lg:pb-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#F8F5EF]/60">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 sm:pr-20 lg:pr-24 pt-3 pb-6 lg:pb-4 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[#F8F5EF]/60">
             <p className="text-center md:text-left">
               © {new Date().getFullYear()} ROAR COFFEE®. {t('Bảo lưu mọi quyền.', 'All rights reserved.')}
             </p>

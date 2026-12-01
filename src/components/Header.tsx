@@ -20,6 +20,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
+import { GlobalSearchModal } from './GlobalSearchModal';
 import { MediaImage } from './MediaImage';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { stripLocalePrefix, useI18n } from '../i18n/I18nContext';
@@ -153,6 +154,17 @@ export const Header: React.FC = () => {
     setActiveLevel2GroupKey(null);
   }, [openMegaId]);
 
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, []);
+
   const allMenus = useMemo(() => parseCmsMenus(settings.cms_menus_json), [settings.cms_menus_json]);
 
   const headerMenus = useMemo(
@@ -263,7 +275,7 @@ export const Header: React.FC = () => {
         className="sticky top-0 z-40 bg-[#F8F5EF]/95 dark:bg-[#0E1512]/95 backdrop-blur-md border-b border-[#202020]/10 dark:border-white/10 pt-safe transition-colors"
       >
         {/* Desktop Header */}
-        <div className="hidden lg:flex max-w-[1280px] mx-auto px-6 h-[82px] items-center justify-between gap-8">
+        <div className="hidden lg:flex max-w-[1280px] mx-auto px-6 h-[64px] items-center justify-between gap-6">
           <Link to={localePath('/')} onClick={closeAll} className="shrink-0 flex items-center">
             <AdaptiveLogo variant="horizontal" surface={theme === 'dark' ? 'dark' : 'light'} size="sm" />
           </Link>
@@ -320,11 +332,14 @@ export const Header: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setSearchOpen((s) => !s)}
-              aria-label={t('Tìm kiếm sản phẩm', 'Search products')}
-              className="p-2 text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors cursor-pointer"
+              onClick={() => setSearchOpen(true)}
+              aria-label={t('Tìm kiếm toàn trang (Ctrl+K)', 'Global Search (Ctrl+K)')}
+              title={t('Tìm kiếm nhanh (Ctrl+K)', 'Quick Search (Ctrl+K)')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667] hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors cursor-pointer text-xs"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline text-[11px] opacity-70">{t('Tìm...', 'Search')}</span>
+              <kbd className="hidden xl:inline text-[10px] font-mono opacity-55">⌘K</kbd>
             </button>
 
             <button
@@ -428,7 +443,7 @@ export const Header: React.FC = () => {
         </div>
 
         {/* Mobile Compact Header (320px–430px & tablet) with centered vertical logo */}
-        <div className="lg:hidden relative flex items-center justify-between h-[72px] px-2.5 sm:px-4">
+        <div className="lg:hidden relative flex items-center justify-between h-[56px] px-2.5 sm:px-4">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -447,6 +462,14 @@ export const Header: React.FC = () => {
           </Link>
 
           <div className="flex items-center gap-1 shrink-0 z-10">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label={t('Tìm kiếm toàn trang', 'Open global search')}
+              className="w-8 h-8 flex items-center justify-center rounded border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={toggleTheme}
@@ -507,7 +530,7 @@ export const Header: React.FC = () => {
           >
             <nav
               aria-label={t('Danh mục sản phẩm nhanh', 'Quick product categories')}
-              className="relative max-w-[1280px] mx-auto overflow-hidden py-1.5 text-xs"
+              className="relative max-w-[1280px] mx-auto overflow-hidden py-1 text-[11.5px]"
             >
               <div
                 aria-hidden="true"
@@ -551,39 +574,8 @@ export const Header: React.FC = () => {
           </div>
         )}
 
-        {/* Desktop Search Bar Dropdown */}
-        {searchOpen && (
-          <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C]">
-            <form onSubmit={handleSearchSubmit} className="max-w-[1280px] mx-auto px-6 py-3 flex items-center gap-3">
-              <Search className="w-4 h-4 text-[#202020]/50 dark:text-[#F1EFEA]/50" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t(
-                  'Tìm theo tên cà phê, SKU (vd: RO-S18), Barcode EAN-13, CBU, hoặc vùng nguyên liệu...',
-                  'Search coffee name, SKU (e.g. RO-S18), Barcode, CBU, or origin...'
-                )}
-                className="flex-1 text-sm bg-transparent focus:outline-none text-[#202020] dark:text-[#F1EFEA]"
-                autoFocus
-              />
-              <button
-                type="submit"
-                className="px-4 py-1.5 text-xs font-medium bg-[#00552B] text-white rounded hover:bg-[#003D25] transition-colors cursor-pointer"
-              >
-                {t('Tìm kiếm', 'Search')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSearchOpen(false)}
-                aria-label="Close search"
-                className="p-1.5 text-[#202020]/60 dark:text-[#F1EFEA]/60 hover:text-[#202020] dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </form>
-          </div>
-        )}
+        {/* Instant Global Search Command Palette (Desktop Ctrl+K & Mobile) */}
+        <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
         {/* Dynamic Desktop Level-2 Mega Menu Dropdown (Managed via Admin CMS) */}
         {activeMegaItem && activeMegaGroups.length > 0 && (() => {

@@ -32,15 +32,11 @@ export const FloatingGameLauncher: React.FC = () => {
     return null;
   }
 
-  const isProductRoute = route.startsWith('/product/');
-
   return (
     <Link
       to={localePath('/game')}
       aria-label={t('Mở ROAR Cube 3D săn Voucher miễn phí', 'Launch ROAR Cube 3D to win free vouchers')}
-      className={`fixed bottom-[calc(126px+env(safe-area-inset-bottom,0px))] lg:bottom-[4.75rem] left-4 sm:left-5 z-[38] group ${
-        isProductRoute ? 'hidden lg:inline-flex' : 'inline-flex'
-      } items-center gap-2 pl-2 pr-2.5 py-1.5 sm:pl-2.5 sm:pr-3.5 sm:py-2 rounded-2xl bg-[#082416] hover:bg-[#00552B] text-[#F8F5EF] border border-[#C6A667]/55 shadow-lg transition-all`}
+      className="fixed bottom-[4.75rem] left-5 z-[38] group hidden lg:inline-flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-2xl bg-[#082416] hover:bg-[#00552B] text-[#F8F5EF] border border-[#C6A667]/55 shadow-lg transition-all"
     >
       <span className="relative w-8 h-8 rounded-xl bg-[#C6A667]/20 border border-[#C6A667]/45 flex items-center justify-center shrink-0">
         <Box className="w-4 h-4 text-[#C6A667]" />

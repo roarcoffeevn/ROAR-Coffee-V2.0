@@ -116,7 +116,7 @@ export const BrewingHandbookPage: React.FC = () => {
     ).slice(0, 3);
 
     return (
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to={localePath('/brewing-handbook')}
@@ -431,9 +431,9 @@ export const BrewingHandbookPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-8">
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 border-b border-[#202020]/10 dark:border-white/10 pb-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#202020]/10 dark:border-white/10 pb-4">
         <div className="space-y-2 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667] flex items-center gap-1.5">
             <BookOpen className="w-3.5 h-3.5" />

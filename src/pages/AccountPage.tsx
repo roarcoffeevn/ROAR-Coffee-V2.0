@@ -682,12 +682,12 @@ export const AccountPage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="max-w-[520px] mx-auto px-6 py-14 space-y-6">
-        <div className="text-center space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
+      <div className="max-w-[480px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
+        <div className="text-center space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
             {t('THÀNH VIÊN ROAR COFFEE', 'ROAR COFFEE MEMBERS')}
           </p>
-          <h1 className="text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
+          <h1 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA]">
             {authMode === 'login'
               ? t('Đăng Nhập Thành Viên', 'Member Sign In')
               : authMode === 'register'
@@ -696,7 +696,7 @@ export const AccountPage: React.FC = () => {
           </h1>
         </div>
 
-        <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-5">
+        <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-5 sm:p-6 space-y-4">
           {/* Unified Single ROAR Member Account Notice */}
           <div className="flex items-start gap-2.5 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#00552B]/20 dark:border-[#C6A667]/25 px-3.5 py-3 text-xs text-[#202020]/80 dark:text-[#F1EFEA]/80">
             <UserCheck className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0 mt-0.5" />
@@ -935,17 +935,17 @@ export const AccountPage: React.FC = () => {
     .reduce((sum: number, o: any) => sum + Number(o.total || 0), 0);
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 py-12 space-y-8">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
       {/* Member Header */}
-      <div className="bg-[#003D25] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="space-y-1.5">
-          <p className="text-xs uppercase tracking-widest text-[#C6A667] font-semibold">
+      <div className="bg-[#003D25] text-white rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-[11px] uppercase tracking-widest text-[#C6A667] font-semibold">
             {activeTierDisplay} · <span className="font-mono">{user.memberCode}</span>
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold">
+          <h1 className="text-xl sm:text-2xl font-bold leading-tight">
             {t('Xin chào,', 'Welcome back,')} {user.fullName}
           </h1>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#F8F5EF]/80">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#F8F5EF]/80">
             <span>{user.email}</span>
             {user.emailVerified ? (
               <span className="inline-flex items-center gap-1 text-[#C6A667]"><UserCheck className="w-3.5 h-3.5" /> {t('Đã xác thực email', 'Email Verified')}</span>
@@ -957,15 +957,15 @@ export const AccountPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="bg-white/10 px-4 py-3 rounded-xl border border-white/15">
-            <span className="text-[11px] text-[#C6A667] block">{t('Điểm khả dụng', 'Available Points')}</span>
-            <span className="text-2xl font-bold font-mono tabular-nums">{dash?.points?.available ?? user.points?.available ?? 0}</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="bg-white/10 px-3.5 py-2 rounded-lg border border-white/15">
+            <span className="text-[10.5px] text-[#C6A667] block">{t('Điểm khả dụng', 'Available Points')}</span>
+            <span className="text-xl font-bold font-mono tabular-nums">{dash?.points?.available ?? user.points?.available ?? 0}</span>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-white/25 rounded text-xs font-medium hover:bg-white/10 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-white/25 rounded-lg text-xs font-medium hover:bg-white/10 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" /> {t('Đăng xuất', 'Sign Out')}
           </button>
@@ -973,7 +973,7 @@ export const AccountPage: React.FC = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#202020]/10 dark:border-white/10 pb-3">
+      <div className="flex flex-wrap gap-1.5 border-b border-[#202020]/10 dark:border-white/10 pb-2.5">
         {[
           { id: 'dashboard', vi: 'Tổng quan', en: 'Dashboard' },
           { id: 'wallet', vi: 'Ví ROAR & Nạp tiền', en: 'ROAR Wallet' },
@@ -987,7 +987,7 @@ export const AccountPage: React.FC = () => {
             key={tb.id}
             type="button"
             onClick={() => switchTab(tb.id as any)}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
               tab === tb.id
                 ? 'bg-[#00552B] text-white'
                 : 'bg-white dark:bg-[#16221C] text-[#202020]/80 dark:text-[#F1EFEA]/85 border border-[#202020]/10 dark:border-white/10'

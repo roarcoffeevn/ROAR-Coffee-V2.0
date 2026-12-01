@@ -65,15 +65,19 @@ export const MemberPushListener: React.FC = () => {
   const [banner, setBanner] = useState<LiveNotifItem | null>(null);
   const lastSeenIdRef = useRef<number>(0);
   const initializedForUserRef = useRef<number | null>(null);
+  const lastAlertAtRef = useRef<number>(0);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const userId = user?.id ?? null;
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       initializedForUserRef.current = null;
       setBanner(null);
       return;
     }
 
-    const storageKey = `${STORAGE_LAST_SEEN_KEY}_${user.id}`;
+    const storageKey = `${STORAGE_LAST_SEEN_KEY}_${userId}`;
     const stored = Number(localStorage.getItem(storageKey) || '0');
     lastSeenIdRef.current = Number.isFinite(stored) ? stored : 0;
 
@@ -82,8 +86,8 @@ export const MemberPushListener: React.FC = () => {
     const triggerOsPush = (item: LiveNotifItem) => {
       if (typeof window === 'undefined' || !('Notification' in window)) return;
       if (Notification.permission !== 'granted') return;
-      const title = lang === 'en' ? item.title_en : item.title_vi;
-      const body = lang === 'en' ? item.message_en : item.message_vi;
+      const title = langRef.current === 'en' ? item.title_en : item.title_vi;
+      const body = langRef.current === 'en' ? item.message_en : item.message_vi;
       try {
         if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
           navigator.serviceWorker.ready
@@ -108,7 +112,10 @@ export const MemberPushListener: React.FC = () => {
     };
 
     const presentLiveAlert = (item: LiveNotifItem, forceShow = false) => {
-      if (!forceShow && !isLivePushAllowedForUser(user.id)) return;
+      if (!forceShow && !isLivePushAllowedForUser(userId)) return;
+      const now = Date.now();
+      if (!forceShow && now - lastAlertAtRef.current < 4000) return;
+      lastAlertAtRef.current = now;
       setBanner(item);
       playSoftNotifChime();
       try {
@@ -147,11 +154,11 @@ export const MemberPushListener: React.FC = () => {
       }
     };
 
-    const isFirstForUser = initializedForUserRef.current !== user.id;
-    initializedForUserRef.current = user.id;
+    const isFirstForUser = initializedForUserRef.current !== userId;
+    initializedForUserRef.current = userId;
     poll(isFirstForUser);
 
-    const timer = window.setInterval(() => poll(false), 10000);
+    const timer = window.setInterval(() => poll(false), 12000);
     const onFocus = () => poll(false);
     const onInstantNotif = () => poll(false);
     const onPushTest = (ev: Event) => {
@@ -186,7 +193,7 @@ export const MemberPushListener: React.FC = () => {
       window.removeEventListener('roar:notifications-updated', onInstantNotif);
       window.removeEventListener('roar:push-test', onPushTest);
     };
-  }, [user, apiFetch, refreshUser, lang]);
+  }, [userId, apiFetch, refreshUser]);
 
   useEffect(() => {
     if (!banner) return;

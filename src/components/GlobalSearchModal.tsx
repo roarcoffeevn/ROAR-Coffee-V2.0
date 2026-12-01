@@ -1,0 +1,547 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  BookOpen,
+  Coffee,
+  Compass,
+  Gamepad2,
+  PackageSearch,
+  Plus,
+  Search,
+  Sparkles,
+  Store,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
+import { type Product, useStore } from '../context/StoreContext';
+import { MediaImage } from './MediaImage';
+import { fetchProductsWithFallback } from '../lib/staticFallback';
+import { DEFAULT_GAME_CONFIGS, GAME_URL_SLUGS } from '../lib/gamesCatalog';
+
+interface GlobalSearchModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+interface SearchShortcut {
+  id: string;
+  group: 'guide' | 'feature';
+  titleVi: string;
+  titleEn: string;
+  subtitleVi: string;
+  subtitleEn: string;
+  path: string;
+  keywords: string;
+}
+
+const BREW_AND_FEATURE_SHORTCUTS: SearchShortcut[] = [
+  {
+    id: 'track-order',
+    group: 'feature',
+    titleVi: 'Tra cứu đơn hàng & Mua lại 1 chạm',
+    titleEn: 'Track Order & 1-Tap Reorder',
+    subtitleVi: 'Xem 5 bước rang → đóng gói → giao hàng bằng Mã đơn hoặc SĐT',
+    subtitleEn: '5-step roast-to-door progress via Order ID or phone',
+    path: '/tra-cuu-don-hang',
+    keywords: 'tra cuu don hang van don shipping track reorder mua lai',
+  },
+  {
+    id: 'affiliate-shop',
+    group: 'feature',
+    titleVi: 'Gian hàng Đại Sứ ROAR (CTV Hoa hồng 8%)',
+    titleEn: 'ROAR Ambassador Mini-Shop (8% Commission)',
+    subtitleVi: 'Tạo trang Top 3 gu tủ cá nhân, chia sẻ nhận hoa hồng về Ví ROAR',
+    subtitleEn: 'Curate your Top 3 coffees and earn 8% wallet commission',
+    path: '/dai-su',
+    keywords: 'dai su ctv affiliate hoa hong gian hang chia se link kiem tien',
+  },
+  {
+    id: 'market-prices',
+    group: 'feature',
+    titleVi: 'Giá Cà Phê Hôm Nay (Nội địa & London/NY)',
+    titleEn: 'Live Coffee Market Prices (VN & ICE)',
+    subtitleVi: 'Biểu đồ diễn biến Đắk Lắk, Lâm Đồng, Gia Lai, Robusta & Arabica',
+    subtitleEn: 'Vietnam domestic & ICE futures real-time coffee charts',
+    path: '/gia-thi-truong',
+    keywords: 'gia ca phe hom nay thi truong dak lak lam dong robusta arabica london',
+  },
+  {
+    id: 'b2b-horeca',
+    group: 'feature',
+    titleVi: 'Báo giá Sỉ Quán & HORECA / Nhân xanh 27 SKU',
+    titleEn: 'B2B Wholesale HORECA & 27-SKU Green Beans',
+    subtitleVi: 'Ước tính Cost ly, chiết khấu 5 bậc kg & đăng ký mẫu thử miễn phí',
+    subtitleEn: 'Cup cost calculator, 5-tier kg pricing & free B2B samples',
+    path: '/partners',
+    keywords: 'gia si horeca mo quan b2b nhan xanh xuong rang oem xuat khau',
+  },
+  {
+    id: 'taste-quiz',
+    group: 'feature',
+    titleVi: 'Trắc nghiệm Tìm Gu Cà Phê 30 giây & Tự Phối Trộn',
+    titleEn: '30s Coffee Taste Quiz & Custom Blend Studio',
+    subtitleVi: 'Gợi ý chuẩn tỷ lệ Robusta/Arabica và in tên riêng lên túi cà phê',
+    subtitleEn: 'Find your roast profile and personalize your coffee bag',
+    path: '/tim-gu-ca-phe',
+    keywords: 'tim gu quiz coffee lab phoi tron nhan rieng custom blend',
+  },
+  {
+    id: 'subscription',
+    group: 'feature',
+    titleVi: 'Giao Cà Phê Định Kỳ (Tiết kiệm đến 15% + Freeship)',
+    titleEn: 'Coffee Subscription (Save up to 15% + Freeship)',
+    subtitleVi: 'Tự động rang mới và giao định kỳ 14–45 ngày không lo hết hạt',
+    subtitleEn: 'Freshly roasted recurring delivery every 14–45 days',
+    path: '/giao-dinh-ky',
+    keywords: 'giao dinh ky subscription dat dinh ky freeship tiet kiem',
+  },
+  {
+    id: 'community-viral',
+    group: 'feature',
+    titleVi: 'Cộng đồng ROAR · Giải Đấu Tuần · Blind-Box · Chém Giá',
+    titleEn: 'ROAR Community · Weekly Tournament · Blind-Box · Slash',
+    subtitleVi: 'Đập hộp 8 linh vật, tổ đội điểm danh 7 ngày & chém giá tập thể',
+    subtitleEn: 'Collect 8 mascots, 7-day squad chest & group slash deals',
+    path: '/community',
+    keywords: 'cong dong blind box linh vat giai dau tuan chem gia to doi diem danh',
+  },
+  {
+    id: 'roast-trace',
+    group: 'feature',
+    titleVi: 'Truy xuất Mẻ Rang & Nhật ký Cao Nguyên',
+    titleEn: 'Roast Batch Traceability',
+    subtitleVi: 'Kiểm tra ngày rang, nông hộ, độ cao và đường cong rang mẻ hạt',
+    subtitleEn: 'Verify roast date, farm lot, altitude & roast curve',
+    path: '/truy-xuat-me-rang',
+    keywords: 'truy xuat me rang trace batch ngay rang cau dat dak lak',
+  },
+  {
+    id: 'guide-phin',
+    group: 'guide',
+    titleVi: 'Cẩm nang pha Phin Truyền Thống chuẩn đậm vị',
+    titleEn: 'Vietnamese Phin Brewing Master Guide',
+    subtitleVi: 'Tỷ lệ 25g cà phê · 92°C · Ủ 30 giây cho giọt đậm sánh mịn',
+    subtitleEn: '25g dose · 92°C · 30s bloom for syrupy rich Phin extraction',
+    path: '/brewing-handbook',
+    keywords: 'pha phin cam nang pha che ty le nuoc nhiet do u ca phe',
+  },
+  {
+    id: 'guide-espresso',
+    group: 'guide',
+    titleVi: 'Công thức pha Espresso & Latte Art tại nhà',
+    titleEn: 'Espresso & Latte Art Home Guide',
+    subtitleVi: '18g in → 36g out trong 27 giây · Crema dày màu hạt dẻ',
+    subtitleEn: '18g in → 36g out in 27s · Rich hazelnut crema',
+    path: '/brewing-handbook',
+    keywords: 'espresso may pha latte cappuccino crema chiet xuat barista',
+  },
+  {
+    id: 'guide-pourover',
+    group: 'guide',
+    titleVi: 'Pour-Over V60 & Cold Brew ủ lạnh 14 giờ',
+    titleEn: 'V60 Pour-Over & 14h Cold Brew Guide',
+    subtitleVi: 'Khai mở hương hoa quả thanh tao của Arabica Cầu Đất 1.500m',
+    subtitleEn: 'Unlock floral & fruity notes of 1,500m Cau Dat Arabica',
+    path: '/brewing-handbook',
+    keywords: 'v60 pour over cold brew u lanh arabica chua thanh',
+  },
+];
+
+const TRENDING_TERMS_VI = ['Robusta', 'Phin giấy', 'Espresso', 'Bida', 'Rồng', 'Tra cứu đơn', 'Đại sứ', 'Giá sỉ'];
+const TRENDING_TERMS_EN = ['Robusta', 'Drip Bag', 'Espresso', 'Billiards', 'Dragon', 'Track Order', 'Ambassador', 'Wholesale'];
+
+function foldText(str: string): string {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+}
+
+export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onClose }) => {
+  const { lang, t, localePath } = useI18n();
+  const { formatPrice, addToCart, showToast } = useStore();
+  const navigate = useNavigate();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const [query, setQuery] = useState('');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    window.setTimeout(() => inputRef.current?.focus(), 40);
+    if (products.length === 0) {
+      fetchProductsWithFallback(new URLSearchParams())
+        .then((list) => setProducts((list || []).filter((p) => p.status === 'active')))
+        .catch(() => {});
+    }
+  }, [open, products.length]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, open]);
+
+  const normalizedQ = foldText(query);
+
+  const matchedProducts = useMemo(() => {
+    if (!normalizedQ) return products.filter((p) => p.category !== 'green_bean').slice(0, 4);
+    return products
+      .filter((p) => {
+        const hay = foldText(
+          `${p.name_vi} ${p.name_en} ${p.sku} ${p.category} ${p.sub_category || ''} ${p.tasting_notes_vi || ''} ${p.subtitle_vi || ''}`
+        );
+        return hay.includes(normalizedQ);
+      })
+      .slice(0, 5);
+  }, [products, normalizedQ]);
+
+  const matchedGames = useMemo(() => {
+    if (!normalizedQ) return DEFAULT_GAME_CONFIGS.slice(0, 4);
+    return DEFAULT_GAME_CONFIGS.filter((g) => {
+      const slug = GAME_URL_SLUGS[g.game_key] || g.game_key;
+      const hay = foldText(
+        `${g.title_vi} ${g.title_en} ${slug} ${g.game_key} ${g.subtitle_vi} ${g.subtitle_en}`
+      );
+      return hay.includes(normalizedQ);
+    }).slice(0, 5);
+  }, [normalizedQ]);
+
+  const matchedShortcuts = useMemo(() => {
+    if (!normalizedQ) return BREW_AND_FEATURE_SHORTCUTS.slice(0, 5);
+    return BREW_AND_FEATURE_SHORTCUTS.filter((s) => {
+      const hay = foldText(`${s.titleVi} ${s.titleEn} ${s.subtitleVi} ${s.subtitleEn} ${s.keywords}`);
+      return hay.includes(normalizedQ);
+    }).slice(0, 5);
+  }, [normalizedQ]);
+
+  const flatDestinations = useMemo(() => {
+    const list: Array<{ key: string; path: string }> = [];
+    matchedProducts.forEach((p) => list.push({ key: `p-${p.id}`, path: `/product/${p.slug}` }));
+    matchedGames.forEach((g) => {
+      const slug = GAME_URL_SLUGS[g.game_key] || g.game_key;
+      list.push({ key: `g-${g.game_key}`, path: `/play/${slug}` });
+    });
+    matchedShortcuts.forEach((s) => list.push({ key: `s-${s.id}`, path: s.path }));
+    return list;
+  }, [matchedProducts, matchedGames, matchedShortcuts]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex((prev) => (flatDestinations.length ? (prev + 1) % flatDestinations.length : 0));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((prev) =>
+          flatDestinations.length ? (prev - 1 + flatDestinations.length) % flatDestinations.length : 0
+        );
+      } else if (e.key === 'Enter' && flatDestinations[activeIndex]) {
+        e.preventDefault();
+        const target = flatDestinations[activeIndex];
+        onClose();
+        navigate(localePath(target.path));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose, flatDestinations, activeIndex, navigate, localePath]);
+
+  if (!open) return null;
+
+  const go = (path: string) => {
+    onClose();
+    navigate(localePath(path));
+  };
+
+  const hasAny = matchedProducts.length > 0 || matchedGames.length > 0 || matchedShortcuts.length > 0;
+  let runningIdx = -1;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Tìm kiếm toàn trang ROAR COFFEE', 'Global ROAR COFFEE Search')}
+      className="fixed inset-0 z-[90] flex items-start justify-center p-3 sm:p-6 pt-[7vh] sm:pt-[10vh]"
+    >
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131F19] border border-[#202020]/15 dark:border-[#C6A667]/30 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+        {/* Search Input Header */}
+        <div className="px-4 py-3.5 border-b border-[#202020]/10 dark:border-white/10 flex items-center gap-3 bg-[#F8F5EF]/70 dark:bg-[#0E1512]">
+          <Search className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t(
+              'Tìm nhanh sản phẩm, 59 trò chơi, cách pha, tra cứu đơn, Đại sứ...',
+              'Search coffees, 59 games, brew guides, order tracking, ambassador...'
+            )}
+            className="flex-1 bg-transparent text-sm text-[#202020] dark:text-[#F1EFEA] placeholder:text-[#202020]/45 dark:placeholder:text-white/40 focus:outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label={t('Xóa từ khóa', 'Clear query')}
+              className="p-1 text-[#202020]/50 dark:text-white/50 hover:text-[#202020] dark:hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-[#202020]/55 dark:text-white/55 border border-[#202020]/15 dark:border-white/15 rounded">
+            ESC
+          </kbd>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('Đóng tìm kiếm', 'Close search')}
+            className="sm:hidden p-1 text-[#202020]/60 dark:text-white/60 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Trending Quick Keyword Suggestions */}
+        <div className="px-4 py-2 border-b border-[#202020]/8 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white dark:bg-[#131F19]">
+          <TrendingUp className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+          {(lang === 'vi' ? TRENDING_TERMS_VI : TRENDING_TERMS_EN).map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => setQuery(term)}
+              className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:bg-[#00552B] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {term}
+            </button>
+          ))}
+        </div>
+
+        {/* Results Body */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
+          {!hasAny ? (
+            <div className="py-10 text-center space-y-2">
+              <Coffee className="w-8 h-8 mx-auto text-[#202020]/25 dark:text-white/25" />
+              <p className="text-sm font-medium text-[#202020]/75 dark:text-[#F1EFEA]/75">
+                {t(`Không tìm thấy kết quả khớp với "${query}"`, `No results matched "${query}"`)}
+              </p>
+              <button
+                type="button"
+                onClick={() => go(`/shop?q=${encodeURIComponent(query.trim())}`)}
+                className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline cursor-pointer"
+              >
+                {t('Mở trang Cửa hàng để tìm nâng cao →', 'Search full catalog in Shop →')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* 1. Products */}
+              {matchedProducts.length > 0 && (
+                <section className="space-y-1.5">
+                  <div className="flex items-center justify-between px-2">
+                    <span className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">
+                      <Coffee className="w-3.5 h-3.5" />
+                      <span>{t('Sản phẩm Cà phê ROAR', 'ROAR Coffee Products')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => go(query.trim() ? `/shop?q=${encodeURIComponent(query.trim())}` : '/shop')}
+                      className="text-[11px] text-[#202020]/60 dark:text-white/60 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                    >
+                      {t('Xem tất cả →', 'All products →')}
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {matchedProducts.map((p) => {
+                      runningIdx += 1;
+                      const isActive = runningIdx === activeIndex;
+                      const firstVar = p.variants?.[0];
+                      const priceVnd = firstVar?.priceVnd || p.price_vnd;
+                      const priceUsd = firstVar?.priceUsd || p.price_usd;
+                      return (
+                        <div
+                          key={p.id}
+                          onMouseEnter={() => setActiveIndex(runningIdx)}
+                          className={`flex items-center gap-3 p-2 rounded-xl transition-colors ${
+                            isActive
+                              ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/15'
+                              : 'hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => go(`/product/${p.slug}`)}
+                            className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
+                          >
+                            <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10">
+                              <MediaImage
+                                imageKey={p.image_key}
+                                alt={lang === 'vi' ? p.name_vi : p.name_en}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs sm:text-sm font-semibold text-[#202020] dark:text-[#F1EFEA] truncate">
+                                {lang === 'vi' ? p.name_vi : p.name_en}
+                              </p>
+                              <p className="text-[11px] text-[#202020]/60 dark:text-white/60 truncate">
+                                {p.sku} · {formatPrice(priceVnd, priceUsd)}
+                              </p>
+                            </div>
+                          </button>
+                          {p.category !== 'green_bean' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                addToCart({
+                                  productId: p.id,
+                                  slug: p.slug,
+                                  sku: firstVar?.sku || p.sku,
+                                  nameVi: p.name_vi,
+                                  nameEn: p.name_en,
+                                  variantLabel: firstVar?.label || 'Standard',
+                                  unitPriceVnd: priceVnd,
+                                  unitPriceUsd: priceUsd,
+                                  quantity: 1,
+                                  imageKey: firstVar?.imageKey || p.image_key,
+                                });
+                                showToast(t(`Đã thêm ${p.name_vi} vào giỏ`, `Added ${p.name_en} to cart`));
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>{t('Thêm', 'Add')}</span>
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* 2. 59 Games */}
+              {matchedGames.length > 0 && (
+                <section className="space-y-1.5">
+                  <div className="flex items-center justify-between px-2">
+                    <span className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">
+                      <Gamepad2 className="w-3.5 h-3.5" />
+                      <span>{t('59 Trò chơi Săn Voucher ROAR Play', '59 ROAR Play Games')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => go('/play')}
+                      className="text-[11px] text-[#202020]/60 dark:text-white/60 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                    >
+                      {t('Sảnh 59 game →', 'All 59 games →')}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {matchedGames.map((g) => {
+                      runningIdx += 1;
+                      const isActive = runningIdx === activeIndex;
+                      const gameSlug = GAME_URL_SLUGS[g.game_key] || g.game_key;
+                      return (
+                        <button
+                          key={g.game_key}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(runningIdx)}
+                          onClick={() => go(`/play/${gameSlug}`)}
+                          className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/15'
+                              : 'hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] truncate">
+                              {lang === 'vi' ? g.title_vi : g.title_en}
+                            </p>
+                            <p className="text-[11px] text-[#202020]/55 dark:text-white/55 truncate">
+                              {lang === 'vi' ? g.subtitle_vi : g.subtitle_en}
+                            </p>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* 3. Guides & Features */}
+              {matchedShortcuts.length > 0 && (
+                <section className="space-y-1.5">
+                  <div className="px-2">
+                    <span className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">
+                      <Compass className="w-3.5 h-3.5" />
+                      <span>{t('Tiện ích, Cẩm nang & Cộng đồng', 'Tools, Guides & Community')}</span>
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    {matchedShortcuts.map((s) => {
+                      runningIdx += 1;
+                      const isActive = runningIdx === activeIndex;
+                      const Icon =
+                        s.id === 'track-order'
+                          ? PackageSearch
+                          : s.id === 'affiliate-shop'
+                            ? Store
+                            : s.group === 'guide'
+                              ? BookOpen
+                              : Sparkles;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(runningIdx)}
+                          onClick={() => go(s.path)}
+                          className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/15'
+                              : 'hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-8 h-8 rounded-lg bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] flex items-center justify-center shrink-0">
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] truncate">
+                                {lang === 'vi' ? s.titleVi : s.titleEn}
+                              </p>
+                              <p className="text-[11px] text-[#202020]/55 dark:text-white/55 truncate">
+                                {lang === 'vi' ? s.subtitleVi : s.subtitleEn}
+                              </p>
+                            </div>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#202020]/40 dark:text-white/40 shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Clean Footer Hints */}
+        <div className="px-4 py-2.5 border-t border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF]/60 dark:bg-[#0E1512] flex items-center justify-between text-[11px] text-[#202020]/55 dark:text-white/55">
+          <span>
+            {t('Tìm nhanh toàn bộ hệ sinh thái ROAR COFFEE', 'Instant search across the entire ROAR ecosystem')}
+          </span>
+          <span className="hidden sm:inline font-mono">↑↓ · Enter · Ctrl+K</span>
+        </div>
+      </div>
+    </div>
+  );
+};

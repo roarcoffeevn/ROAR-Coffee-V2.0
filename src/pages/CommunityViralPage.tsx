@@ -221,9 +221,9 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
   }, [activeTab, localePath]);
 
   return (
-    <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-5 sm:py-10 space-y-4 sm:space-y-8">
+    <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
       {/* Editorial Header */}
-      <header className="space-y-3 sm:space-y-4 border-b border-[#202020]/10 dark:border-white/10 pb-3.5 sm:pb-5">
+      <header className="space-y-2.5 sm:space-y-3 border-b border-[#202020]/10 dark:border-white/10 pb-3 sm:pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
             {t('ROAR COFFEE® · Hệ sinh thái cộng đồng & lan tỏa tự nhiên', 'ROAR COFFEE® · Community & Viral Experience Hub')}

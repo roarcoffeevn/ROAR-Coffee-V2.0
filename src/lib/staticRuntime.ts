@@ -3,6 +3,7 @@ import { calculateShippingFee, resolveVolumeTier } from './pricing';
 import { ALL_ADMIN_PERMISSIONS } from './rbac';
 import { buildLiveShippingTracking } from './shippingTracking';
 import {
+  getTierIndexByName,
   normalizeMembershipTierName,
   resolveEffectiveMembershipTier,
   ROAR_MEMBERSHIP_TIERS,
@@ -19,6 +20,7 @@ import {
   handleStaticViralRequest,
   recordStaticWeeklyTournamentScore,
 } from './staticViralRuntime';
+import { tryHandleStaticAffiliateApi } from './staticAffiliateRuntime';
 import {
   createWaxSealGiftCard,
   loadLocalGameProgressHub,
@@ -741,7 +743,23 @@ function jsonResponse(data: any, status = 200): Response {
   });
 }
 
+function dedupeTierUpgradeNotifications(state: StaticRuntimeState): boolean {
+  if (!Array.isArray(state.userNotifications) || state.userNotifications.length === 0) return false;
+  const seenTierKeys = new Set<string>();
+  const beforeLen = state.userNotifications.length;
+  state.userNotifications = state.userNotifications.filter((n) => {
+    const title = String(n.title_vi || '');
+    if (!title.startsWith('Chúc mừng thăng hạng thành viên:')) return true;
+    const key = `${n.user_id}::${title}`;
+    if (seenTierKeys.has(key)) return false;
+    seenTierKeys.add(key);
+    return true;
+  });
+  return state.userNotifications.length !== beforeLen;
+}
+
 function syncStaticUserTier(state: StaticRuntimeState, user: StaticUserRecord): boolean {
+  const cleaned = dedupeTierUpgradeNotifications(state);
   const xPhoneKey = normalizePhoneKey(user.phone);
   const lifetimeSpendVnd = state.orders
     .filter(
@@ -753,25 +771,35 @@ function syncStaticUserTier(state: StaticRuntimeState, user: StaticUserRecord): 
     )
     .reduce((s, o) => s + Number(o.total || 0), 0);
 
+  const prevIdx = getTierIndexByName(user.tier);
   const effective = resolveEffectiveMembershipTier({
     currentTierName: user.tier,
     lifetimeSpendVnd,
     lifetimePoints: Number(user.points ?? 0),
   }).tier.name;
+  const nextIdx = getTierIndexByName(effective);
 
   if (effective !== user.tier) {
     user.tier = effective;
-    pushMemberNotification(state, user.id, {
-      title_vi: `Chúc mừng thăng hạng thành viên: ${effective}!`,
-      title_en: `Tier Upgraded to ${effective}!`,
-      message_vi: `Tài khoản của bạn vừa đạt hạng ${effective} với tỷ lệ hoàn điểm và ưu đãi thành viên cao hơn.`,
-      message_en: `Your membership reached ${effective} with higher cashback rates and exclusive perks.`,
-      category: 'loyalty',
-      link_url: '/account?tab=rewards',
-    });
+    if (nextIdx > prevIdx) {
+      const titleVi = `Chúc mừng thăng hạng thành viên: ${effective}!`;
+      const alreadySent = (state.userNotifications || []).some(
+        (n) => n.user_id === user.id && n.title_vi === titleVi
+      );
+      if (!alreadySent) {
+        pushMemberNotification(state, user.id, {
+          title_vi: titleVi,
+          title_en: `Tier Upgraded to ${effective}!`,
+          message_vi: `Tài khoản của bạn vừa đạt hạng ${effective} với tỷ lệ hoàn điểm và ưu đãi thành viên cao hơn.`,
+          message_en: `Your membership reached ${effective} with higher cashback rates and exclusive perks.`,
+          category: 'loyalty',
+          link_url: '/account?tab=rewards',
+        });
+      }
+    }
     return true;
   }
-  return false;
+  return cleaned;
 }
 
 function toPublicUser(u: StaticUserRecord, state?: StaticRuntimeState) {
@@ -899,8 +927,16 @@ function pushMemberNotification(
   notif: { title_vi: string; title_en: string; message_vi: string; message_en: string; category: string; link_url: string }
 ): void {
   if (!Array.isArray(state.userNotifications)) state.userNotifications = [];
+  const nowMs = Date.now();
+  const isRecentDup = state.userNotifications.some((n) => {
+    if (n.user_id !== userId || n.title_vi !== notif.title_vi || n.message_vi !== notif.message_vi) return false;
+    const createdMs = Date.parse(String(n.created_at || '').replace(' ', 'T') + 'Z');
+    if (Number.isFinite(createdMs) && Math.abs(nowMs - createdMs) < 60_000) return true;
+    return Number(n.id || 0) > nowMs - 60_000;
+  });
+  if (isRecentDup) return;
   const maxExistingId = state.userNotifications.reduce((m, n) => Math.max(m, Number(n.id || 0)), 0);
-  const nextId = Math.max(Date.now(), maxExistingId + 1);
+  const nextId = Math.max(nowMs, maxExistingId + 1);
   state.userNotifications.unshift({
     id: nextId,
     user_id: userId,
@@ -1428,8 +1464,8 @@ export async function handleStaticApiFallback(
         u.points = cloudSync.approvedPoints;
         changed = true;
       }
-      if (cloudSync.tier && cloudSync.tier !== u.tier) {
-        u.tier = cloudSync.tier;
+      if (cloudSync.tier && getTierIndexByName(cloudSync.tier) > getTierIndexByName(u.tier)) {
+        u.tier = normalizeMembershipTierName(cloudSync.tier);
         changed = true;
       }
       if (changed) writeState(state);
@@ -1509,6 +1545,7 @@ export async function handleStaticApiFallback(
   if (pathname === '/api/account/notifications/poll' && method === 'GET') {
     const u = resolveTokenUser(headers, state);
     if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    if (dedupeTierUpgradeNotifications(state)) writeState(state);
     const sinceId = Math.max(0, Math.floor(Number(searchParams.get('sinceId') || 0)));
     const mine = (state.userNotifications || []).filter((n) => n.user_id === u.id).sort((a, b) => b.id - a.id);
     const latest = sinceId > 0 ? mine.filter((n) => n.id > sinceId).slice(0, 10) : mine.slice(0, 10);
@@ -5591,6 +5628,12 @@ export async function handleStaticApiFallback(
       pushMemberNotification,
     });
     if (viralRes) return viralRes;
+  }
+
+  // Affiliate Ambassador Mini-Shop static fallback
+  if (pathname.startsWith('/api/affiliate')) {
+    const affRes = await tryHandleStaticAffiliateApi(pathname, method, body);
+    if (affRes) return affRes;
   }
 
   // Fallback for purely static hosts without serverless functions

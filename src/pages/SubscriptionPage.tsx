@@ -223,33 +223,35 @@ export const SubscriptionPage: React.FC = () => {
     <div className="min-h-screen bg-[#F8F5EF] dark:bg-[#0E1512] pb-20">
       {/* Editorial Hero */}
       <section className="bg-[#003D25] text-[#F8F5EF] border-b border-[#C6A667]/25">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           <div className="max-w-3xl">
-            <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#C6A667]">
+            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#C6A667]">
               {t('ROAR COFFEE SUBSCRIPTION · RANG MỚI THEO LỊCH', 'ROAR COFFEE SUBSCRIPTION · ROASTED TO YOUR SCHEDULE')}
             </p>
-            <h1 className="mt-3 text-3xl sm:text-5xl font-serif font-semibold tracking-tight text-white leading-[1.12]">
+            <h1 className="mt-1.5 text-2xl sm:text-3xl font-serif font-semibold tracking-tight text-white leading-tight">
               {t('Không bao giờ hết cà phê tươi vào sáng thứ Hai.', 'Never run out of freshly roasted coffee again.')}
             </h1>
-            <p className="mt-4 text-sm sm:text-base text-white/80 leading-relaxed max-w-2xl">
+            <p className="mt-2 text-xs sm:text-sm text-white/80 leading-relaxed max-w-2xl">
               {t(
-                'Chọn dòng hạt yêu thích, độ xay chuẩn dụng cụ pha và chu kỳ giao hàng. ROAR rang mới từng mẻ trong vòng 48 giờ trước khi giao tận tay, ưu đãi cố định đến 15% kèm Freeship toàn quốc.',
-                'Choose your signature roast, preferred grind size, and delivery cadence. Every bag is roasted within 48 hours of dispatch with up to 15% off and complimentary nationwide shipping.'
+                'Chọn dòng hạt yêu thích, độ xay chuẩn dụng cụ pha và chu kỳ giao hàng. ROAR rang mới trong 48 giờ, giảm cố định đến 15% kèm Freeship toàn quốc.',
+                'Choose your signature roast, grind size, and cadence. Roasted within 48 hours with up to 15% off and free nationwide shipping.'
               )}
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pt-6 border-t border-white/15">
+          <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-4 border-t border-white/15">
             {[
               { icon: Sparkles, title: t('Giảm cố định 10–15%', 'Save 10–15% Always'), sub: t('Trừ trực tiếp mọi kỳ giao', 'Applied automatically every cycle') },
               { icon: Truck, title: t('Freeship Toàn Quốc', 'Free Nationwide Shipping'), sub: t('Không giới hạn giá trị đơn', 'No minimum order threshold') },
               { icon: Coffee, title: t('Rang Mới Trước 48h', 'Roasted Within 48h'), sub: t('Kèm mã lô truy xuất mẻ rang', 'Includes traceable roast batch code') },
               { icon: ShieldCheck, title: t('Linh Hoạt 100%', 'Full Control Anytime'), sub: t('Bỏ qua kỳ, tạm dừng hoặc hủy 1 chạm', 'Skip, pause, or cancel in one tap') },
             ].map((item) => (
-              <div key={item.title} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                <item.icon className="w-4 h-4 text-[#C6A667] mb-2" />
-                <p className="text-sm font-semibold text-white">{item.title}</p>
-                <p className="text-xs text-white/65 mt-0.5">{item.sub}</p>
+              <div key={item.title} className="bg-white/5 border border-white/10 rounded-lg p-3">
+                <div className="flex items-center gap-1.5">
+                  <item.icon className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+                  <p className="text-xs font-semibold text-white truncate">{item.title}</p>
+                </div>
+                <p className="text-[11px] text-white/65 mt-0.5 line-clamp-1">{item.sub}</p>
               </div>
             ))}
           </div>
@@ -257,12 +259,12 @@ export const SubscriptionPage: React.FC = () => {
       </section>
 
       {/* Main Configurator */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left 7 cols: Step-by-step configurator */}
-          <form onSubmit={handleSubscribe} className="lg:col-span-7 space-y-6">
+          <form onSubmit={handleSubscribe} className="lg:col-span-7 space-y-4">
             {/* Step 1: Select Coffee */}
-            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/10 dark:border-white/10 rounded-2xl p-5 sm:p-6">
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/10 dark:border-white/10 rounded-xl p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <span className="text-[11px] font-mono uppercase tracking-widest text-[#00552B] dark:text-[#C6A667]">

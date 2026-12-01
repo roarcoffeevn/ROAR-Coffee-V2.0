@@ -125,7 +125,12 @@ export const CafeChillPlayer: React.FC = () => {
       setPlaying(st.playing);
       setTrack(st.trackId);
     });
-    return unsub;
+    const onOpenChill = () => setExpanded((prev) => !prev);
+    window.addEventListener('roar-open-chill-player', onOpenChill);
+    return () => {
+      unsub();
+      window.removeEventListener('roar-open-chill-player', onOpenChill);
+    };
   }, []);
 
   useEffect(() => {
@@ -233,7 +238,7 @@ export const CafeChillPlayer: React.FC = () => {
           : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))]'
       } lg:bottom-6 left-4 sm:left-5 ${
         expanded ? 'z-[55]' : 'z-[42]'
-      } ${isGameRoute ? 'hidden lg:block' : 'block'}`}
+      } ${isGameRoute ? 'hidden lg:block' : expanded ? 'block' : 'hidden lg:block'}`}
     >
       {expanded && (
         <div
@@ -583,8 +588,8 @@ export const CafeChillPlayer: React.FC = () => {
         </div>
       )}
 
-      {/* Compact Launcher Button */}
-      <div className="inline-flex items-center rounded-xl bg-white/90 dark:bg-[#16221C]/90 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 shadow-md overflow-hidden">
+      {/* Compact Launcher Button (Desktop persistent; Mobile opens via unified Smart Hub FAB) */}
+      <div className="hidden lg:inline-flex items-center rounded-xl bg-white/90 dark:bg-[#16221C]/90 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 shadow-md overflow-hidden">
         <button
           type="button"
           onClick={togglePlay}

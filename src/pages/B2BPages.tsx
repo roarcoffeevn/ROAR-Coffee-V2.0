@@ -74,7 +74,7 @@ export const PartnersPage: React.FC = () => {
     );
 
   return (
-    <div className="max-w-[1280px] mx-auto px-6 py-14 space-y-12">
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
@@ -304,7 +304,7 @@ export const OemExportPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 py-14 space-y-12">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
@@ -612,7 +612,7 @@ export const ContactPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-[1200px] mx-auto px-5 sm:px-6 py-10 sm:py-14 space-y-14">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-6">
       {/* 1. Chill Editorial Roastery Hero Banner + Translucent SLA Commitment Panel */}
       <section className="relative overflow-hidden rounded-3xl border border-[#202020]/10 dark:border-white/10 bg-[#0D2118]">
         <img
@@ -1404,7 +1404,7 @@ export const LegalPage: React.FC<{ doc: 'privacy' | 'terms' | 'shipping' }> = ({
   const paragraphs = hasCustomCms ? String(cmsOverrideBody).split(/\n{2,}/).filter((p) => p.trim()) : [];
 
   return (
-    <div className="max-w-[860px] mx-auto px-6 py-14 space-y-6">
+    <div className="max-w-[860px] mx-auto px-4 sm:px-6 py-6 sm:py-7 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">

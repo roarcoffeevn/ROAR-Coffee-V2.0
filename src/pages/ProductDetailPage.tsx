@@ -63,6 +63,15 @@ export const ProductDetailPage: React.FC = () => {
   const [reviewPhotoPreview, setReviewPhotoPreview] = useState<string>('');
   const [reviewLightboxImg, setReviewLightboxImg] = useState<string | null>(null);
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'photo' | 'verified' | 'five'>('all');
+  const [helpfulReviewIds, setHelpfulReviewIds] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = window.localStorage.getItem('roar_helpful_reviews_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   const [latestBatch, setLatestBatch] = useState<any | null>(null);
   const [b2bOpen, setB2bOpen] = useState(false);
   const [b2bType, setB2bType] = useState<'sample_request' | 'green_quotation' | 'wholesale_partner'>('wholesale_partner');
@@ -400,17 +409,65 @@ export const ProductDetailPage: React.FC = () => {
       showToast(t('Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.', 'Only JPG, PNG, or WebP images are supported.'));
       return;
     }
-    if (file.size > 2.4 * 1024 * 1024) {
-      showToast(t('Ảnh đánh giá tối đa 2.4MB.', 'Review photo must be under 2.4MB.'));
+    if (file.size > 12 * 1024 * 1024) {
+      showToast(t('Ảnh gốc quá lớn (tối đa 12MB).', 'Original photo must be under 12MB.'));
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = String(reader.result || '');
-      setReviewPhotoDataUrl(dataUrl);
-      setReviewPhotoPreview(dataUrl);
+      const rawUrl = String(reader.result || '');
+      // Auto-compress large mobile camera photos to crisp <= 1024px JPEG
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1024;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.82);
+            setReviewPhotoDataUrl(compressed);
+            setReviewPhotoPreview(compressed);
+            return;
+          }
+        } catch {
+          // fallback to raw
+        }
+        setReviewPhotoDataUrl(rawUrl);
+        setReviewPhotoPreview(rawUrl);
+      };
+      img.onerror = () => {
+        setReviewPhotoDataUrl(rawUrl);
+        setReviewPhotoPreview(rawUrl);
+      };
+      img.src = rawUrl;
     };
     reader.readAsDataURL(file);
+  };
+
+  const toggleReviewHelpful = (revId: string | number) => {
+    const key = String(revId);
+    setHelpfulReviewIds((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        window.localStorage.setItem('roar_helpful_reviews_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   };
 
   const submitReview = async (e: React.FormEvent) => {
@@ -1298,19 +1355,32 @@ export const ProductDetailPage: React.FC = () => {
             )}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
               <div className="lg:col-span-6 space-y-2.5">
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <label className="space-y-1">
-                    <span className="text-[#202020]/70 dark:text-white/70 block text-[11px]">{t('Điểm đánh giá', 'Rating')}</span>
-                    <select
-                      value={reviewRating}
-                      onChange={(e) => setReviewRating(Number(e.target.value))}
-                      className="w-full bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2 py-1.5 text-xs"
-                    >
-                      {[5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>{n} ★</option>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div className="space-y-1">
+                    <span className="text-[#202020]/70 dark:text-white/70 block text-[11px]">{t('Chấm sao thực tế', 'Your Star Rating')}</span>
+                    <div className="flex items-center gap-1 py-1">
+                      {[1, 2, 3, 4, 5].map((starVal) => (
+                        <button
+                          key={starVal}
+                          type="button"
+                          onClick={() => setReviewRating(starVal)}
+                          aria-label={`${starVal} stars`}
+                          className="p-0.5 cursor-pointer transition-transform hover:scale-110"
+                        >
+                          <Star
+                            className={`w-5 h-5 ${
+                              starVal <= reviewRating
+                                ? 'text-[#C6A667] fill-[#C6A667]'
+                                : 'text-[#202020]/20 dark:text-white/20'
+                            }`}
+                          />
+                        </button>
                       ))}
-                    </select>
-                  </label>
+                      <span className="ml-1.5 font-mono text-xs font-bold text-[#00552B] dark:text-[#C6A667]">
+                        {reviewRating}.0
+                      </span>
+                    </div>
+                  </div>
                   <label className="space-y-1">
                     <span className="text-[#202020]/70 dark:text-white/70 block text-[11px]">{t('Cách pha của bạn', 'Brew Method')}</span>
                     <select
@@ -1432,60 +1502,118 @@ export const ProductDetailPage: React.FC = () => {
               </button>
             </div>
           )
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {reviews.map((rev) => (
-              <div key={rev.id} className="p-3 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] truncate">{rev.author_name}</span>
-                    {rev.brew_method && (
-                      <span className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] truncate">
-                        · {rev.brew_method}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] text-[#202020]/50 dark:text-[#F1EFEA]/50 font-mono tabular-nums shrink-0">
-                    {String(rev.created_at || '').slice(0, 10)}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1 text-[#C6A667]">
-                  {Array.from({ length: Number(rev.rating || 5) }).map((_, idx) => (
-                    <Star key={idx} className="w-3 h-3 fill-[#C6A667]" />
-                  ))}
-                  {rev.verified_purchase === 1 && (
-                    <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] text-[#00552B] dark:text-[#C6A667] font-medium">
-                      <Check className="w-3 h-3" /> {t('Đã mua', 'Verified')}
-                    </span>
-                  )}
-                  {Number(rev.points_awarded || 0) > 0 && (
-                    <span className="ml-1.5 text-[10px] font-mono text-[#00552B] dark:text-[#7CE0A8]">
-                      +{rev.points_awarded} pts
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">{rev.comment}</p>
-                {(rev.score_body || rev.score_aroma) && (
-                  <div className="flex flex-wrap gap-2.5 text-[10px] font-mono text-[#202020]/60 dark:text-white/60 tabular-nums">
-                    <span>{t('Đậm', 'Body')}: {rev.score_body || 4}/5</span>
-                    <span>{t('Chua', 'Acid')}: {rev.score_acidity || 3}/5</span>
-                    <span>{t('Thơm', 'Aroma')}: {rev.score_aroma || 4}/5</span>
-                    <span>{t('Ngọt', 'Sweet')}: {rev.score_sweetness || 4}/5</span>
-                  </div>
-                )}
-                {rev.photo_url && (
+        ) : (() => {
+          const filteredReviews = reviews.filter((rev) => {
+            if (reviewFilter === 'photo') return typeof rev.photo_url === 'string' && rev.photo_url.length > 0;
+            if (reviewFilter === 'verified') return Number(rev.verified_purchase) === 1;
+            if (reviewFilter === 'five') return Number(rev.rating || 5) === 5;
+            return true;
+          });
+          const photoCount = reviews.filter((r) => typeof r.photo_url === 'string' && r.photo_url.length > 0).length;
+          const verifiedCount = reviews.filter((r) => Number(r.verified_purchase) === 1).length;
+          return (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {[
+                  { id: 'all', label: `${t('Tất cả', 'All')} (${reviews.length})` },
+                  { id: 'photo', label: `${t('Có ảnh thật', 'With Photos')} (${photoCount})` },
+                  { id: 'verified', label: `${t('Đã mua xác thực', 'Verified')} (${verifiedCount})` },
+                  { id: 'five', label: '5 ★' },
+                ].map((tab) => (
                   <button
+                    key={tab.id}
                     type="button"
-                    onClick={() => setReviewLightboxImg(rev.photo_url)}
-                    className="mt-1 block w-20 h-20 rounded-lg overflow-hidden border border-[#202020]/15 dark:border-white/15 cursor-pointer"
+                    onClick={() => setReviewFilter(tab.id as 'all' | 'photo' | 'verified' | 'five')}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      reviewFilter === tab.id
+                        ? 'bg-[#00552B] text-white'
+                        : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#00552B] dark:hover:text-[#C6A667]'
+                    }`}
                   >
-                    <img src={rev.photo_url} alt="Customer coffee brew" className="w-full h-full object-cover" />
+                    {tab.label}
                   </button>
-                )}
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+
+              {filteredReviews.length === 0 ? (
+                <p className="text-xs text-[#202020]/60 dark:text-white/60 py-3">
+                  {t('Chưa có đánh giá nào khớp bộ lọc này.', 'No reviews match this filter yet.')}
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {filteredReviews.map((rev) => {
+                    const isHelpful = Boolean(helpfulReviewIds[String(rev.id)]);
+                    return (
+                      <div key={rev.id} className="p-3.5 rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] truncate">{rev.author_name}</span>
+                            {rev.brew_method && (
+                              <span className="text-[11px] font-mono text-[#00552B] dark:text-[#C6A667] truncate">
+                                · {rev.brew_method}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-[#202020]/50 dark:text-[#F1EFEA]/50 font-mono tabular-nums shrink-0">
+                            {String(rev.created_at || '').slice(0, 10)}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1 text-[#C6A667]">
+                          {Array.from({ length: Number(rev.rating || 5) }).map((_, idx) => (
+                            <Star key={idx} className="w-3 h-3 fill-[#C6A667]" />
+                          ))}
+                          {rev.verified_purchase === 1 && (
+                            <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] text-[#00552B] dark:text-[#C6A667] font-medium">
+                              <Check className="w-3 h-3" /> {t('Đã mua hàng', 'Verified Purchase')}
+                            </span>
+                          )}
+                          {Number(rev.points_awarded || 0) > 0 && (
+                            <span className="ml-1.5 text-[10px] font-mono text-[#00552B] dark:text-[#7CE0A8]">
+                              +{rev.points_awarded} pts
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#202020]/85 dark:text-[#F1EFEA]/85 leading-relaxed">{rev.comment}</p>
+                        {(rev.score_body || rev.score_aroma) && (
+                          <div className="flex flex-wrap gap-2.5 text-[10px] font-mono text-[#202020]/60 dark:text-white/60 tabular-nums">
+                            <span>{t('Đậm', 'Body')}: {rev.score_body || 4}/5</span>
+                            <span>{t('Chua', 'Acid')}: {rev.score_acidity || 3}/5</span>
+                            <span>{t('Thơm', 'Aroma')}: {rev.score_aroma || 4}/5</span>
+                            <span>{t('Ngọt', 'Sweet')}: {rev.score_sweetness || 4}/5</span>
+                          </div>
+                        )}
+                        <div className="flex items-end justify-between gap-2 pt-1">
+                          {rev.photo_url ? (
+                            <button
+                              type="button"
+                              onClick={() => setReviewLightboxImg(rev.photo_url)}
+                              className="block w-20 h-20 rounded-lg overflow-hidden border border-[#202020]/15 dark:border-white/15 cursor-pointer"
+                            >
+                              <img src={rev.photo_url} alt="Customer coffee brew" className="w-full h-full object-cover" />
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => toggleReviewHelpful(rev.id)}
+                            className={`text-[11px] font-medium px-2.5 py-1 rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                              isHelpful
+                                ? 'border-[#00552B] bg-[#00552B]/10 text-[#00552B] dark:border-[#C6A667] dark:bg-[#C6A667]/15 dark:text-[#C6A667]'
+                                : 'border-[#202020]/12 dark:border-white/12 text-[#202020]/65 dark:text-white/65 hover:border-[#00552B]'
+                            }`}
+                          >
+                            {t('Hữu ích', 'Helpful')} {isHelpful ? '(1)' : ''}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {reviewLightboxImg && (
           <div

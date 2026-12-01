@@ -25,6 +25,10 @@ import {
   recordWeeklyTournamentScore,
   registerViralEngagementRoutes,
 } from './serverViralEngagementRoutes.ts';
+import {
+  creditAffiliateOrderCommission,
+  registerAffiliateRoutes,
+} from './serverAffiliateRoutes.ts';
 import { attachRealtimeWebSocketServer, registerRealtimeSagaRoutes } from './server/realtimeSaga.ts';
 import { hashBackupCode, verifyTotpCode } from './server/totp.ts';
 import { dispatchB2BInquiryEmail, dispatchOrderConfirmationEmail } from './server/mailer.ts';
@@ -58,6 +62,7 @@ import {
   resolveVolumeTier,
 } from './src/lib/pricing.ts';
 import {
+  getTierIndexByName,
   normalizeMembershipTierName,
   resolveEffectiveMembershipTier,
 } from './src/lib/membershipTiers.ts';
@@ -169,21 +174,31 @@ function syncUserTierInDb(userId: number): string {
       "SELECT COALESCE(SUM(total), 0) as spent FROM orders WHERE (user_id = ? OR LOWER(TRIM(customer_email)) = LOWER(TRIM(?))) AND order_status != 'Cancelled'"
     )
     .get(userId, row.email || '') as { spent: number };
+  const prevIdx = getTierIndexByName(row.tier);
   const effective = resolveEffectiveMembershipTier({
     currentTierName: row.tier,
     lifetimeSpendVnd: Number(stats?.spent || 0),
     lifetimePoints: pts.available + pts.redeemed,
   }).tier.name;
+  const nextIdx = getTierIndexByName(effective);
   if (effective !== row.tier) {
     db.prepare('UPDATE users SET tier = ? WHERE id = ?').run(effective, userId);
-    createUserNotification(userId, {
-      titleVi: `Chúc mừng thăng hạng thành viên: ${effective}!`,
-      titleEn: `Tier Upgraded to ${effective}!`,
-      messageVi: `Tài khoản của bạn vừa đạt hạng ${effective} với tỷ lệ tích điểm và đặc quyền ưu đãi cao hơn.`,
-      messageEn: `Your account has been upgraded to ${effective} with boosted point rewards and member perks.`,
-      category: 'loyalty',
-      linkUrl: '/account?tab=rewards',
-    });
+    if (nextIdx > prevIdx) {
+      const titleVi = `Chúc mừng thăng hạng thành viên: ${effective}!`;
+      const alreadySent = db
+        .prepare('SELECT id FROM user_notifications WHERE user_id = ? AND title_vi = ? LIMIT 1')
+        .get(userId, titleVi);
+      if (!alreadySent) {
+        createUserNotification(userId, {
+          titleVi,
+          titleEn: `Tier Upgraded to ${effective}!`,
+          messageVi: `Tài khoản của bạn vừa đạt hạng ${effective} với tỷ lệ tích điểm và đặc quyền ưu đãi cao hơn.`,
+          messageEn: `Your account has been upgraded to ${effective} with boosted point rewards and member perks.`,
+          category: 'loyalty',
+          linkUrl: '/account?tab=rewards',
+        });
+      }
+    }
   }
   return effective;
 }
@@ -200,6 +215,15 @@ function createUserNotification(
   }
 ): void {
   if (!userId) return;
+  const recentDup = db
+    .prepare(`
+      SELECT id FROM user_notifications
+      WHERE user_id = ? AND title_vi = ? AND message_vi = ?
+        AND created_at >= datetime('now', '-60 seconds')
+      LIMIT 1
+    `)
+    .get(userId, opts.titleVi, opts.messageVi);
+  if (recentDup) return;
   db.prepare(`
     INSERT INTO user_notifications (user_id, title_vi, title_en, message_vi, message_en, category, link_url)
     VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -2706,6 +2730,28 @@ app.post('/api/orders', (req: AuthedRequest, res) => {
         },
       };
     }
+    // Credit ROAR Ambassador Mini-Shop 8% commission if order came via /dai-su/:code
+    try {
+      const incomingAmbCode = String(req.body?.ambassadorCode || '').trim();
+      if (incomingAmbCode) {
+        const buyerUserId = req.authUser?.userId || created.newCustomerRecord?.id || null;
+        creditAffiliateOrderCommission(
+          db,
+          { createUserNotification },
+          {
+            ambassadorCode: incomingAmbCode,
+            orderId: created.order.orderId,
+            orderNumber: created.order.orderNumber,
+            buyerUserId,
+            buyerName: String(req.body?.customerName || 'Khách ROAR').trim(),
+            eligibleSubtotalVnd: Math.max(0, Number(created.order.subtotal || 0) - Number(created.order.discountAmount || 0)),
+          }
+        );
+      }
+    } catch {
+      // non-fatal affiliate commission hook
+    }
+
     // Trigger Referral Reward (+50,000 VND to referrer's ROAR Wallet) on referee's first order
     try {
       const buyerEmail = String(created.order.customerEmail || '').trim().toLowerCase();
@@ -7456,7 +7502,24 @@ app.post('/api/admin/notifications/broadcast', requirePermission('customers'), (
   });
 });
 
+let cleanedDuplicateTierNotifs = false;
 app.get('/api/account/notifications/poll', requireAuth, (req: AuthedRequest, res) => {
+  if (!cleanedDuplicateTierNotifs) {
+    cleanedDuplicateTierNotifs = true;
+    try {
+      db.prepare(`
+        DELETE FROM user_notifications
+        WHERE title_vi LIKE 'Chúc mừng thăng hạng thành viên:%'
+          AND id NOT IN (
+            SELECT MIN(id) FROM user_notifications
+            WHERE title_vi LIKE 'Chúc mừng thăng hạng thành viên:%'
+            GROUP BY user_id, title_vi
+          )
+      `).run();
+    } catch {
+      // ignore cleanup error
+    }
+  }
   const sinceId = Math.max(0, Math.floor(Number(req.query.sinceId || 0)));
   const unreadCount = (
     db.prepare('SELECT COUNT(*) as c FROM user_notifications WHERE user_id = ? AND is_read = 0').get(req.authUser!.userId) as { c: number }
@@ -9342,6 +9405,10 @@ registerViralEngagementRoutes(app, db, {
   getVietnamDateStr,
   getPointsSummary,
   syncUserTierInDb,
+  createUserNotification,
+});
+registerAffiliateRoutes(app, db, {
+  requireAuth,
   createUserNotification,
 });
 

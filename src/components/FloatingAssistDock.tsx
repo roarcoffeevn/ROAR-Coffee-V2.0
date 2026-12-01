@@ -1,6 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, Bot, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, PhoneCall, Send, ShoppingBag, Sparkles, X } from 'lucide-react';
+import {
+  ArrowUp,
+  Bot,
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Headphones,
+  LayoutGrid,
+  MessageCircle,
+  PackageSearch,
+  PhoneCall,
+  Send,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { resolveMediaUrl } from '../lib/media';
@@ -135,6 +151,8 @@ export const FloatingAssistDock: React.FC = () => {
   const { pathname } = useLocation();
 
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [mobileHubOpen, setMobileHubOpen] = useState(false);
+  const [scrollingDown, setScrollingDown] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -150,10 +168,19 @@ export const FloatingAssistDock: React.FC = () => {
   ]);
 
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const lastScrollYRef = useRef(0);
 
   useEffect(() => {
     const onScroll = () => {
-      setShowScrollTop(window.scrollY > 260);
+      const y = window.scrollY;
+      setShowScrollTop(y > 260);
+      if (y > lastScrollYRef.current + 18 && y > 120) {
+        setScrollingDown(true);
+        setMobileHubOpen(false);
+      } else if (y < lastScrollYRef.current - 12 || y <= 80) {
+        setScrollingDown(false);
+      }
+      lastScrollYRef.current = y;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -386,20 +413,124 @@ export const FloatingAssistDock: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Right Dock: Scroll-to-Top + Zalo + Call + AI Chat (hidden on mobile game routes so it never covers the game) */}
+      {/* Mobile Unified Anti-Clutter Smart Hub FAB (< lg) */}
+      {!(pathname.includes('/play') || pathname.includes('/games') || pathname.includes('/roar-play')) && (
+        <div
+          className={`lg:hidden fixed ${
+            pathname.includes('/product/')
+              ? 'bottom-[calc(134px+env(safe-area-inset-bottom,0px))]'
+              : 'bottom-[calc(74px+env(safe-area-inset-bottom,0px))]'
+          } right-3.5 z-40 flex flex-col items-end gap-2 transition-all duration-200 ${
+            scrollingDown && !mobileHubOpen && !chatOpen ? 'opacity-55 scale-90' : 'opacity-100 scale-100'
+          }`}
+        >
+          {mobileHubOpen && (
+            <div
+              role="menu"
+              aria-label={t('Menu tiện ích nhanh ROAR', 'ROAR Quick Utility Hub')}
+              className="mb-1 w-[216px] rounded-2xl bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 shadow-2xl p-2 space-y-1 text-xs"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileHubOpen(false);
+                  setChatOpen(true);
+                }}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#00552B] text-white font-semibold flex items-center gap-2.5 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 text-[#C6A667] shrink-0" />
+                <span>{t('Chat AI Barista 24/7', 'AI Barista Chat')}</span>
+              </button>
+              <div className="grid grid-cols-2 gap-1">
+                <a
+                  href={`https://zalo.me/${zaloPhone}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileHubOpen(false)}
+                  className="px-2.5 py-2 rounded-xl bg-[#0068FF]/10 text-[#0068FF] dark:text-[#66A8FF] font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <span>Zalo</span>
+                </a>
+                <a
+                  href={`tel:${hotlineRaw}`}
+                  onClick={() => setMobileHubOpen(false)}
+                  className="px-2.5 py-2 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <PhoneCall className="w-3.5 h-3.5" />
+                  <span>{t('Gọi ngay', 'Call')}</span>
+                </a>
+              </div>
+              <Link
+                to={localePath('/game')}
+                onClick={() => setMobileHubOpen(false)}
+                className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5"
+              >
+                <Box className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                <span>{t('ROAR Cube 3D · Săn quà', 'ROAR Cube 3D · Gifts')}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileHubOpen(false);
+                  window.dispatchEvent(new CustomEvent('roar-open-chill-player'));
+                }}
+                className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5 cursor-pointer"
+              >
+                <Headphones className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                <span>{t('Nhạc Quán ROAR Chill', 'ROAR Chill Audio')}</span>
+              </button>
+              <Link
+                to={localePath('/tra-cuu-don-hang')}
+                onClick={() => setMobileHubOpen(false)}
+                className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5"
+              >
+                <PackageSearch className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                <span>{t('Tra cứu đơn hàng', 'Track Order')}</span>
+              </Link>
+              {showScrollTop && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileHubOpen(false);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border-t border-[#202020]/10 dark:border-white/10 text-[#00552B] dark:text-[#C6A667] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                  <span>{t('Lên đầu trang', 'Back to Top')}</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              if (chatOpen) {
+                setChatOpen(false);
+              } else {
+                setMobileHubOpen((o) => !o);
+              }
+            }}
+            aria-expanded={mobileHubOpen}
+            aria-label={t('Mở tiện ích nhanh ROAR (AI, Zalo, Cube, Nhạc)', 'Open ROAR Quick Utilities')}
+            className="w-11 h-11 rounded-full bg-[#00552B] hover:bg-[#003D25] text-[#C6A667] border border-[#C6A667]/70 shadow-lg flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+          >
+            {mobileHubOpen || chatOpen ? (
+              <X className="w-5 h-5 text-white" />
+            ) : (
+              <LayoutGrid className="w-5 h-5" />
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Desktop Floating Right Dock (lg+) */}
       <div
-        className={`group/dock fixed ${
-          pathname.includes('/product/')
-            ? 'bottom-[calc(126px+env(safe-area-inset-bottom,0px))]'
-            : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))]'
-        } lg:bottom-6 right-4 sm:right-5 z-40 ${
-          pathname.includes('/play') || pathname.includes('/games') || pathname.includes('/roar-play')
-            ? 'hidden lg:flex'
-            : 'flex'
-        } flex-col items-end gap-2.5 transition-all duration-300 ${
+        className={`group/dock hidden lg:flex fixed bottom-6 right-5 z-40 flex-col items-end gap-2.5 transition-all duration-300 ${
           chatOpen
             ? 'opacity-100 grayscale-0'
-            : 'opacity-40 grayscale-[40%] hover:opacity-100 hover:grayscale-0 focus-within:opacity-100 focus-within:grayscale-0'
+            : 'opacity-45 grayscale-[35%] hover:opacity-100 hover:grayscale-0 focus-within:opacity-100 focus-within:grayscale-0'
         }`}
       >
         {/* Scroll Back to Top */}
@@ -424,7 +555,7 @@ export const FloatingAssistDock: React.FC = () => {
           title={`Zalo: ${zaloPhone}`}
           className="group relative flex items-center"
         >
-          <span className="hidden sm:inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#0068FF] text-white text-[11px] font-semibold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+          <span className="inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#0068FF] text-white text-[11px] font-semibold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
             Chat Zalo
           </span>
           <span className="relative w-12 h-12 rounded-full bg-[#0068FF]/90 group-hover:bg-[#0068FF] text-white shadow-sm group-hover/dock:shadow-lg flex items-center justify-center group-hover:scale-105 transition-all duration-200">
@@ -440,7 +571,7 @@ export const FloatingAssistDock: React.FC = () => {
           title={`Gọi ngay: ${hotlineRaw}`}
           className="group relative flex items-center"
         >
-          <span className="hidden sm:inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#D92D20] text-white text-[11px] font-mono font-bold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+          <span className="inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#D92D20] text-white text-[11px] font-mono font-bold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
             {hotlineRaw}
           </span>
           <span className="relative w-12 h-12 rounded-full bg-[#D92D20]/90 group-hover:bg-[#D92D20] text-white shadow-sm group-hover/dock:shadow-lg flex items-center justify-center group-hover:scale-105 transition-all duration-200">
@@ -457,7 +588,7 @@ export const FloatingAssistDock: React.FC = () => {
           title={t('Chat với Trợ lý AI ROAR', 'Chat with ROAR AI Barista')}
           className="group relative flex items-center cursor-pointer"
         >
-          <span className="hidden sm:inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#003D25] text-[#C6A667] border border-[#C6A667]/30 text-[11px] font-semibold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+          <span className="inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#003D25] text-[#C6A667] border border-[#C6A667]/30 text-[11px] font-semibold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
             {t('Chat AI Barista', 'AI Barista Chat')}
           </span>
           <span className="relative w-12 h-12 rounded-full bg-[#00552B] text-[#C6A667] border-2 border-[#C6A667]/70 shadow-sm group-hover/dock:shadow-xl flex items-center justify-center hover:bg-[#003D25] group-hover:scale-105 transition-all duration-200">

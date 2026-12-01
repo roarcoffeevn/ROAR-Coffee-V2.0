@@ -42,6 +42,7 @@ export const CartDrawer: React.FC = () => {
     }
   });
   const [giftCardNote, setGiftCardNote] = useState('');
+  const [giftNoteEditorOpen, setGiftNoteEditorOpen] = useState(false);
 
   useEffect(() => {
     if (!cartOpen) return;
@@ -231,13 +232,22 @@ export const CartDrawer: React.FC = () => {
               <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70">
                 {t('Giỏ hàng của bạn đang trống.', 'Your shopping bag is currently empty.')}
               </p>
-              <Link
-                to={localePath('/shop')}
-                onClick={() => setCartOpen(false)}
-                className="inline-block px-5 py-2.5 bg-[#00552B] text-white text-sm font-medium rounded hover:bg-[#003D25] transition-colors"
-              >
-                {t('Khám phá Cà phê ROAR', 'Explore ROAR Coffee')}
-              </Link>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <Link
+                  to={localePath('/shop')}
+                  onClick={() => setCartOpen(false)}
+                  className="inline-block px-5 py-2.5 bg-[#00552B] text-white text-sm font-medium rounded-lg hover:bg-[#003D25] transition-colors"
+                >
+                  {t('Khám phá Cà phê ROAR', 'Explore ROAR Coffee')}
+                </Link>
+                <Link
+                  to={localePath('/tra-cuu-don-hang')}
+                  onClick={() => setCartOpen(false)}
+                  className="inline-block px-4 py-2.5 border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] text-sm font-medium rounded-lg hover:border-[#00552B] transition-colors"
+                >
+                  {t('Tra cứu đơn hàng', 'Track Order')}
+                </Link>
+              </div>
             </div>
           ) : (
             cart.map((item) => (
@@ -340,15 +350,30 @@ export const CartDrawer: React.FC = () => {
                   {t('Xem thêm', 'More')}
                 </Link>
               </div>
+              {giftTierRemaining === 0 && cart.length > 0 && (
+                <div className="px-3 py-2 rounded-xl bg-[#00552B]/10 dark:bg-[#C6A667]/15 border border-[#00552B]/25 dark:border-[#C6A667]/35 flex items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-2 font-semibold text-[#003D25] dark:text-[#F3D79B]">
+                    <Gift className="w-4 h-4 shrink-0" />
+                    <span>{t('Quà tặng kèm: 01 Gói Drip Bag Thử Gu + X2 Điểm ROAR', 'Unlocked Gift: 1x Sample Drip Bag + 2X ROAR Points')}</span>
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] shrink-0">0₫</span>
+                </div>
+              )}
+
               <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 no-scrollbar">
                 {upsellPicks.map((p) => {
                   const firstVar = p.variants?.[0];
                   const priceVnd = firstVar?.priceVnd || p.price_vnd;
                   const priceUsd = firstVar?.priceUsd || p.price_usd;
+                  const unlocksFreeShip = freeShipRemaining > 0 && priceVnd >= freeShipRemaining;
                   return (
                     <div
                       key={p.id}
-                      className="w-[188px] shrink-0 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-2.5 flex items-center gap-2.5"
+                      className={`w-[196px] shrink-0 bg-white dark:bg-[#16221C] rounded-xl border p-2.5 flex items-center gap-2.5 ${
+                        unlocksFreeShip
+                          ? 'border-[#00552B]/45 dark:border-[#C6A667]/50'
+                          : 'border-[#202020]/10 dark:border-white/10'
+                      }`}
                     >
                       <Link
                         to={localePath(`/product/${p.slug}`)}
@@ -368,6 +393,11 @@ export const CartDrawer: React.FC = () => {
                         <p className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
                           {formatPrice(priceVnd, priceUsd)}
                         </p>
+                        {unlocksFreeShip && (
+                          <p className="text-[10px] font-medium text-[#00552B] dark:text-[#C6A667] truncate">
+                            {t('Đủ mốc Freeship ngay', 'Unlocks Freeship')}
+                          </p>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -388,7 +418,7 @@ export const CartDrawer: React.FC = () => {
                           className="px-2 py-1 rounded bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                         >
                           <Plus className="w-3 h-3" />
-                          <span>{t('Thêm', 'Add')}</span>
+                          <span>{t('Thêm nhanh', 'Quick Add')}</span>
                         </button>
                       </div>
                     </div>
@@ -451,12 +481,12 @@ export const CartDrawer: React.FC = () => {
               )}
             </div>
 
-            {giftCardNote && (
+            {giftCardNote ? (
               <div className="px-3 py-2 rounded-lg bg-[#C6A667]/12 border border-[#C6A667]/40 text-[11px] flex items-center justify-between gap-2 text-[#202020] dark:text-[#F1EFEA]">
                 <span className="truncate inline-flex items-center gap-1.5">
                   <Gift className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
                   <span className="truncate">
-                    {t('Thiệp quà:', 'Gift Card:')} &ldquo;{giftCardNote}&rdquo;
+                    {t('Thiệp / Ghi chú:', 'Note:')} &ldquo;{giftCardNote}&rdquo;
                   </span>
                 </span>
                 <button
@@ -473,6 +503,44 @@ export const CartDrawer: React.FC = () => {
                 >
                   {t('Xóa', 'Clear')}
                 </button>
+              </div>
+            ) : (
+              <div>
+                {!giftNoteEditorOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setGiftNoteEditorOpen(true)}
+                    className="text-[11px] font-medium text-[#00552B] dark:text-[#C6A667] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>{t('+ Thêm thiệp quà tặng hoặc yêu cầu mức xay miễn phí', '+ Add free gift note or grind preference')}</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={giftCardNote}
+                      onChange={(e) => {
+                        const v = e.target.value.slice(0, 140);
+                        setGiftCardNote(v);
+                        try {
+                          window.sessionStorage.setItem('roar_gift_card_note', v);
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                      placeholder={t('VD: Xay mịn pha Espresso / Chúc mừng sinh nhật...', 'e.g. Fine grind for Espresso / Happy Birthday...')}
+                      className="flex-1 bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#00552B]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setGiftNoteEditorOpen(false)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#00552B] text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      {t('Lưu', 'Save')}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

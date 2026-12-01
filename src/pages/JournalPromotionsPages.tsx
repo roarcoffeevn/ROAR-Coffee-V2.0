@@ -150,7 +150,7 @@ export const PromotionsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-4">
       <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
@@ -432,9 +432,9 @@ export const JournalPage: React.FC = () => {
   }, [articles]);
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
       {/* 1. Editorial Hero */}
-      <section className="rounded-2xl bg-[#0B140F] text-[#F8F5EF] p-6 sm:p-10 border border-[#C6A667]/25 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section className="rounded-2xl bg-[#0B140F] text-[#F8F5EF] p-5 sm:p-7 border border-[#C6A667]/25 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 space-y-4">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#C6A667]">
             <span>ROAR COFFEE JOURNAL · B001–B050</span>
@@ -1475,7 +1475,7 @@ export const JournalArticlePage: React.FC = () => {
         />
       </div>
 
-      <article className="max-w-[920px] mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-8">
+      <article className="max-w-[920px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to={localePath('/journal')} className="inline-flex items-center gap-1.5 text-xs text-[#00552B] dark:text-[#C6A667] hover:underline">
           <ArrowLeft className="w-3.5 h-3.5" /> {t('Quay lại Tạp Chí Cà Phê', 'Back to Coffee Journal')}

@@ -120,6 +120,10 @@ export const LiveActivityToast: React.FC = () => {
 
   const isHiddenRoute =
     pathname.includes('/admin') ||
+    pathname.includes('/account') ||
+    pathname.includes('/tai-khoan') ||
+    pathname.includes('/orders/track') ||
+    pathname.includes('/tra-cuu-don-hang') ||
     pathname.includes('/play') ||
     pathname.includes('/games') ||
     pathname.includes('/roar-play') ||

@@ -1,11 +1,120 @@
-// Lightweight Web Audio API synthesizer for ROAR Play & Win mini-games
+export type StageVfxEventType = 'impact' | 'lightning' | 'explosion' | 'victory' | 'combo' | 'boss';
+
+export interface StageVfxEvent {
+  type: StageVfxEventType;
+  intensity: number;
+  color?: string;
+}
+
+export type DjTrackId =
+  | 'neon_edm'
+  | 'cyber_synth'
+  | 'epic_boss'
+  | 'electro_funk'
+  | 'highland_fest'
+  | 'chill_lofi';
+
+export interface DjTrackMeta {
+  id: DjTrackId;
+  bpm: number;
+  nameVi: string;
+  nameEn: string;
+  vibeVi: string;
+  vibeEn: string;
+  accent: string;
+}
+
+export const DJ_SOUNDTRACKS: DjTrackMeta[] = [
+  {
+    id: 'neon_edm',
+    bpm: 136,
+    nameVi: 'Neon Arcade EDM',
+    nameEn: 'Neon Arcade EDM',
+    vibeVi: 'Sôi động · Bass căng · Phá đảo mọi game',
+    vibeEn: 'High-energy EDM · Punchy 4/4 bass',
+    accent: '#22D3EE',
+  },
+  {
+    id: 'cyber_synth',
+    bpm: 128,
+    nameVi: 'Cyber Synthwave Turbo',
+    nameEn: 'Cyber Synthwave Turbo',
+    vibeVi: 'Synth 80s ngầu · Arpeggio cực cuốn',
+    vibeEn: 'Retro-futuristic synthwave · Driving arp',
+    accent: '#F472B6',
+  },
+  {
+    id: 'epic_boss',
+    bpm: 142,
+    nameVi: 'Rồng Hoàng Kim Boss Raid',
+    nameEn: 'Dragon Boss Raid',
+    vibeVi: 'Trống trận hào hùng · Chiến đấu kịch tính',
+    vibeEn: 'Heroic war drums & cinematic brass',
+    accent: '#F59E0B',
+  },
+  {
+    id: 'electro_funk',
+    bpm: 122,
+    nameVi: 'Espresso Electro Funk',
+    nameEn: 'Espresso Electro Funk',
+    vibeVi: 'Groove sôi nổi · Hợp Bida, Bài, Puzzle',
+    vibeEn: 'Bouncy slap-bass & funky Rhodes groove',
+    accent: '#34D399',
+  },
+  {
+    id: 'highland_fest',
+    bpm: 132,
+    nameVi: 'Lễ Hội Tây Nguyên Beat',
+    nameEn: 'Highland Festival Beat',
+    vibeVi: 'Ngũ cung Đàn Tranh mix House cực cháy',
+    vibeEn: 'Vietnamese pentatonic meets modern house',
+    accent: '#C6A667',
+  },
+  {
+    id: 'chill_lofi',
+    bpm: 92,
+    nameVi: 'ROAR Café Hi-Fi Lo-Fi',
+    nameEn: 'ROAR Café Hi-Fi Lo-Fi',
+    vibeVi: 'Thư giãn · Piano Rhodes & mưa cà phê',
+    vibeEn: 'Warm Rhodes jazz & gentle cafe rain',
+    accent: '#A78BFA',
+  },
+];
+
+// Hi-Fi Web Audio API Studio Synthesizer & Multi-Genre Soundtrack Engine for ROAR Play & Win
 class RoarGameSoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private bassEq: BiquadFilterNode | null = null;
+  private trebleEq: BiquadFilterNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private analyserBins: Uint8Array<ArrayBuffer> | null = null;
   private delaySend: GainNode | null = null;
+  private reverbSend: GainNode | null = null;
+  private vfxListeners = new Set<(evt: StageVfxEvent) => void>();
   public muted = false;
-  public masterVolume = 0.88;
+  public hifiMode = true;
+  public masterVolume = 0.9;
+
+  onVfxEvent(listener: (evt: StageVfxEvent) => void): () => void {
+    this.vfxListeners.add(listener);
+    return () => {
+      this.vfxListeners.delete(listener);
+    };
+  }
+
+  emitVfx(type: StageVfxEventType, intensity = 1, color?: string) {
+    if (this.vfxListeners.size === 0) return;
+    const payload: StageVfxEvent = { type, intensity, color };
+    this.vfxListeners.forEach((cb) => {
+      try {
+        cb(payload);
+      } catch {
+        // ignore listener errors
+      }
+    });
+  }
 
   private ensureContext(): AudioContext | null {
     if (this.muted || typeof window === 'undefined') return null;
@@ -24,42 +133,98 @@ class RoarGameSoundEngine {
   private buildMasterBus(ctx: AudioContext) {
     try {
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.knee.value = 18;
-      comp.ratio.value = 3.5;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.16;
+      comp.threshold.value = -13;
+      comp.knee.value = 16;
+      comp.ratio.value = 4.0;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.14;
+
+      const bass = ctx.createBiquadFilter();
+      bass.type = 'lowshelf';
+      bass.frequency.value = 96;
+      bass.gain.value = this.hifiMode ? 4.4 : 0;
+
+      const treble = ctx.createBiquadFilter();
+      treble.type = 'highshelf';
+      treble.frequency.value = 4600;
+      treble.gain.value = this.hifiMode ? 3.6 : 0;
 
       const master = ctx.createGain();
       master.gain.value = this.masterVolume;
 
-      // Subtle warm slapback room ambience so every chime & wooden clack feels alive
-      const delay = ctx.createDelay(0.4);
-      delay.delayTime.value = 0.115;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.78;
+
+      // Hi-Fi warm stereo slapback delay send
+      const delay = ctx.createDelay(0.45);
+      delay.delayTime.value = 0.125;
       const fb = ctx.createGain();
-      fb.gain.value = 0.18;
+      fb.gain.value = 0.22;
       const damp = ctx.createBiquadFilter();
       damp.type = 'lowpass';
-      damp.frequency.value = 2400;
+      damp.frequency.value = 3200;
       const wet = ctx.createGain();
-      wet.gain.value = 0.16;
+      wet.gain.value = this.hifiMode ? 0.2 : 0.12;
 
       delay.connect(damp);
       damp.connect(fb);
       fb.connect(delay);
       damp.connect(wet);
-      wet.connect(comp);
+      wet.connect(bass);
 
-      master.connect(comp);
-      comp.connect(ctx.destination);
+      // Algorithmic Stereo Hall Convolver Reverb for cinema-grade depth
+      let revSendNode: GainNode | null = null;
+      try {
+        const revLen = Math.floor(ctx.sampleRate * 0.85);
+        const revBuf = ctx.createBuffer(2, revLen, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = revBuf.getChannelData(ch);
+          for (let i = 0; i < revLen; i++) {
+            const env = Math.pow(1 - i / revLen, 2.65);
+            data[i] = (Math.random() * 2 - 1) * env * 0.45;
+          }
+        }
+        const convolver = ctx.createConvolver();
+        convolver.buffer = revBuf;
+        const revFilter = ctx.createBiquadFilter();
+        revFilter.type = 'lowpass';
+        revFilter.frequency.value = 4200;
+        const revWet = ctx.createGain();
+        revWet.gain.value = this.hifiMode ? 0.22 : 0.08;
+        revSendNode = ctx.createGain();
+        revSendNode.gain.value = 1;
+        revSendNode.connect(convolver);
+        convolver.connect(revFilter);
+        revFilter.connect(revWet);
+        revWet.connect(bass);
+      } catch {
+        revSendNode = null;
+      }
+
+      master.connect(bass);
+      bass.connect(treble);
+      treble.connect(comp);
+      comp.connect(analyser);
+      analyser.connect(ctx.destination);
 
       this.compressor = comp;
+      this.bassEq = bass;
+      this.trebleEq = treble;
       this.masterGain = master;
+      this.analyser = analyser;
+      this.analyserBins = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
       this.delaySend = delay as unknown as GainNode;
+      this.reverbSend = revSendNode;
     } catch {
       this.masterGain = null;
+      this.bassEq = null;
+      this.trebleEq = null;
       this.compressor = null;
+      this.analyser = null;
+      this.analyserBins = null;
       this.delaySend = null;
+      this.reverbSend = null;
     }
   }
 
@@ -74,7 +239,54 @@ class RoarGameSoundEngine {
     }
   }
 
-  private playTone(freq: number, duration: number, type: OscillatorType = 'sine', gainVal = 0.08, delay = 0) {
+  setHifiMode(enabled: boolean) {
+    this.hifiMode = enabled;
+    if (this.ctx) {
+      if (this.bassEq) {
+        this.bassEq.gain.setTargetAtTime(enabled ? 4.4 : 0, this.ctx.currentTime, 0.05);
+      }
+      if (this.trebleEq) {
+        this.trebleEq.gain.setTargetAtTime(enabled ? 3.6 : 0, this.ctx.currentTime, 0.05);
+      }
+    }
+  }
+
+  getAudioEnergy(): { bass: number; mid: number; treble: number; bars: number[] } {
+    if (!this.analyser || !this.analyserBins || this.muted) {
+      return { bass: 0, mid: 0, treble: 0, bars: [0.08, 0.08, 0.08, 0.08] };
+    }
+    this.analyser.getByteFrequencyData(this.analyserBins);
+    const d = this.analyserBins;
+    const avg = (start: number, end: number) => {
+      let sum = 0;
+      const len = Math.max(1, end - start);
+      for (let i = start; i < end && i < d.length; i++) sum += d[i];
+      return Math.min(1, sum / (len * 255));
+    };
+    const bass = avg(0, 5);
+    const mid = avg(5, 18);
+    const treble = avg(18, 42);
+    return {
+      bass,
+      mid,
+      treble,
+      bars: [
+        Math.max(0.12, bass * 1.15),
+        Math.max(0.12, (bass * 0.45 + mid * 0.75) * 1.1),
+        Math.max(0.12, mid * 1.25),
+        Math.max(0.12, treble * 1.4),
+      ],
+    };
+  }
+
+  private playTone(
+    freq: number,
+    duration: number,
+    type: OscillatorType = 'sine',
+    gainVal = 0.08,
+    delay = 0,
+    withAirShimmer = false
+  ) {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime + delay;
@@ -82,9 +294,8 @@ class RoarGameSoundEngine {
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    // Smooth organic attack (avoids harsh click) + natural exponential tail
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.012, duration * 0.18));
+    gain.gain.linearRampToValueAtTime(gainVal, now + Math.min(0.01, duration * 0.16));
     gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     osc.connect(gain);
     const out = this.getOutput(ctx);
@@ -92,8 +303,59 @@ class RoarGameSoundEngine {
     if (this.delaySend && duration >= 0.08) {
       gain.connect(this.delaySend as unknown as AudioNode);
     }
+    if (this.reverbSend && this.hifiMode && duration >= 0.12) {
+      gain.connect(this.reverbSend);
+    }
     osc.start(now);
     osc.stop(now + duration + 0.025);
+
+    // Subtle Hi-Fi stereo harmonic sheen for melodies & arcade highlights
+    if (this.hifiMode && withAirShimmer && freq >= 240 && freq <= 1800) {
+      const shimmer = ctx.createOscillator();
+      const sGain = ctx.createGain();
+      shimmer.type = 'sine';
+      shimmer.frequency.setValueAtTime(freq * 2, now);
+      shimmer.detune.setValueAtTime(4.5, now);
+      sGain.gain.setValueAtTime(0.0001, now);
+      sGain.gain.linearRampToValueAtTime(gainVal * 0.22, now + 0.015);
+      sGain.gain.exponentialRampToValueAtTime(0.0006, now + duration * 0.85);
+      shimmer.connect(sGain);
+      sGain.connect(this.reverbSend || out);
+      shimmer.start(now);
+      shimmer.stop(now + duration + 0.02);
+    }
+  }
+
+  private playSynthChord(freqs: number[], duration: number, type: OscillatorType, gainVal: number, cutoff = 1800) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(320, cutoff * 0.36), now + duration);
+    filter.Q.value = 1.4;
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(gainVal, now + 0.018);
+    env.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    filter.connect(env);
+    env.connect(this.getOutput(ctx));
+    if (this.reverbSend && this.hifiMode) {
+      env.connect(this.reverbSend);
+    }
+
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f, now);
+      osc.detune.setValueAtTime((idx % 2 === 0 ? 1 : -1) * 6.5, now);
+      osc.connect(filter);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    });
   }
 
   tick() {
@@ -218,6 +480,7 @@ class RoarGameSoundEngine {
   }
 
   clearLine(combo = 1, lineCount = 1) {
+    this.emitVfx(lineCount >= 3 || combo >= 3 ? 'lightning' : 'combo', Math.min(1.6, 0.7 + combo * 0.2), '#FACC15');
     // Rich escalating harmonic crystal shatter + sub-bass impact + chord shimmer
     const scaleStep = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
     const base = scaleStep[Math.min(Math.max(combo - 1, 0), scaleStep.length - 1)];
@@ -228,9 +491,9 @@ class RoarGameSoundEngine {
     this.playNoiseBurst(0.14, 3400 + combo * 240, 'bandpass', 0.065, 0, 1100);
 
     // Rising sparkling marimba/bell triad
-    this.playTone(base, 0.14, 'triangle', 0.085, 0);
+    this.playTone(base, 0.14, 'triangle', 0.085, 0, true);
     this.playTone(base * 1.25, 0.16, 'sine', 0.075, 0.04);
-    this.playTone(base * 1.5, 0.22, 'triangle', 0.085, 0.08);
+    this.playTone(base * 1.5, 0.22, 'triangle', 0.085, 0.08, true);
     if (lineCount >= 2 || combo >= 2) {
       this.playTone(base * 2, 0.28, 'sine', 0.075, 0.12);
     }
@@ -241,22 +504,24 @@ class RoarGameSoundEngine {
   }
 
   blockBombBlast() {
+    this.emitVfx('explosion', 1.4, '#FB923C');
     // Cinema-grade 3x3 bomb shockwave detonation + crackle debris + golden ring!
     this.playPitchSweep(165, 28, 0.56, 'sine', 0.17, 0);
     this.playPitchSweep(260, 42, 0.42, 'sawtooth', 0.085, 0.01);
     this.playNoiseBurst(0.48, 1350, 'lowpass', 0.15, 0, 110);
     this.playNoiseBurst(0.26, 3600, 'bandpass', 0.09, 0.02, 520);
     [523.25, 783.99, 1046.5, 1567.98].forEach((f, idx) => {
-      this.playTone(f, 0.24, 'triangle', 0.06, 0.07 + idx * 0.04);
+      this.playTone(f, 0.24, 'triangle', 0.06, 0.07 + idx * 0.04, true);
     });
   }
 
   blockAllClear() {
+    this.emitVfx('victory', 1.35, '#FDE047');
     // Dazzling full-board clear celestial arpeggio + bass swell
     this.playPitchSweep(150, 36, 0.45, 'sine', 0.13, 0);
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0];
     notes.forEach((f, idx) => {
-      this.playTone(f, 0.32, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.05);
+      this.playTone(f, 0.32, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.05, true);
     });
   }
 
@@ -272,10 +537,11 @@ class RoarGameSoundEngine {
   }
 
   win() {
+    this.emitVfx('victory', 1.4, '#FDE047');
     this.playPitchSweep(155, 42, 0.34, 'sine', 0.13, 0);
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
     notes.forEach((n, idx) => {
-      this.playTone(n, idx === notes.length - 1 ? 0.55 : 0.22, 'triangle', 0.085, idx * 0.075);
+      this.playTone(n, idx === notes.length - 1 ? 0.55 : 0.22, 'triangle', 0.085, idx * 0.075, true);
       if (idx >= 3) {
         this.playTone(n * 1.5, 0.35, 'sine', 0.04, idx * 0.075 + 0.02);
       }
@@ -622,6 +888,7 @@ class RoarGameSoundEngine {
   }
 
   victoryFanfare() {
+    this.emitVfx('victory', 1.6, '#FDE047');
     // Triumphant commercial brass + sub timpani + sparkling chime fanfare + firework shimmer
     this.playPitchSweep(165, 38, 0.38, 'sine', 0.15, 0);
     this.playPitchSweep(190, 42, 0.42, 'sine', 0.16, 0.62);
@@ -638,7 +905,7 @@ class RoarGameSoundEngine {
       [2093.0, 0.52, 0.74, 'sine', 0.05],
     ];
     for (const [f, d, delay, type, g] of seq) {
-      this.playTone(f, d, type, g, delay);
+      this.playTone(f, d, type, g, delay, true);
     }
     this.playNoiseBurst(0.45, 5600, 'highpass', 0.06, 0.62, 2400);
   }
@@ -649,10 +916,11 @@ class RoarGameSoundEngine {
   }
 
   candyMatch(combo = 1) {
+    if (combo >= 2) this.emitVfx('combo', Math.min(1.4, 0.65 + combo * 0.18), '#34D399');
     // Lush rising pentatonic / Lydian bell cascade
     const notes = [523.25, 587.33, 659.25, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.51];
     const base = notes[Math.min(Math.max(combo - 1, 0), notes.length - 1)];
-    this.playTone(base, 0.14, 'sine', 0.062, 0);
+    this.playTone(base, 0.14, 'sine', 0.062, 0, true);
     this.playTone(base * 1.25, 0.16, 'triangle', 0.052, 0.04);
     this.playTone(base * 1.5, 0.22, 'sine', 0.048, 0.08);
     if (combo >= 2) {
@@ -664,6 +932,7 @@ class RoarGameSoundEngine {
   }
 
   candyBoom() {
+    this.emitVfx('explosion', 1.25, '#FB923C');
     // Epic sub-bass boom + filtered impact blast + sugar crystal burst
     this.playPitchSweep(155, 34, 0.38, 'sine', 0.13, 0);
     this.playPitchSweep(240, 52, 0.26, 'triangle', 0.09, 0.01);
@@ -673,6 +942,7 @@ class RoarGameSoundEngine {
   }
 
   thunderZap() {
+    this.emitVfx('lightning', 1.35, '#38BDF8');
     // High-voltage electric arc crackle + deep rolling thunder rumble
     this.playNoiseBurst(0.14, 3400, 'bandpass', 0.09, 0, 750);
     this.playPitchSweep(2150, 420, 0.15, 'sawtooth', 0.045, 0.01);
@@ -682,11 +952,12 @@ class RoarGameSoundEngine {
   }
 
   colorBombBlast() {
+    this.emitVfx('lightning', 1.5, '#C084FC');
     // Cosmic prism sweep + resonant chord + sub drop
     this.playPitchSweep(170, 38, 0.42, 'sine', 0.12, 0);
     this.playNoiseBurst(0.32, 2200, 'bandpass', 0.07, 0.02, 420);
     [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, idx) => {
-      this.playTone(f, 0.28, idx % 2 === 0 ? 'sine' : 'triangle', 0.055, idx * 0.035);
+      this.playTone(f, 0.28, idx % 2 === 0 ? 'sine' : 'triangle', 0.055, idx * 0.035, true);
     });
   }
 
@@ -740,6 +1011,7 @@ class RoarGameSoundEngine {
   }
 
   ninjaComboBlitz(count = 3) {
+    this.emitVfx('combo', Math.min(1.5, 0.95 + count * 0.1), '#F97316');
     const base = count >= 5 ? 659.25 : 523.25;
     this.playTone(base, 0.12, 'triangle', 0.07, 0);
     this.playTone(base * 1.25, 0.14, 'triangle', 0.075, 0.045);
@@ -762,6 +1034,7 @@ class RoarGameSoundEngine {
   }
 
   ninjaBomb() {
+    this.emitVfx('explosion', 1.5, '#EF4444');
     // Cinematic sub-bass detonation + debris blast
     this.playPitchSweep(140, 26, 0.62, 'sine', 0.16, 0);
     this.playPitchSweep(220, 38, 0.48, 'sawtooth', 0.08, 0);
@@ -814,6 +1087,7 @@ class RoarGameSoundEngine {
     this.playTone(base, 0.14, 'triangle', 0.07, 0.02);
     this.playTone(base * 1.5, 0.18, 'sine', 0.05, 0.06);
     if (tier >= 6) {
+      this.emitVfx('combo', Math.min(1.4, 0.8 + tier * 0.08), '#FACC15');
       this.playNoiseBurst(0.14, 2400, 'bandpass', 0.06, 0.02, 700);
       this.playTone(base * 2, 0.24, 'triangle', 0.055, 0.09);
     }
@@ -894,6 +1168,9 @@ class RoarGameSoundEngine {
   }
 
   stackPerfect(combo = 1) {
+    if (combo >= 2) {
+      this.emitVfx('combo', Math.min(1.4, 0.75 + combo * 0.12), '#FDE047');
+    }
     const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
     const base = scale[Math.min(Math.max(combo - 1, 0), scale.length - 1)];
     this.playTone(base, 0.14, 'sine', 0.075, 0);
@@ -948,12 +1225,14 @@ class RoarGameSoundEngine {
 
   plinkoBucket(mult = 1) {
     if (mult >= 10) {
+      this.emitVfx('victory', 1.35, '#FDE047');
       // Huge jackpot bell cascade
       [783.99, 1046.5, 1318.51, 1567.98, 2093.0].forEach((f, i) => {
         this.playTone(f, 0.24, 'triangle', 0.08, i * 0.045);
       });
       this.playNoiseBurst(0.18, 3200, 'bandpass', 0.05, 0.02, 1200);
     } else if (mult >= 2) {
+      this.emitVfx('combo', 0.9, '#34D399');
       this.playTone(659.25, 0.12, 'triangle', 0.07, 0);
       this.playTone(987.77, 0.18, 'sine', 0.075, 0.05);
     } else {
@@ -1118,6 +1397,7 @@ class RoarGameSoundEngine {
   }
 
   barrelShatter() {
+    this.emitVfx('explosion', 1.3, '#FB923C');
     this.playPitchSweep(165, 36, 0.36, 'sine', 0.14, 0);
     this.playNoiseBurst(0.32, 1450, 'lowpass', 0.12, 0, 160);
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
@@ -1154,6 +1434,7 @@ class RoarGameSoundEngine {
   }
 
   lightningStrike() {
+    this.emitVfx('lightning', 1.45, '#38BDF8');
     // High-voltage electric snap + forked arc crackle + rolling thunder sub-rumble
     this.playNoiseBurst(0.14, 4200, 'highpass', 0.1, 0, 900);
     this.playPitchSweep(2400, 380, 0.14, 'sawtooth', 0.055, 0);
@@ -1163,12 +1444,13 @@ class RoarGameSoundEngine {
   }
 
   megaBombBlast() {
+    this.emitVfx('explosion', 1.55, '#F97316');
     // Deep cinematic explosion thump + crisp shrapnel crackle + golden resonant chime
     this.playPitchSweep(175, 26, 0.58, 'sine', 0.18, 0);
     this.playPitchSweep(280, 40, 0.42, 'sawtooth', 0.085, 0.01);
     this.playNoiseBurst(0.52, 1300, 'lowpass', 0.16, 0, 100);
     this.playNoiseBurst(0.28, 3600, 'bandpass', 0.09, 0.02, 520);
-    this.playTone(783.99, 0.24, 'triangle', 0.06, 0.08);
+    this.playTone(783.99, 0.24, 'triangle', 0.06, 0.08, true);
     this.playTone(1046.5, 0.28, 'sine', 0.055, 0.12);
   }
 
@@ -1636,6 +1918,7 @@ class RoarGameSoundEngine {
   }
 
   survivorLevelUp() {
+    this.emitVfx('lightning', 1.25, '#38BDF8');
     [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
       this.playTone(f, 0.2, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.055);
     });
@@ -1653,6 +1936,7 @@ class RoarGameSoundEngine {
   }
 
   helixSmash() {
+    this.emitVfx('explosion', 1.15, '#FB923C');
     this.playPitchSweep(170, 38, 0.28, 'sine', 0.13, 0);
     this.playNoiseBurst(0.22, 2600, 'bandpass', 0.09, 0, 520);
     this.playTone(783.99, 0.14, 'triangle', 0.06, 0.03);
@@ -1763,6 +2047,11 @@ class RoarGameSoundEngine {
   }
 
   fishCatch(rare = false) {
+    if (rare) {
+      this.emitVfx('victory', 1.2, '#FDE047');
+    } else {
+      this.emitVfx('combo', 0.85, '#38BDF8');
+    }
     const notes = rare ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98] : [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((f, i) => this.playTone(f, 0.22, 'triangle', 0.075, i * 0.05));
     if (rare) this.playNoiseBurst(0.24, 4800, 'highpass', 0.045, 0.15, 2200);
@@ -1812,6 +2101,7 @@ class RoarGameSoundEngine {
   }
 
   billiardPocket(isEightBall = false) {
+    this.emitVfx(isEightBall ? 'victory' : 'combo', isEightBall ? 1.45 : 0.95, isEightBall ? '#FDE047' : '#34D399');
     // Leather pocket drop rattle + triumphant chime
     this.playPitchSweep(240, 85, 0.14, 'triangle', 0.09, 0);
     this.playNoiseBurst(0.12, 1100, 'lowpass', 0.07, 0.02, 260);
@@ -1892,6 +2182,7 @@ class RoarGameSoundEngine {
   }
 
   chessCheck() {
+    this.emitVfx('lightning', 1.15, '#F59E0B');
     this.playTone(783.99, 0.16, 'triangle', 0.08, 0);
     this.playTone(1046.5, 0.24, 'sine', 0.08, 0.07);
     this.playTone(1567.98, 0.28, 'triangle', 0.06, 0.14);
@@ -1912,6 +2203,7 @@ class RoarGameSoundEngine {
   }
 
   tetrisLineClear(lines = 1, combo = 1) {
+    this.emitVfx(lines >= 4 ? 'lightning' : 'combo', lines >= 4 ? 1.55 : 0.85 + lines * 0.15, lines >= 4 ? '#38BDF8' : '#FACC15');
     const base = lines >= 4 ? 659.25 : 523.25 + Math.min(combo, 6) * 45;
     const steps = lines >= 4 ? [1, 1.25, 1.5, 2, 2.5] : lines >= 2 ? [1, 1.25, 1.5, 2] : [1, 1.25, 1.5];
     steps.forEach((mult, idx) => {
@@ -1934,26 +2226,249 @@ class RoarGameSoundEngine {
   }
 
   dragonPowerup() {
+    this.emitVfx('combo', 1.15, '#FACC15');
     [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
-      this.playTone(f, 0.15, 'triangle', 0.072, i * 0.038);
+      this.playTone(f, 0.15, 'triangle', 0.072, i * 0.038, true);
     });
   }
 
   dragonBossWarning() {
+    this.emitVfx('boss', 1.4, '#EF4444');
     this.playPitchSweep(280, 140, 0.32, 'sawtooth', 0.07, 0);
     this.playPitchSweep(280, 140, 0.32, 'sawtooth', 0.07, 0.36);
   }
 
   referralCelebrate() {
+    this.emitVfx('victory', 1.25, '#C6A667');
     [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51].forEach((f, idx) => {
-      this.playTone(f, 0.26, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.055);
+      this.playTone(f, 0.26, idx % 2 === 0 ? 'triangle' : 'sine', 0.075, idx * 0.055, true);
     });
+  }
+
+  // =========================================================================
+  // HI-FI STUDIO DJ SOUNDTRACK ENGINE (6 Multi-Genre Energetic Soundtracks)
+  // =========================================================================
+  private activeDjTrack: DjTrackId | null = null;
+  private djTimer: number | null = null;
+  private djStep = 0;
+
+  getActiveDjTrack(): DjTrackId | null {
+    return this.activeDjTrack;
+  }
+
+  stopDjTrack() {
+    this.activeDjTrack = null;
+    if (this.djTimer !== null) {
+      window.clearInterval(this.djTimer);
+      this.djTimer = null;
+    }
+  }
+
+  private tickDjTrack(track: DjTrackId) {
+    if (this.muted || this.activeDjTrack !== track) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const step = this.djStep % 16;
+    const bar = Math.floor(this.djStep / 16) % 4;
+    const phrase = Math.floor(this.djStep / 64) % 2;
+    this.djStep += 1;
+
+    if (track === 'neon_edm') {
+      // 136 BPM Hi-Fi Festival Arcade EDM (4/4 punchy kick + supersaw chords + rolling bass + euphoric lead)
+      const bassRoots = [110.0, 87.31, 130.81, 98.0]; // Am - F - C - G
+      const chords = [
+        [220.0, 261.63, 329.63, 440.0],
+        [174.61, 220.0, 261.63, 349.23],
+        [261.63, 329.63, 392.0, 523.25],
+        [196.0, 246.94, 293.66, 392.0],
+      ];
+      const leadA = [659.25, 0, 783.99, 880.0, 0, 783.99, 659.25, 587.33, 659.25, 0, 880.0, 1046.5, 987.77, 0, 880.0, 783.99];
+      const leadB = [880.0, 0, 1046.5, 987.77, 880.0, 0, 783.99, 659.25, 783.99, 880.0, 0, 1046.5, 1318.51, 0, 1046.5, 880.0];
+
+      // 4-on-the-floor sub kick
+      if (step % 4 === 0) {
+        this.playPitchSweep(160, 38, 0.14, 'sine', 0.115, 0);
+        this.playNoiseBurst(0.02, 2400, 'lowpass', 0.032, 0, 400);
+      }
+      // Crisp EDM clap/snare on 2 & 4
+      if (step === 4 || step === 12) {
+        this.playNoiseBurst(0.095, 2900, 'highpass', 0.048, 0, 1100);
+        this.playPitchSweep(235, 125, 0.075, 'triangle', 0.042, 0);
+      }
+      // Offbeat open hi-hat sizzle
+      if (step % 4 === 2) {
+        this.playNoiseBurst(0.065, 7600, 'highpass', 0.026, 0, 4800);
+      } else if (step % 2 === 1) {
+        this.playNoiseBurst(0.02, 8400, 'highpass', 0.014, 0, 5200);
+      }
+      // Rolling offbeat bassline
+      if (step % 2 === 1 || step === 2 || step === 10) {
+        const b = bassRoots[bar] * (step % 4 === 3 ? 2 : 1);
+        this.playTone(b, 0.12, 'sawtooth', 0.03, 0);
+        this.playTone(b * 0.5, 0.13, 'sine', 0.045, 0);
+      }
+      // Pumping supersaw chord stabs
+      if (step === 0 || step === 6 || step === 10) {
+        this.playSynthChord(chords[bar], 0.24, 'sawtooth', 0.024, 2400);
+      }
+      // Euphoric arcade lead
+      const ln = (phrase === 0 ? leadA : leadB)[step];
+      if (ln > 0) {
+        this.playTone(ln, 0.14, 'triangle', 0.038, 0, true);
+      }
+      return;
+    }
+
+    if (track === 'cyber_synth') {
+      // 128 BPM Retro-Futuristic Cyber Synthwave Turbo
+      const bassBars = [92.5, 73.42, 82.41, 69.3]; // F#m - D - E - C#m
+      const arpNotes = [
+        [369.99, 440.0, 554.37, 739.99],
+        [293.66, 369.99, 440.0, 587.33],
+        [329.63, 415.3, 493.88, 659.25],
+        [277.18, 329.63, 415.3, 554.37],
+      ];
+      // Driving 16th Moog saw bass
+      this.playTone(bassBars[bar] * (step % 2 === 1 ? 2 : 1), 0.11, 'sawtooth', 0.028, 0);
+      if (step % 4 === 0) {
+        this.playPitchSweep(148, 38, 0.14, 'sine', 0.105, 0);
+      }
+      if (step === 4 || step === 12) {
+        // Gated 80s synth snare
+        this.playNoiseBurst(0.14, 2600, 'bandpass', 0.055, 0, 900);
+        this.playPitchSweep(260, 110, 0.08, 'triangle', 0.048, 0);
+      }
+      // 16th retro synthwave arpeggio
+      const arp = arpNotes[bar];
+      const aFreq = arp[step % arp.length];
+      this.playTone(aFreq, 0.11, 'triangle', 0.026, 0, step % 4 === 0);
+      // Shimmering lead stab
+      if (step === 0 || step === 6 || step === 12) {
+        this.playSynthChord(arp, 0.3, 'sawtooth', 0.02, 2200);
+      }
+      return;
+    }
+
+    if (track === 'epic_boss') {
+      // 142 BPM Imperial Dragon Boss Raid (Cinematic Drums + Brass + Fast Ostinato)
+      const roots = [146.83, 116.54, 130.81, 110.0]; // Dm - Bb - C - Am
+      const brassLead = [587.33, 587.33, 0, 698.46, 880.0, 0, 783.99, 698.46, 659.25, 0, 587.33, 523.25, 587.33, 698.46, 880.0, 0];
+      // Double-time war drums
+      if (step % 4 === 0 || step === 14) {
+        this.playPitchSweep(155, 36, 0.15, 'sine', 0.12, 0);
+      }
+      if (step === 4 || step === 12 || (bar === 3 && step >= 12)) {
+        this.playNoiseBurst(0.085, 2200, 'bandpass', 0.05, 0, 750);
+      }
+      // Fast heroic bass ostinato
+      this.playTone(roots[bar] * (step % 4 === 2 ? 1.5 : 1), 0.095, 'sawtooth', 0.028, 0);
+      if (step === 0 || step === 8) {
+        this.playSynthChord([roots[bar] * 2, roots[bar] * 3, roots[bar] * 4], 0.34, 'sawtooth', 0.024, 1950);
+      }
+      const bNote = brassLead[step];
+      if (bNote > 0) {
+        this.playTone(bNote, 0.14, 'triangle', 0.04, 0, true);
+      }
+      return;
+    }
+
+    if (track === 'electro_funk') {
+      // 122 BPM Espresso Electro Funk (Bouncy Slap Bass + Syncopated Clav/Rhodes)
+      const bassPat = [164.81, 0, 164.81, 196.0, 0, 220.0, 196.0, 0, 146.83, 0, 164.81, 196.0, 246.94, 0, 220.0, 196.0];
+      const chords = [
+        [329.63, 392.0, 493.88, 587.33],
+        [293.66, 349.23, 440.0, 523.25],
+        [261.63, 329.63, 392.0, 493.88],
+        [246.94, 293.66, 369.99, 440.0],
+      ];
+      if (step === 0 || step === 6 || step === 8 || step === 14) {
+        this.playPitchSweep(140, 44, 0.12, 'sine', 0.095, 0);
+      }
+      if (step === 4 || step === 12) {
+        this.playNoiseBurst(0.075, 3400, 'highpass', 0.044, 0, 1200);
+      }
+      if (step % 2 === 0) {
+        this.playNoiseBurst(0.022, 7200, 'highpass', 0.018, 0, 4200);
+      }
+      const bf = bassPat[step];
+      if (bf > 0) {
+        this.playTone(bf * 0.5, 0.13, 'triangle', 0.055, 0);
+        this.playTone(bf, 0.09, 'sawtooth', 0.022, 0);
+      }
+      if (step === 2 || step === 7 || step === 10 || step === 15) {
+        this.playSynthChord(chords[bar], 0.16, 'triangle', 0.028, 2800);
+      }
+      return;
+    }
+
+    if (track === 'highland_fest') {
+      // 132 BPM Tây Nguyên Pentatonic Festival House Beat
+      const scale = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+      const pat = [0, 3, 5, 3, 7, 5, 3, 2, 4, 5, 7, 5, 3, 2, 0, 3];
+      const roots = [146.83, 196.0, 130.81, 146.83];
+      if (step % 4 === 0) {
+        this.playPitchSweep(145, 42, 0.14, 'sine', 0.105, 0);
+        this.playTone(roots[bar], 0.22, 'triangle', 0.052, 0);
+      } else if (step % 4 === 2) {
+        this.playNoiseBurst(0.06, 3200, 'bandpass', 0.036, 0, 1100);
+        this.playPitchSweep(280, 170, 0.055, 'triangle', 0.032, 0);
+      } else {
+        this.playNoiseBurst(0.02, 6800, 'highpass', 0.016, 0, 3800);
+      }
+      const note = scale[(pat[step] + (bar === 2 ? 1 : 0)) % scale.length];
+      this.playTone(note, 0.16, 'triangle', 0.036, 0, true);
+      if (step === 0 || step === 8) {
+        this.playSynthChord([roots[bar] * 2, roots[bar] * 3, roots[bar] * 4.5], 0.28, 'sine', 0.022, 2200);
+      }
+    }
+  }
+
+  startDjTrack(track: DjTrackId): boolean {
+    if (track === 'chill_lofi') {
+      this.stopGameBgm();
+      this.stopDojoBgm();
+      this.stopDjTrack();
+      this.activeDjTrack = 'chill_lofi';
+      return this.startLofi();
+    }
+    this.stopLofi();
+    this.stopDojoBgm();
+    this.stopGameBgm();
+    this.stopDjTrack();
+    if (this.muted) this.muted = false;
+    const ctx = this.ensureContext();
+    if (!ctx) return false;
+    this.activeDjTrack = track;
+    this.djStep = 0;
+    const stepMsMap: Record<Exclude<DjTrackId, 'chill_lofi'>, number> = {
+      neon_edm: 110, // 136 BPM 16th-note groove
+      cyber_synth: 117, // 128 BPM
+      epic_boss: 106, // 142 BPM
+      electro_funk: 123, // 122 BPM
+      highland_fest: 114, // 132 BPM
+    };
+    this.tickDjTrack(track);
+    this.djTimer = window.setInterval(() => {
+      this.tickDjTrack(track);
+    }, stepMsMap[track]);
+    return true;
+  }
+
+  triggerEpicShowcase() {
+    this.victoryFanfare();
+    this.emitVfx('lightning', 1.5, '#38BDF8');
+    window.setTimeout(() => {
+      this.emitVfx('explosion', 1.4, '#F59E0B');
+    }, 240);
   }
 
   setMuted(muted: boolean) {
     this.muted = muted;
     if (muted) {
       this.stopGameBgm();
+      this.stopDojoBgm();
+      this.stopDjTrack();
       this.stopLofi();
     }
   }
@@ -1967,6 +2482,7 @@ class RoarGameSoundEngine {
   }
 
   reward() {
+    this.emitVfx('combo', 1.2, '#FDE047');
     this.catchGolden();
   }
 
@@ -1975,12 +2491,13 @@ class RoarGameSoundEngine {
   }
 
   toggleLofi(): boolean {
-    if (this.lofiActive) {
+    if (this.lofiActive || this.activeDjTrack) {
       this.stopLofi();
+      this.stopDjTrack();
       return false;
     }
     this.stopGameBgm();
-    return this.startLofi();
+    return this.startDjTrack('neon_edm');
   }
 }
 
