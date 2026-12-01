@@ -14,6 +14,8 @@ import {
   HeartHandshake,
   LayoutGrid,
   MapPin,
+  PackageOpen,
+  Scissors,
   Share2,
   Sparkles,
   Trophy,
@@ -31,22 +33,31 @@ import { CoffeeTarotOracle } from '../components/CoffeeTarotOracle';
 import { CommunityCuppingRoom } from '../components/CommunityCuppingRoom';
 import { DailyCoffeePollCard } from '../components/DailyCoffeePollCard';
 import { GroupOrderHub } from '../components/GroupOrderHub';
+import { GroupSlashHub } from '../components/GroupSlashHub';
 import { LuckyEnvelopeHub } from '../components/LuckyEnvelopeHub';
 import { MascotBadgeVault } from '../components/MascotBadgeVault';
+import { MascotBlindBoxAlbum } from '../components/MascotBlindBoxAlbum';
 import { MascotClanWarHub } from '../components/MascotClanWarHub';
 import { RecipeContestHub } from '../components/RecipeContestHub';
+import { ReferralMilestoneBar } from '../components/ReferralMilestoneBar';
 import { ReferralMilestonePanel } from '../components/ReferralMilestonePanel';
 import { SevenDayHabitChallenge } from '../components/SevenDayHabitChallenge';
 import { SmartRestockBirthdayHub } from '../components/SmartRestockBirthdayHub';
+import { SquadStreakHub } from '../components/SquadStreakHub';
 import { StoryCardGenerator } from '../components/StoryCardGeneratorModal';
 import { SuspendedCoffeeWall } from '../components/SuspendedCoffeeWall';
 import { VietnamCheckinMapHub } from '../components/VietnamCheckinMapHub';
+import { WeeklyTournamentHub } from '../components/WeeklyTournamentHub';
 import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 
 export type CommunityHubTab =
   | 'feed'
   | 'match'
   | 'clan'
+  | 'tournament'
+  | 'blindbox'
+  | 'squad'
+  | 'slash'
   | 'suspended'
   | 'habit7'
   | 'cupping'
@@ -66,6 +77,10 @@ const TAB_CANONICAL_PATH: Record<CommunityHubTab, string> = {
   feed: '/community',
   match: '/hop-gu-ca-phe',
   clan: '/dai-chien-bo-lac',
+  tournament: '/giai-dau-tuan',
+  blindbox: '/bo-suu-tap-linh-vat',
+  squad: '/to-doi-diem-danh',
+  slash: '/chem-gia-tap-the',
   suspended: '/ca-phe-treo',
   habit7: '/thu-thach-7-ngay',
   cupping: '/phong-thu-nem',
@@ -83,7 +98,7 @@ const TAB_CANONICAL_PATH: Record<CommunityHubTab, string> = {
 };
 
 const VALID_TABS = new Set<string>(Object.keys(TAB_CANONICAL_PATH));
-const FEATURED_TABS: CommunityHubTab[] = ['feed', 'match', 'clan', 'cupping'];
+const FEATURED_TABS: CommunityHubTab[] = ['feed', 'tournament', 'blindbox', 'slash'];
 
 type TabGroupKey = 'community' | 'play' | 'rewards' | 'tools';
 
@@ -101,6 +116,9 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
     if (param && VALID_TABS.has(param)) {
       return param as CommunityHubTab;
     }
+    if (searchParams.get('cardGift')) return 'blindbox';
+    if (searchParams.get('squad')) return 'squad';
+    if (searchParams.get('slash')) return 'slash';
     if (searchParams.get('m') || searchParams.get('match')) return 'match';
     if (searchParams.get('clan')) return 'clan';
     if (searchParams.get('fromOrder') || searchParams.get('envelope') || searchParams.get('e')) {
@@ -142,14 +160,18 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
     { id: 'map', vi: 'Bản Đồ VN', en: 'Vietnam Map', group: 'community', icon: <MapPin className="w-3.5 h-3.5" /> },
     { id: 'suspended', vi: 'Cà Phê Treo', en: 'Suspended Cup', group: 'community', icon: <Gift className="w-3.5 h-3.5" /> },
     { id: 'recipes', vi: 'Thi Công Thức', en: 'Recipe Contest', group: 'community', icon: <Flame className="w-3.5 h-3.5" /> },
+    { id: 'tournament', vi: 'Giải Đấu Tuần', en: 'Weekly Tourney', group: 'play', icon: <Trophy className="w-3.5 h-3.5" /> },
     { id: 'match', vi: 'Hợp Gu 2 Người', en: 'Coffee Match', group: 'play', icon: <HeartHandshake className="w-3.5 h-3.5" /> },
     { id: 'clan', vi: 'Đại Chiến 8 Bộ Lạc', en: '8 Clan War', group: 'play', icon: <Trophy className="w-3.5 h-3.5" /> },
     { id: 'tarot', vi: 'Rút Quẻ Cà Phê', en: 'Coffee Tarot', group: 'play', icon: <Wand2 className="w-3.5 h-3.5" /> },
     { id: 'poll', vi: 'Bình Chọn Gu', en: 'Daily Poll', group: 'play', icon: <Flame className="w-3.5 h-3.5" /> },
+    { id: 'blindbox', vi: 'Hộp Mù 8 Linh Vật', en: 'Mascot Blind-Box', group: 'rewards', icon: <PackageOpen className="w-3.5 h-3.5" /> },
+    { id: 'squad', vi: 'Tổ Đội 7 Ngày', en: 'Squad Streak', group: 'rewards', icon: <Users className="w-3.5 h-3.5" /> },
     { id: 'habit7', vi: 'Thử Thách 7 Ngày', en: '7-Day Habit', group: 'rewards', icon: <CalendarCheck2 className="w-3.5 h-3.5" /> },
     { id: 'lucky', vi: 'Bao Lì Xì', en: 'Lucky Envelope', group: 'rewards', icon: <Gift className="w-3.5 h-3.5" /> },
     { id: 'badges', vi: '8 Huy Hiệu', en: '8 Badges', group: 'rewards', icon: <Award className="w-3.5 h-3.5" /> },
     { id: 'referral', vi: 'Mời Bạn', en: 'Referral', group: 'rewards', icon: <Gift className="w-3.5 h-3.5" /> },
+    { id: 'slash', vi: 'Chém Giá Tập Thể', en: 'Group Slash', group: 'tools', icon: <Scissors className="w-3.5 h-3.5" /> },
     { id: 'group', vi: 'Đơn Nhóm Live', en: 'Group Order', group: 'tools', icon: <Users className="w-3.5 h-3.5" /> },
     { id: 'passport', vi: 'Hộ Chiếu 8 Vùng', en: 'Coffee Passport', group: 'tools', icon: <Compass className="w-3.5 h-3.5" /> },
     { id: 'restock', vi: 'Nhắc Hết Hạt & SN', en: 'Restock & B-Day', group: 'tools', icon: <Bell className="w-3.5 h-3.5" /> },
@@ -367,6 +389,10 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
           <BrewCommunityFeed />
         </div>
       )}
+      {activeTab === 'tournament' && <WeeklyTournamentHub />}
+      {activeTab === 'blindbox' && <MascotBlindBoxAlbum />}
+      {activeTab === 'squad' && <SquadStreakHub />}
+      {activeTab === 'slash' && <GroupSlashHub />}
       {activeTab === 'match' && <CoffeeSoulmateMatch />}
       {activeTab === 'clan' && <MascotClanWarHub />}
       {activeTab === 'suspended' && <SuspendedCoffeeWall />}
@@ -381,7 +407,12 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
       {activeTab === 'group' && <GroupOrderHub />}
       {activeTab === 'passport' && <CoffeePassportStudio />}
       {activeTab === 'restock' && <SmartRestockBirthdayHub />}
-      {activeTab === 'referral' && <ReferralMilestonePanel />}
+      {activeTab === 'referral' && (
+        <div className="space-y-6">
+          <ReferralMilestoneBar />
+          <ReferralMilestonePanel />
+        </div>
+      )}
       {activeTab === 'story' && (
         <StoryCardGenerator
           mode="inline"

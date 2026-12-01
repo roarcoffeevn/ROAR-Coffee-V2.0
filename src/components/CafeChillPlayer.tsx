@@ -194,6 +194,7 @@ export const CafeChillPlayer: React.FC = () => {
     pathname.includes('/roar-play') ||
     pathname.includes('/roar-cube') ||
     /\/game(\/|$)/.test(pathname);
+  const isProductRoute = pathname.includes('/product/');
 
   const togglePlay = () => {
     if (playing) {
@@ -226,7 +227,11 @@ export const CafeChillPlayer: React.FC = () => {
 
   return (
     <div
-      className={`fixed bottom-20 lg:bottom-6 left-4 sm:left-5 ${
+      className={`fixed ${
+        isProductRoute
+          ? 'bottom-[calc(126px+env(safe-area-inset-bottom,0px))]'
+          : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))]'
+      } lg:bottom-6 left-4 sm:left-5 ${
         expanded ? 'z-[55]' : 'z-[42]'
       } ${isGameRoute ? 'hidden lg:block' : 'block'}`}
     >

@@ -51,7 +51,13 @@ export type GameKey =
   | 'roarsolitaire'
   | 'roarchessmaster'
   | 'roartetris'
-  | 'roardragonrun';
+  | 'roardragonrun'
+  | 'roartienlen'
+  | 'roarxiangqi'
+  | 'roarsudoku'
+  | 'roarmines'
+  | 'roarairhockey'
+  | 'roarstackjump';
 
 export type GameCategoryKey =
   | 'all'
@@ -64,7 +70,8 @@ export type GameCategoryKey =
   | 'lucky';
 
 export const GAME_CATEGORY_MAP: Record<GameKey, Exclude<GameCategoryKey, 'all'>> = {
-  // Hành động & Bắn súng (9)
+  // Hành động & Bắn súng (10)
+  roarstackjump: 'action',
   roardragonrun: 'action',
   roarsurvivor: 'action',
   roararcher: 'action',
@@ -75,7 +82,8 @@ export const GAME_CATEGORY_MAP: Record<GameKey, Exclude<GameCategoryKey, 'all'>>
   flappyeagle: 'action',
   slitherbean: 'action',
 
-  // Arcade & Thể thao (9)
+  // Arcade & Thể thao (10)
+  roarairhockey: 'arcade',
   roarbilliards: 'arcade',
   roarmotor: 'arcade',
   pinball: 'arcade',
@@ -108,14 +116,18 @@ export const GAME_CATEGORY_MAP: Record<GameKey, Exclude<GameCategoryKey, 'all'>>
   layersort: 'puzzle',
   woodbolts: 'puzzle',
 
-  // Cờ, Bài & Chiến thuật (5)
+  // Cờ, Bài & Chiến thuật (7)
+  roartienlen: 'strategy',
+  roarxiangqi: 'strategy',
   roarchessmaster: 'strategy',
   roarchess: 'strategy',
   roarsolitaire: 'strategy',
   roartower: 'strategy',
   coffeejam: 'strategy',
 
-  // Trí tuệ & Giải mã (6)
+  // Trí tuệ & Giải mã (8)
+  roarsudoku: 'brain',
+  roarmines: 'brain',
   cutbean: 'brain',
   tripletile: 'brain',
   coffeeconnect: 'brain',
@@ -186,6 +198,12 @@ export const GAME_URL_SLUGS: Record<GameKey, string> = {
   roarchessmaster: 'roar-grandmaster-chess',
   roartetris: 'roar-imperial-tetrix',
   roardragonrun: 'roar-dragon-sky-raid',
+  roartienlen: 'roar-tien-len',
+  roarxiangqi: 'roar-xiangqi',
+  roarsudoku: 'roar-sudoku',
+  roarmines: 'roar-minesweeper',
+  roarairhockey: 'roar-air-hockey',
+  roarstackjump: 'roar-sky-jump',
 };
 
 export function resolveGameKeyFromParam(raw?: string | null): GameKey | null {
@@ -962,6 +980,72 @@ export const DEFAULT_GAME_CONFIGS: GameConfigRecord[] = [
     daily_free_plays: 2,
     extra_play_cost_points: 20,
     min_score_to_win: 500,
+    active: 1,
+  },
+  {
+    game_key: 'roartienlen',
+    title_vi: 'ROAR Tiến Lên Miền Nam · Đấu 3 AI Linh Vật',
+    title_en: 'ROAR Southern Thirteen · 4-Player Card Duel',
+    subtitle_vi: 'Đánh bài Tiến Lên Miền Nam chuẩn luật 52 lá với 3 AI Linh Vật thông minh — Đôi thông, Tứ quý chặt Heo, Gợi ý đánh & xếp bài 1 chạm!',
+    subtitle_en: 'Authentic Vietnamese Thirteen card game vs 3 smart Mascot AI rivals — Straights, Bombs, Pigs & instant sort!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roarxiangqi',
+    title_vi: 'ROAR Cờ Tướng Hoàng Kim · Imperial Xiangqi',
+    title_en: 'ROAR Imperial Xiangqi · Chinese Chess',
+    subtitle_vi: 'Bàn gỗ đàn hương Sở Hà - Hán Giới chuẩn quốc tế, đấu trí AI Minimax 2 cấp độ với đầy đủ luật Pháo ăn qua ngòi, Mã cản chân & chống lộ mặt Tướng!',
+    subtitle_en: 'Authentic 9×10 sandalwood Xiangqi board against 2-tier Minimax AI with cannon-screen, horse-leg & flying-general rules!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roarsudoku',
+    title_vi: 'ROAR Sudoku Hoàng Gia · 9×9 Tư Duy Đỉnh Cao',
+    title_en: 'ROAR Royal Sudoku · 9×9 Logic Master',
+    subtitle_vi: 'Lưới Sudoku 9×9 chuẩn 3 cấp độ Dễ - Vừa - Khó, có chế độ Ghi Chú Nháp, Gợi Ý thông minh, Hoàn tác & đếm giờ phá kỷ lục!',
+    subtitle_en: 'Classic 9×9 Sudoku with 3 difficulty tiers, Pencil Notes mode, Smart Hints, Undo & speed-clear timer!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roarmines',
+    title_vi: 'ROAR Dò Mìn Cao Nguyên · Highland Minesweeper Pro',
+    title_en: 'ROAR Highland Minesweeper Pro',
+    subtitle_vi: 'Giải phóng bãi mìn đồi cà phê với 3 cỡ bàn (9×9, 11×11, 12×12), an toàn tuyệt đối lượt đầu, cắm cờ 1 chạm & mở nhanh Chord Reveal!',
+    subtitle_en: 'Tactile Highland Minesweeper across 3 grid sizes with guaranteed safe first tap, quick Flag mode & Chord Reveal!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roarairhockey',
+    title_vi: 'ROAR Khúc Côn Cầu Bàn Neon · Air Hockey Arena',
+    title_en: 'ROAR Neon Air Hockey Arena',
+    subtitle_vi: 'Đấu Khúc Côn Cầu 60fps kéo tay trực tiếp siêu mượt, vật lý phản xạ tia lửa Power Smash & 3 cấp AI chạm 5 bàn thắng!',
+    subtitle_en: 'Silky 60fps Neon Air Hockey with direct drag physics, Power Smash sparks & 3 AI tiers — first to 5 goals wins!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 300,
+    active: 1,
+  },
+  {
+    game_key: 'roarstackjump',
+    title_vi: 'ROAR Nhảy Bậc Đỉnh Cao · Highland Sky Jump',
+    title_en: 'ROAR Highland Sky Jump · Endless Climber',
+    subtitle_vi: 'Cùng Linh Vật ROAR nhảy xuyên tầng mây Tây Nguyên, bật Lò Xo Vàng, săn Hạt Robusta & kích hoạt Tên Lửa Espresso bay vút!',
+    subtitle_en: 'Leap upward through highland clouds with springs, moving platforms, golden beans & Espresso Jetpack boosts!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 350,
     active: 1,
   },
 ];
@@ -4841,6 +4925,12 @@ export const DEFAULT_GAME_REWARDS: Omit<GameRewardRecord, 'id'>[] = [
     'roarchessmaster',
     'roartetris',
     'roardragonrun',
+    'roartienlen',
+    'roarxiangqi',
+    'roarsudoku',
+    'roarmines',
+    'roarairhockey',
+    'roarstackjump',
   ] as const).flatMap((gk) => [
     {
       game_key: gk,

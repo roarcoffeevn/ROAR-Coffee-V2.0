@@ -388,7 +388,11 @@ export const FloatingAssistDock: React.FC = () => {
 
       {/* Floating Right Dock: Scroll-to-Top + Zalo + Call + AI Chat (hidden on mobile game routes so it never covers the game) */}
       <div
-        className={`group/dock fixed bottom-20 lg:bottom-6 right-4 sm:right-5 z-40 ${
+        className={`group/dock fixed ${
+          pathname.includes('/product/')
+            ? 'bottom-[calc(126px+env(safe-area-inset-bottom,0px))]'
+            : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))]'
+        } lg:bottom-6 right-4 sm:right-5 z-40 ${
           pathname.includes('/play') || pathname.includes('/games') || pathname.includes('/roar-play')
             ? 'hidden lg:flex'
             : 'flex'

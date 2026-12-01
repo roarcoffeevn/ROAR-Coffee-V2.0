@@ -1736,9 +1736,9 @@ export const ProductDetailPage: React.FC = () => {
         <div
           role="region"
           aria-label={t('Thanh mua nhanh sản phẩm', 'Quick purchase bar')}
-          className="fixed bottom-[56px] lg:bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border-t border-[#00552B]/20 dark:border-[#C6A667]/30 shadow-[0_-8px_28px_rgba(0,0,0,0.12)]"
+          className="fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] lg:bottom-0 inset-x-0 z-[46] bg-white/98 dark:bg-[#131F19]/98 backdrop-blur-md border-t border-[#00552B]/25 dark:border-[#C6A667]/35 border-b border-b-[#202020]/10 dark:border-b-white/10 lg:border-b-0 shadow-[0_-8px_28px_rgba(0,0,0,0.18)]"
         >
-          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-[58px] lg:h-[68px] flex items-center justify-between gap-2.5 sm:gap-4">
+          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-[60px] lg:h-[68px] flex items-center justify-between gap-2.5 sm:gap-4">
             {/* Product Summary */}
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
               <div className="hidden sm:block w-11 h-11 rounded-lg overflow-hidden border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] shrink-0">

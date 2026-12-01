@@ -14,6 +14,7 @@ import { getPromoVoucherImage } from '../lib/media';
 import { getTierDisplayName, normalizeMembershipTierName } from '../lib/membershipTiers';
 import { printOrderInvoice } from '../lib/printDocuments';
 import { VndInput } from '../components/VndInput';
+import { ReferralMilestoneBar } from '../components/ReferralMilestoneBar';
 import { ReferralMilestonePanel } from '../components/ReferralMilestonePanel';
 import { formatVndNumber } from '../lib/currencyFormat';
 import {
@@ -1157,6 +1158,9 @@ export const AccountPage: React.FC = () => {
                         </p>
                       </div>
                     </div>
+
+                    {/* Real F1 Referral Milestone Progress Bar (1 / 3 / 5 / 10 F1) */}
+                    <ReferralMilestoneBar compact />
 
                     {/* Sub-tabs: F1 / F2 / Policy */}
                     <div className="flex flex-wrap gap-1.5 border-b border-[#202020]/10 dark:border-white/10 pb-2">

@@ -70,6 +70,12 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   roarchessmaster: 'ROAR Cờ Vua Đại Kiện Tướng',
   roartetris: 'ROAR Xếp Gạch Hoàng Kim',
   roardragonrun: 'ROAR Rồng Thăng Long Không Chiến',
+  roartienlen: 'ROAR Tiến Lên Miền Nam',
+  roarxiangqi: 'ROAR Cờ Tướng Hoàng Kim',
+  roarsudoku: 'ROAR Sudoku Hoàng Gia',
+  roarmines: 'ROAR Dò Mìn Cao Nguyên',
+  roarairhockey: 'ROAR Khúc Côn Cầu Neon',
+  roarstackjump: 'ROAR Nhảy Bậc Đỉnh Cao',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

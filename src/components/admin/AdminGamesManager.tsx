@@ -84,6 +84,12 @@ const GAME_LABELS: Record<GameKey, string> = {
   roarchessmaster: 'ROAR Cờ Vua Đại Kiện Tướng · Grandmaster Chess',
   roartetris: 'ROAR Xếp Gạch Hoàng Kim · Imperial Coffee Tetrix',
   roardragonrun: 'ROAR Rồng Thăng Long Không Chiến · Imperial Sky Raid',
+  roartienlen: 'ROAR Tiến Lên Miền Nam · Đấu 3 AI Linh Vật',
+  roarxiangqi: 'ROAR Cờ Tướng Hoàng Kim · Imperial Xiangqi',
+  roarsudoku: 'ROAR Sudoku Hoàng Gia · 9×9 Tư Duy Đỉnh Cao',
+  roarmines: 'ROAR Dò Mìn Cao Nguyên · Highland Minesweeper Pro',
+  roarairhockey: 'ROAR Khúc Côn Cầu Bàn Neon · Air Hockey Arena',
+  roarstackjump: 'ROAR Nhảy Bậc Đỉnh Cao · Highland Sky Jump',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

@@ -286,6 +286,14 @@ function renderPublicRoutes() {
     <Route path="coffee-match" element={<CommunityViralPage defaultTab="match" />} />
     <Route path="dai-chien-bo-lac" element={<CommunityViralPage defaultTab="clan" />} />
     <Route path="clan-war" element={<CommunityViralPage defaultTab="clan" />} />
+    <Route path="giai-dau-tuan" element={<CommunityViralPage defaultTab="tournament" />} />
+    <Route path="weekly-tournament" element={<CommunityViralPage defaultTab="tournament" />} />
+    <Route path="bo-suu-tap-linh-vat" element={<CommunityViralPage defaultTab="blindbox" />} />
+    <Route path="blind-box" element={<CommunityViralPage defaultTab="blindbox" />} />
+    <Route path="to-doi-diem-danh" element={<CommunityViralPage defaultTab="squad" />} />
+    <Route path="squad-streak" element={<CommunityViralPage defaultTab="squad" />} />
+    <Route path="chem-gia-tap-the" element={<CommunityViralPage defaultTab="slash" />} />
+    <Route path="group-slash" element={<CommunityViralPage defaultTab="slash" />} />
     <Route path="ca-phe-treo" element={<CommunityViralPage defaultTab="suspended" />} />
     <Route path="suspended-coffee" element={<CommunityViralPage defaultTab="suspended" />} />
     <Route path="thu-thach-7-ngay" element={<CommunityViralPage defaultTab="habit7" />} />

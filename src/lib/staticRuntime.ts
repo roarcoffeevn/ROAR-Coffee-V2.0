@@ -15,6 +15,11 @@ import {
   type GameKey,
 } from './gamesCatalog';
 import {
+  getStaticDailyShareBonusCount,
+  handleStaticViralRequest,
+  recordStaticWeeklyTournamentScore,
+} from './staticViralRuntime';
+import {
   createWaxSealGiftCard,
   loadLocalGameProgressHub,
   loadWaxSealGiftCard,
@@ -4298,8 +4303,12 @@ export async function handleStaticApiFallback(
         }
       }
     }
+    const shareBonusToday = me ? getStaticDailyShareBonusCount(me.id, today) : 0;
     for (const cfg of state.gameConfigs || []) {
-      remainingFreeToday[cfg.game_key] = Math.max(0, Number(cfg.daily_free_plays || 0) - (playsTodayByGame[cfg.game_key] || 0));
+      remainingFreeToday[cfg.game_key] = Math.max(
+        0,
+        Number(cfg.daily_free_plays || 0) + shareBonusToday - (playsTodayByGame[cfg.game_key] || 0)
+      );
     }
     const myClaims = me ? (state.gameClaims || []).filter((c) => c.user_id === me.id) : [];
     const recentWinners = (state.gameClaims || []).slice(0, 10).map((c: any) => ({
@@ -4318,6 +4327,7 @@ export async function handleStaticApiFallback(
       rewards: state.gameRewards,
       remainingFreeToday,
       playsTodayByGame,
+      shareBonusToday,
       myClaims,
       userPoints: me ? { available: me.points ?? 120, pending: 0, redeemed: 0 } : null,
       recentWinners,
@@ -4334,7 +4344,8 @@ export async function handleStaticApiFallback(
 
     const today = new Date().toISOString().slice(0, 10);
     const playsToday = (state.gamePlays || []).filter((p) => p.user_id === me.id && p.game_key === gameKey && p.play_date === today).length;
-    const freeRemaining = Math.max(0, Number(cfg.daily_free_plays || 0) - playsToday);
+    const shareBonusToday = getStaticDailyShareBonusCount(me.id, today);
+    const freeRemaining = Math.max(0, Number(cfg.daily_free_plays || 0) + shareBonusToday - playsToday);
     let usedPoints = 0;
 
     if (freeRemaining <= 0) {
@@ -4398,6 +4409,18 @@ export async function handleStaticApiFallback(
       'roarchess',
       'roarfish',
       'roartower',
+      'roarbilliards',
+      'roarangry',
+      'roarsolitaire',
+      'roarchessmaster',
+      'roartetris',
+      'roardragonrun',
+      'roartienlen',
+      'roarxiangqi',
+      'roarsudoku',
+      'roarmines',
+      'roarairhockey',
+      'roarstackjump',
     ];
     if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });
@@ -4535,6 +4558,7 @@ export async function handleStaticApiFallback(
       });
     }
     syncStaticUserTier(state, me);
+    recordStaticWeeklyTournamentScore(me.id, me.fullName || 'ROAR Member', gameKey, score || 180);
     writeState(state);
 
     return jsonResponse({
@@ -5549,6 +5573,24 @@ export async function handleStaticApiFallback(
       ok: true,
       progress: updatedEntry,
     });
+  }
+
+  // Viral Engagement Hub & Share-to-Unlock Bonus API
+  if (pathname.startsWith('/api/viral/') || pathname === '/api/games/share-bonus') {
+    const me = resolveTokenUser(headers, state);
+    const viralRes = handleStaticViralRequest({
+      pathname,
+      method,
+      searchParams,
+      body,
+      me,
+      state,
+      writeState,
+      jsonResponse,
+      appendPointsLedger,
+      pushMemberNotification,
+    });
+    if (viralRes) return viralRes;
   }
 
   // Fallback for purely static hosts without serverless functions

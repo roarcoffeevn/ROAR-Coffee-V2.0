@@ -20,6 +20,11 @@ import {
 import { db, initDatabase, logAudit } from './server/db.ts';
 import { registerMarketPricesRoutes } from './server/marketPrices.ts';
 import { registerVisitAnalyticsRoutes } from './server/analyticsVisits.ts';
+import {
+  getDailyShareBonusCount,
+  recordWeeklyTournamentScore,
+  registerViralEngagementRoutes,
+} from './serverViralEngagementRoutes.ts';
 import { attachRealtimeWebSocketServer, registerRealtimeSagaRoutes } from './server/realtimeSaga.ts';
 import { hashBackupCode, verifyTotpCode } from './server/totp.ts';
 import { dispatchB2BInquiryEmail, dispatchOrderConfirmationEmail } from './server/mailer.ts';
@@ -4713,9 +4718,14 @@ app.get('/api/games', (req: AuthedRequest, res) => {
     userPoints = getPointsSummary(req.authUser.userId);
   }
 
+  const shareBonusToday = req.authUser ? getDailyShareBonusCount(db, req.authUser.userId, today) : 0;
+
   for (const cfg of configs) {
     const used = playsTodayByGame[cfg.game_key] || 0;
-    remainingFreeToday[cfg.game_key] = Math.max(0, Number(cfg.daily_free_plays || 0) - used);
+    remainingFreeToday[cfg.game_key] = Math.max(
+      0,
+      Number(cfg.daily_free_plays || 0) + shareBonusToday - used
+    );
   }
 
   const recentWinnersRaw = db
@@ -4746,6 +4756,7 @@ app.get('/api/games', (req: AuthedRequest, res) => {
     rewards,
     remainingFreeToday,
     playsTodayByGame,
+    shareBonusToday,
     myClaims,
     userPoints,
     recentWinners,
@@ -4805,6 +4816,18 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
     'roarchess',
     'roarfish',
     'roartower',
+    'roarbilliards',
+    'roarangry',
+    'roarsolitaire',
+    'roarchessmaster',
+    'roartetris',
+    'roardragonrun',
+    'roartienlen',
+    'roarxiangqi',
+    'roarsudoku',
+    'roarmines',
+    'roarairhockey',
+    'roarstackjump',
   ];
   if (!validKeys.includes(gameKey)) {
     res.status(400).json({ error: 'Mini-game không hợp lệ.' });
@@ -4825,7 +4848,8 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
         .prepare('SELECT COUNT(*) as cnt FROM game_plays WHERE user_id = ? AND game_key = ? AND play_date = ?')
         .get(userId, gameKey, today) as { cnt: number };
       const playsToday = Number(playsRow?.cnt || 0);
-      const freeRemaining = Math.max(0, Number(cfg.daily_free_plays || 0) - playsToday);
+      const shareBonusToday = getDailyShareBonusCount(db, userId, today);
+      const freeRemaining = Math.max(0, Number(cfg.daily_free_plays || 0) + shareBonusToday - playsToday);
 
       let usedPoints = 0;
       if (freeRemaining <= 0) {
@@ -4896,6 +4920,18 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
         'roarchess',
         'roarfish',
         'roartower',
+        'roarbilliards',
+        'roarangry',
+        'roarsolitaire',
+        'roarchessmaster',
+        'roartetris',
+        'roardragonrun',
+        'roartienlen',
+        'roarxiangqi',
+        'roarsudoku',
+        'roarmines',
+        'roarairhockey',
+        'roarstackjump',
       ];
       if (scoreGatedKeys.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
         db.prepare(`
@@ -5065,14 +5101,20 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
       };
     })();
 
+    recordWeeklyTournamentScore(db, userId, gameKey, score || (outcome?.won ? 180 : 60));
+
     const remainingRow = db
       .prepare('SELECT COUNT(*) as cnt FROM game_plays WHERE user_id = ? AND game_key = ? AND play_date = ?')
       .get(userId, gameKey, today) as { cnt: number };
+    const shareBonusAfter = getDailyShareBonusCount(db, userId, today);
 
     res.json({
       ok: true,
       ...outcome,
-      remainingFreeToday: Math.max(0, Number(cfg.daily_free_plays || 0) - Number(remainingRow?.cnt || 0)),
+      remainingFreeToday: Math.max(
+        0,
+        Number(cfg.daily_free_plays || 0) + shareBonusAfter - Number(remainingRow?.cnt || 0)
+      ),
       points: getPointsSummary(userId),
     });
   } catch (err: any) {
@@ -9295,6 +9337,13 @@ app.get('/api/admin/gifts/unboxings', requirePermission('promotions'), (_req, re
 
 registerMarketPricesRoutes(app, db, { isProd: IS_PROD, requirePermission });
 registerVisitAnalyticsRoutes(app, db);
+registerViralEngagementRoutes(app, db, {
+  requireAuth,
+  getVietnamDateStr,
+  getPointsSummary,
+  syncUserTierInDb,
+  createUserNotification,
+});
 
 app.post('/api/notify', async (req, res) => {
   try {
