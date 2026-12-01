@@ -40,6 +40,7 @@ import {
   Pickaxe,
   Scissors,
   ScrollText,
+  Search,
   Share2,
   Shield,
   Smartphone,
@@ -406,6 +407,7 @@ export const PlayGamesPage: React.FC = () => {
   const [recentWinners, setRecentWinners] = useState<RecentWinner[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [gameSearch, setGameSearch] = useState('');
   const [copiedCode, setCopiedCode] = useState<string>('');
   const [shareCopied, setShareCopied] = useState(false);
   const [shareBonusToday, setShareBonusToday] = useState<number>(0);
@@ -792,13 +794,65 @@ export const PlayGamesPage: React.FC = () => {
     { key: 'mystery', category: GAME_CATEGORY_MAP.mystery, icon: <PackageOpen className="w-4 h-4" />, shortVi: 'Hộp Bí Ẩn', shortEn: 'Mystery Box', tagVi: 'Mở rương săn quà', tagEn: 'Unbox secret rewards' },
   ];
 
-  const filteredGames = useMemo(
+  const normalizeGameSearch = useCallback((raw: string) => {
+    return raw
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'd')
+      .toLowerCase()
+      .trim();
+  }, []);
+
+  const normalizedSearch = useMemo(
+    () => normalizeGameSearch(gameSearch),
+    [gameSearch, normalizeGameSearch]
+  );
+
+  const matchesGameQuery = useCallback(
+    (g: (typeof gameMetaList)[number], query: string) => {
+      if (!query) return true;
+      const cfg = configs.find((c) => c.game_key === g.key);
+      const haystack = normalizeGameSearch(
+        [
+          g.shortVi,
+          g.shortEn,
+          g.tagVi,
+          g.tagEn,
+          g.key,
+          GAME_URL_SLUGS[g.key] || '',
+          cfg?.title_vi || '',
+          cfg?.title_en || '',
+          cfg?.subtitle_vi || '',
+          cfg?.subtitle_en || '',
+        ].join(' ')
+      );
+      const tokens = query.split(/\s+/).filter(Boolean);
+      return tokens.every((tok) => haystack.includes(tok));
+    },
+    [configs, normalizeGameSearch]
+  );
+
+  const searchedGames = useMemo(
     () =>
-      activeCategory === 'all'
-        ? gameMetaList
-        : gameMetaList.filter((g) => g.category === activeCategory),
+      normalizedSearch
+        ? gameMetaList.filter((g) => matchesGameQuery(g, normalizedSearch))
+        : gameMetaList,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeCategory]
+    [normalizedSearch, matchesGameQuery]
+  );
+
+  const filteredGames = useMemo(
+    () => {
+      if (normalizedSearch) {
+        return searchedGames;
+      }
+      return activeCategory === 'all'
+        ? gameMetaList
+        : gameMetaList.filter((g) => g.category === activeCategory);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeCategory, normalizedSearch, searchedGames]
   );
 
   const categoryCounts = useMemo(() => {
@@ -844,7 +898,7 @@ export const PlayGamesPage: React.FC = () => {
     };
   }, [isGameFullscreen]);
 
-  const shouldRunCarousel = activeCategory === 'all' || isCarouselOverflowing;
+  const shouldRunCarousel = !normalizedSearch && (activeCategory === 'all' || isCarouselOverflowing);
 
   useEffect(() => {
     const measureOverflow = () => {
@@ -1301,47 +1355,200 @@ export const PlayGamesPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Segmented Category Filter Row */}
-          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            {GAME_CATEGORIES.map((cat) => {
-              const isCatActive = activeCategory === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => handleSelectCategory(cat.key)}
-                  className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors border ${
-                    isCatActive
-                      ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]'
-                      : 'bg-black/25 text-white/85 border-white/10 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <span className="sm:hidden">{lang === 'en' ? cat.shortEn : cat.shortVi}</span>
-                  <span className="hidden sm:inline">{lang === 'en' ? cat.labelEn : cat.labelVi}</span>
-                  <span className={`font-mono text-[10px] tabular-nums ${isCatActive ? 'text-[#111111]/75' : 'text-[#C6A667]'}`}>
-                    {categoryCounts[cat.key]}
+          {/* Search Bar + Segmented Category Filter Row */}
+          <div className="flex flex-col md:flex-row md:items-center gap-2">
+            <div className="relative w-full md:w-64 lg:w-72 shrink-0">
+              <Search className="w-3.5 h-3.5 text-[#C6A667] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={gameSearch}
+                onChange={(e) => setGameSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && searchedGames.length > 0) {
+                    e.preventDefault();
+                    const topMatch = searchedGames[0];
+                    setActiveCategory('all');
+                    selectGameFromCarousel(topMatch.key);
+                    setGameSearch('');
+                    setCatalogOpen(false);
+                  } else if (e.key === 'Escape') {
+                    setGameSearch('');
+                  }
+                }}
+                placeholder={t(
+                  'Tìm tên game (Tiến Lên, Cờ Tướng, Bida...)',
+                  'Search games (Chess, Sudoku, Billiards...)'
+                )}
+                aria-label={t('Tìm kiếm tên game', 'Search game name')}
+                className="w-full h-8 pl-8 pr-16 rounded-lg bg-[#002818] border border-[#C6A667]/35 focus:border-[#C6A667] focus:outline-none text-xs text-white placeholder:text-white/50 transition-colors"
+              />
+              {gameSearch && (
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  <span className="text-[10px] font-mono font-bold text-[#C6A667] tabular-nums">
+                    {searchedGames.length}/{gameMetaList.length}
                   </span>
-                </button>
-              );
-            })}
+                  <button
+                    type="button"
+                    onClick={() => setGameSearch('')}
+                    aria-label={t('Xóa tìm kiếm', 'Clear search')}
+                    className="w-5 h-5 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-1 min-w-0">
+              {GAME_CATEGORIES.map((cat) => {
+                const isCatActive = !normalizedSearch && activeCategory === cat.key;
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => {
+                      if (gameSearch) setGameSearch('');
+                      handleSelectCategory(cat.key);
+                    }}
+                    className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors border ${
+                      isCatActive
+                        ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]'
+                        : 'bg-black/25 text-white/85 border-white/10 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <span className="sm:hidden">{lang === 'en' ? cat.shortEn : cat.shortVi}</span>
+                    <span className="hidden sm:inline">{lang === 'en' ? cat.labelEn : cat.labelVi}</span>
+                    <span className={`font-mono text-[10px] tabular-nums ${isCatActive ? 'text-[#111111]/75' : 'text-[#C6A667]'}`}>
+                      {categoryCounts[cat.key]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Expandable Compact Categorized Directory (All 22 Games Grid) */}
+          {/* Instant Search Results Panel (when typing a game name while full catalog is closed) */}
+          {normalizedSearch && !catalogOpen && (
+            <div className="p-2.5 sm:p-3 rounded-xl bg-[#002818] border border-[#C6A667]/35 space-y-2 max-h-[48vh] overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
+                <span className="font-bold text-[#C6A667]">
+                  {t(
+                    `Kết quả tìm "${gameSearch.trim()}" (${searchedGames.length} trò chơi)`,
+                    `Results for "${gameSearch.trim()}" (${searchedGames.length} games)`
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setGameSearch('')}
+                  className="text-white/70 hover:text-white font-semibold cursor-pointer"
+                >
+                  {t('Xóa lọc', 'Clear')}
+                </button>
+              </div>
+              {searchedGames.length === 0 ? (
+                <div className="py-5 text-center space-y-2">
+                  <p className="text-xs text-white/75">
+                    {t(
+                      `Không tìm thấy trò chơi nào khớp "${gameSearch.trim()}". Thử từ khóa khác như Tiến Lên, Cờ Tướng, Sudoku, Bida, Đào Vàng...`,
+                      `No games matched "${gameSearch.trim()}". Try Chess, Sudoku, Billiards, Minesweeper...`
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setGameSearch('')}
+                    className="px-3 py-1.5 rounded-lg bg-[#C6A667] text-[#111111] text-xs font-bold cursor-pointer"
+                  >
+                    {t('Xem tất cả 59 trò chơi', 'Show all 59 games')}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 sm:gap-2">
+                  {searchedGames.map((g) => {
+                    const cfg = configs.find((c) => c.game_key === g.key);
+                    const fullTitle = cfg
+                      ? lang === 'en'
+                        ? cfg.title_en
+                        : cfg.title_vi
+                      : lang === 'en'
+                        ? g.shortEn
+                        : g.shortVi;
+                    const selected = activeGame === g.key;
+                    return (
+                      <button
+                        key={`search-${g.key}`}
+                        type="button"
+                        onClick={() => {
+                          setActiveCategory('all');
+                          selectGameFromCarousel(g.key);
+                          setGameSearch('');
+                        }}
+                        className={`px-2.5 py-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]'
+                            : 'bg-white/[0.07] hover:bg-white/[0.15] text-white border-white/12'
+                        }`}
+                      >
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                            selected ? 'bg-[#111111]/12 text-[#111111]' : 'bg-white/10 text-[#C6A667]'
+                          }`}
+                        >
+                          {g.icon}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[11px] font-bold leading-snug truncate">
+                            {fullTitle}
+                          </span>
+                          <span
+                            className={`block text-[10px] truncate ${
+                              selected ? 'text-[#111111]/75' : 'text-white/60'
+                            }`}
+                          >
+                            {lang === 'en' ? g.tagEn : g.tagVi}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Expandable Compact Categorized Directory (All 59 Games Grid) */}
           {catalogOpen && (
             <div className="p-2.5 sm:p-3.5 rounded-xl bg-[#002818] border border-[#C6A667]/30 space-y-3 max-h-[68vh] overflow-y-auto">
-              {GAME_CATEGORIES.filter((c) => c.key !== 'all').map((cat) => {
-                const items = gameMetaList.filter((g) => g.category === cat.key);
-                return (
-                  <div key={cat.key} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
-                      <span className="font-bold text-[#C6A667]">
-                        {lang === 'en' ? cat.labelEn : cat.labelVi}
-                        <span className="font-mono text-white/60 ml-1">({items.length})</span>
-                      </span>
-                      <span className="text-white/55 hidden sm:inline truncate">
-                        {lang === 'en' ? cat.descEn : cat.descVi}
-                      </span>
-                    </div>
+              {searchedGames.length === 0 ? (
+                <div className="py-6 text-center space-y-2">
+                  <p className="text-xs text-white/75">
+                    {t(
+                      `Không tìm thấy trò chơi nào khớp "${gameSearch.trim()}".`,
+                      `No games matched "${gameSearch.trim()}".`
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setGameSearch('')}
+                    className="px-3 py-1.5 rounded-lg bg-[#C6A667] text-[#111111] text-xs font-bold cursor-pointer"
+                  >
+                    {t('Xóa từ khóa tìm kiếm', 'Clear search')}
+                  </button>
+                </div>
+              ) : (
+                GAME_CATEGORIES.filter((c) => c.key !== 'all').map((cat) => {
+                  const items = searchedGames.filter((g) => g.category === cat.key);
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={cat.key} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
+                        <span className="font-bold text-[#C6A667]">
+                          {lang === 'en' ? cat.labelEn : cat.labelVi}
+                          <span className="font-mono text-white/60 ml-1">({items.length})</span>
+                        </span>
+                        <span className="text-white/55 hidden sm:inline truncate">
+                          {lang === 'en' ? cat.descEn : cat.descVi}
+                        </span>
+                      </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 sm:gap-2">
                       {items.map((g) => {
                         const cfg = configs.find((c) => c.game_key === g.key);
@@ -1427,9 +1634,10 @@ export const PlayGamesPage: React.FC = () => {
                         );
                       })}
                     </div>
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })
+              )}
             </div>
           )}
 
