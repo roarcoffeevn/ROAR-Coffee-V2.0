@@ -169,8 +169,8 @@ export const FloatingAssistDock: React.FC = () => {
   // Hide floating dock inside Admin CMS
   if (pathname.includes('/admin')) return null;
 
-  const hotlineRaw = (settings.hotline || settings.contact_phone || '0901234567').replace(/\s+/g, '');
-  const zaloPhone = (settings.zalo_phone || hotlineRaw).replace(/\D/g, '') || '0901234567';
+  const hotlineRaw = (settings.hotline || settings.contact_phone || '0904313192').replace(/\s+/g, '');
+  const zaloPhone = (settings.zalo_phone || hotlineRaw).replace(/\D/g, '') || '0904313192';
 
   const quickPrompts =
     lang === 'en'

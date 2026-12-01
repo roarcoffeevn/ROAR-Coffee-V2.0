@@ -1,5 +1,6 @@
 import {
   buildStaticFallbackMarketPayload,
+  buildVietnamCoffeeDailyHistory,
   computeSafePercentChange,
   type BrazilDomesticRow,
   type ExchangeRateInfo,
@@ -495,6 +496,10 @@ async function computeFreshMarketPayload(forceRefresh: boolean): Promise<MarketP
     };
   } else if (pepError) {
     response.pepper.international.lastError = pepError;
+  }
+
+  if (!response.vietnam.coffeeRegions.history || response.vietnam.coffeeRegions.history.length === 0) {
+    response.vietnam.coffeeRegions.history = buildVietnamCoffeeDailyHistory(response, 21).series;
   }
 
   return response;

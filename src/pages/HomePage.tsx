@@ -60,16 +60,19 @@ import {
   type GameKey,
 } from '../lib/gamesCatalog';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
-import { DailyChillRitualBar } from '../components/DailyChillRitualBar';
-import { DailyCoffeePollCard } from '../components/DailyCoffeePollCard';
-import { FlashComboSection } from '../components/FlashComboSection';
+import { LazyViewportSection } from '../components/LazyViewportSection';
 import { MediaImage } from '../components/MediaImage';
-import { PersonalizedPicksSection } from '../components/PersonalizedPicksSection';
 import { ProductQuickViewModal } from '../components/ProductQuickViewModal';
-import { RoarCubePromoSection } from '../components/roarcube/RoarCubePromoSection';
 import { ScrollReveal } from '../components/ScrollReveal';
-import { TasteFinderSection } from '../components/TasteFinderSection';
-import { VietnamOriginMap } from '../components/VietnamOriginMap';
+import { lazyNamedWithRetry } from '../lib/lazyWithRetry';
+
+const DailyChillRitualBar = lazyNamedWithRetry(() => import('../components/DailyChillRitualBar'), 'DailyChillRitualBar');
+const DailyCoffeePollCard = lazyNamedWithRetry(() => import('../components/DailyCoffeePollCard'), 'DailyCoffeePollCard');
+const FlashComboSection = lazyNamedWithRetry(() => import('../components/FlashComboSection'), 'FlashComboSection');
+const PersonalizedPicksSection = lazyNamedWithRetry(() => import('../components/PersonalizedPicksSection'), 'PersonalizedPicksSection');
+const RoarCubePromoSection = lazyNamedWithRetry(() => import('../components/roarcube/RoarCubePromoSection'), 'RoarCubePromoSection');
+const TasteFinderSection = lazyNamedWithRetry(() => import('../components/TasteFinderSection'), 'TasteFinderSection');
+const VietnamOriginMap = lazyNamedWithRetry(() => import('../components/VietnamOriginMap'), 'VietnamOriginMap');
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { localizeCoffeeType, localizeJournalCategory } from '../lib/i18nHelpers';
@@ -1140,7 +1143,9 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* TIME-OF-DAY CHILL COFFEE RITUAL & UNIFIED QUICK-JUMP RIBBON */}
-      <DailyChillRitualBar />
+      <LazyViewportSection minHeight="72px" rootMargin="360px 0px">
+        <DailyChillRitualBar />
+      </LazyViewportSection>
 
       {/* COMPACT LIVE MARKET PRICES SNAPSHOT STRIP */}
       {(() => {
@@ -1897,14 +1902,22 @@ export const HomePage: React.FC = () => {
 
       {/* 2C. PERSONALIZED PICKS, 15-SECOND COFFEE TASTE FINDER & SEASONAL COMBOS */}
       <div id="picks" className="scroll-mt-32">
-        <PersonalizedPicksSection />
+        <LazyViewportSection minHeight="240px">
+          <PersonalizedPicksSection />
+        </LazyViewportSection>
       </div>
-      <TasteFinderSection products={allCatalogProducts} />
+      <LazyViewportSection minHeight="260px">
+        <TasteFinderSection products={allCatalogProducts} />
+      </LazyViewportSection>
       <div id="roar-cube-3d" className="scroll-mt-32">
-        <RoarCubePromoSection />
+        <LazyViewportSection minHeight="260px">
+          <RoarCubePromoSection />
+        </LazyViewportSection>
       </div>
       <div id="combos" className="scroll-mt-32">
-        <FlashComboSection products={allCatalogProducts} />
+        <LazyViewportSection minHeight="240px">
+          <FlashComboSection products={allCatalogProducts} />
+        </LazyViewportSection>
       </div>
 
       {/* 2D. COMPACT ROAR EXPERIENCE & UTILITIES HUB (SINGLE-ROW TABBED STRIP) */}
@@ -2759,7 +2772,9 @@ export const HomePage: React.FC = () => {
             </h2>
           </div>
         </ScrollReveal>
-        <VietnamOriginMap compact />
+        <LazyViewportSection minHeight="360px">
+          <VietnamOriginMap compact />
+        </LazyViewportSection>
       </section>
 
       {/* 7 & 8. FROM FARM TO CUP + BREWING EXPERIENCE */}
@@ -3286,7 +3301,9 @@ export const HomePage: React.FC = () => {
           </Link>
         </ScrollReveal>
 
-        <DailyCoffeePollCard compact />
+        <LazyViewportSection minHeight="180px">
+          <DailyCoffeePollCard compact />
+        </LazyViewportSection>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[

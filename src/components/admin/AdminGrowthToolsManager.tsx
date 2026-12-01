@@ -1,22 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Coins,
   Copy,
   ExternalLink,
   Flame,
   Gift,
   Plus,
   RefreshCw,
+  Save,
+  Search,
   Trash2,
   Truck,
   Users,
 } from 'lucide-react';
 import { type Product, useStore } from '../../context/StoreContext';
+import {
+  POINTS_SOURCE_LABELS,
+  ROAR_REFERRAL_POLICY_DEFAULT,
+  type PointsLedgerSource,
+  type RoarReferralPolicyConfig,
+} from '../../lib/referralEcosystem';
 
 interface AdminGrowthToolsManagerProps {
   products: Product[];
 }
 
-type SubTab = 'batches' | 'subscriptions' | 'referrals' | 'gifts';
+type SubTab = 'batches' | 'subscriptions' | 'referrals' | 'points' | 'gifts';
 
 export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = ({ products }) => {
   const { apiFetch, formatPrice, showToast } = useStore();
@@ -26,6 +35,27 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
   const [batches, setBatches] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [referrals, setReferrals] = useState<any[]>([]);
+  const [refStats, setRefStats] = useState<any>(null);
+  const [refPolicy, setRefPolicy] = useState<RoarReferralPolicyConfig>(ROAR_REFERRAL_POLICY_DEFAULT);
+  const [savingPolicy, setSavingPolicy] = useState(false);
+
+  const [ledgerRows, setLedgerRows] = useState<any[]>([]);
+  const [ledgerSummary, setLedgerSummary] = useState<any>(null);
+  const [ledgerMembers, setLedgerMembers] = useState<any[]>([]);
+  const [ledgerSource, setLedgerSource] = useState<'all' | PointsLedgerSource>('all');
+  const [ledgerSearch, setLedgerSearch] = useState('');
+  const [adjustForm, setAdjustForm] = useState<{
+    userId: string;
+    points: string;
+    source: PointsLedgerSource;
+    description: string;
+  }>({
+    userId: '',
+    points: '100',
+    source: 'admin_adjust',
+    description: 'Thưởng sự kiện / điều chỉnh điểm thành viên',
+  });
+
   const [gifts, setGifts] = useState<any[]>([]);
 
   // New Roast Batch Form
@@ -67,6 +97,25 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
         if (res.ok) {
           const d = await res.json();
           setReferrals(Array.isArray(d?.referrals) ? d.referrals : []);
+          if (d?.stats) setRefStats(d.stats);
+          if (d?.policy) setRefPolicy(d.policy);
+        }
+      } else if (tab === 'points') {
+        const qs = new URLSearchParams();
+        if (ledgerSource !== 'all') qs.set('source', ledgerSource);
+        if (ledgerSearch.trim()) qs.set('q', ledgerSearch.trim());
+        const res = await apiFetch(`/api/admin/points-ledger${qs.toString() ? `?${qs.toString()}` : ''}`);
+        if (res.ok) {
+          const d = await res.json();
+          setLedgerRows(Array.isArray(d?.ledger) ? d.ledger : []);
+          if (d?.summary) setLedgerSummary(d.summary);
+          if (Array.isArray(d?.members)) {
+            setLedgerMembers(d.members);
+            setAdjustForm((prev) => ({
+              ...prev,
+              userId: prev.userId || (d.members[0]?.id ? String(d.members[0].id) : ''),
+            }));
+          }
         }
       } else if (tab === 'gifts') {
         const res = await apiFetch('/api/admin/gifts/unboxings');
@@ -82,7 +131,68 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
 
   useEffect(() => {
     loadTabData(activeTab);
-  }, [activeTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, ledgerSource]);
+
+  const handleSaveRefPolicy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPolicy(true);
+    try {
+      const res = await apiFetch('/api/admin/referral-policy', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(refPolicy),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d?.policy) setRefPolicy(d.policy);
+        showToast('Đã lưu cấu hình hoa hồng F1 / F2 & giới hạn bền vững!');
+      } else {
+        showToast('Không thể lưu cấu hình chính sách giới thiệu.');
+      }
+    } finally {
+      setSavingPolicy(false);
+    }
+  };
+
+  const handleUpdateReferralStatus = async (id: number, status: string) => {
+    const res = await apiFetch(`/api/admin/referrals/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      showToast('Đã cập nhật trạng thái liên kết giới thiệu.');
+      loadTabData('referrals');
+    }
+  };
+
+  const handleAdjustPoints = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const uid = Number(adjustForm.userId || 0);
+    const pts = Math.round(Number(adjustForm.points || 0));
+    if (!uid || !pts) {
+      showToast('Vui lòng chọn thành viên và nhập số điểm khác 0.');
+      return;
+    }
+    const res = await apiFetch('/api/admin/points-ledger/adjust', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: uid,
+        points: pts,
+        source: adjustForm.source,
+        description: adjustForm.description,
+      }),
+    });
+    const d = await res.json().catch(() => null);
+    if (!res.ok) {
+      showToast(d?.error || 'Không thể điều chỉnh điểm lúc này.');
+      return;
+    }
+    showToast(`Đã ghi nhận ${pts > 0 ? `+${pts}` : pts} điểm (Số dư mới: ${d?.newBalance ?? 0} điểm).`);
+    loadTabData('points');
+  };
 
   const generateBatchCode = () => {
     const d = new Date();
@@ -151,7 +261,8 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
         {[
           { id: 'batches' as SubTab, label: 'Hồ sơ Mẻ Rang (QR)', icon: Flame },
           { id: 'subscriptions' as SubTab, label: 'Gói Giao Định Kỳ', icon: RefreshCw },
-          { id: 'referrals' as SubTab, label: 'Giới Thiệu Bạn Bè', icon: Users },
+          { id: 'referrals' as SubTab, label: 'Giới Thiệu 2 Cấp (F1/F2)', icon: Users },
+          { id: 'points' as SubTab, label: 'Lịch Sử Điểm (Mọi Nguồn)', icon: Coins },
           { id: 'gifts' as SubTab, label: 'Thiệp Mở Quà Sáp Vàng', icon: Gift },
         ].map((tab) => (
           <button
@@ -401,50 +512,431 @@ export const AdminGrowthToolsManager: React.FC<AdminGrowthToolsManagerProps> = (
         </div>
       )}
 
-      {/* TAB 3: REFERRALS */}
+      {/* TAB 3: 2-TIER REFERRALS (F1 / F2) & POLICY */}
       {activeTab === 'referrals' && (
-        <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[#202020]/60 dark:text-white/60 uppercase font-mono">
-              <tr>
-                <th className="p-3">Người giới thiệu</th>
-                <th className="p-3">Bạn được mời</th>
-                <th className="p-3">Mã mời</th>
-                <th className="p-3">Trạng thái</th>
-                <th className="p-3 text-right">Thưởng Ví ROAR</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#202020]/10 dark:divide-white/10">
-              {referrals.map((r) => (
-                <tr key={r.id}>
-                  <td className="p-3">
-                    <p className="font-semibold">{r.referrer_name}</p>
-                    <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{r.referrer_email}</p>
-                  </td>
-                  <td className="p-3">
-                    <p className="font-medium">{r.referee_name}</p>
-                    <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{r.referee_email}</p>
-                  </td>
-                  <td className="p-3 font-mono">{r.referral_code}</td>
-                  <td className="p-3">
-                    <span className={r.status === 'rewarded' ? 'text-[#00552B] dark:text-[#7CE0A8] font-semibold' : 'text-amber-600'}>
-                      {r.status === 'rewarded' ? 'Đã thưởng đơn đầu' : 'Đã đăng ký (chờ đơn đầu)'}
-                    </span>
-                  </td>
-                  <td className="p-3 text-right font-mono font-semibold tabular-nums">
-                    {formatPrice(Number(r.referrer_reward_vnd || 50000))}
-                  </td>
-                </tr>
-              ))}
-              {!loading && referrals.length === 0 && (
+        <div className="space-y-5">
+          {/* KPI Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Tổng liên kết F1</p>
+              <p className="font-mono font-bold text-lg text-[#00552B] dark:text-[#7CE0A8]">{refStats?.totalLinks ?? referrals.length}</p>
+            </div>
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Nhánh F2 kích hoạt</p>
+              <p className="font-mono font-bold text-lg text-purple-600 dark:text-purple-300">{refStats?.f2ChainLinks ?? 0}</p>
+            </div>
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Tổng điểm HH F1</p>
+              <p className="font-mono font-bold text-lg text-amber-700 dark:text-[#FDE68A]">+{Number(refStats?.totalF1Points || 0).toLocaleString('vi-VN')}</p>
+            </div>
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Tổng điểm HH F2</p>
+              <p className="font-mono font-bold text-lg text-purple-700 dark:text-purple-300">+{Number(refStats?.totalF2Points || 0).toLocaleString('vi-VN')}</p>
+            </div>
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5 col-span-2 sm:col-span-1">
+              <p className="text-[#202020]/60 dark:text-white/60">Doanh số GMV mời</p>
+              <p className="font-mono font-bold text-base text-[#00552B] dark:text-[#C6A667]">{formatPrice(Number(refStats?.totalReferralGmv || 0))}</p>
+            </div>
+          </div>
+
+          {/* Policy Config Editor */}
+          <form
+            onSubmit={handleSaveRefPolicy}
+            className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[#202020] dark:text-white">Cấu Hình Tỷ Lệ Hoa Hồng 2 Cấp (F1 / F2) & Quy Tắc Chống Gian Lận</h3>
+                <p className="text-[11px] text-[#202020]/60 dark:text-white/60">
+                  Đồng bộ trực tiếp với tài khoản thành viên và bộ tính thưởng đơn hàng (1 điểm = {refPolicy.vndPerPoint}₫ · Không rút tiền mặt trực tiếp).
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={savingPolicy}
+                className="px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {savingPolicy ? 'Đang lưu...' : 'Lưu chính sách'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs">
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">F1 (&lt; 500k) %</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={refPolicy.f1Brackets.under500kPct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, f1Brackets: { ...p.f1Brackets, under500kPct: Number(e.target.value) } }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">F1 (500k–2tr) %</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={refPolicy.f1Brackets.from500kTo2mPct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, f1Brackets: { ...p.f1Brackets, from500kTo2mPct: Number(e.target.value) } }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">F1 (2tr–5tr) %</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={refPolicy.f1Brackets.from2mTo5mPct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, f1Brackets: { ...p.f1Brackets, from2mTo5mPct: Number(e.target.value) } }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">F1 (&gt; 5tr) %</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={refPolicy.f1Brackets.over5mPct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, f1Brackets: { ...p.f1Brackets, over5mPct: Number(e.target.value) } }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">F2 Cơ bản %</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={refPolicy.f2Brackets.basicPct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, f2Brackets: { ...p.f2Brackets, basicPct: Number(e.target.value) } }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">F2 Active %</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={refPolicy.f2Brackets.activePct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, f2Brackets: { ...p.f2Brackets, activePct: Number(e.target.value) } }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">F2 Leader %</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={refPolicy.f2Brackets.leaderPct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, f2Brackets: { ...p.f2Brackets, leaderPct: Number(e.target.value) } }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs pt-1">
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">Giới hạn dùng điểm (% đơn)</span>
+                <input
+                  type="number"
+                  value={refPolicy.maxPointRedeemOrderPct}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, maxPointRedeemOrderPct: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">Hiệu lực điểm (ngày)</span>
+                <input
+                  type="number"
+                  value={refPolicy.pointExpiryDays}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, pointExpiryDays: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">Thưởng mời bạn (điểm)</span>
+                <input
+                  type="number"
+                  value={refPolicy.signupBonusReferrerPts}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, signupBonusReferrerPts: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10.5px] opacity-70 block">Quà bạn mới (điểm)</span>
+                <input
+                  type="number"
+                  value={refPolicy.signupBonusRefereePts}
+                  onChange={(e) => setRefPolicy((p) => ({ ...p, signupBonusRefereePts: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+                />
+              </label>
+            </div>
+          </form>
+
+          {/* Referrals Table */}
+          <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[#202020]/60 dark:text-white/60 uppercase font-mono">
                 <tr>
-                  <td colSpan={5} className="p-6 text-center text-[#202020]/50 dark:text-white/50">
-                    Chưa có lượt giới thiệu bạn bè nào.
-                  </td>
+                  <th className="p-3">Tuyến F1 (Người mời)</th>
+                  <th className="p-3">Thành viên được mời</th>
+                  <th className="p-3">Tuyến trên F2</th>
+                  <th className="p-3">Đơn / Doanh số</th>
+                  <th className="p-3">Điểm HH F1 / F2</th>
+                  <th className="p-3 text-right">Trạng thái</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[#202020]/10 dark:divide-white/10">
+                {referrals.map((r) => (
+                  <tr key={r.id}>
+                    <td className="p-3">
+                      <p className="font-semibold">{r.referrer_name}</p>
+                      <p className="text-[11px] font-mono text-[#202020]/60 dark:text-white/60">{r.referrer_member_code || r.referral_code}</p>
+                    </td>
+                    <td className="p-3">
+                      <p className="font-medium">{r.referee_name}</p>
+                      <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{r.referee_email}</p>
+                    </td>
+                    <td className="p-3 font-mono text-[11px]">
+                      {r.parent_f2_member_code ? (
+                        <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 font-semibold">
+                          {r.parent_f2_member_code}
+                        </span>
+                      ) : (
+                        <span className="opacity-45">—</span>
+                      )}
+                    </td>
+                    <td className="p-3 font-mono tabular-nums">
+                      <p className="font-semibold">{r.orders_count || 0} đơn</p>
+                      <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{formatPrice(Number(r.total_spend_vnd || 0))}</p>
+                    </td>
+                    <td className="p-3 font-mono tabular-nums">
+                      <p className="text-[#00552B] dark:text-[#7CE0A8] font-bold">F1: +{r.f1_commission_points || 0} pts</p>
+                      <p className="text-purple-700 dark:text-purple-300 text-[11px]">F2: +{r.f2_commission_points || 0} pts</p>
+                    </td>
+                    <td className="p-3 text-right">
+                      <select
+                        value={r.status || 'registered'}
+                        onChange={(e) => handleUpdateReferralStatus(r.id, e.target.value)}
+                        className="px-2 py-1 rounded border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#23362E] text-[11px] font-semibold"
+                      >
+                        <option value="registered">Đã đăng ký</option>
+                        <option value="active">Đang hoạt động</option>
+                        <option value="rewarded">Đã thưởng</option>
+                        <option value="flagged">Nghi vấn / Khóa</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+                {!loading && referrals.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="p-6 text-center text-[#202020]/50 dark:text-white/50">
+                      Chưa có lượt giới thiệu thành viên nào.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: UNIFIED MULTI-SOURCE POINTS LEDGER */}
+      {activeTab === 'points' && (
+        <div className="space-y-5">
+          {/* KPI Summary */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Tổng điểm đã cộng</p>
+              <p className="font-mono font-bold text-lg text-[#00552B] dark:text-[#7CE0A8]">
+                +{Number(ledgerSummary?.totalEarned || 0).toLocaleString('vi-VN')}
+              </p>
+            </div>
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Tổng điểm đã đổi / trừ</p>
+              <p className="font-mono font-bold text-lg text-rose-600 dark:text-rose-400">
+                -{Number(ledgerSummary?.totalRedeemed || 0).toLocaleString('vi-VN')}
+              </p>
+            </div>
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Điểm Hoa hồng F1 + F2</p>
+              <p className="font-mono font-bold text-lg text-amber-700 dark:text-[#FDE68A]">
+                +{Number(ledgerSummary?.totalF1F2 || 0).toLocaleString('vi-VN')}
+              </p>
+            </div>
+            <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-3.5">
+              <p className="text-[#202020]/60 dark:text-white/60">Thưởng Game & Điểm danh</p>
+              <p className="font-mono font-bold text-lg text-teal-700 dark:text-teal-300">
+                +{Number(ledgerSummary?.totalGamesAndCheckin || 0).toLocaleString('vi-VN')}
+              </p>
+            </div>
+          </div>
+
+          {/* Manual Credit / Debit Form */}
+          <form
+            onSubmit={handleAdjustPoints}
+            className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl p-4 space-y-3"
+          >
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667]">
+              Cộng / Trừ Điểm Thủ Công (Ghi nhận tức thì vào Sổ Cái Điểm)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+              <select
+                value={adjustForm.userId}
+                onChange={(e) => setAdjustForm((f) => ({ ...f, userId: e.target.value }))}
+                className="px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#23362E]"
+              >
+                {ledgerMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.full_name} ({m.member_code} · {m.points} pts)
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                required
+                placeholder="Số điểm (+/-)"
+                value={adjustForm.points}
+                onChange={(e) => setAdjustForm((f) => ({ ...f, points: e.target.value }))}
+                className="px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E] font-mono"
+              />
+              <select
+                value={adjustForm.source}
+                onChange={(e) => setAdjustForm((f) => ({ ...f, source: e.target.value as PointsLedgerSource }))}
+                className="px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#23362E]"
+              >
+                {Object.entries(POINTS_SOURCE_LABELS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v.vi}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                required
+                placeholder="Lý do cộng/trừ điểm..."
+                value={adjustForm.description}
+                onChange={(e) => setAdjustForm((f) => ({ ...f, description: e.target.value }))}
+                className="px-2.5 py-2 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-transparent dark:bg-[#23362E]"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white font-semibold cursor-pointer"
+              >
+                Ghi nhận điểm
+              </button>
+            </div>
+          </form>
+
+          {/* Filter & Search Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'all' as const, label: 'Tất cả nguồn' },
+                { id: 'order_cashback' as const, label: 'Mua hàng' },
+                { id: 'referral_f1' as const, label: 'Hoa hồng F1' },
+                { id: 'referral_f2' as const, label: 'Hoa hồng F2' },
+                { id: 'referral_signup' as const, label: 'Mời bạn' },
+                { id: 'game_reward' as const, label: 'Mini-Game' },
+                { id: 'daily_checkin' as const, label: 'Điểm danh' },
+                { id: 'wallet_topup' as const, label: 'Nạp Ví' },
+                { id: 'redeem_order' as const, label: 'Đổi điểm' },
+                { id: 'admin_adjust' as const, label: 'Admin' },
+              ].map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setLedgerSource(s.id)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                    ledgerSource === s.id
+                      ? 'bg-[#00552B] text-white'
+                      : 'bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 text-[#202020]/80 dark:text-white/80'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 opacity-50" />
+                <input
+                  type="text"
+                  value={ledgerSearch}
+                  onChange={(e) => setLedgerSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') loadTabData('points');
+                  }}
+                  placeholder="Tìm tên, email, mã đơn..."
+                  className="pl-8 pr-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#3D5B4D] bg-white dark:bg-[#131D19] text-xs"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => loadTabData('points')}
+                className="px-3 py-1.5 rounded-lg bg-[#00552B] text-white text-xs font-semibold cursor-pointer"
+              >
+                Lọc
+              </button>
+            </div>
+          </div>
+
+          {/* Ledger Table */}
+          <div className="bg-white dark:bg-[#131D19] border border-[#202020]/12 dark:border-white/12 rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#202020]/10 dark:border-[#2E443A] text-[#202020]/60 dark:text-white/60 uppercase font-mono">
+                <tr>
+                  <th className="p-3">Thời gian</th>
+                  <th className="p-3">Thành viên</th>
+                  <th className="p-3">Nguồn điểm</th>
+                  <th className="p-3">Chi tiết giao dịch</th>
+                  <th className="p-3 text-right">Điểm (+/-)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#202020]/10 dark:divide-white/10">
+                {ledgerRows.map((row) => {
+                  const meta = row.source && POINTS_SOURCE_LABELS[row.source as PointsLedgerSource];
+                  return (
+                    <tr key={row.id}>
+                      <td className="p-3 font-mono text-[11px] whitespace-nowrap">{row.created_at}</td>
+                      <td className="p-3">
+                        <p className="font-semibold">{row.user_name}</p>
+                        <p className="text-[11px] font-mono text-[#202020]/60 dark:text-white/60">{row.member_code}</p>
+                      </td>
+                      <td className="p-3">
+                        {meta ? (
+                          <span className={`px-2 py-0.5 rounded text-[10.5px] font-semibold whitespace-nowrap ${meta.badgeClass}`}>
+                            {meta.shortVi}
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[10.5px]">{row.source || row.entry_type}</span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <p className="font-medium">{row.description_vi}</p>
+                        {(row.order_number || row.related_member_name) && (
+                          <p className="text-[10.5px] font-mono text-[#202020]/55 dark:text-white/55">
+                            {row.order_number ? `Đơn #${row.order_number}` : ''}
+                            {row.related_member_name ? ` · Liên quan: ${row.related_member_name}` : ''}
+                          </p>
+                        )}
+                      </td>
+                      <td className={`p-3 text-right font-mono font-bold tabular-nums whitespace-nowrap ${row.points >= 0 ? 'text-[#00552B] dark:text-[#7CE0A8]' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {row.points > 0 ? `+${row.points}` : row.points}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && ledgerRows.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="p-6 text-center text-[#202020]/50 dark:text-white/50">
+                      Chưa có bản ghi lịch sử điểm nào khớp bộ lọc.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

@@ -16,6 +16,48 @@ interface LiveNotifItem {
 }
 
 const STORAGE_LAST_SEEN_KEY = 'roar_last_notif_id_seen';
+const STORAGE_PUSH_ENABLED_KEY = 'roar_live_push_enabled';
+
+function playSoftNotifChime() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [587.33, 880]; // D5 -> A5 warm chime
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + idx * 0.09 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.26);
+    });
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 600);
+  } catch {
+    // Ignore autoplay / restricted audio context errors
+  }
+}
+
+function isLivePushAllowedForUser(userId: number): boolean {
+  try {
+    const perUser = localStorage.getItem(`${STORAGE_PUSH_ENABLED_KEY}_${userId}`);
+    if (perUser === '0') return false;
+    if (perUser === '1') return true;
+    const globalPref = localStorage.getItem(STORAGE_PUSH_ENABLED_KEY);
+    return globalPref !== '0';
+  } catch {
+    return true;
+  }
+}
 
 export const MemberPushListener: React.FC = () => {
   const { user, apiFetch, refreshUser } = useStore();
@@ -61,8 +103,22 @@ export const MemberPushListener: React.FC = () => {
           new Notification(title, { body, icon: '/pwa-192x192.png' });
         }
       } catch {
-        // Ignore browser notification restrictions inside iframes
+        // Ignore browser notification restrictions inside iframes/webviews
       }
+    };
+
+    const presentLiveAlert = (item: LiveNotifItem, forceShow = false) => {
+      if (!forceShow && !isLivePushAllowedForUser(user.id)) return;
+      setBanner(item);
+      playSoftNotifChime();
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate([35, 25, 50]);
+        }
+      } catch {
+        // Ignore unsupported vibration API
+      }
+      triggerOsPush(item);
     };
 
     const poll = async (isInitial: boolean) => {
@@ -71,7 +127,7 @@ export const MemberPushListener: React.FC = () => {
         const res = await apiFetch(`/api/account/notifications/poll?sinceId=${lastSeenIdRef.current}`);
         if (!res.ok || !active) return;
         const d = await res.json();
-        const latestId = Number(d.latestId || 0);
+        const latestId = Number(d.latestId || d.maxId || 0);
 
         if (isInitial && lastSeenIdRef.current === 0) {
           lastSeenIdRef.current = latestId;
@@ -83,9 +139,7 @@ export const MemberPushListener: React.FC = () => {
         if (items.length > 0 && latestId > lastSeenIdRef.current) {
           lastSeenIdRef.current = latestId;
           localStorage.setItem(storageKey, String(latestId));
-          const newest = items[0];
-          setBanner(newest);
-          triggerOsPush(newest);
+          presentLiveAlert(items[0]);
           refreshUser();
         }
       } catch {
@@ -97,14 +151,40 @@ export const MemberPushListener: React.FC = () => {
     initializedForUserRef.current = user.id;
     poll(isFirstForUser);
 
-    const timer = window.setInterval(() => poll(false), 25000);
+    const timer = window.setInterval(() => poll(false), 10000);
     const onFocus = () => poll(false);
+    const onInstantNotif = () => poll(false);
+    const onPushTest = (ev: Event) => {
+      const detail = (ev as CustomEvent<Partial<LiveNotifItem>>).detail;
+      presentLiveAlert(
+        {
+          id: Date.now(),
+          title_vi: detail?.title_vi || 'Đã bật Thông báo trực tiếp ROAR!',
+          title_en: detail?.title_en || 'ROAR Live Alerts Active!',
+          message_vi:
+            detail?.message_vi ||
+            'Mọi thưởng Mini-Game, điểm danh ngày, hoa hồng F1/F2 và đơn hàng sẽ hiện ngay tại đây trên mọi thiết bị.',
+          message_en:
+            detail?.message_en ||
+            'Mini-game prizes, daily check-ins, F1/F2 commissions, and order updates will alert you instantly on any device.',
+          category: detail?.category || 'loyalty',
+          link_url: detail?.link_url || '/account?tab=notifications',
+          created_at: new Date().toISOString(),
+        },
+        true
+      );
+    };
+
     window.addEventListener('focus', onFocus);
+    window.addEventListener('roar:notifications-updated', onInstantNotif);
+    window.addEventListener('roar:push-test', onPushTest);
 
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('roar:notifications-updated', onInstantNotif);
+      window.removeEventListener('roar:push-test', onPushTest);
     };
   }, [user, apiFetch, refreshUser, lang]);
 

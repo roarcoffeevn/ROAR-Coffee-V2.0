@@ -43,6 +43,12 @@ import {
   readLocalVouchers,
   validateRoarCubeVoucher,
 } from '../lib/roarCubeStore';
+import {
+  buildDynamicVietQrUrl,
+  fireAdminNotify,
+  getOfficialZaloUrl,
+  getRoarBankConfig,
+} from '../lib/vietqr';
 
 interface PaymentMethodOption {
   id: string;
@@ -227,15 +233,35 @@ const PaymentQRPanel: React.FC<{
   initialPaymentStatus?: string;
 }> = ({ orderNumber, customerEmail, paymentMethod, totalVnd, initialPaymentStatus }) => {
   const { lang, t } = useI18n();
-  const { formatPrice, showToast, apiFetch } = useStore();
+  const { formatPrice, showToast, apiFetch, settings } = useStore();
   const option = getPaymentOption(paymentMethod);
+  const bankCfg = getRoarBankConfig(settings);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [txRef, setTxRef] = useState('');
   const [paymentStatus, setPaymentStatus] = useState(initialPaymentStatus || 'awaiting_payment');
   const [confirming, setConfirming] = useState(false);
+  const [qrImgFailed, setQrImgFailed] = useState(false);
+
+  const isBankTransfer = option.id === 'bank_transfer' || option.id === 'vnpay_qr';
+  const activeBankLabel = isBankTransfer
+    ? (lang === 'vi' ? bankCfg.bankNameVi : bankCfg.bankNameEn)
+    : (lang === 'vi' ? option.bankOrWalletVi : option.bankOrWalletEn);
+  const activeAccountNo = isBankTransfer ? bankCfg.accountNumberFormatted : option.accountNumber;
+  const activeAccountName = isBankTransfer ? bankCfg.accountName : option.accountName;
 
   const transferMemo = `ROAR ${orderNumber}`;
-  const qrPayload = `${option.id.toUpperCase()}|${option.accountNumber}|${totalVnd}|${transferMemo}`;
+  const vietQrUrl = useMemo(
+    () =>
+      buildDynamicVietQrUrl({
+        bankCode: bankCfg.bankCode,
+        accountNumber: bankCfg.accountNumber,
+        accountName: bankCfg.accountName,
+        amountVnd: totalVnd,
+        addInfo: transferMemo,
+      }),
+    [bankCfg.accountName, bankCfg.accountNumber, bankCfg.bankCode, totalVnd, transferMemo]
+  );
+  const qrPayload = `${option.id.toUpperCase()}|${activeAccountNo}|${totalVnd}|${transferMemo}`;
   const matrix = useMemo(() => buildDeterministicQRMatrix(qrPayload, 21), [qrPayload]);
 
   if (!option.isQR) {
@@ -276,6 +302,15 @@ const PaymentQRPanel: React.FC<{
       });
       if (res.ok) {
         setPaymentStatus('pending_verification');
+        fireAdminNotify({
+          eventType: 'payment_confirmed',
+          reference: orderNumber,
+          title: `Xác nhận thanh toán đơn #${orderNumber}`,
+          customerName: customerEmail || 'Khách ROAR',
+          contact: customerEmail || '',
+          amountVnd: totalVnd,
+          summary: `${option.labelVi} · Mã GD: ${txRef || transferMemo}`,
+        });
         showToast(t('Đã ghi nhận thông báo chuyển khoản!', 'Transfer notification recorded!'));
       } else {
         showToast(t('Không thể gửi xác nhận. Vui lòng thử lại.', 'Unable to confirm. Please retry.'));
@@ -318,52 +353,61 @@ const PaymentQRPanel: React.FC<{
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
         <div className="sm:col-span-5 flex flex-col items-center">
-          <div className="bg-white p-3 rounded-xl border-2 shadow-sm" style={{ borderColor: option.accentColor }}>
-            <svg viewBox="0 0 21 21" className="w-40 h-40 block" aria-label={option.badgeText}>
-              <rect width="21" height="21" fill="#FFFFFF" />
-              {matrix.map((row, r) =>
-                row.map((on, c) =>
-                  on ? (
-                    <rect
-                      key={`${r}-${c}`}
-                      x={c}
-                      y={r}
-                      width="1"
-                      height="1"
-                      fill={r < 7 && c < 7 ? option.accentColor : '#111111'}
-                    />
-                  ) : null
-                )
-              )}
-              <rect x="8.3" y="8.3" width="4.4" height="4.4" rx="0.6" fill={option.accentColor} />
-              <text
-                x="10.5"
-                y="11.15"
-                textAnchor="middle"
-                fill="#FFFFFF"
-                fontSize="1.65"
-                fontWeight="700"
-                fontFamily="sans-serif"
-              >
-                ROAR
-              </text>
-            </svg>
+          <div className="bg-white p-2.5 rounded-xl border-2 shadow-sm" style={{ borderColor: option.accentColor }}>
+            {!qrImgFailed ? (
+              <img
+                src={vietQrUrl}
+                alt={`VietQR ${orderNumber}`}
+                onError={() => setQrImgFailed(true)}
+                className="w-44 h-44 object-contain block rounded-md"
+              />
+            ) : (
+              <svg viewBox="0 0 21 21" className="w-40 h-40 block" aria-label={option.badgeText}>
+                <rect width="21" height="21" fill="#FFFFFF" />
+                {matrix.map((row, r) =>
+                  row.map((on, c) =>
+                    on ? (
+                      <rect
+                        key={`${r}-${c}`}
+                        x={c}
+                        y={r}
+                        width="1"
+                        height="1"
+                        fill={r < 7 && c < 7 ? option.accentColor : '#111111'}
+                      />
+                    ) : null
+                  )
+                )}
+                <rect x="8.3" y="8.3" width="4.4" height="4.4" rx="0.6" fill={option.accentColor} />
+                <text
+                  x="10.5"
+                  y="11.15"
+                  textAnchor="middle"
+                  fill="#FFFFFF"
+                  fontSize="1.65"
+                  fontWeight="700"
+                  fontFamily="sans-serif"
+                >
+                  ROAR
+                </text>
+              </svg>
+            )}
           </div>
-          <p className="text-[11px] text-[#202020]/65 mt-2 text-center">
-            {t('Mở ứng dụng ngân hàng hoặc ví để quét', 'Open bank or e-wallet app to scan')}
+          <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 mt-2 text-center">
+            {t('Mở app ngân hàng / ví quét mã VietQR tự động điền số tiền & nội dung', 'Scan dynamic VietQR with any banking app — amount & memo pre-filled')}
           </p>
         </div>
 
         <div className="sm:col-span-7 space-y-2.5 text-xs">
           <div className="bg-white dark:bg-[#16221C] rounded-lg p-3 border border-[#202020]/10 dark:border-white/10 space-y-1.5">
-            <p className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{lang === 'vi' ? option.bankOrWalletVi : option.bankOrWalletEn}</p>
+            <p className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{activeBankLabel}</p>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Tài khoản:', 'Account:')}</span>
               <div className="flex items-center gap-1.5">
-                <span className="font-mono font-bold text-[#202020] dark:text-[#F1EFEA]">{option.accountNumber}</span>
+                <span className="font-mono font-bold text-[#202020] dark:text-[#F1EFEA]">{activeAccountNo}</span>
                 <button
                   type="button"
-                  onClick={() => copyText('acct', option.accountNumber)}
+                  onClick={() => copyText('acct', activeAccountNo)}
                   className="p-1 rounded border border-[#202020]/15 dark:border-white/15 hover:bg-[#F8F5EF] dark:hover:bg-white/10 cursor-pointer"
                   aria-label="Copy account number"
                 >
@@ -373,7 +417,7 @@ const PaymentQRPanel: React.FC<{
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Chủ tài khoản:', 'Beneficiary:')}</span>
-              <span className="font-semibold text-[#202020] dark:text-[#F1EFEA]">{option.accountName}</span>
+              <span className="font-semibold text-[#202020] dark:text-[#F1EFEA]">{activeAccountName}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{t('Số tiền:', 'Amount:')}</span>
@@ -405,6 +449,15 @@ const PaymentQRPanel: React.FC<{
             </div>
           </div>
 
+          <a
+            href={getOfficialZaloUrl(settings)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-2 bg-[#0068FF] hover:bg-[#0055D4] text-white font-semibold rounded flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <span>{t('Gửi biên lai qua Zalo ROAR (0904 313 192)', 'Send Receipt via ROAR Zalo (0904 313 192)')}</span>
+          </a>
+
           {paymentStatus === 'awaiting_payment' && (
             <div className="space-y-2 pt-1">
               <input
@@ -429,8 +482,8 @@ const PaymentQRPanel: React.FC<{
 
           <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 leading-relaxed">
             {t(
-              'Mã QR hiển thị thông tin thanh toán trực tiếp theo mã đơn hàng để đối soát nhanh. Kết nối webhook gạch nợ tự động sẽ kích hoạt khi tích hợp khóa API đối tác chính thức.',
-              'This QR encodes direct order transfer details for reconciliation. Automated webhook settlement activates once live merchant gateway APIs are connected.'
+              'Mã VietQR tự động điền đúng số tiền & nội dung đơn hàng. Ngay khi bạn nhấn xác nhận hoặc gửi biên lai qua Zalo 0904 313 192, ROAR sẽ đối soát và đóng gói ngay.',
+              'Dynamic VietQR pre-fills exact order amount & memo. Confirm above or send your receipt via Zalo 0904 313 192 for instant verification.'
             )}
           </p>
         </div>
@@ -2793,7 +2846,7 @@ export const OrderTrackPage: React.FC = () => {
                 lookupMode === 'orderNumber'
                   ? t('Nhập mã đơn hàng (vd: RC-20261101-1001)', 'Enter Order Number (e.g. RC-20261101-1001)')
                   : lookupMode === 'phone'
-                    ? t('Nhập số điện thoại đặt hàng (vd: 0901234567)', 'Enter Phone Number (e.g. +84 901 234 567)')
+                    ? t('Nhập số điện thoại đặt hàng (vd: 0904313192)', 'Enter Phone Number (e.g. +84 904 313 192)')
                     : t('Nhập email đặt hàng (vd: member@roarcoffee.vn)', 'Enter Email Address (e.g. member@roarcoffee.vn)')
               }
               className="flex-1 bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3.5 py-2.5 font-mono"

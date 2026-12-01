@@ -90,7 +90,17 @@ export const AdminCombosManager: React.FC<AdminCombosManagerProps> = ({ products
       const res = await apiFetch('/api/admin/combos');
       if (res.ok) {
         const d = await res.json();
-        setCombos(Array.isArray(d.combos) ? d.combos : []);
+        const list = Array.isArray(d.combos) ? d.combos : [];
+        if (list.length > 0) {
+          setCombos(list);
+          return;
+        }
+      }
+      // Fallback to public storefront combos endpoint if admin endpoint returned empty/unavailable
+      const fallbackRes = await apiFetch('/api/combos');
+      if (fallbackRes.ok) {
+        const fd = await fallbackRes.json();
+        setCombos(Array.isArray(fd.combos) ? fd.combos : []);
       }
     } finally {
       setLoading(false);

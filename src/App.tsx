@@ -153,6 +153,24 @@ function GlobalReferralCapture() {
   return null;
 }
 
+function RouteSeoSync() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const canonicalUrl = `https://roarcoffee.vn${pathname === '/' ? '/' : pathname}`;
+    let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+    const ogUrl = document.querySelector('meta[property="og:url"]') as HTMLMetaElement | null;
+    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+  }, [pathname]);
+  return null;
+}
+
 function RoarPreloader() {
   const { t } = useI18n();
   const [fading, setFading] = useState(false);
@@ -392,6 +410,7 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <GlobalReferralCapture />
+        <RouteSeoSync />
         <I18nProvider>
           <StoreProvider>
             <AppLayout />

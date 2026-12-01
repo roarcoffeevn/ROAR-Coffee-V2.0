@@ -19,6 +19,7 @@ import {
   Trophy,
   Users,
   Wand2,
+  X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
@@ -293,45 +294,68 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
             </button>
           </div>
 
-          {/* Categorized Popover Directory */}
+          {/* Categorized Popover Directory (Mobile: single-screen compact 2-col sheet; Desktop: 4-col dropdown) */}
           {menuOpen && (
-            <div className="absolute left-0 right-0 mt-2 z-30 bg-white dark:bg-[#131F19] rounded-2xl border border-[#202020]/12 dark:border-white/12 shadow-xl p-4 sm:p-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {tabGroups.map((group) => {
-                  const groupItems = tabs.filter((item) => item.group === group.key);
-                  return (
-                    <div key={group.key} className="space-y-1.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] px-2">
-                        {t(group.vi, group.en)}
-                      </p>
-                      <div className="space-y-0.5">
-                        {groupItems.map((tab) => {
-                          const isActive = activeTab === tab.id;
-                          return (
-                            <button
-                              key={tab.id}
-                              type="button"
-                              onClick={() => switchTab(tab.id)}
-                              className={`w-full px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
-                                isActive
-                                  ? 'bg-[#00552B] text-white'
-                                  : 'text-[#202020]/80 dark:text-[#F1EFEA]/85 hover:bg-[#F8F5EF] dark:hover:bg-white/5'
-                              }`}
-                            >
-                              <span className="inline-flex items-center gap-2 min-w-0">
-                                {tab.icon}
-                                <span className="truncate">{t(tab.vi, tab.en)}</span>
-                              </span>
-                              {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
-                            </button>
-                          );
-                        })}
+            <>
+              <div
+                onClick={() => setMenuOpen(false)}
+                aria-hidden="true"
+                className="fixed inset-0 bg-black/45 backdrop-blur-[1px] z-[70] md:hidden"
+              />
+              <div className="fixed inset-x-2.5 top-1/2 -translate-y-1/2 z-[75] max-h-[88dvh] overflow-y-auto md:overflow-visible md:max-h-none md:translate-y-0 md:top-auto md:inset-x-0 md:absolute md:mt-2 md:z-30 bg-white dark:bg-[#131F19] rounded-2xl border border-[#202020]/12 dark:border-white/15 shadow-2xl p-3 sm:p-4 md:p-5">
+                {/* Mobile Compact Header */}
+                <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#202020]/10 dark:border-white/10 md:hidden">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#00552B] dark:text-[#C6A667]">
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>{t(`Chuyên mục Cộng Đồng (${tabs.length})`, `Community Hub (${tabs.length})`)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMenuOpen(false)}
+                    aria-label={t('Đóng menu', 'Close menu')}
+                    className="w-6 h-6 rounded-lg bg-[#F8F5EF] dark:bg-white/10 text-[#202020] dark:text-[#F1EFEA] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-4">
+                  {tabGroups.map((group) => {
+                    const groupItems = tabs.filter((item) => item.group === group.key);
+                    return (
+                      <div key={group.key} className="space-y-1 md:space-y-1.5">
+                        <p className="text-[10px] md:text-[11px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] px-1 md:px-2">
+                          {t(group.vi, group.en)}
+                        </p>
+                        <div className="grid grid-cols-2 gap-1 md:grid-cols-1 md:gap-0.5">
+                          {groupItems.map((tab) => {
+                            const isActive = activeTab === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => switchTab(tab.id)}
+                                className={`w-full px-2 py-1.5 md:px-2.5 md:py-2 rounded-lg text-[11px] md:text-xs font-semibold flex items-center justify-between gap-1 md:gap-2 text-left transition-colors cursor-pointer ${
+                                  isActive
+                                    ? 'bg-[#00552B] text-white'
+                                    : 'bg-[#F8F5EF]/75 dark:bg-white/[0.04] md:bg-transparent md:dark:bg-transparent text-[#202020]/85 dark:text-[#F1EFEA]/85 hover:bg-[#F8F5EF] dark:hover:bg-white/10'
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-1.5 md:gap-2 min-w-0">
+                                  <span className="shrink-0">{tab.icon}</span>
+                                  <span className="truncate">{t(tab.vi, tab.en)}</span>
+                                </span>
+                                {isActive && <Check className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            </>
           )}
         </div>
       </header>

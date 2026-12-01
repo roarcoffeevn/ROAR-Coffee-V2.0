@@ -81,7 +81,7 @@ export const GroupOrderHub: React.FC = () => {
   const { lang, t, localePath } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, addToCart, formatPrice, showToast, setCartOpen } = useStore();
+  const { user, addToCart, formatPrice, showToast, setCartOpen, setPendingVoucherCode } = useStore();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [room, setRoom] = useState<GroupOrderRoom | null>(null);
@@ -358,7 +358,6 @@ export const GroupOrderHub: React.FC = () => {
   const handlePushAllToCart = (goCheckout: boolean) => {
     if (!room || room.entries.length === 0) return;
     for (const e of room.entries) {
-      const discountedVnd = Math.round(e.unitPriceVnd * (1 - stats.discountPct / 100));
       addToCart({
         productId: e.productId,
         slug: e.slug,
@@ -366,17 +365,21 @@ export const GroupOrderHub: React.FC = () => {
         nameVi: e.nameVi,
         nameEn: e.nameEn,
         variantLabel: `${e.variantLabel} · ${e.memberName}`,
-        unitPriceVnd: discountedVnd,
+        unitPriceVnd: e.unitPriceVnd,
         unitPriceUsd: e.unitPriceUsd,
         quantity: e.quantity,
         imageKey: e.imageKey,
         unit: 'unit',
       });
     }
+    const groupCode = stats.discountPct >= 15 ? 'ROARGROUP15' : stats.discountPct >= 10 ? 'ROARGROUP10' : '';
+    if (groupCode) {
+      setPendingVoucherCode(groupCode);
+    }
     showToast(
       t(
-        `Đã chuyển toàn bộ ${room.entries.length} món của nhóm "${room.roomName}" vào giỏ hàng!`,
-        `Transferred all ${room.entries.length} group items to cart!`
+        `Đã chuyển toàn bộ ${room.entries.length} món của nhóm "${room.roomName}" vào giỏ${groupCode ? ` + gắn mã ${groupCode} (-${stats.discountPct}%)` : ''}!`,
+        `Transferred all ${room.entries.length} group items to cart${groupCode ? ` + applied ${groupCode} (-${stats.discountPct}%)` : ''}!`
       )
     );
     if (goCheckout) navigate(localePath('/checkout'));
@@ -395,8 +398,8 @@ export const GroupOrderHub: React.FC = () => {
           </h3>
           <p className="text-sm text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
             {t(
-              'Tạo phòng gom đơn và gửi link vào nhóm Zalo công ty. Mỗi người tự chọn gu & cỡ xay của mình, hệ thống tự chia tiền từng người và tự động giảm giá khi cả nhóm gom đủ mốc 5 kg (-6%) hoặc 20 kg (-12%).',
-              'Create a shared room and paste the link into your team chat. Everyone adds their preferred roast and grind while the system automatically splits each person’s bill and unlocks volume discounts.'
+              'Tạo phòng gom đơn và gửi link vào nhóm Zalo công ty. Mỗi người tự chọn gu & cỡ xay của mình, hệ thống tự chia tiền từng người và tự động áp mã giảm giá khi cả nhóm gom đủ mốc 5 món / 5kg (-10% ROARGROUP10) hoặc 8 món / 10kg (-15% ROARGROUP15).',
+              'Create a shared room and paste the link into your team chat. Everyone adds their preferred roast and grind while the system splits bills and auto-applies -10% (ROARGROUP10) or -15% (ROARGROUP15).'
             )}
           </p>
         </div>
@@ -426,7 +429,7 @@ export const GroupOrderHub: React.FC = () => {
           </div>
           <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
-              {t('Mốc ưu đãi: ≥500.000₫ Freeship · ≥5 kg giảm thêm 6% · ≥20 kg giảm thêm 12%', 'Milestones: ≥500.000₫ Freeship · ≥5 kg -6% · ≥20 kg -12%')}
+              {t('Mốc ưu đãi: ≥500k Freeship · ≥5 món / 5kg giảm 10% (ROARGROUP10) · ≥8 món / 10kg giảm 15% (ROARGROUP15)', 'Milestones: ≥500k Freeship · ≥5 items/5kg -10% · ≥8 items/10kg -15%')}
             </span>
             <button
               type="submit"

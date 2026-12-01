@@ -228,7 +228,9 @@ export const PartnersPage: React.FC = () => {
         </div>
       </div>
 
-      {b2bProducts.length > 0 && <CafeMarginCalculator products={b2bProducts} />}
+      {(allCatalogProducts.length > 0 || b2bProducts.length > 0) && (
+        <CafeMarginCalculator products={allCatalogProducts.length > 0 ? allCatalogProducts : b2bProducts} />
+      )}
 
       <B2BInquiryModal open={modalOpen} onClose={() => setModalOpen(false)} defaultType={modalType} />
     </div>

@@ -1181,7 +1181,11 @@ export const ProductDetailPage: React.FC = () => {
         );
       })()}
 
-      {(product.category === 'roasted_beans' || product.slug.includes('espresso') || hasVolumeTiers) && (
+      {(product.category === 'roasted_beans' ||
+        product.category === 'roasted' ||
+        String(product.category) === 'signature_reserve' ||
+        product.slug.includes('espresso') ||
+        hasVolumeTiers) && (
         <CafeMarginCalculator product={product} />
       )}
 

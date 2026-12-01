@@ -365,7 +365,7 @@ export function printOrderInvoice(
   const ptsDisc = Number(order.pointsDiscount ?? 0);
   const shipping = Number(order.shippingFee ?? 0);
   const contactEmail = companySettings?.contact_email || 'hello@roarcoffee.vn';
-  const hotline = companySettings?.hotline || '0901 234 567';
+  const hotline = companySettings?.hotline || companySettings?.zalo_phone || '0904 313 192';
   const office = isVi
     ? companySettings?.office_address_vi || 'TP. Hồ Chí Minh, Việt Nam'
     : companySettings?.office_address_en || 'Ho Chi Minh City, Vietnam';
@@ -388,7 +388,8 @@ export function printOrderInvoice(
   <title>${isVi ? 'Hóa đơn ROAR COFFEE' : 'ROAR COFFEE Receipt'} — ${escapeHtml(order.orderNumber)}</title>
   <style>
     @page { size: A4; margin: 14mm; }
-    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 13px; line-height: 1.5; margin: 0; padding: 18px 22px; }
+    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 13px; line-height: 1.5; margin: 0; padding: 18px 22px; min-width: 720px; }
+    @media print { body { min-width: 0 !important; width: auto !important; padding: 0 !important; } }
     ${SHARED_LETTERHEAD_CSS}
     .meta-box { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: #F8F5EF; border: 1px solid #e2ddd2; border-radius: 8px; padding: 14px; margin-bottom: 18px; font-size: 12px; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 12.5px; }
@@ -507,7 +508,7 @@ export function printB2BQuoteSheet(opts: {
   const isVi = lang === 'vi';
   const today = new Date().toISOString().slice(0, 10);
   const b2bEmail = companySettings?.b2b_email || 'b2b@roarcoffee.vn';
-  const hotline = companySettings?.hotline || '0901 234 567';
+  const hotline = companySettings?.hotline || companySettings?.zalo_phone || '0904 313 192';
 
   const bodyRows = products
     .map((p, idx) => {
@@ -583,7 +584,8 @@ export function printB2BQuoteSheet(opts: {
   <title>${escapeHtml(isVi ? opts.titleVi : opts.titleEn)} — ${today}</title>
   <style>
     @page { size: A4; margin: 12mm; }
-    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 12px; line-height: 1.45; margin: 0; padding: 16px 20px; }
+    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 12px; line-height: 1.45; margin: 0; padding: 16px 20px; min-width: 720px; }
+    @media print { body { min-width: 0 !important; width: auto !important; padding: 0 !important; } }
     ${SHARED_LETTERHEAD_CSS}
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11.5px; }
     th { background: #003D25; color: #F8F5EF; text-align: left; padding: 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -641,7 +643,7 @@ export function printCafeProfitPlan(input: CafeProfitPlanInput, lang: Lang): boo
   const isVi = lang === 'vi';
   const today = new Date().toISOString().slice(0, 10);
   const b2bEmail = input.settings?.b2b_email || 'b2b@roarcoffee.vn';
-  const hotline = input.settings?.hotline || input.settings?.contact_hotline || '0901 234 567';
+  const hotline = input.settings?.hotline || input.settings?.contact_hotline || input.settings?.zalo_phone || '0904 313 192';
   const cafeTitle = input.cafeName.trim() || (isVi ? 'Mô Hình Quán Cà Phê Đối Tác' : 'Partner Café Financial Model');
 
   const totalCogsPerCup = input.beanCostPerCupVnd + input.extraCostPerCupVnd;
@@ -673,7 +675,8 @@ export function printCafeProfitPlan(input: CafeProfitPlanInput, lang: Lang): boo
   <title>${escapeHtml(isVi ? `Dự Toán Lợi Nhuận Quán — ${cafeTitle}` : `Café Profit Plan — ${cafeTitle}`)} (${today})</title>
   <style>
     @page { size: A4; margin: 14mm; }
-    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 12px; line-height: 1.5; margin: 0; padding: 16px 20px; }
+    body { font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', Arial, sans-serif; color: #1b1b1b; font-size: 12px; line-height: 1.5; margin: 0; padding: 16px 20px; min-width: 720px; }
+    @media print { body { min-width: 0 !important; width: auto !important; padding: 0 !important; } }
     ${SHARED_LETTERHEAD_CSS}
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
     .kpi { background: #F8F5EF; border: 1px solid #e2ddd2; border-radius: 8px; padding: 10px 12px; }
@@ -824,7 +827,7 @@ export function printBrandCatalogue(opts: {
   const today = new Date().toISOString().slice(0, 10);
   const contactEmail = companySettings?.contact_email || 'hello@roarcoffee.vn';
   const b2bEmail = companySettings?.b2b_email || 'b2b@roarcoffee.vn';
-  const hotline = companySettings?.hotline || '0901 234 567';
+  const hotline = companySettings?.hotline || companySettings?.zalo_phone || '0904 313 192';
   const office = isVi
     ? companySettings?.office_address_vi || 'TP. Hồ Chí Minh, Việt Nam'
     : companySettings?.office_address_en || 'Ho Chi Minh City, Vietnam';
@@ -843,7 +846,7 @@ export function printBrandCatalogue(opts: {
       titleEn: '1. Roasted Coffee · 8 ROAR Mascot Collections',
       descVi: '100% rang mộc thuần khiết, đóng gói túi van 1 chiều bảo toàn hương vị nguyên bản.',
       descEn: '100% pure roast, packed in one-way aroma valve bags for peak freshness.',
-      filter: (p) => p.category === 'roasted',
+      filter: (p) => p.category === 'roasted' || String(p.category) === 'signature_reserve',
     },
     {
       key: 'roasted_beans',
@@ -926,11 +929,11 @@ export function printBrandCatalogue(opts: {
           </div>
           <table class="cat-table">
             <colgroup>
-              <col style="width:28px;" />
-              <col style="width:118px;" />
-              <col />
-              <col style="width:142px;" />
-              <col style="width:120px;" />
+              <col style="width:4%;" />
+              <col style="width:16%;" />
+              <col style="width:39%;" />
+              <col style="width:23%;" />
+              <col style="width:18%;" />
             </colgroup>
             <thead>
               <tr>
@@ -982,8 +985,17 @@ export function printBrandCatalogue(opts: {
       padding: 14px 18px;
       background: #ffffff;
     }
+    @media screen {
+      body {
+        min-width: 740px;
+      }
+    }
     @media print {
-      html, body { padding: 0; }
+      html, body {
+        min-width: 0 !important;
+        width: auto !important;
+        padding: 0 !important;
+      }
     }
     ${SHARED_LETTERHEAD_CSS}
     .roar-letterhead {
@@ -1063,12 +1075,13 @@ export function printBrandCatalogue(opts: {
     table.cat-table tbody tr:nth-child(even) td {
       background: #fcfbf8;
     }
-    .col-num { color: #666; font-variant-numeric: tabular-nums; }
-    .col-sku { font-family: monospace; font-size: 10px; font-weight: 700; color: #00552B; white-space: nowrap; }
-    .col-name strong { color: #141414; font-weight: 700; }
-    .prod-meta { font-size: 9.5px; color: #57534e; margin-top: 1.5px; }
-    .col-pack { font-size: 10px; color: #444; }
-    .col-price { text-align: right; font-weight: 700; color: #003D25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .col-num { color: #666; font-variant-numeric: tabular-nums; text-align: center; }
+    .col-sku { font-family: monospace; font-size: 9.8px; font-weight: 700; color: #00552B; word-break: break-word; }
+    .col-name { min-width: 0; }
+    .col-name strong { color: #141414; font-weight: 700; display: block; line-height: 1.35; }
+    .prod-meta { font-size: 9.5px; color: #57534e; margin-top: 2px; line-height: 1.35; }
+    .col-pack { font-size: 9.8px; color: #444; line-height: 1.35; }
+    .col-price { text-align: right; font-weight: 700; color: #003D25; font-size: 10px; font-variant-numeric: tabular-nums; line-height: 1.35; }
     .oem-box {
       margin-top: 14px;
       background: #003D25;

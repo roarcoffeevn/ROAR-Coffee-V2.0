@@ -2726,7 +2726,7 @@ export const AdminCmsPage: React.FC = () => {
                       type="tel"
                       value={siteSettings.hotline || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, hotline: e.target.value })}
-                      placeholder="0901234567"
+                      placeholder="0904313192"
                       className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
@@ -2736,7 +2736,7 @@ export const AdminCmsPage: React.FC = () => {
                       type="tel"
                       value={siteSettings.zalo_phone || ''}
                       onChange={(e) => setSiteSettings({ ...siteSettings, zalo_phone: e.target.value })}
-                      placeholder="0901234567"
+                      placeholder="0904313192"
                       className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 font-mono dark:bg-[#23362E] dark:text-slate-50"
                     />
                   </div>
@@ -2795,14 +2795,14 @@ export const AdminCmsPage: React.FC = () => {
                   </div>
 
                   {(() => {
-                    const zaloDigits = String(siteSettings.zalo_phone || siteSettings.hotline || '0901234567').replace(/\D/g, '') || '0901234567';
+                    const zaloDigits = String(siteSettings.zalo_phone || siteSettings.hotline || '0904313192').replace(/\D/g, '') || '0904313192';
                     const socialRows = [
                       {
                         key: 'facebook',
                         label: 'Facebook',
                         urlKey: 'facebook_url',
                         enabledKey: 'social_facebook_enabled',
-                        placeholder: 'https://www.facebook.com/roarcoffeevn',
+                        placeholder: 'https://www.facebook.com/RoArCoffee.vn',
                         icon: (
                           <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
                             <path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4.1 1.5-4.1 4.2V10H7.6v3h2.7v8h3.2z" />
@@ -2840,7 +2840,7 @@ export const AdminCmsPage: React.FC = () => {
                         label: 'YouTube',
                         urlKey: 'youtube_url',
                         enabledKey: 'social_youtube_enabled',
-                        placeholder: 'https://www.youtube.com/@roarcoffeevn',
+                        placeholder: 'https://www.youtube.com/@RoArCoffeeShorts',
                         icon: (
                           <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
                             <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2 28.4 28.4 0 0 0 2 12a28.4 28.4 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28.4 28.4 0 0 0 22 12a28.4 28.4 0 0 0-.4-4.8zM10 15.1V8.9l5.2 3.1L10 15.1z" />

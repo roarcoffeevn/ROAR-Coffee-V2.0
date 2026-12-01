@@ -366,6 +366,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (token && !headers.has('Authorization')) {
         headers.set('Authorization', `Bearer ${token}`);
       }
+      const method = String(init.method || 'GET').toUpperCase();
+      const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+      const shouldNotifyChange =
+        method !== 'GET' &&
+        method !== 'HEAD' &&
+        urlStr.includes('/api/') &&
+        !urlStr.includes('/api/account/notifications/read') &&
+        !urlStr.includes('/api/auth/logout') &&
+        !urlStr.includes('/api/ai/chat') &&
+        !urlStr.includes('/api/games/progress');
+
+      const emitIfOk = (response: Response) => {
+        if (shouldNotifyChange && response.ok && typeof window !== 'undefined') {
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('roar:notifications-updated', { detail: { url: urlStr } }));
+          }, 80);
+        }
+        return response;
+      };
+
       try {
         const res = await fetch(input, {
           ...init,
@@ -377,12 +397,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         // On static deployments (e.g. Vercel/Netlify), /api/* does not return JSON
         if (!isJson) {
           const fallback = await handleStaticApiFallback(input, { ...init, headers });
-          if (fallback) return fallback;
+          if (fallback) return emitIfOk(fallback);
         }
-        return res;
+        return emitIfOk(res);
       } catch (err) {
         const fallback = await handleStaticApiFallback(input, { ...init, headers });
-        if (fallback) return fallback;
+        if (fallback) return emitIfOk(fallback);
         throw err;
       }
     },

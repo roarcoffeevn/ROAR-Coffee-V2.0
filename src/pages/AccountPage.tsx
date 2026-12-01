@@ -22,6 +22,16 @@ import {
   loginWithBiometricPasskey,
   registerBiometricPasskey,
 } from '../lib/webauthn';
+import {
+  POINTS_SOURCE_LABELS,
+  ROAR_REFERRAL_POLICY_DEFAULT,
+  type PointsLedgerSource,
+} from '../lib/referralEcosystem';
+import {
+  buildDynamicVietQrUrl,
+  getOfficialZaloUrl,
+  getRoarBankConfig,
+} from '../lib/vietqr';
 
 export const AccountPage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
@@ -57,6 +67,9 @@ export const AccountPage: React.FC = () => {
     ['dashboard', 'wallet', 'notifications', 'vouchers', 'orders', 'rewards', 'profile'].includes(initialTab) ? initialTab : 'dashboard'
   );
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'order' | 'promo' | 'event' | 'system'>('all');
+  const [voucherCat, setVoucherCat] = useState<'all' | 'percent' | 'fixed' | 'free_shipping' | 'game' | 'member'>('all');
+  const [ledgerSourceFilter, setLedgerSourceFilter] = useState<'all' | PointsLedgerSource>('all');
+  const [refTreeTab, setRefTreeTab] = useState<'f1' | 'f2' | 'policy'>('f1');
   const [dash, setDash] = useState<any>(null);
   const [walletData, setWalletData] = useState<any>(null);
   const [giftDispatches, setGiftDispatches] = useState<any[]>([]);
@@ -115,10 +128,18 @@ export const AccountPage: React.FC = () => {
   >([]);
   const [biometricDeviceName, setBiometricDeviceName] = useState(() => detectDefaultDeviceLabel());
 
-  // Browser Push Notification Permission
+  // Universal Push Alerts (OS Push when supported + Instant In-App Live Push in ALL environments)
   const [pushPerm, setPushPerm] = useState<string>(() =>
-    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'in_app'
   );
+  const [livePushEnabled, setLivePushEnabled] = useState<boolean>(() => {
+    try {
+      if (typeof window === 'undefined') return true;
+      return window.localStorage.getItem('roar_live_push_enabled') !== '0';
+    } catch {
+      return true;
+    }
+  });
   const [pushSaving, setPushSaving] = useState(false);
 
   useEffect(() => {
@@ -185,34 +206,103 @@ export const AccountPage: React.FC = () => {
     }
   };
 
-  const handleEnableBrowserPush = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      showToast(t('Trình duyệt hiện tại không hỗ trợ Web Push.', 'Browser notifications are not supported here.'));
-      return;
-    }
+  const handleEnableBrowserPush = async (forceDisable = false) => {
     setPushSaving(true);
     try {
-      const permission = await Notification.requestPermission();
-      setPushPerm(permission);
-      const enabled = permission === 'granted';
+      if (forceDisable) {
+        setLivePushEnabled(false);
+        try {
+          localStorage.setItem('roar_live_push_enabled', '0');
+          if (user) localStorage.setItem(`roar_live_push_enabled_${user.id}`, '0');
+        } catch {
+          // ignore
+        }
+        await apiFetch('/api/account/push-preference', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            enabled: false,
+            permissionStatus: 'disabled',
+            deviceLabel: detectDefaultDeviceLabel(),
+          }),
+        }).catch(() => {});
+        showToast(t('Đã tạm tắt thông báo nổi trực tiếp.', 'Live push alerts paused.'));
+        return;
+      }
+
+      // 1. Always enable universal in-app live alerts (works in iFrame, iOS Safari, Zalo/FB WebView, Desktop & Mobile)
+      setLivePushEnabled(true);
+      try {
+        localStorage.setItem('roar_live_push_enabled', '1');
+        if (user) localStorage.setItem(`roar_live_push_enabled_${user.id}`, '1');
+      } catch {
+        // ignore
+      }
+
+      // 2. Opportunistically upgrade to Native OS Browser Push if supported & not blocked by iframe/webview
+      let nextOsPerm = 'in_app';
+      const canTryNativePush =
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.isSecureContext &&
+        (() => {
+          try {
+            return window.self === window.top;
+          } catch {
+            return false;
+          }
+        })();
+
+      if (canTryNativePush) {
+        try {
+          if (Notification.permission === 'granted') {
+            nextOsPerm = 'granted';
+          } else if (Notification.permission !== 'denied') {
+            const req = await Promise.race([
+              Notification.requestPermission(),
+              new Promise<string>((resolve) => window.setTimeout(() => resolve('in_app'), 2500)),
+            ]);
+            nextOsPerm = req === 'granted' ? 'granted' : 'in_app';
+          } else {
+            nextOsPerm = 'in_app';
+          }
+        } catch {
+          nextOsPerm = 'in_app';
+        }
+      }
+      setPushPerm(nextOsPerm);
+
       await apiFetch('/api/account/push-preference', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          enabled,
+          enabled: true,
+          permissionStatus: nextOsPerm === 'granted' ? 'granted' : 'in_app',
           deviceLabel: detectDefaultDeviceLabel(),
         }),
-      });
-      if (enabled) {
-        showToast(t('Đã bật thông báo đẩy trình duyệt thành công!', 'Browser push alerts enabled!'));
-      } else {
-        showToast(
-          t(
-            'Bạn chưa cấp quyền thông báo trên trình duyệt. Hãy bật trong cài đặt trang web nếu muốn nhận push.',
-            'Notification permission was not granted. Enable it in browser site settings to receive push alerts.'
-          )
-        );
-      }
+      }).catch(() => {});
+
+      // 3. Immediately fire a live confirmation banner + chime so the member sees it working right now
+      window.dispatchEvent(
+        new CustomEvent('roar:push-test', {
+          detail: {
+            title_vi:
+              nextOsPerm === 'granted'
+                ? 'Đã bật Thông báo đẩy (Trình duyệt + Trong ứng dụng)!'
+                : 'Đã bật Thông báo trực tiếp (Hoạt động mọi thiết bị)!',
+            title_en:
+              nextOsPerm === 'granted'
+                ? 'OS + In-App Live Push Alerts Enabled!'
+                : 'Universal In-App Live Alerts Enabled!',
+            message_vi:
+              'Mọi thưởng Mini-Game, điểm danh, giới thiệu bạn bè F1/F2 và đơn hàng sẽ báo ngay lập tức kèm âm thanh nhẹ.',
+            message_en:
+              'All mini-game wins, check-ins, F1/F2 referrals, and order updates will alert you immediately.',
+            category: 'loyalty',
+            link_url: '/account?tab=notifications',
+          },
+        })
+      );
     } finally {
       setPushSaving(false);
     }
@@ -346,6 +436,19 @@ export const AccountPage: React.FC = () => {
       setBiometricCreds([]);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const onLiveNotif = () => {
+      loadDashboard();
+    };
+    window.addEventListener('roar:notifications-updated', onLiveNotif);
+    const interval = tab === 'notifications' ? window.setInterval(() => loadDashboard(), 12000) : null;
+    return () => {
+      window.removeEventListener('roar:notifications-updated', onLiveNotif);
+      if (interval !== null) window.clearInterval(interval);
+    };
+  }, [user, tab]);
 
   const markNotificationsRead = async (notificationId?: number) => {
     const res = await apiFetch('/api/account/notifications/read', {
@@ -980,75 +1083,185 @@ export const AccountPage: React.FC = () => {
 
           {/* Referral Program & Coffee Subscriptions Hub */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Mời 1 Bạn - Cả 2 Cùng Uống Ngon */}
-            <div className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">
+            {/* Hệ Sinh Thái Giới Thiệu 2 Cấp F1 / F2 */}
+            <div className="lg:col-span-6 bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-mono uppercase tracking-widest text-[#00552B] dark:text-[#C6A667]">
-                    {t('Mời 1 Bạn · Cả 2 Cùng Uống Ngon', 'Refer a Friend · Double Rewards')}
+                    {t('Hệ Sinh Thái Giới Thiệu 2 Cấp · F1 & F2', '2-Tier Referral Ecosystem · F1 & F2')}
                   </p>
-                  <h2 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA] mt-0.5">
-                    {t('Nhận ngay 50.000₫ vào Ví ROAR + 50 điểm', 'Earn 50,000 VND Wallet Credit + 50 pts')}
+                  <h2 className="text-base sm:text-lg font-bold text-[#202020] dark:text-[#F1EFEA] mt-0.5">
+                    {t('Hoa Hồng F1 (5%–12%) · Hoa Hồng F2 (2%–5%)', 'F1 Direct (5%–12%) · F2 Indirect (2%–5%)')}
                   </h2>
                 </div>
                 <Gift className="w-5 h-5 text-[#C6A667] shrink-0" />
               </div>
-              <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
-                {t(
-                  'Bạn bè đăng ký qua mã của bạn nhận ngay +80 điểm & mã ROARREF50K (-50.000₫ đơn đầu). Khi bạn ấy đặt đơn đầu tiên, Ví ROAR của bạn tự động nhận +50.000₫ + 50 điểm!',
-                  'Friends who sign up with your code get +80 pts & ROARREF50K (-50,000 VND first order). Once they place their first order, you automatically receive +50,000 VND in ROAR Wallet + 50 pts!'
-                )}
-              </p>
 
-              {referralHub && (
-                <>
-                  <div className="flex flex-wrap items-center gap-2 bg-[#F8F5EF] dark:bg-[#0E1512] p-3 rounded-lg border border-[#202020]/10 dark:border-white/10">
-                    <span className="font-mono font-bold text-sm text-[#00552B] dark:text-[#C6A667] flex-1">
-                      {referralHub.referralCode}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(referralHub.referralCode).catch(() => {});
-                        showToast(t('Đã sao chép mã giới thiệu!', 'Referral code copied!'));
-                      }}
-                      className="px-3 py-1.5 rounded bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" /> {t('Chép mã', 'Copy Code')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const url = `${window.location.origin}${referralHub.sharePath}`;
-                        navigator.clipboard?.writeText(url).catch(() => {});
-                        showToast(t('Đã sao chép link mời bạn bè!', 'Referral invite link copied!'));
-                      }}
-                      className="px-3 py-1.5 rounded bg-[#00552B] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      {t('Chép link mời', 'Copy Invite Link')}
-                    </button>
-                  </div>
+              {referralHub && (() => {
+                const policy = referralHub.policy || ROAR_REFERRAL_POLICY_DEFAULT;
+                const f1List = Array.isArray(referralHub.f1Referrals) ? referralHub.f1Referrals : (Array.isArray(referralHub.referrals) ? referralHub.referrals : []);
+                const f2List = Array.isArray(referralHub.f2Referrals) ? referralHub.f2Referrals : [];
+                const f2Level = referralHub.f2Level || { pct: policy.f2Brackets.basicPct, levelVi: 'Cơ bản', levelEn: 'Basic' };
+                return (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2 bg-[#F8F5EF] dark:bg-[#0E1512] p-2.5 rounded-lg border border-[#202020]/10 dark:border-white/10">
+                      <span className="font-mono font-bold text-sm text-[#00552B] dark:text-[#C6A667] flex-1">
+                        {referralHub.referralCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(referralHub.referralCode).catch(() => {});
+                          showToast(t('Đã sao chép mã giới thiệu!', 'Referral code copied!'));
+                        }}
+                        className="px-2.5 py-1.5 rounded bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> {t('Chép mã', 'Copy')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const url = `${window.location.origin}${referralHub.sharePath}`;
+                          navigator.clipboard?.writeText(url).catch(() => {});
+                          showToast(t('Đã sao chép link mời bạn bè!', 'Referral invite link copied!'));
+                        }}
+                        className="px-3 py-1.5 rounded bg-[#00552B] text-white text-xs font-semibold cursor-pointer"
+                      >
+                        {t('Chép link mời', 'Copy Invite Link')}
+                      </button>
+                    </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-xs pt-1">
-                    <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
-                      <p className="text-[#202020]/60 dark:text-white/60">{t('Đã mời', 'Invited')}</p>
-                      <p className="font-mono font-bold text-base tabular-nums">{referralHub.totalInvited || 0}</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                        <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('F1 Trực tiếp', 'F1 Direct')}</p>
+                        <p className="font-mono font-bold text-base tabular-nums text-[#00552B] dark:text-[#7CE0A8]">
+                          {referralHub.totalF1Invited ?? referralHub.totalInvited ?? 0}
+                        </p>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                        <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('F2 Gián tiếp', 'F2 Indirect')}</p>
+                        <p className="font-mono font-bold text-base tabular-nums text-purple-700 dark:text-purple-300">
+                          {referralHub.totalF2Invited ?? f2List.length}
+                        </p>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                        <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('Điểm HH F1+F2', 'F1+F2 Points')}</p>
+                        <p className="font-mono font-bold text-base tabular-nums text-[#00552B] dark:text-[#C6A667]">
+                          +{(Number(referralHub.totalCommissionPoints ?? 0)).toLocaleString('vi-VN')}
+                        </p>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                        <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('Cấp F2 hiện tại', 'F2 Rank')}</p>
+                        <p className="font-mono font-bold text-sm text-amber-700 dark:text-[#FDE68A]">
+                          {lang === 'vi' ? f2Level.levelVi : f2Level.levelEn} ({f2Level.pct}%)
+                        </p>
+                      </div>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
-                      <p className="text-[#202020]/60 dark:text-white/60">{t('Đã đặt đơn', 'Converted')}</p>
-                      <p className="font-mono font-bold text-base tabular-nums text-[#00552B] dark:text-[#7CE0A8]">
-                        {referralHub.rewardedCount || 0}
-                      </p>
+
+                    {/* Sub-tabs: F1 / F2 / Policy */}
+                    <div className="flex flex-wrap gap-1.5 border-b border-[#202020]/10 dark:border-white/10 pb-2">
+                      {[
+                        { id: 'f1' as const, label: t(`Danh sách F1 (${f1List.length})`, `F1 List (${f1List.length})`) },
+                        { id: 'f2' as const, label: t(`Nhánh F2 (${f2List.length})`, `F2 Tree (${f2List.length})`) },
+                        { id: 'policy' as const, label: t('Quyền lợi F1–F2 & Hoàn điểm', 'F1–F2 & Cashback Rates') },
+                      ].map((rt) => (
+                        <button
+                          key={rt.id}
+                          type="button"
+                          onClick={() => setRefTreeTab(rt.id)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                            refTreeTab === rt.id
+                              ? 'bg-[#00552B] text-white'
+                              : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:border-[#00552B]'
+                          }`}
+                        >
+                          {rt.label}
+                        </button>
+                      ))}
                     </div>
-                    <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
-                      <p className="text-[#202020]/60 dark:text-white/60">{t('Tổng thưởng Ví', 'Wallet Earned')}</p>
-                      <p className="font-mono font-bold text-base tabular-nums text-[#00552B] dark:text-[#C6A667]">
-                        {formatPrice(Number(referralHub.totalEarnedVnd || 0))}
-                      </p>
-                    </div>
-                  </div>
-                </>
-              )}
+
+                    {refTreeTab === 'f1' && (
+                      <div className="max-h-44 overflow-y-auto divide-y divide-[#202020]/8 dark:divide-white/8 text-xs">
+                        {f1List.length === 0 ? (
+                          <p className="py-3 text-[#202020]/60 dark:text-white/60">
+                            {t('Chưa có thành viên F1 nào. Chia sẻ mã để nhận ngay +50 điểm mời bạn & 5%–12% điểm hoa hồng mỗi đơn!', 'No F1 referrals yet. Share your link to earn +50 pts & 5%–12% commission!')}
+                          </p>
+                        ) : (
+                          f1List.map((r: any) => (
+                            <div key={r.id} className="py-2 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-semibold truncate">{r.referee_name}</p>
+                                <p className="text-[11px] font-mono text-[#202020]/55 dark:text-white/55">
+                                  {r.referee_member_code || r.referee_email} · {r.orders_count || 0} {t('đơn', 'orders')}
+                                </p>
+                              </div>
+                              <div className="text-right font-mono shrink-0">
+                                <p className="font-bold text-[#00552B] dark:text-[#C6A667]">+{r.f1_commission_points || 0} pts</p>
+                                <p className="text-[10px] text-[#202020]/55 dark:text-white/55">{formatPrice(Number(r.total_spend_vnd || 0))}</p>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+
+                    {refTreeTab === 'f2' && (
+                      <div className="max-h-44 overflow-y-auto divide-y divide-[#202020]/8 dark:divide-white/8 text-xs">
+                        {f2List.length === 0 ? (
+                          <p className="py-3 text-[#202020]/60 dark:text-white/60">
+                            {t('Khi bạn bè F1 tiếp tục mời thêm thành viên mới (F2), bạn nhận tự động 2%–5% hoa hồng điểm từ mọi đơn hàng của F2.', 'When your F1 friends invite new members (F2), you automatically earn 2%–5% indirect points commission.')}
+                          </p>
+                        ) : (
+                          f2List.map((r: any) => (
+                            <div key={r.id} className="py-2 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-semibold truncate">{r.referee_name}</p>
+                                <p className="text-[11px] text-[#202020]/55 dark:text-white/55">
+                                  {t('Qua F1:', 'Via F1:')} <span className="font-medium">{r.referrer_name}</span> · {r.orders_count || 0} {t('đơn', 'orders')}
+                                </p>
+                              </div>
+                              <div className="text-right font-mono shrink-0">
+                                <p className="font-bold text-purple-700 dark:text-purple-300">+{r.f2_commission_points || 0} pts</p>
+                                <p className="text-[10px] text-[#202020]/55 dark:text-white/55">{formatPrice(Number(r.total_spend_vnd || 0))}</p>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+
+                    {refTreeTab === 'policy' && (
+                      <div className="space-y-2.5 text-[11px]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] space-y-1">
+                            <p className="font-bold text-[#00552B] dark:text-[#C6A667]">{t('Hoa hồng F1 (Trực tiếp)', 'F1 Direct Commission')}</p>
+                            <div className="flex justify-between"><span>&lt; 500k₫</span><span className="font-mono font-bold">{policy.f1Brackets.under500kPct}%</span></div>
+                            <div className="flex justify-between"><span>500k – 2tr₫</span><span className="font-mono font-bold">{policy.f1Brackets.from500kTo2mPct}%</span></div>
+                            <div className="flex justify-between"><span>2tr – 5tr₫</span><span className="font-mono font-bold">{policy.f1Brackets.from2mTo5mPct}%</span></div>
+                            <div className="flex justify-between"><span>&gt; 5tr₫</span><span className="font-mono font-bold text-red-600 dark:text-amber-300">{policy.f1Brackets.over5mPct}%</span></div>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] space-y-1">
+                            <p className="font-bold text-purple-700 dark:text-purple-300">{t('Hoa hồng F2 (Gián tiếp)', 'F2 Indirect Commission')}</p>
+                            <div className="flex justify-between"><span>{t('Cơ bản', 'Basic')}</span><span className="font-mono font-bold">{policy.f2Brackets.basicPct}%</span></div>
+                            <div className="flex justify-between"><span>Active ({policy.f2Brackets.activeMinF1}+ F1)</span><span className="font-mono font-bold">{policy.f2Brackets.activePct}%</span></div>
+                            <div className="flex justify-between"><span>Leader ({policy.f2Brackets.leaderMinF1}+ F1)</span><span className="font-mono font-bold text-red-600 dark:text-amber-300">{policy.f2Brackets.leaderPct}%</span></div>
+                            <div className="pt-1 border-t border-[#202020]/10 dark:border-white/10 flex justify-between">
+                              <span>{t('Hoàn điểm hạng bạn:', 'Your cashback:')}</span>
+                              <span className="font-mono font-bold text-[#00552B] dark:text-[#7CE0A8]">{referralHub.cashbackPct ?? 1}%</span>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="text-[10.5px] text-[#202020]/65 dark:text-white/65 leading-relaxed">
+                          {t(
+                            `Nguyên tắc bền vững: Không rút tiền mặt trực tiếp · Điểm dùng đổi voucher/sản phẩm tối đa ${policy.maxPointRedeemOrderPct}% giá trị đơn · Hiệu lực ${policy.pointExpiryDays} ngày · Kiểm soát chống tự giới thiệu.`,
+                            `Sustainable rules: No direct cashout · Redeem up to ${policy.maxPointRedeemOrderPct}% of order total · Valid ${policy.pointExpiryDays} days · Anti-self-referral checks active.`
+                          )}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             {/* Gói Giao Cà Phê Định Kỳ */}
@@ -1196,7 +1409,7 @@ export const AccountPage: React.FC = () => {
 
       {tab === 'notifications' && dash && (
         <div className="space-y-5">
-          {/* Browser Push Notifications Opt-in Bar */}
+          {/* Universal Live Push Alerts Opt-in Bar (Works across Desktop, Mobile, iOS, Zalo/FB WebView & iFrame) */}
           <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-lg bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] flex items-center justify-center shrink-0">
@@ -1204,40 +1417,63 @@ export const AccountPage: React.FC = () => {
               </div>
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">
-                  {t('Thông báo đẩy trực tiếp (Browser Push Alerts)', 'Live Browser Push Notifications')}
+                  {t('Thông báo đẩy trực tiếp (Mọi thiết bị & Trình duyệt)', 'Universal Live Push Alerts (All Devices & Browsers)')}
                 </p>
                 <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
-                  {pushPerm === 'granted'
-                    ? t(
-                        'Đang bật — bạn sẽ nhận ngay thông báo đẩy về khuyến mãi theo mùa, cập nhật đơn hàng và sự kiện ROAR.',
-                        'Enabled — you will receive live alerts for seasonal promos, order updates, and ROAR events.'
-                      )
+                  {livePushEnabled
+                    ? pushPerm === 'granted'
+                      ? t(
+                          'Đang bật toàn diện (OS Push + Thông báo nổi trực tiếp & âm báo) cho thưởng Game, Điểm danh, F1/F2 và Đơn hàng.',
+                          'Fully active (OS Push + Instant In-App Alert & Chime) for Games, Check-in, F1/F2 Referrals, and Orders.'
+                        )
+                      : t(
+                          'Đang bật chế độ Trực tiếp đa nền tảng (hoạt động trên cả iOS Safari, Zalo/FB WebView, Mobile & Desktop) — tự động nâng cấp OS Push khi trình duyệt cho phép.',
+                          'Universal Live Mode active (works on iOS Safari, Zalo/FB WebView, Mobile & Desktop) — auto-upgrades to OS Push when supported.'
+                        )
                     : t(
-                        'Bật thông báo đẩy để không bỏ lỡ ưu đãi Combo mùa, mẻ rang mới, cập nhật đơn hàng và sự kiện Workshop.',
-                        'Enable browser push alerts so you never miss seasonal combos, order updates, or tasting workshops.'
+                        'Bật ngay để nhận thông báo nổi tức thì khi trúng thưởng Mini-Game, điểm danh, bạn bè đăng ký F1/F2 hoặc cập nhật đơn hàng.',
+                        'Enable now for instant live alerts on Mini-Game wins, check-ins, F1/F2 referrals, and order updates.'
                       )}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              disabled={pushSaving || pushPerm === 'unsupported'}
-              onClick={handleEnableBrowserPush}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors disabled:opacity-50 ${
-                pushPerm === 'granted'
-                  ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
-                  : 'bg-[#00552B] hover:bg-[#003D25] text-white'
-              }`}
-            >
-              <BellRing className="w-3.5 h-3.5" />
-              <span>
-                {pushPerm === 'granted'
-                  ? t('Đã bật Thông báo đẩy ✓', 'Push Alerts Active ✓')
-                  : pushPerm === 'unsupported'
-                    ? t('Trình duyệt không hỗ trợ', 'Unsupported')
-                    : t('Bật Thông báo đẩy ngay', 'Enable Push Alerts')}
-              </span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {livePushEnabled ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={pushSaving}
+                    onClick={() => handleEnableBrowserPush(false)}
+                    className="px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-50"
+                  >
+                    <BellRing className="w-3.5 h-3.5" />
+                    <span>
+                      {pushPerm === 'granted'
+                        ? t('Đã bật (OS + Trực tiếp) ✓', 'Active (OS + Live) ✓')
+                        : t('Đã bật (Mọi thiết bị) ✓ · Thử ngay', 'Active (Universal) ✓ · Test')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pushSaving}
+                    onClick={() => handleEnableBrowserPush(true)}
+                    className="px-2.5 py-2 rounded-lg text-xs font-medium text-[#202020]/65 dark:text-[#F1EFEA]/65 hover:text-red-600 dark:hover:text-red-400 border border-[#202020]/15 dark:border-white/15 cursor-pointer"
+                  >
+                    {t('Tạm tắt', 'Mute')}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pushSaving}
+                  onClick={() => handleEnableBrowserPush(false)}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors bg-[#00552B] hover:bg-[#003D25] text-white disabled:opacity-50"
+                >
+                  <BellRing className="w-3.5 h-3.5" />
+                  <span>{t('Bật Thông báo đẩy ngay', 'Enable Live Alerts')}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 flex flex-wrap items-center justify-between gap-4">
@@ -1352,86 +1588,162 @@ export const AccountPage: React.FC = () => {
         </div>
       )}
 
-      {tab === 'vouchers' && dash && (
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold flex items-center gap-2">
-                <Gift className="w-5 h-5 text-[#00552B] dark:text-[#C6A667]" />
-                {t('Chương Trình Khuyến Mãi & Ví Voucher Thành Viên', 'Member Promotions & Voucher Wallet')}
-              </h2>
-              <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 mt-1">
-                {t(
-                  'Sao chép mã ưu đãi dưới đây và dán trực tiếp ở bước Giỏ hàng hoặc Thanh toán để áp dụng tức thì.',
-                  'Copy any active voucher code below and apply it in Cart or Checkout.'
-                )}
-              </p>
+      {tab === 'vouchers' && dash && (() => {
+        const allVouchers: any[] = Array.isArray(dash.activeVouchers) ? dash.activeVouchers : [];
+        const classifyVoucher = (v: any) => {
+          const code = String(v.code || '').toUpperCase();
+          if (code.includes('-GM-') || code.includes('GAME') || String(v.title_vi || '').includes('Mini-Game')) return 'game';
+          if (v.member_only === 1 || code.includes('REF') || code.includes('VIP') || code.includes('BDAY')) return 'member';
+          if (v.discount_type === 'free_shipping') return 'free_shipping';
+          if (v.discount_type === 'percent') return 'percent';
+          return 'fixed';
+        };
+        const catCounts = {
+          all: allVouchers.length,
+          percent: allVouchers.filter((v) => v.discount_type === 'percent').length,
+          fixed: allVouchers.filter((v) => v.discount_type === 'fixed').length,
+          free_shipping: allVouchers.filter((v) => v.discount_type === 'free_shipping').length,
+          game: allVouchers.filter((v) => classifyVoucher(v) === 'game').length,
+          member: allVouchers.filter((v) => v.member_only === 1 || classifyVoucher(v) === 'member').length,
+        };
+        const filteredVouchers = allVouchers.filter((v) => {
+          if (voucherCat === 'all') return true;
+          if (voucherCat === 'percent') return v.discount_type === 'percent';
+          if (voucherCat === 'fixed') return v.discount_type === 'fixed';
+          if (voucherCat === 'free_shipping') return v.discount_type === 'free_shipping';
+          if (voucherCat === 'game') return classifyVoucher(v) === 'game';
+          if (voucherCat === 'member') return v.member_only === 1 || classifyVoucher(v) === 'member';
+          return true;
+        });
+        const formatDiscountBadge = (v: any) => {
+          if (v.discount_type === 'free_shipping') return 'FREESHIP';
+          if (v.discount_type === 'percent') return `-${Number(v.discount_value || 0)}%`;
+          return `-${Math.round(Number(v.discount_value || 0) / 1000)}K`;
+        };
+        return (
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold flex items-center gap-2">
+                  <Gift className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" />
+                  {t('Chương Trình Khuyến Mãi & Ví Voucher Thành Viên', 'Member Promotions & Voucher Wallet')}
+                </h2>
+                <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 mt-0.5">
+                  {t(
+                    'Phân loại nhanh theo nhóm ưu đãi · Sao chép mã và áp dụng trực tiếp khi thanh toán.',
+                    'Filter vouchers by category and copy any active code to apply at checkout.'
+                  )}
+                </p>
+              </div>
+              <Link
+                to={localePath('/promotions')}
+                className="px-3 py-1.5 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] rounded-lg whitespace-nowrap self-start sm:self-auto"
+              >
+                {t('Trang Ưu đãi công khai →', 'Public Offers →')}
+              </Link>
             </div>
-            <Link
-              to={localePath('/promotions')}
-              className="px-4 py-2 border border-[#00552B]/30 dark:border-[#C6A667]/40 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] rounded-lg whitespace-nowrap"
-            >
-              {t('Trang Ưu đãi công khai →', 'Public Offers Page →')}
-            </Link>
+
+            {/* Category Filter Tabs */}
+            <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#202020]/8 dark:border-white/8">
+              {[
+                { id: 'all' as const, label: t('Tất cả', 'All'), count: catCounts.all },
+                { id: 'percent' as const, label: t('Giảm %', '% Off'), count: catCounts.percent },
+                { id: 'fixed' as const, label: t('Giảm tiền', 'Fixed Off'), count: catCounts.fixed },
+                { id: 'free_shipping' as const, label: t('Freeship', 'Free Ship'), count: catCounts.free_shipping },
+                { id: 'member' as const, label: t('Thành viên', 'Members'), count: catCounts.member },
+                { id: 'game' as const, label: t('Mini-Game', 'Mini-Game'), count: catCounts.game },
+              ].map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setVoucherCat(cat.id)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                    voucherCat === cat.id
+                      ? 'bg-[#00552B] text-white'
+                      : 'bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/40'
+                  }`}
+                >
+                  <span>{cat.label}</span>
+                  <span className={`font-mono text-[10px] ${voucherCat === cat.id ? 'text-[#C6A667]' : 'opacity-60'}`}>
+                    {cat.count}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {dash.activeVouchers.map((v: any) => (
-              <div
-                key={v.id}
-                className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between"
-              >
-                <div>
-                  <div className="relative aspect-[16/9] bg-[#0B120E] overflow-hidden">
-                    <MediaImage
-                      imageKey={getPromoVoucherImage(v)}
-                      alt={lang === 'vi' ? v.title_vi : v.title_en}
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111111]/85 text-[#C6A667] font-mono text-xs font-bold shadow-sm">
-                      <Tag className="w-3.5 h-3.5" /> {v.code}
-                    </span>
-                    <span className="absolute bottom-2.5 right-3 px-2 py-0.5 rounded bg-black/70 text-white/90 text-[11px] font-mono tabular-nums">
-                      {t('HSD:', 'Valid until')} {v.end_date}
-                    </span>
-                  </div>
-                  <div className="p-5 space-y-2.5">
-                    <h3 className="text-lg font-bold text-[#202020] dark:text-[#F1EFEA]">
-                      {lang === 'vi' ? v.title_vi : v.title_en}
-                    </h3>
-                    <p className="text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
-                      {lang === 'vi' ? v.description_vi : v.description_en}
-                    </p>
-                    <div className="pt-2 border-t border-[#202020]/8 dark:border-white/10 text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 space-y-1">
-                      <p>{t('Điều kiện:', 'Terms:')} {lang === 'vi' ? v.terms_vi : v.terms_en}</p>
-                      <p className="tabular-nums">
+          {filteredVouchers.length === 0 ? (
+            <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 text-center text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+              {t('Không có voucher nào thuộc nhóm phân loại này.', 'No vouchers in this category.')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5">
+              {filteredVouchers.map((v: any) => (
+                <div
+                  key={v.id}
+                  className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B]/45 dark:hover:border-[#C6A667]/45 transition-colors"
+                >
+                  <div>
+                    <div className="relative h-20 bg-[#0B120E] overflow-hidden">
+                      <MediaImage
+                        imageKey={getPromoVoucherImage(v)}
+                        alt={lang === 'vi' ? v.title_vi : v.title_en}
+                        className="w-full h-full object-cover opacity-85"
+                      />
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#00552B] text-[#FDE68A] font-mono text-[10px] font-bold shadow">
+                        {formatDiscountBadge(v)}
+                      </span>
+                      <span className="absolute bottom-1 right-1.5 px-1.5 py-0.5 rounded bg-black/75 text-white/90 text-[9.5px] font-mono tabular-nums">
+                        {v.end_date}
+                      </span>
+                    </div>
+                    <div className="p-2.5 space-y-1">
+                      <div className="flex items-center gap-1 text-[10.5px] font-mono font-bold text-[#00552B] dark:text-[#C6A667] truncate">
+                        <Tag className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{v.code}</span>
+                      </div>
+                      <h3
+                        title={lang === 'vi' ? v.title_vi : v.title_en}
+                        className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] line-clamp-1 leading-snug"
+                      >
+                        {lang === 'vi' ? v.title_vi : v.title_en}
+                      </h3>
+                      <p className="text-[10.5px] text-[#202020]/65 dark:text-[#F1EFEA]/65 line-clamp-1 tabular-nums">
                         {v.min_order_value > 0
-                          ? t(`Đơn tối thiểu: ${v.min_order_value.toLocaleString('vi-VN')} ₫`, `Min order: ${v.min_order_value.toLocaleString()} VND`)
-                          : t('Áp dụng cho mọi giá trị đơn hàng', 'No minimum order required')}
-                        {v.member_only === 1 ? ` · ${t('Dành riêng Thành viên ROAR', 'ROAR Members Only')}` : ''}
+                          ? t(`Đơn từ ${(v.min_order_value / 1000).toLocaleString('vi-VN')}K`, `Min ${(v.min_order_value / 1000).toLocaleString()}K`)
+                          : t('Mọi đơn hàng', 'Any order')}
+                        {v.member_only === 1 ? ` · VIP` : ''}
                       </p>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2.5 px-5 pb-5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => copyVoucherCode(v.code)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded-lg hover:bg-[#00552B]/5 cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" /> {t('Sao chép mã', 'Copy Code')}
-                  </button>
-                  <Link
-                    to={localePath('/shop')}
-                    className="flex-1 text-center py-2 bg-[#00552B] text-white text-xs font-semibold rounded-lg hover:bg-[#003D25]"
-                  >
-                    {t('Mua sắm dùng ngay', 'Use in Store')}
-                  </Link>
+                  <div className="flex items-center gap-1.5 px-2.5 pb-2.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => copyVoucherCode(v.code)}
+                      className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-[10.5px] font-semibold rounded-md hover:bg-[#00552B]/5 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" /> {t('Chép', 'Copy')}
+                    </button>
+                    <Link
+                      to={localePath('/checkout')}
+                      onClick={() => {
+                        try {
+                          window.sessionStorage.setItem('roar_pending_promo', v.code);
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                      className="flex-1 text-center py-1.5 bg-[#00552B] text-white text-[10.5px] font-semibold rounded-md hover:bg-[#003D25]"
+                    >
+                      {t('Dùng', 'Use')}
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           {giftDispatches.length > 0 && (
             <div className="space-y-4 pt-4 border-t border-[#202020]/10 dark:border-white/10">
@@ -1511,7 +1823,8 @@ export const AccountPage: React.FC = () => {
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {tab === 'orders' && dash && (
         <div className="space-y-4">
@@ -1784,30 +2097,44 @@ export const AccountPage: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="flex flex-col items-center bg-[#F8F5EF] dark:bg-[#0E1512] rounded-xl p-4 border border-[#202020]/10 dark:border-white/10">
-                  <img
-                    src={`https://img.vietqr.io/image/VCB-102866889999-compact2.png?amount=${pendingTopup.amountVnd}&addInfo=${encodeURIComponent(pendingTopup.refCode)}&accountName=${encodeURIComponent('ROAR COFFEE VIETNAM')}`}
-                    alt="VietQR Top-up"
-                    className="w-52 h-52 object-contain rounded-lg bg-white p-1.5 shadow-sm"
-                  />
-                  <div className="mt-3 text-center text-xs space-y-1">
-                    <p className="font-bold text-[#202020] dark:text-[#F1EFEA]">Vietcombank · STK: <span className="font-mono">1028 6688 9999</span></p>
-                    <p className="text-[#202020]/70 dark:text-[#F1EFEA]/70">ROAR COFFEE VIETNAM</p>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 font-mono text-[11px]">
-                      <span>{t('Nội dung CK:', 'Ref:')} <strong>{pendingTopup.refCode}</strong></span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(pendingTopup.refCode);
-                          showToast(t('Đã sao chép nội dung chuyển khoản', 'Copied transfer reference'));
-                        }}
-                        className="text-[#00552B] dark:text-[#C6A667] cursor-pointer"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
+                {(() => {
+                  const bankCfg = getRoarBankConfig(settings);
+                  const qrUrl = buildDynamicVietQrUrl({
+                    bankCode: bankCfg.bankCode,
+                    accountNumber: bankCfg.accountNumber,
+                    accountName: bankCfg.accountName,
+                    amountVnd: pendingTopup.amountVnd,
+                    addInfo: pendingTopup.refCode,
+                  });
+                  return (
+                    <div className="flex flex-col items-center bg-[#F8F5EF] dark:bg-[#0E1512] rounded-xl p-4 border border-[#202020]/10 dark:border-white/10">
+                      <img
+                        src={qrUrl}
+                        alt="VietQR Top-up"
+                        className="w-52 h-52 object-contain rounded-lg bg-white p-1.5 shadow-sm"
+                      />
+                      <div className="mt-3 text-center text-xs space-y-1">
+                        <p className="font-bold text-[#202020] dark:text-[#F1EFEA]">
+                          {lang === 'vi' ? bankCfg.bankNameVi : bankCfg.bankNameEn} · STK: <span className="font-mono">{bankCfg.accountNumberFormatted}</span>
+                        </p>
+                        <p className="text-[#202020]/70 dark:text-[#F1EFEA]/70">{bankCfg.accountName}</p>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 font-mono text-[11px]">
+                          <span>{t('Nội dung CK:', 'Ref:')} <strong>{pendingTopup.refCode}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(pendingTopup.refCode);
+                              showToast(t('Đã sao chép nội dung chuyển khoản', 'Copied transfer reference'));
+                            }}
+                            className="text-[#00552B] dark:text-[#C6A667] cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
 
                 <div className="rounded-xl bg-[#00552B]/8 dark:bg-[#C6A667]/10 border border-[#00552B]/20 dark:border-[#C6A667]/25 p-3 text-xs space-y-1">
                   <div className="flex justify-between">
@@ -1825,6 +2152,15 @@ export const AccountPage: React.FC = () => {
                     </span>
                   </div>
                 </div>
+
+                <a
+                  href={getOfficialZaloUrl(settings)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2 rounded-lg bg-[#0068FF] hover:bg-[#0055D4] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <span>{t('Gửi biên lai qua Zalo ROAR (0904 313 192)', 'Send Receipt via ROAR Zalo (0904 313 192)')}</span>
+                </a>
 
                 <div className="flex items-center gap-2">
                   <button
@@ -2024,26 +2360,133 @@ export const AccountPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4">
-            <h3 className="text-base font-bold">{t('Lịch sử giao dịch điểm', 'Points Ledger History')}</h3>
-            {dash.ledger.length === 0 ? (
-              <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Chưa có giao dịch điểm.', 'No points transactions yet.')}</p>
-            ) : (
-              <div className="divide-y divide-[#202020]/8 dark:divide-white/10 text-sm">
-                {dash.ledger.map((row: any) => (
-                  <div key={row.id} className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="font-medium text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? row.description_vi : row.description_en}</p>
-                      <span className="text-xs text-[#202020]/55 dark:text-[#F1EFEA]/55">{row.created_at} · {localizeLedgerEntry(row.entry_type, lang)}</span>
-                    </div>
-                    <span className={`font-mono font-bold tabular-nums ${row.points >= 0 ? 'text-[#00552B] dark:text-[#C6A667]' : 'text-red-500'}`}>
-                      {row.points > 0 ? `+${row.points}` : row.points}
-                    </span>
+          {(() => {
+            const allLedger: any[] = Array.isArray(dash.ledger) ? dash.ledger : [];
+            const filteredLedger =
+              ledgerSourceFilter === 'all'
+                ? allLedger
+                : allLedger.filter((row: any) => row.source === ledgerSourceFilter);
+            const totalIn = allLedger.filter((r) => Number(r.points) > 0).reduce((s, r) => s + Number(r.points || 0), 0);
+            const totalOut = allLedger.filter((r) => Number(r.points) < 0).reduce((s, r) => s + Math.abs(Number(r.points || 0)), 0);
+            const refPts = allLedger
+              .filter((r) => r.source === 'referral_f1' || r.source === 'referral_f2' || r.source === 'referral_signup')
+              .reduce((s, r) => s + Number(r.points || 0), 0);
+            const gamePts = allLedger
+              .filter((r) => r.source === 'game_reward' || r.source === 'daily_checkin')
+              .reduce((s, r) => s + Number(r.points || 0), 0);
+            const filterChips: Array<{ id: 'all' | PointsLedgerSource; label: string }> = [
+              { id: 'all', label: t('Tất cả nguồn', 'All Sources') },
+              { id: 'order_cashback', label: t('Mua hàng', 'Orders') },
+              { id: 'referral_f1', label: t('Hoa hồng F1', 'F1 Direct') },
+              { id: 'referral_f2', label: t('Hoa hồng F2', 'F2 Indirect') },
+              { id: 'referral_signup', label: t('Mời bạn', 'Ref Signup') },
+              { id: 'game_reward', label: t('Mini-Game', 'Games') },
+              { id: 'daily_checkin', label: t('Điểm danh', 'Check-In') },
+              { id: 'wallet_topup', label: t('Nạp Ví', 'Wallet') },
+              { id: 'redeem_order', label: t('Đổi điểm', 'Redeemed') },
+              { id: 'admin_adjust', label: 'Admin' },
+            ];
+            return (
+              <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
+                      {t('Lịch sử nạp điểm & tích điểm từ mọi nguồn', 'Unified Points Ledger (All Sources)')}
+                    </h3>
+                    <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                      {t('Ghi nhận minh bạch từ mua hàng, hoa hồng F1/F2, mời bạn, mini-game, điểm danh, nạp ví & quy đổi.', 'Transparent tracking across orders, F1/F2 commissions, referrals, mini-games, check-in, wallet top-up & redemptions.')}
+                    </p>
                   </div>
-                ))}
+                  <span className="font-mono text-xs text-[#00552B] dark:text-[#C6A667] font-bold">
+                    {filteredLedger.length} {t('giao dịch', 'entries')}
+                  </span>
+                </div>
+
+                {/* Source Summary Strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                    <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('Tổng điểm tích lũy', 'Total Earned')}</p>
+                    <p className="font-mono font-bold text-sm text-[#00552B] dark:text-[#7CE0A8]">+{totalIn.toLocaleString('vi-VN')}</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                    <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('Hoa hồng F1/F2', 'F1/F2 Referrals')}</p>
+                    <p className="font-mono font-bold text-sm text-amber-700 dark:text-[#FDE68A]">+{refPts.toLocaleString('vi-VN')}</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                    <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('Game & Điểm danh', 'Games & Check-in')}</p>
+                    <p className="font-mono font-bold text-sm text-teal-700 dark:text-teal-300">+{gamePts.toLocaleString('vi-VN')}</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512]">
+                    <p className="text-[11px] text-[#202020]/60 dark:text-white/60">{t('Đã quy đổi / chi', 'Redeemed / Spent')}</p>
+                    <p className="font-mono font-bold text-sm text-rose-600 dark:text-rose-400">-{totalOut.toLocaleString('vi-VN')}</p>
+                  </div>
+                </div>
+
+                {/* Filter Chips */}
+                <div className="flex flex-wrap gap-1.5">
+                  {filterChips.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setLedgerSourceFilter(chip.id)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        ledgerSourceFilter === chip.id
+                          ? 'bg-[#00552B] text-white'
+                          : 'bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:border-[#00552B]/40'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                {filteredLedger.length === 0 ? (
+                  <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/65 py-3">
+                    {t('Chưa có giao dịch điểm thuộc nguồn này.', 'No points transactions for this source yet.')}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#202020]/8 dark:divide-white/10 text-sm">
+                    {filteredLedger.map((row: any) => {
+                      const srcMeta = row.source && POINTS_SOURCE_LABELS[row.source as PointsLedgerSource];
+                      return (
+                        <div key={row.id} className="py-3 flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {srcMeta && (
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${srcMeta.badgeClass}`}>
+                                  {lang === 'vi' ? srcMeta.shortVi : srcMeta.shortEn}
+                                </span>
+                              )}
+                              <p className="font-medium text-xs sm:text-sm text-[#202020] dark:text-[#F1EFEA]">
+                                {lang === 'vi' ? row.description_vi : row.description_en}
+                              </p>
+                            </div>
+                            <p className="text-[11px] text-[#202020]/55 dark:text-[#F1EFEA]/55 font-mono">
+                              {row.created_at}
+                              {row.order_number ? ` · #${row.order_number}` : ''}
+                              {row.related_member_name ? ` · ${row.related_member_name}` : ''}
+                              {row.expires_at ? ` · HSD: ${String(row.expires_at).slice(0, 10)}` : ''}
+                              {!srcMeta ? ` · ${localizeLedgerEntry(row.entry_type, lang)}` : ''}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0 font-mono">
+                            <span className={`font-bold tabular-nums text-sm ${row.points >= 0 ? 'text-[#00552B] dark:text-[#C6A667]' : 'text-red-500'}`}>
+                              {row.points > 0 ? `+${row.points}` : row.points}
+                            </span>
+                            {Number(row.vnd_equivalent || 0) > 0 && (
+                              <p className="text-[10px] text-[#202020]/50 dark:text-white/50">
+                                ≈ {formatPrice(Number(row.vnd_equivalent))}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()}
         </div>
       )}
 

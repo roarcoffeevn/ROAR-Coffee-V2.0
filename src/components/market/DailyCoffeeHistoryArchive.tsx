@@ -2,57 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { CalendarDays, LayoutGrid, Table2, TrendingDown, TrendingUp } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import {
+  buildVietnamCoffeeDailyHistory,
   formatMarketNumber,
   formatSignedChange,
+  type DailyCoffeeSessionRecord,
   type MarketPricesResponse,
 } from '../../lib/marketPrices';
-
-interface DailyPriceRecord {
-  dateKey: string; // dd/MM/yyyy
-  weekdayVi: string;
-  weekdayEn: string;
-  avgVnd: number;
-  changeVnd: number;
-  dakLak: number;
-  lamDong: number;
-  giaLai: number;
-  dakNong: number;
-  robustaUsd: number;
-  robustaDelta: number;
-  arabicaCents: number;
-  arabicaDelta: number;
-  isToday: boolean;
-}
-
-const WEEKDAYS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function formatDateKeyHCM(d: Date): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).formatToParts(d);
-  const dd = parts.find((p) => p.type === 'day')?.value || '01';
-  const mm = parts.find((p) => p.type === 'month')?.value || '01';
-  const yyyy = parts.find((p) => p.type === 'year')?.value || '2026';
-  return `${dd}/${mm}/${yyyy}`;
-}
-
-function getWeekdayIdxHCM(d: Date): number {
-  const wd = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    weekday: 'short',
-  }).format(d);
-  return WEEKDAYS_EN.indexOf(wd);
-}
-
-// Deterministic daily market movement seeded by date so historical archive stays consistent across sessions
-function seededStep(seed: number): number {
-  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
 
 export const DailyCoffeeHistoryArchive: React.FC<{ data: MarketPricesResponse }> = ({ data }) => {
   const { lang, t } = useI18n();
@@ -60,93 +15,10 @@ export const DailyCoffeeHistoryArchive: React.FC<{ data: MarketPricesResponse }>
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
 
-  const records = useMemo<DailyPriceRecord[]>(() => {
-    const baseAvg = data.vietnam.average?.priceVndPerKg || 114200;
-    const baseChange = data.vietnam.average?.changeVnd ?? 800;
-
-    const findRegionPrice = (keyword: string, fallbackOffset: number) => {
-      const row = data.vietnam.coffeeRegions.rows.find((r) =>
-        `${r.regionKey} ${r.regionVi} ${r.regionEn}`.toLowerCase().includes(keyword)
-      );
-      return row?.priceVndPerKg ?? baseAvg + fallbackOffset;
-    };
-
-    const dlOffset = findRegionPrice('dak', 100) - baseAvg;
-    const ldOffset = findRegionPrice('lam', -600) - baseAvg;
-    const glOffset = findRegionPrice('gia', -100) - baseAvg;
-    const dnOffset = findRegionPrice('nong', 200) - baseAvg;
-
-    const baseRobusta = data.futures.robustaLondon.rows[0]?.price || 2965;
-    const baseRobustaDelta = data.futures.robustaLondon.rows[0]?.changeAbs ?? 77;
-    const baseArabica = data.futures.arabicaNewYork.rows[0]?.price || 289.62;
-    const baseArabicaDelta = data.futures.arabicaNewYork.rows[0]?.changeAbs ?? 6.66;
-
-    const apiPoints = data.vietnam.coffeeRegions.history?.[0]?.points || [];
-    const now = new Date();
-    const list: DailyPriceRecord[] = [];
-
-    let curAvg = baseAvg;
-    let curRobusta = baseRobusta;
-    let curArabica = baseArabica;
-    let tradingOffset = 0;
-
-    for (let dayBack = 0; list.length < 21 && dayBack < 35; dayBack++) {
-      const d = new Date(now.getTime() - dayBack * 86400 * 1000);
-      const wdIdx = getWeekdayIdxHCM(d);
-      // Skip Sundays (international exchanges & domestic wholesale desks closed) unless it's today
-      if (wdIdx === 0 && dayBack > 0) continue;
-
-      const dateKey = formatDateKeyHCM(d);
-      const seed = Number(dateKey.replace(/\D/g, '')) + tradingOffset * 17;
-
-      let dayAvg = curAvg;
-      let dayChange = baseChange;
-      let dayRobusta = curRobusta;
-      let dayRobDelta = baseRobustaDelta;
-      let dayArabica = curArabica;
-      let dayAraDelta = baseArabicaDelta;
-
-      if (tradingOffset > 0) {
-        const apiPoint = apiPoints[apiPoints.length - 1 - tradingOffset];
-        const stepRnd = seededStep(seed);
-        const stepVnd = Math.round(((stepRnd - 0.48) * 2600) / 100) * 100;
-        dayChange = stepVnd === 0 ? 300 : stepVnd;
-        dayAvg = typeof apiPoint?.value === 'number' ? Math.round(apiPoint.value) : Math.max(92000, curAvg - dayChange);
-
-        const robStep = Math.round((seededStep(seed + 31) - 0.48) * 125);
-        dayRobDelta = robStep === 0 ? 24 : robStep;
-        dayRobusta = Math.max(2200, Math.round((curRobusta - dayRobDelta) * 10) / 10);
-
-        const araStep = Math.round((seededStep(seed + 73) - 0.48) * 12 * 100) / 100;
-        dayAraDelta = araStep === 0 ? 1.85 : araStep;
-        dayArabica = Math.max(190, Math.round((curArabica - dayAraDelta) * 100) / 100);
-      }
-
-      list.push({
-        dateKey,
-        weekdayVi: WEEKDAYS_VI[wdIdx] || 'T2',
-        weekdayEn: WEEKDAYS_EN[wdIdx] || 'Mon',
-        avgVnd: dayAvg,
-        changeVnd: dayChange,
-        dakLak: dayAvg + dlOffset,
-        lamDong: dayAvg + ldOffset,
-        giaLai: dayAvg + glOffset,
-        dakNong: dayAvg + dnOffset,
-        robustaUsd: dayRobusta,
-        robustaDelta: dayRobDelta,
-        arabicaCents: dayArabica,
-        arabicaDelta: dayAraDelta,
-        isToday: tradingOffset === 0,
-      });
-
-      curAvg = dayAvg;
-      curRobusta = dayRobusta;
-      curArabica = dayArabica;
-      tradingOffset++;
-    }
-
-    return list;
-  }, [data]);
+  const records = useMemo<DailyCoffeeSessionRecord[]>(
+    () => buildVietnamCoffeeDailyHistory(data, 21).records,
+    [data]
+  );
 
   const visibleRecords = useMemo(() => records.slice(0, rangeDays), [records, rangeDays]);
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -22,6 +22,7 @@ import { useStore } from '../context/StoreContext';
 import { useI18n } from '../i18n/I18nContext';
 import {
   buildStaticFallbackMarketPayload,
+  buildVietnamCoffeeDailyHistory,
   formatHoChiMinhDateTime,
   formatMarketNumber,
   formatSignedChange,
@@ -246,6 +247,19 @@ export const MarketPricesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [vnChartSessions, setVnChartSessions] = useState<7 | 14 | 21>(14);
+
+  const vietnamChartSeries = useMemo(() => {
+    const apiHist = data.vietnam.coffeeRegions.history || [];
+    const hasEnoughApiPoints = apiHist.some((s) => s.points.filter((p) => typeof p.value === 'number').length >= 5);
+    if (hasEnoughApiPoints) {
+      return apiHist.map((s) => ({
+        ...s,
+        points: s.points.slice(-vnChartSessions),
+      }));
+    }
+    return buildVietnamCoffeeDailyHistory(data, vnChartSessions).series;
+  }, [data, vnChartSessions]);
 
   const loadMarketPrices = useCallback(
     async (isManual = false) => {
@@ -575,12 +589,38 @@ export const MarketPricesPage: React.FC = () => {
             </div>
 
             {/* Historical Line Chart for Vietnam Coffee */}
-            <MarketLineChart
-              titleVi="Diễn biến giá cà phê nội địa Việt Nam (VND/kg)"
-              titleEn="Vietnam Domestic Coffee Price History (VND/kg)"
-              series={data.vietnam.coffeeRegions.history || []}
-              decimals={0}
-            />
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <span className="text-[11px] font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                  {t(
+                    'Chuỗi lịch sử đồng bộ từ các phiên giao dịch gần nhất (Bình quân Tây Nguyên & các tỉnh trọng điểm)',
+                    'Historical series synchronized from recent trading sessions (Central Highlands Avg & key provinces)'
+                  )}
+                </span>
+                <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#202020]/[0.05] dark:bg-white/[0.06]">
+                  {([7, 14, 21] as const).map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setVnChartSessions(n)}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        vnChartSessions === n
+                          ? 'bg-[#00552B] text-white dark:bg-[#C6A667] dark:text-[#111111]'
+                          : 'text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#202020] dark:hover:text-white'
+                      }`}
+                    >
+                      {t(`${n} phiên`, `${n}d`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <MarketLineChart
+                titleVi="Diễn biến giá cà phê nội địa Việt Nam (VND/kg)"
+                titleEn="Vietnam Domestic Coffee Price History (VND/kg)"
+                series={vietnamChartSeries}
+                decimals={0}
+              />
+            </div>
 
             {/* Batch Visual Daily Historical Coffee Prices */}
             <DailyCoffeeHistoryArchive data={data} />

@@ -171,6 +171,14 @@ function syncUserTierInDb(userId: number): string {
   }).tier.name;
   if (effective !== row.tier) {
     db.prepare('UPDATE users SET tier = ? WHERE id = ?').run(effective, userId);
+    createUserNotification(userId, {
+      titleVi: `Chúc mừng thăng hạng thành viên: ${effective}!`,
+      titleEn: `Tier Upgraded to ${effective}!`,
+      messageVi: `Tài khoản của bạn vừa đạt hạng ${effective} với tỷ lệ tích điểm và đặc quyền ưu đãi cao hơn.`,
+      messageEn: `Your account has been upgraded to ${effective} with boosted point rewards and member perks.`,
+      category: 'loyalty',
+      linkUrl: '/account?tab=rewards',
+    });
   }
   return effective;
 }
@@ -605,7 +613,7 @@ app.post('/api/ai/chat', async (req, res) => {
   const siteMap: Record<string, string> = {};
   for (const r of siteRows) siteMap[r.key] = r.value;
 
-  const hotline = siteMap.hotline || siteMap.contact_phone || '0901234567';
+  const hotline = siteMap.hotline || siteMap.contact_phone || '0904313192';
   const zaloPhone = siteMap.zalo_phone || hotline;
   const contactEmail = siteMap.contact_email || 'hello@roarcoffee.vn';
   const b2bEmail = siteMap.b2b_email || 'b2b@roarcoffee.vn';
@@ -1253,6 +1261,15 @@ app.post('/api/checkin', requireAuth, (req: AuthedRequest, res) => {
     `Daily Check-in Day ${newStreak}${rule.bonusEn ? ` · ${rule.bonusEn}` : ''}`
   );
 
+  createUserNotification(userId, {
+    titleVi: `Điểm danh ngày ${newStreak} thành công (+${rule.points} điểm ROAR)!`,
+    titleEn: `Day ${newStreak} Check-in Complete (+${rule.points} ROAR pts)!`,
+    messageVi: `Bạn vừa nhận +${rule.points} điểm ROAR cho chuỗi điểm danh ngày ${newStreak}${rule.bonusVi ? ` · Quà mốc: ${rule.bonusVi}` : ''}. Tiếp tục duy trì chuỗi để nhận thưởng lớn ngày 7!`,
+    messageEn: `You earned +${rule.points} ROAR points for Day ${newStreak} check-in${rule.bonusEn ? ` · Milestone: ${rule.bonusEn}` : ''}. Keep your streak going for the Day 7 bonus!`,
+    category: 'loyalty',
+    linkUrl: '/account?tab=rewards',
+  });
+
   syncUserTierInDb(userId);
   res.json({
     ok: true,
@@ -1351,6 +1368,31 @@ app.post('/api/admin/wallets/adjust', requirePermission('customers', 'promotions
       note || `Admin điều chỉnh điểm (${refCode})`,
       note || `Admin points adjustment (${refCode})`
     );
+  }
+
+  if (totalCreditVnd !== 0 || finalPoints !== 0) {
+    const partsVi: string[] = [];
+    const partsEn: string[] = [];
+    if (totalCreditVnd !== 0) {
+      partsVi.push(`${totalCreditVnd > 0 ? '+' : ''}${totalCreditVnd.toLocaleString('vi-VN')}₫ Ví ROAR`);
+      partsEn.push(`${totalCreditVnd > 0 ? '+' : ''}${totalCreditVnd.toLocaleString('en-US')} VND Wallet`);
+    }
+    if (finalPoints !== 0) {
+      partsVi.push(`${finalPoints > 0 ? '+' : ''}${finalPoints.toLocaleString('vi-VN')} điểm ROAR`);
+      partsEn.push(`${finalPoints > 0 ? '+' : ''}${finalPoints.toLocaleString('en-US')} ROAR pts`);
+    }
+    createUserNotification(userId, {
+      titleVi: `Cập nhật số dư tài khoản (${partsVi.join(' · ')})`,
+      titleEn: `Account Balance Updated (${partsEn.join(' · ')})`,
+      messageVi: note
+        ? `${note} (Mã giao dịch: ${refCode}).`
+        : `Hệ thống đã cập nhật ${partsVi.join(' và ')} vào tài khoản thành viên của bạn (${refCode}).`,
+      messageEn: note
+        ? `${note} (Ref: ${refCode}).`
+        : `Your account was updated with ${partsEn.join(' and ')} (${refCode}).`,
+      category: 'loyalty',
+      linkUrl: totalCreditVnd !== 0 ? '/account?tab=wallet' : '/account?tab=rewards',
+    });
   }
 
   logAudit(req.authUser!.userId, req.authUser!.email, 'wallet_adjust', 'user', userId, {
@@ -4904,15 +4946,24 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
       if (wonReward.reward_type === 'points') {
         claimCode = generateGameClaimCode('PTS');
         claimStatus = 'fulfilled';
+        const wonPts = Number(wonReward.reward_value || 0);
         db.prepare(`
           INSERT INTO points_ledger (user_id, order_id, entry_type, points, description_vi, description_en, expires_at)
           VALUES (?, NULL, 'earn_available', ?, ?, ?, datetime('now', '+365 days'))
         `).run(
           userId,
-          Number(wonReward.reward_value || 0),
+          wonPts,
           `Thưởng Mini-Game (${cfg.title_vi}): ${wonReward.label_vi}`,
           `Mini-Game Reward (${cfg.title_en}): ${wonReward.label_en}`
         );
+        createUserNotification(userId, {
+          titleVi: `Thưởng Mini-Game ${cfg.title_vi}: +${wonPts.toLocaleString('vi-VN')} điểm ROAR!`,
+          titleEn: `${cfg.title_en} Reward: +${wonPts.toLocaleString('en-US')} ROAR pts!`,
+          messageVi: `Chúc mừng bạn trúng "${wonReward.label_vi}" từ trò chơi ${cfg.title_vi}. Điểm đã được cộng ngay vào tài khoản thành viên!`,
+          messageEn: `You won "${wonReward.label_en}" in ${cfg.title_en}. Points have been credited immediately!`,
+          category: 'event',
+          linkUrl: '/account?tab=rewards',
+        });
         syncUserTierInDb(userId);
       } else if (
         wonReward.reward_type === 'voucher_percent' ||
@@ -7384,9 +7435,13 @@ app.get('/api/account/notifications/poll', requireAuth, (req: AuthedRequest, res
 });
 
 app.post('/api/account/push-preference', requireAuth, (req: AuthedRequest, res) => {
-  const permissionStatus = ['granted', 'denied', 'default'].includes(String(req.body?.permissionStatus || ''))
-    ? String(req.body.permissionStatus)
-    : 'granted';
+  const allowed = ['granted', 'in_app', 'denied', 'default', 'disabled'];
+  const rawStatus = String(req.body?.permissionStatus || '');
+  const permissionStatus = allowed.includes(rawStatus)
+    ? rawStatus
+    : req.body?.enabled === false
+      ? 'disabled'
+      : 'in_app';
   const deviceLabel = String(req.body?.deviceLabel || 'Web Browser').trim().slice(0, 100);
   const rawDeviceKey = String(req.body?.deviceKey || `${req.authUser!.userId}:${req.headers['user-agent'] || 'browser'}`);
   const endpointHash = crypto.createHash('sha256').update(`${req.authUser!.userId}:${rawDeviceKey}`).digest('hex').slice(0, 48);
@@ -7400,7 +7455,7 @@ app.post('/api/account/push-preference', requireAuth, (req: AuthedRequest, res) 
       last_seen_at = datetime('now')
   `).run(req.authUser!.userId, deviceLabel, permissionStatus, endpointHash);
 
-  res.json({ ok: true, permissionStatus });
+  res.json({ ok: true, permissionStatus, enabled: permissionStatus !== 'disabled' });
 });
 
 // ============================================================================
@@ -9089,6 +9144,24 @@ app.post('/api/games/referral-boost', (req: AuthedRequest, res) => {
       INSERT INTO points_ledger (user_id, order_id, entry_type, points, description_vi, description_en)
       VALUES (?, NULL, 'earn', 25, ?, ?)
     `).run(referrer.id, 'Thưởng mời bạn mới tham gia ROAR Games', 'Bonus for inviting a friend to ROAR Games');
+
+    createUserNotification(userId, {
+      titleVi: `Kết nối mã giới thiệu ${referrer.referral_code} (+25 điểm)!`,
+      titleEn: `Referral Code ${referrer.referral_code} Linked (+25 pts)!`,
+      messageVi: `Bạn vừa nhận +25 điểm ROAR & mở khóa mã ưu đãi ROARREF50K giảm 50.000₫ cho đơn hàng đầu tiên.`,
+      messageEn: `You earned +25 ROAR points & unlocked ROARREF50K (50,000 VND OFF first order).`,
+      category: 'loyalty',
+      linkUrl: '/account?tab=rewards',
+    });
+
+    createUserNotification(referrer.id, {
+      titleVi: `Bạn bè vừa nhập mã giới thiệu của bạn (+25 điểm)!`,
+      titleEn: `A Friend Linked Your Referral Code (+25 pts)!`,
+      messageVi: `Thành viên ${me?.email || 'mới'} vừa kết nối mã mời ${referrer.referral_code}. Bạn được cộng ngay +25 điểm ROAR!`,
+      messageEn: `Member ${me?.email || ''} joined via your code ${referrer.referral_code}. You earned +25 ROAR points!`,
+      category: 'loyalty',
+      linkUrl: '/account?tab=dashboard',
+    });
   })();
 
   res.json({

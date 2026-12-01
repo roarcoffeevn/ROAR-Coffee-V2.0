@@ -52,6 +52,18 @@ import {
   syncMemberGameProgressToCloud,
   upsertCloudMemberVault,
 } from './vercelCloudStore';
+import {
+  calculateF1CommissionRate,
+  calculateF2CommissionRate,
+  calculateMembershipCashbackRate,
+  resolveSpecialPromoRule,
+  ROAR_REFERRAL_POLICY_DEFAULT,
+  type PointsLedgerRecord,
+  type PointsLedgerSource,
+  type ReferralLinkRecord,
+  type RoarReferralPolicyConfig,
+} from './referralEcosystem';
+import { fireAdminNotify } from './vietqr';
 
 const STATIC_STATE_KEY = 'roar_static_runtime_v1';
 let lastAdminCloudHydrationMs = 0;
@@ -282,6 +294,8 @@ interface StaticUserRecord {
   b2bVerified?: boolean;
   walletBalance?: number;
   points?: number;
+  referredByUserId?: number | null;
+  referredByCode?: string;
   createdAt: string;
 }
 
@@ -307,6 +321,11 @@ interface StaticRuntimeState {
   crmRules?: CrmRuleRecord[];
   crmRuns?: CrmRunRecord[];
   combos?: any[];
+  pointsLedger?: PointsLedgerRecord[];
+  referrals?: ReferralLinkRecord[];
+  referralPolicy?: RoarReferralPolicyConfig;
+  roastBatches?: any[];
+  giftUnboxings?: any[];
   userNotifications?: Array<{
     id: number;
     user_id: number;
@@ -571,6 +590,12 @@ function readState(): StaticRuntimeState {
         subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
         crmRules: Array.isArray(parsed.crmRules) ? parsed.crmRules : undefined,
         crmRuns: Array.isArray(parsed.crmRuns) ? parsed.crmRuns : [],
+        combos: Array.isArray(parsed.combos) ? parsed.combos : undefined,
+        pointsLedger: Array.isArray(parsed.pointsLedger) ? parsed.pointsLedger : [],
+        referrals: Array.isArray(parsed.referrals) ? parsed.referrals : [],
+        referralPolicy: parsed.referralPolicy && typeof parsed.referralPolicy === 'object' ? parsed.referralPolicy : undefined,
+        roastBatches: Array.isArray(parsed.roastBatches) ? parsed.roastBatches : undefined,
+        giftUnboxings: Array.isArray(parsed.giftUnboxings) ? parsed.giftUnboxings : [],
         userNotifications: Array.isArray(parsed.userNotifications) ? parsed.userNotifications : [],
       };
     }
@@ -594,6 +619,9 @@ function readState(): StaticRuntimeState {
     inventoryLogs: [],
     subscriptions: [],
     crmRuns: [],
+    pointsLedger: [],
+    referrals: [],
+    giftUnboxings: [],
     userNotifications: [],
   };
 }
@@ -728,12 +756,20 @@ function syncStaticUserTier(state: StaticRuntimeState, user: StaticUserRecord): 
 
   if (effective !== user.tier) {
     user.tier = effective;
+    pushMemberNotification(state, user.id, {
+      title_vi: `Chúc mừng thăng hạng thành viên: ${effective}!`,
+      title_en: `Tier Upgraded to ${effective}!`,
+      message_vi: `Tài khoản của bạn vừa đạt hạng ${effective} với tỷ lệ hoàn điểm và ưu đãi thành viên cao hơn.`,
+      message_en: `Your membership reached ${effective} with higher cashback rates and exclusive perks.`,
+      category: 'loyalty',
+      link_url: '/account?tab=rewards',
+    });
     return true;
   }
   return false;
 }
 
-function toPublicUser(u: StaticUserRecord) {
+function toPublicUser(u: StaticUserRecord, state?: StaticRuntimeState) {
   const effectiveAdminRole =
     u.role === 'admin'
       ? u.adminRole && u.adminRole !== 'none'
@@ -746,6 +782,9 @@ function toPublicUser(u: StaticUserRecord) {
       : Array.isArray(u.adminPermissions)
         ? u.adminPermissions
         : [];
+  const unreadNotifications = state
+    ? (state.userNotifications || []).filter((n) => n.user_id === u.id && !n.is_read).length
+    : 0;
   return {
     id: u.id,
     email: u.email,
@@ -763,7 +802,7 @@ function toPublicUser(u: StaticUserRecord) {
     walletBalance: u.walletBalance ?? 0,
     walletBalanceVnd: u.walletBalance ?? 0,
     points: { available: u.points ?? 50, pending: 0, redeemed: 0, expired: 0, expiringSoon: 0 },
-    unreadNotifications: 0,
+    unreadNotifications,
   };
 }
 
@@ -773,6 +812,108 @@ function resolveTokenUser(headers: Headers, state: StaticRuntimeState): StaticUs
   if (!token.startsWith('static-token-')) return null;
   const uid = Number(token.replace('static-token-', ''));
   return state.users.find((u) => u.id === uid) || null;
+}
+
+function requireStaticAdmin(
+  state: StaticRuntimeState,
+  headers: Headers
+): { ok: true; user: StaticUserRecord } | { ok: false; response: Response } {
+  const admin = resolveTokenUser(headers, state);
+  if (!admin || admin.role !== 'admin') {
+    return { ok: false, response: jsonResponse({ error: 'Admin access required' }, 403) };
+  }
+  return { ok: true, user: admin };
+}
+
+function getReferralPolicy(state: StaticRuntimeState): RoarReferralPolicyConfig {
+  const p = state.referralPolicy;
+  if (!p) return ROAR_REFERRAL_POLICY_DEFAULT;
+  return {
+    ...ROAR_REFERRAL_POLICY_DEFAULT,
+    ...p,
+    f1Brackets: { ...ROAR_REFERRAL_POLICY_DEFAULT.f1Brackets, ...(p.f1Brackets || {}) },
+    f2Brackets: { ...ROAR_REFERRAL_POLICY_DEFAULT.f2Brackets, ...(p.f2Brackets || {}) },
+    membershipCashback:
+      Array.isArray(p.membershipCashback) && p.membershipCashback.length > 0
+        ? p.membershipCashback
+        : ROAR_REFERRAL_POLICY_DEFAULT.membershipCashback,
+  };
+}
+
+function appendPointsLedger(
+  state: StaticRuntimeState,
+  user: StaticUserRecord,
+  entry: {
+    source: PointsLedgerSource;
+    entry_type: 'earn' | 'redeem' | 'adjust' | 'expire';
+    points: number;
+    order_number?: string;
+    related_member_code?: string;
+    related_member_name?: string;
+    commission_rate_pct?: number;
+    order_amount_vnd?: number;
+    description_vi: string;
+    description_en: string;
+  }
+): PointsLedgerRecord {
+  const policy = getReferralPolicy(state);
+  const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const expStr =
+    entry.points > 0
+      ? new Date(Date.now() + Math.max(30, policy.pointExpiryDays || 90) * 86400000).toISOString().slice(0, 10)
+      : undefined;
+  const rec: PointsLedgerRecord = {
+    id: Date.now() + Math.floor(Math.random() * 100000),
+    user_id: user.id,
+    member_code: user.memberCode,
+    user_name: user.fullName,
+    user_email: user.email,
+    source: entry.source,
+    entry_type: entry.entry_type,
+    points: Math.round(entry.points),
+    vnd_equivalent: Math.round(Math.abs(entry.points) * (policy.vndPerPoint || 100)),
+    order_number: entry.order_number,
+    related_member_code: entry.related_member_code,
+    related_member_name: entry.related_member_name,
+    commission_rate_pct: entry.commission_rate_pct,
+    order_amount_vnd: entry.order_amount_vnd,
+    description_vi: entry.description_vi,
+    description_en: entry.description_en,
+    expires_at: expStr,
+    created_at: nowStr,
+  };
+  if (!Array.isArray(state.pointsLedger)) state.pointsLedger = [];
+  state.pointsLedger.unshift(rec);
+  if (state.pointsLedger.length > 1500) state.pointsLedger = state.pointsLedger.slice(0, 1500);
+  return rec;
+}
+
+function pushMemberNotification(
+  state: StaticRuntimeState,
+  userId: number,
+  notif: { title_vi: string; title_en: string; message_vi: string; message_en: string; category: string; link_url: string }
+): void {
+  if (!Array.isArray(state.userNotifications)) state.userNotifications = [];
+  const maxExistingId = state.userNotifications.reduce((m, n) => Math.max(m, Number(n.id || 0)), 0);
+  const nextId = Math.max(Date.now(), maxExistingId + 1);
+  state.userNotifications.unshift({
+    id: nextId,
+    user_id: userId,
+    title_vi: notif.title_vi,
+    title_en: notif.title_en,
+    message_vi: notif.message_vi,
+    message_en: notif.message_en,
+    category: notif.category,
+    link_url: notif.link_url,
+    is_read: 0,
+    created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+  });
+  if (state.userNotifications.length > 500) state.userNotifications = state.userNotifications.slice(0, 500);
+  if (typeof window !== 'undefined') {
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('roar:notifications-updated', { detail: { userId, latestId: nextId } }));
+    }, 30);
+  }
 }
 
 export async function handleStaticApiFallback(
@@ -822,7 +963,24 @@ export async function handleStaticApiFallback(
       return jsonResponse({ error: 'Email này đã được đăng ký tài khoản.' }, 409);
     }
     const role = body.roleIntent === 'b2b_partner' ? 'b2b_partner' : 'customer';
+    const policy = getReferralPolicy(state);
+    const rawRefCode = String(body.referralCode || '').trim().toUpperCase();
+    const phoneKey = normalizePhoneKey(phone);
+    let referrer: StaticUserRecord | null = null;
+    if (rawRefCode && policy.enabled) {
+      const candidate = state.users.find((u) => u.memberCode.toUpperCase() === rawRefCode) || null;
+      const isSelfRef =
+        Boolean(candidate) &&
+        (candidate!.email.toLowerCase() === email ||
+          (phoneKey.length >= 8 && normalizePhoneKey(candidate!.phone) === phoneKey));
+      if (candidate && (!policy.antiFraudEnabled || !isSelfRef)) {
+        referrer = candidate;
+      }
+    }
+
     const nextId = Math.max(10, ...state.users.map((u) => u.id)) + 1;
+    const welcomePts = 50;
+    const refBonusReferee = referrer ? Math.max(0, Number(policy.signupBonusRefereePts || 0)) : 0;
     const newUser: StaticUserRecord = {
       id: nextId,
       email,
@@ -836,10 +994,93 @@ export async function handleStaticApiFallback(
       companyName: String(body.companyName || '').trim(),
       b2bVerified: false,
       walletBalance: 0,
-      points: 50,
+      points: welcomePts + refBonusReferee,
+      referredByUserId: referrer?.id ?? null,
+      referredByCode: referrer?.memberCode ?? '',
       createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
     };
     state.users.push(newUser);
+    appendPointsLedger(state, newUser, {
+      source: 'welcome_bonus',
+      entry_type: 'earn',
+      points: welcomePts,
+      description_vi: 'Quà chào mừng thành viên mới ROAR CLUB',
+      description_en: 'ROAR CLUB New Member Welcome Bonus',
+    });
+    pushMemberNotification(state, newUser.id, {
+      title_vi: `Chào mừng ${newUser.fullName} gia nhập ROAR CLUB!`,
+      title_en: `Welcome ${newUser.fullName} to ROAR CLUB!`,
+      message_vi: referrer
+        ? `Bạn nhận +${welcomePts + refBonusReferee} điểm thưởng & mã ROARREF50K giảm 50.000₫ đơn đầu từ lời mời của ${referrer.fullName}!`
+        : `Tài khoản ${newUser.memberCode} đã kích hoạt kèm +${welcomePts} điểm thưởng chào mừng.`,
+      message_en: referrer
+        ? `You earned +${welcomePts + refBonusReferee} points & code ROARREF50K (-50,000 VND first order) from ${referrer.fullName}'s invite!`
+        : `Your account ${newUser.memberCode} is active with +${welcomePts} welcome points.`,
+      category: 'loyalty',
+      link_url: '/account?tab=rewards',
+    });
+
+    if (referrer) {
+      const parentF2 = referrer.referredByUserId
+        ? state.users.find((u) => u.id === referrer!.referredByUserId) || null
+        : null;
+      if (!Array.isArray(state.referrals)) state.referrals = [];
+      state.referrals.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        referrer_user_id: referrer.id,
+        referrer_member_code: referrer.memberCode,
+        referrer_name: referrer.fullName,
+        referrer_email: referrer.email,
+        referee_user_id: newUser.id,
+        referee_member_code: newUser.memberCode,
+        referee_name: newUser.fullName,
+        referee_email: newUser.email,
+        referral_code: referrer.memberCode,
+        parent_f2_user_id: parentF2?.id ?? null,
+        parent_f2_member_code: parentF2?.memberCode ?? null,
+        status: 'registered',
+        orders_count: 0,
+        total_spend_vnd: 0,
+        f1_commission_points: 0,
+        f2_commission_points: 0,
+        referrer_reward_vnd: 0,
+        created_at: newUser.createdAt,
+      });
+
+      if (refBonusReferee > 0) {
+        appendPointsLedger(state, newUser, {
+          source: 'referral_signup',
+          entry_type: 'earn',
+          points: refBonusReferee,
+          related_member_code: referrer.memberCode,
+          related_member_name: referrer.fullName,
+          description_vi: `Thưởng đăng ký qua mã giới thiệu ${referrer.memberCode} (tặng thêm mã ROARREF50K)`,
+          description_en: `Referral signup bonus via ${referrer.memberCode} (+ROARREF50K voucher)`,
+        });
+      }
+      const refBonusReferrer = Math.max(0, Number(policy.signupBonusReferrerPts || 0));
+      if (refBonusReferrer > 0) {
+        referrer.points = (referrer.points ?? 0) + refBonusReferrer;
+        appendPointsLedger(state, referrer, {
+          source: 'referral_signup',
+          entry_type: 'earn',
+          points: refBonusReferrer,
+          related_member_code: newUser.memberCode,
+          related_member_name: newUser.fullName,
+          description_vi: `Thưởng mời thành công thành viên F1: ${newUser.fullName} (${newUser.memberCode})`,
+          description_en: `F1 referral signup bonus for inviting ${newUser.fullName} (${newUser.memberCode})`,
+        });
+      }
+      pushMemberNotification(state, referrer.id, {
+        title_vi: `Bạn có thành viên F1 mới: ${newUser.fullName}!`,
+        title_en: `New F1 Referral Joined: ${newUser.fullName}!`,
+        message_vi: `Bạn vừa nhận +${refBonusReferrer} điểm ROAR. Khi F1 mua hàng bạn sẽ nhận thêm 5%–12% điểm hoa hồng trực tiếp.`,
+        message_en: `You earned +${refBonusReferrer} ROAR points. Earn 5%–12% direct commission points whenever your F1 orders.`,
+        category: 'loyalty',
+        link_url: '/account?tab=rewards',
+      });
+    }
+
     writeState(state);
     void pushCloudMemberSignup({
       memberCode: newUser.memberCode,
@@ -956,15 +1197,14 @@ export async function handleStaticApiFallback(
         if (recovered.gameProgress && Object.keys(recovered.gameProgress).length > 0) {
           const hub = loadLocalGameProgressHub();
           for (const [gk, entry] of Object.entries(recovered.gameProgress)) {
-            const prev = hub.byGame[gk];
-            hub.byGame[gk] = {
-              gameKey: gk,
-              currentLevel: Math.max(Number(entry.current_level || 1), Number(prev?.currentLevel || 1)),
-              maxLevel: Math.max(Number(entry.max_level || 1), Number(prev?.maxLevel || 1)),
-              bestScore: Math.max(Number(entry.best_score || 0), Number(prev?.bestScore || 0)),
-              playsCount: Math.max(Number(entry.plays_count || 0), Number(prev?.playsCount || 0)),
-              lastPlayedAt: Math.max(Number(entry.last_played_at || 0), Number(prev?.lastPlayedAt || 0)),
-              updatedAt: new Date().toISOString(),
+            const prev = hub.progressByGame[gk];
+            hub.progressByGame[gk] = {
+              current_level: Math.max(Number(entry.current_level || 1), Number(prev?.current_level || 1)),
+              max_level: Math.max(Number(entry.max_level || 1), Number(prev?.max_level || 1)),
+              best_score: Math.max(Number(entry.best_score || 0), Number(prev?.best_score || 0)),
+              plays_count: Math.max(Number(entry.plays_count || 0), Number(prev?.plays_count || 0)),
+              last_played_at: Math.max(Number(entry.last_played_at || 0), Number(prev?.last_played_at || 0)),
+              state_json: prev?.state_json ?? null,
             };
           }
           if (recovered.lastPlayedGame) hub.lastPlayedGame = recovered.lastPlayedGame;
@@ -1162,7 +1402,7 @@ export async function handleStaticApiFallback(
   if (pathname === '/api/auth/me' && method === 'GET') {
     const u = resolveTokenUser(headers, state);
     if (u && syncStaticUserTier(state, u)) writeState(state);
-    return jsonResponse({ user: u ? toPublicUser(u) : null });
+    return jsonResponse({ user: u ? toPublicUser(u, state) : null });
   }
   if (pathname === '/api/auth/logout' && method === 'POST') {
     return jsonResponse({ ok: true });
@@ -1203,6 +1443,16 @@ export async function handleStaticApiFallback(
           benefits_vi: t.benefitsVi.join(' · '),
           benefits_en: t.benefitsEn.join(' · '),
         }));
+    const userLedger = (state.pointsLedger || []).filter(
+      (l) => l.user_id === u.id || l.member_code === u.memberCode
+    );
+    const redeemedTotal = userLedger
+      .filter((l) => l.points < 0)
+      .reduce((s, l) => s + Math.abs(l.points), 0);
+    const pointsBySource: Record<string, number> = {};
+    for (const l of userLedger) {
+      pointsBySource[l.source] = (pointsBySource[l.source] || 0) + l.points;
+    }
     return jsonResponse({
       user: {
         id: u.id,
@@ -1215,8 +1465,10 @@ export async function handleStaticApiFallback(
         email_verified: 1,
         addresses: [],
       },
-      points: { available: u.points ?? 120, pending: 0, redeemed: 0, expired: 0, expiringSoon: 0 },
-      ledger: [],
+      points: { available: u.points ?? 120, pending: 0, redeemed: redeemedTotal, expired: 0, expiringSoon: 0 },
+      pointsBySource,
+      referralPolicy: getReferralPolicy(state),
+      ledger: userLedger.slice(0, 120),
       orders: userOrders,
       giftDispatches: userOrders
         .flatMap((o: any) => (Array.isArray(o.gift_dispatches) ? o.gift_dispatches : []))
@@ -1232,7 +1484,8 @@ export async function handleStaticApiFallback(
       notifications: (state.userNotifications || [])
         .filter((n) => n.user_id === u.id)
         .sort((a, b) => b.id - a.id)
-        .slice(0, 40),
+        .slice(0, 60),
+      unreadNotifications: (state.userNotifications || []).filter((n) => n.user_id === u.id && !n.is_read).length,
     });
   }
 
@@ -1251,12 +1504,30 @@ export async function handleStaticApiFallback(
   if (pathname === '/api/account/notifications/poll' && method === 'GET') {
     const u = resolveTokenUser(headers, state);
     if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const sinceId = Math.max(0, Math.floor(Number(searchParams.get('sinceId') || 0)));
     const mine = (state.userNotifications || []).filter((n) => n.user_id === u.id).sort((a, b) => b.id - a.id);
+    const latest = sinceId > 0 ? mine.filter((n) => n.id > sinceId).slice(0, 10) : mine.slice(0, 10);
+    const latestId = mine[0]?.id || 0;
     return jsonResponse({
       unreadCount: mine.filter((n) => !n.is_read).length,
-      latest: mine.slice(0, 10),
-      maxId: mine[0]?.id || 0,
+      latest,
+      latestId,
+      maxId: latestId,
     });
+  }
+
+  if (pathname === '/api/account/push-preference' && method === 'POST') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const permissionStatus = String(body.permissionStatus || (body.enabled === false ? 'disabled' : 'in_app'));
+    state.settingsOverlay[`_push_pref_${u.id}`] = JSON.stringify({
+      enabled: permissionStatus !== 'disabled',
+      permissionStatus,
+      deviceLabel: String(body.deviceLabel || 'Web Browser').slice(0, 100),
+      updatedAt: new Date().toISOString(),
+    });
+    writeState(state);
+    return jsonResponse({ ok: true, permissionStatus, enabled: permissionStatus !== 'disabled' });
   }
 
   // 5. Promotions Validate
@@ -1336,49 +1607,14 @@ export async function handleStaticApiFallback(
           discountAmount: dAmt,
         });
       }
-      // Also accept live codes copied directly from https://arrow-cube-away-v1-0.vercel.app/
+      // Unified special promo / referral / group / viral / Arrow Cube 3D rule matcher
       const usedExtRaw = typeof window !== 'undefined' ? window.localStorage.getItem('roar_cube_used_external_v1') : null;
       const usedExt: string[] = usedExtRaw ? JSON.parse(usedExtRaw) : [];
-      const extRule =
-        /^ROAR-TOP-[A-Z0-9]{4,8}$/.test(code)
-          ? { dtype: 'fixed', val: 15000, min: 99000, max: 15000, vi: 'Arrow Cube 3D · Free Topping (-15.000₫)', en: 'Arrow Cube 3D · Free Topping' }
-          : /^ROAR-10P-[A-Z0-9]{4,8}$/.test(code)
-          ? { dtype: 'percent', val: 10, min: 199000, max: 60000, vi: 'Arrow Cube 3D · Giảm 10%', en: 'Arrow Cube 3D · 10% OFF' }
-          : /^ROAR-UP-[A-Z0-9]{4,8}$/.test(code)
-          ? { dtype: 'free_shipping', val: 35000, min: 150000, max: 35000, vi: 'Arrow Cube 3D · Free Upsize / Freeship', en: 'Arrow Cube 3D · Free Shipping' }
-          : /^ROAR-25K-[A-Z0-9]{4,8}$/.test(code)
-          ? { dtype: 'fixed', val: 25000, min: 220000, max: 25000, vi: 'Arrow Cube 3D · Giảm 25.000₫', en: 'Arrow Cube 3D · 25,000 VND OFF' }
-          : /^ROAR-VIP-[A-Z0-9]{4,8}$/.test(code)
-          ? { dtype: 'fixed', val: 60000, min: 450000, max: 60000, vi: 'Arrow Cube 3D · VIP (-60.000₫)', en: 'Arrow Cube 3D · VIP (-60,000 VND)' }
-          : code === 'ROARTAROT15'
-          ? { dtype: 'percent', val: 15, min: 149000, max: 80000, vi: 'Quẻ Cà Phê Hôm Nay · Giảm 15%', en: 'Daily Coffee Tarot · 15% OFF' }
-          : code === 'ROARPASS10'
-          ? { dtype: 'percent', val: 10, min: 149000, max: 60000, vi: 'Hộ Chiếu Cà Phê (3/8) · Giảm 10%', en: 'Coffee Passport (3/8) · 10% OFF' }
-          : code === 'ROARPASS50K'
-          ? { dtype: 'fixed', val: 50000, min: 299000, max: 50000, vi: 'Hộ Chiếu Cà Phê (6/8) · Giảm 50.000₫', en: 'Coffee Passport (6/8) · 50,000 VND OFF' }
-          : code === 'ROARPASSVIP'
-          ? { dtype: 'fixed', val: 150000, min: 350000, max: 150000, vi: 'Hộ Chiếu Cà Phê (8/8) · Đặc Quyền Master (-150.000₫)', en: 'Coffee Passport Master · 150,000 VND OFF' }
-          : code === 'ROARGROUP10'
-          ? { dtype: 'percent', val: 10, min: 400000, max: 200000, vi: 'Đặt Đơn Nhóm Văn Phòng · Giảm 10%', en: 'Office Group Order · 10% OFF' }
-          : code === 'ROARGROUP15'
-          ? { dtype: 'percent', val: 15, min: 800000, max: 350000, vi: 'Đặt Đơn Nhóm Văn Phòng · Giảm 15%', en: 'Office Group Order · 15% OFF' }
-          : /^ROAR-BDAY-[A-Z0-9]{4,10}$/.test(code)
-          ? { dtype: 'percent', val: 20, min: 199000, max: 120000, vi: 'Ưu Đãi Sinh Nhật ROAR Club · Giảm 20%', en: 'ROAR Birthday Club · 20% OFF' }
-          : code === 'ROARLOC50K'
-          ? { dtype: 'fixed', val: 50000, min: 350000, max: 50000, vi: 'Bao Lì Xì Chia Lộc · Giảm 50.000₫', en: 'ROAR Lucky Envelope · 50,000 VND OFF' }
-          : code === 'ROARLOC25K'
-          ? { dtype: 'fixed', val: 25000, min: 199000, max: 25000, vi: 'Bao Lì Xì Chia Lộc · Giảm 25.000₫', en: 'ROAR Lucky Envelope · 25,000 VND OFF' }
-          : code === 'ROARLOC10'
-          ? { dtype: 'percent', val: 10, min: 149000, max: 60000, vi: 'Bao Lì Xì Chia Lộc · Giảm 10%', en: 'ROAR Lucky Envelope · 10% OFF' }
-          : code === 'ROARLOCSHIP'
-          ? { dtype: 'free_shipping', val: 35000, min: 120000, max: 35000, vi: 'Bao Lì Xì Chia Lộc · Freeship Toàn Quốc', en: 'ROAR Lucky Envelope · Free Shipping' }
-          : code === 'ROARRECIPE15'
-          ? { dtype: 'percent', val: 15, min: 199000, max: 75000, vi: 'Cuộc Thi Công Thức Pha Chế · Giảm 15%', en: 'Brew Recipe Contest · 15% OFF' }
-          : code === 'ROARMAP10'
-          ? { dtype: 'percent', val: 10, min: 149000, max: 50000, vi: 'Check-in Bản Đồ Việt Nam ROAR · Giảm 10%', en: 'Vietnam Coffee Map Check-in · 10% OFF' }
-          : null;
+      const extRule = resolveSpecialPromoRule(code);
       if (extRule) {
-        if (usedExt.includes(code)) return jsonResponse({ error: 'Mã Voucher ROAR Cube 3D này đã được sử dụng.' }, 400);
+        if (extRule.oneTimeExternal && usedExt.includes(code)) {
+          return jsonResponse({ error: 'Mã Voucher ROAR Cube 3D này đã được sử dụng.' }, 400);
+        }
         if (sub < extRule.min) return jsonResponse({ error: `Đơn hàng tối thiểu ${extRule.min.toLocaleString('vi-VN')} ₫.` }, 400);
         const dAmt =
           extRule.dtype === 'percent'
@@ -1527,19 +1763,8 @@ export async function handleStaticApiFallback(
           } else {
             const usedExtRaw = typeof window !== 'undefined' ? window.localStorage.getItem('roar_cube_used_external_v1') : null;
             const usedExt: string[] = usedExtRaw ? JSON.parse(usedExtRaw) : [];
-            const extRule =
-              /^ROAR-TOP-[A-Z0-9]{4,8}$/.test(code)
-                ? { dtype: 'fixed', val: 15000, min: 99000, max: 15000 }
-                : /^ROAR-10P-[A-Z0-9]{4,8}$/.test(code)
-                ? { dtype: 'percent', val: 10, min: 199000, max: 60000 }
-                : /^ROAR-UP-[A-Z0-9]{4,8}$/.test(code)
-                ? { dtype: 'free_shipping', val: 35000, min: 150000, max: 35000 }
-                : /^ROAR-25K-[A-Z0-9]{4,8}$/.test(code)
-                ? { dtype: 'fixed', val: 25000, min: 220000, max: 25000 }
-                : /^ROAR-VIP-[A-Z0-9]{4,8}$/.test(code)
-                ? { dtype: 'fixed', val: 60000, min: 450000, max: 60000 }
-                : null;
-            if (extRule && !usedExt.includes(code) && subtotal >= extRule.min) {
+            const extRule = resolveSpecialPromoRule(code);
+            if (extRule && (!extRule.oneTimeExternal || !usedExt.includes(code)) && subtotal >= extRule.min) {
               appliedVoucher = code;
               if (extRule.dtype === 'percent') {
                 discountAmount = Math.min(extRule.max, Math.round((subtotal * extRule.val) / 100));
@@ -1548,20 +1773,29 @@ export async function handleStaticApiFallback(
               } else if (extRule.dtype === 'free_shipping') {
                 shippingFee = 0;
               }
+              if (extRule.oneTimeExternal && typeof window !== 'undefined') {
+                try {
+                  window.localStorage.setItem('roar_cube_used_external_v1', JSON.stringify([...usedExt, code]));
+                } catch {
+                  // ignore
+                }
+              }
             }
           }
         }
       }
     }
+    const refPolicy = getReferralPolicy(state);
     let pointsRedeemed = 0;
     let pointsDiscount = 0;
     const requestedPoints = Math.max(0, Math.floor(Number(body.pointsToRedeem || 0)));
     if (requestedPoints > 0 && u) {
-      const loyalty = (snap?.tables?.loyalty_settings || [])[0] || { vnd_per_point: 100, max_redeem_percent: 30 };
-      const maxDiscountVnd = Math.floor((subtotal * (loyalty.max_redeem_percent || 30)) / 100);
-      const maxPts = Math.floor(maxDiscountVnd / (loyalty.vnd_per_point || 100));
+      const vndPerPt = refPolicy.vndPerPoint || 100;
+      const maxRedeemPct = refPolicy.maxPointRedeemOrderPct || 50;
+      const maxDiscountVnd = Math.floor((subtotal * maxRedeemPct) / 100);
+      const maxPts = Math.floor(maxDiscountVnd / vndPerPt);
       pointsRedeemed = Math.min(requestedPoints, u.points ?? 0, maxPts);
-      pointsDiscount = pointsRedeemed * (loyalty.vnd_per_point || 100);
+      pointsDiscount = pointsRedeemed * vndPerPt;
     }
 
     const total = Math.max(0, subtotal - discountAmount - pointsDiscount + shippingFee);
@@ -1589,8 +1823,8 @@ export async function handleStaticApiFallback(
       initialPaymentStatus = 'paid';
     } else if (paymentMethod === 'points') {
       if (!u) return jsonResponse({ error: 'Vui lòng đăng nhập để thanh toán bằng Điểm ROAR.' }, 401);
-      const loyalty = (snap?.tables?.loyalty_settings || [])[0] || { vnd_per_point: 100 };
-      const needed = Math.ceil(total / (loyalty.vnd_per_point || 100));
+      const vndPerPt = refPolicy.vndPerPoint || 100;
+      const needed = Math.ceil(total / vndPerPt);
       if ((u.points ?? 0) < needed) {
         return jsonResponse({ error: `Bạn cần ${needed.toLocaleString('vi-VN')} điểm để thanh toán đơn này.` }, 400);
       }
@@ -1608,6 +1842,30 @@ export async function handleStaticApiFallback(
       customerEmail: cleanCustomerEmail,
       customerPhone: cleanCustomerPhone,
     });
+    const buyer = resolvedCustomer.user;
+
+    if (resolvedCustomer.isNewMember && resolvedCustomer.welcomePoints > 0) {
+      appendPointsLedger(state, buyer, {
+        source: 'welcome_bonus',
+        entry_type: 'earn',
+        points: resolvedCustomer.welcomePoints,
+        order_number: orderNumber,
+        description_vi: 'Quà chào mừng tạo tài khoản tự động khi đặt đơn đầu tiên',
+        description_en: 'Welcome bonus on automatic first-order membership creation',
+      });
+    }
+
+    if (pointsRedeemed > 0 && u) {
+      appendPointsLedger(state, u, {
+        source: 'redeem_order',
+        entry_type: 'redeem',
+        points: -pointsRedeemed,
+        order_number: orderNumber,
+        order_amount_vnd: total,
+        description_vi: `Quy đổi ${pointsRedeemed.toLocaleString('vi-VN')} điểm giảm ${pointsDiscount.toLocaleString('vi-VN')}₫ cho đơn ${orderNumber}`,
+        description_en: `Redeemed ${pointsRedeemed.toLocaleString('en-US')} pts (-${pointsDiscount.toLocaleString('en-US')} VND) on order ${orderNumber}`,
+      });
+    }
 
     const orderId = Date.now();
     if (redeemedGameClaim) {
@@ -1628,9 +1886,9 @@ export async function handleStaticApiFallback(
     const newOrder = {
       id: orderId,
       order_number: orderNumber,
-      user_id: resolvedCustomer.user.id,
+      user_id: buyer.id,
       customer_name: cleanCustomerName,
-      customer_email: cleanCustomerEmail || resolvedCustomer.user.email,
+      customer_email: cleanCustomerEmail || buyer.email,
       customer_phone: cleanCustomerPhone,
       shipping_address: cleanShippingAddress,
       currency: body.currency || 'VND',
@@ -1656,6 +1914,137 @@ export async function handleStaticApiFallback(
       items: resolvedItems,
     };
     state.orders.unshift(newOrder);
+
+    // Membership Cashback Points (1% - 12% by tier)
+    const vndPerPt = refPolicy.vndPerPoint || 100;
+    const cashbackPct = calculateMembershipCashbackRate(buyer.tier, refPolicy);
+    const cashbackPts = total > 0 ? Math.max(1, Math.round(((total * cashbackPct) / 100) / vndPerPt)) : 0;
+    if (cashbackPts > 0) {
+      buyer.points = (buyer.points ?? 0) + cashbackPts;
+      appendPointsLedger(state, buyer, {
+        source: 'order_cashback',
+        entry_type: 'earn',
+        points: cashbackPts,
+        order_number: orderNumber,
+        commission_rate_pct: cashbackPct,
+        order_amount_vnd: total,
+        description_vi: `Hoàn điểm ${cashbackPct}% (${buyer.tier}) từ đơn hàng ${orderNumber}`,
+        description_en: `${cashbackPct}% membership cashback (${buyer.tier}) on order ${orderNumber}`,
+      });
+    }
+
+    pushMemberNotification(state, buyer.id, {
+      title_vi: `Đã tiếp nhận đơn hàng ${orderNumber}${cashbackPts > 0 ? ` (+${cashbackPts.toLocaleString('vi-VN')} điểm)` : ''}`,
+      title_en: `Order ${orderNumber} received${cashbackPts > 0 ? ` (+${cashbackPts.toLocaleString('en-US')} pts)` : ''}`,
+      message_vi: `Đơn hàng trị giá ${total.toLocaleString('vi-VN')}₫ đã được ghi nhận.${cashbackPts > 0 ? ` Bạn nhận hoàn điểm ${cashbackPct}% (+${cashbackPts.toLocaleString('vi-VN')} điểm ROAR).` : ''}${pointsRedeemed > 0 ? ` Đã quy đổi ${pointsRedeemed.toLocaleString('vi-VN')} điểm (-${pointsDiscount.toLocaleString('vi-VN')}₫).` : ''}`,
+      message_en: `Your order of ${total.toLocaleString('en-US')} VND is confirmed.${cashbackPts > 0 ? ` Earned +${cashbackPts.toLocaleString('en-US')} pts (${cashbackPct}% cashback).` : ''}`,
+      category: 'order',
+      link_url: '/account?tab=orders',
+    });
+
+    // 2-Tier Referral Commissions (F1 Direct 5%-12% & F2 Indirect 2%-5%)
+    if (refPolicy.enabled && total > 0 && buyer.referredByUserId) {
+      const f1User = state.users.find((x) => x.id === buyer.referredByUserId);
+      if (f1User && f1User.id !== buyer.id) {
+        const f1Pct = calculateF1CommissionRate(total, refPolicy);
+        const f1Pts = Math.max(1, Math.round(((total * f1Pct) / 100) / vndPerPt));
+        f1User.points = (f1User.points ?? 0) + f1Pts;
+        appendPointsLedger(state, f1User, {
+          source: 'referral_f1',
+          entry_type: 'earn',
+          points: f1Pts,
+          order_number: orderNumber,
+          related_member_code: buyer.memberCode,
+          related_member_name: buyer.fullName,
+          commission_rate_pct: f1Pct,
+          order_amount_vnd: total,
+          description_vi: `Hoa hồng F1 trực tiếp ${f1Pct}% từ đơn ${orderNumber} của ${buyer.fullName}`,
+          description_en: `${f1Pct}% F1 direct commission from ${buyer.fullName}'s order ${orderNumber}`,
+        });
+        pushMemberNotification(state, f1User.id, {
+          title_vi: `+${f1Pts.toLocaleString('vi-VN')} điểm hoa hồng F1 (${f1Pct}%)!`,
+          title_en: `+${f1Pts.toLocaleString('en-US')} F1 Commission Points (${f1Pct}%)!`,
+          message_vi: `Thành viên F1 ${buyer.fullName} vừa đặt đơn ${orderNumber} (${total.toLocaleString('vi-VN')}₫).`,
+          message_en: `Your F1 member ${buyer.fullName} placed order ${orderNumber}.`,
+          category: 'loyalty',
+          link_url: '/account?tab=rewards',
+        });
+
+        // Update or create ReferralLinkRecord
+        if (!Array.isArray(state.referrals)) state.referrals = [];
+        let refLink = state.referrals.find(
+          (r) => r.referrer_user_id === f1User.id && r.referee_user_id === buyer.id
+        );
+        const f2User =
+          f1User.referredByUserId && f1User.referredByUserId !== buyer.id && f1User.referredByUserId !== f1User.id
+            ? state.users.find((x) => x.id === f1User.referredByUserId) || null
+            : null;
+        if (!refLink) {
+          refLink = {
+            id: Date.now() + 2,
+            referrer_user_id: f1User.id,
+            referrer_member_code: f1User.memberCode,
+            referrer_name: f1User.fullName,
+            referrer_email: f1User.email,
+            referee_user_id: buyer.id,
+            referee_member_code: buyer.memberCode,
+            referee_name: buyer.fullName,
+            referee_email: buyer.email,
+            referral_code: f1User.memberCode,
+            parent_f2_user_id: f2User?.id ?? null,
+            parent_f2_member_code: f2User?.memberCode ?? null,
+            status: 'rewarded',
+            orders_count: 0,
+            total_spend_vnd: 0,
+            f1_commission_points: 0,
+            f2_commission_points: 0,
+            referrer_reward_vnd: 0,
+            created_at: newOrder.created_at,
+          };
+          state.referrals.unshift(refLink);
+        }
+        refLink.orders_count += 1;
+        refLink.total_spend_vnd += total;
+        refLink.f1_commission_points += f1Pts;
+        refLink.referrer_reward_vnd += f1Pts * vndPerPt;
+        refLink.status = 'rewarded';
+        if (!refLink.first_order_at) refLink.first_order_at = newOrder.created_at;
+
+        // F2 Indirect Commission
+        if (f2User) {
+          const f2ActiveF1Count = (state.referrals || []).filter(
+            (r) => r.referrer_user_id === f2User.id && (r.orders_count > 0 || r.status === 'rewarded' || r.status === 'active')
+          ).length;
+          const f2Calc = calculateF2CommissionRate(f2ActiveF1Count, f2User.tier, refPolicy);
+          const f2Pts = Math.max(1, Math.round(((total * f2Calc.pct) / 100) / vndPerPt));
+          f2User.points = (f2User.points ?? 0) + f2Pts;
+          refLink.f2_commission_points += f2Pts;
+          appendPointsLedger(state, f2User, {
+            source: 'referral_f2',
+            entry_type: 'earn',
+            points: f2Pts,
+            order_number: orderNumber,
+            related_member_code: buyer.memberCode,
+            related_member_name: `${buyer.fullName} (qua F1 ${f1User.fullName})`,
+            commission_rate_pct: f2Calc.pct,
+            order_amount_vnd: total,
+            description_vi: `Hoa hồng F2 gián tiếp ${f2Calc.pct}% (${f2Calc.levelVi}) từ đơn ${orderNumber} của ${buyer.fullName}`,
+            description_en: `${f2Calc.pct}% F2 indirect commission (${f2Calc.levelEn}) from order ${orderNumber}`,
+          });
+          pushMemberNotification(state, f2User.id, {
+            title_vi: `+${f2Pts.toLocaleString('vi-VN')} điểm hoa hồng F2 (${f2Calc.pct}%)!`,
+            title_en: `+${f2Pts.toLocaleString('en-US')} F2 Indirect Points (${f2Calc.pct}%)!`,
+            message_vi: `Nhánh F2 (${buyer.fullName} qua F1 ${f1User.fullName}) vừa phát sinh đơn ${orderNumber}.`,
+            message_en: `Your F2 network generated order ${orderNumber}.`,
+            category: 'loyalty',
+            link_url: '/account?tab=rewards',
+          });
+          syncStaticUserTier(state, f2User);
+        }
+        syncStaticUserTier(state, f1User);
+      }
+    }
+    syncStaticUserTier(state, buyer);
     writeState(state);
     void pushCloudOrder({
       order_number: newOrder.order_number,
@@ -1872,6 +2261,18 @@ export async function handleStaticApiFallback(
       gift_dispatches: dispatches,
     };
     state.orders.unshift(newOrder);
+    pushMemberNotification(state, member.id, {
+      title_vi: `Đã tạo đơn E-Voucher ${orderNumber}`,
+      title_en: `E-Voucher Order ${orderNumber} Created`,
+      message_vi: isPaid
+        ? `Đơn quà tặng trị giá ${total.toLocaleString('vi-VN')}₫ đã kích hoạt thành công (${qty} mã Voucher).`
+        : `Đơn quà tặng trị giá ${total.toLocaleString('vi-VN')}₫ đang chờ xác nhận thanh toán QR để kích hoạt mã.`,
+      message_en: isPaid
+        ? `Your ${total.toLocaleString('en-US')} VND E-Voucher order (${qty} code(s)) is now active.`
+        : `Your ${total.toLocaleString('en-US')} VND E-Voucher order is awaiting QR payment confirmation.`,
+      category: 'promo',
+      link_url: '/account?tab=vouchers',
+    });
     writeState(state);
 
     return jsonResponse(
@@ -1932,7 +2333,20 @@ export async function handleStaticApiFallback(
     );
     if (!target) return jsonResponse({ error: 'Order not found' }, 404);
     target.payment_status = 'pending_verification';
+    const refText = String(body.transferReference || body.reference || '').trim();
+    if (refText) {
+      target.notes = [target.notes, `[Mã GD khách báo: ${refText}]`].filter(Boolean).join(' ');
+    }
     writeState(state);
+    fireAdminNotify({
+      eventType: 'payment_confirmed',
+      reference: target.order_number,
+      title: `Khách báo đã CK đơn ${target.order_number}`,
+      customerName: target.customer_name || 'Khách ROAR',
+      contact: target.customer_phone || target.customer_email || '',
+      amountVnd: Number(target.total || 0),
+      summary: `Đơn ${target.order_number} · ${Number(target.total || 0).toLocaleString('vi-VN')}₫ · Mã GD: ${refText || 'Đã chuyển khoản'}`,
+    });
     return jsonResponse({ ok: true, paymentStatus: 'pending_verification' });
   }
 
@@ -2679,6 +3093,21 @@ export async function handleStaticApiFallback(
         order.points_awarded = 0;
       }
 
+      if (order.user_id && (prevStatus !== nextStatus || cleanResolution || nextPayment === 'paid')) {
+        pushMemberNotification(state, Number(order.user_id), {
+          title_vi: `Cập nhật đơn hàng ${order.order_number}: ${nextStatus}`,
+          title_en: `Order ${order.order_number} Updated: ${nextStatus}`,
+          message_vi: cleanResolution
+            ? `${cleanResolution}${nextTracking ? ` · Mã vận đơn: ${nextTracking}` : ''}`
+            : `Trạng thái đơn hàng chuyển sang ${nextStatus} · Thanh toán: ${nextPayment}${nextTracking ? ` · Mã vận đơn: ${nextTracking}` : ''}.`,
+          message_en: cleanResolution
+            ? `${cleanResolution}${nextTracking ? ` · Tracking: ${nextTracking}` : ''}`
+            : `Order status is now ${nextStatus} · Payment: ${nextPayment}.`,
+          category: 'order',
+          link_url: '/account?tab=orders',
+        });
+      }
+
       writeState(state);
       void adminUpdateCloudOrderStatus({
         orderNumber: String(order.order_number || ''),
@@ -3090,6 +3519,16 @@ export async function handleStaticApiFallback(
       target.walletBalance = Math.max(0, (target.walletBalance ?? 0) + totalCredit);
       target.points = Math.max(0, (target.points ?? 0) + finalPoints);
       syncStaticUserTier(state, target);
+      if (finalPoints !== 0) {
+        appendPointsLedger(state, target, {
+          source: amountVnd > 0 && applyBonus ? 'wallet_topup' : 'admin_adjust',
+          entry_type: finalPoints > 0 ? 'earn' : 'adjust',
+          points: finalPoints,
+          order_amount_vnd: amountVnd > 0 ? amountVnd : undefined,
+          description_vi: note || `Điều chỉnh điểm từ Admin (${finalPoints > 0 ? '+' : ''}${finalPoints} điểm)`,
+          description_en: note || `Admin points adjustment (${finalPoints > 0 ? '+' : ''}${finalPoints} pts)`,
+        });
+      }
       if (totalCredit !== 0) {
         state.walletTransactions.unshift({
           id: Date.now(),
@@ -3106,6 +3545,26 @@ export async function handleStaticApiFallback(
           reference_code: `ADM-${Date.now().toString(36).toUpperCase()}`,
           note,
           created_at: new Date().toISOString(),
+        });
+      }
+      if (totalCredit !== 0 || finalPoints !== 0) {
+        const partsVi: string[] = [];
+        const partsEn: string[] = [];
+        if (totalCredit !== 0) {
+          partsVi.push(`${totalCredit > 0 ? '+' : ''}${totalCredit.toLocaleString('vi-VN')}₫ Ví ROAR`);
+          partsEn.push(`${totalCredit > 0 ? '+' : ''}${totalCredit.toLocaleString('en-US')} VND Wallet`);
+        }
+        if (finalPoints !== 0) {
+          partsVi.push(`${finalPoints > 0 ? '+' : ''}${finalPoints.toLocaleString('vi-VN')} điểm ROAR`);
+          partsEn.push(`${finalPoints > 0 ? '+' : ''}${finalPoints.toLocaleString('en-US')} ROAR pts`);
+        }
+        pushMemberNotification(state, target.id, {
+          title_vi: `Cập nhật số dư tài khoản (${partsVi.join(' · ')})`,
+          title_en: `Account Balance Updated (${partsEn.join(' · ')})`,
+          message_vi: note || `Hệ thống đã điều chỉnh ${partsVi.join(' và ')} cho tài khoản của bạn.`,
+          message_en: note || `Your account balance was adjusted by ${partsEn.join(' and ')}.`,
+          category: 'loyalty',
+          link_url: totalCredit !== 0 ? '/account?tab=wallet' : '/account?tab=rewards',
         });
       }
       writeState(state);
@@ -3149,6 +3608,17 @@ export async function handleStaticApiFallback(
           target.walletBalance = (target.walletBalance ?? 0) + Number(reqItem.total_credit_vnd || 0);
           target.points = (target.points ?? 0) + Number(reqItem.points_delta || 0);
           syncStaticUserTier(state, target);
+          if (Number(reqItem.points_delta || 0) > 0) {
+            appendPointsLedger(state, target, {
+              source: 'wallet_topup',
+              entry_type: 'earn',
+              points: Number(reqItem.points_delta),
+              order_number: String(reqItem.reference_code || ''),
+              order_amount_vnd: Number(reqItem.amount_vnd || 0),
+              description_vi: `Thưởng điểm nạp Ví ROAR ${Number(reqItem.amount_vnd).toLocaleString('vi-VN')}₫ (+${reqItem.bonus_pct}%)`,
+              description_en: `Wallet top-up bonus points (${Number(reqItem.amount_vnd).toLocaleString('en-US')} VND, +${reqItem.bonus_pct}%)`,
+            });
+          }
           state.walletTransactions.unshift({
             id: Date.now(),
             user_id: target.id,
@@ -3160,7 +3630,24 @@ export async function handleStaticApiFallback(
             note: `Duyệt nạp ví ${Number(reqItem.amount_vnd).toLocaleString('vi-VN')}₫ (+${reqItem.bonus_pct}%)`,
             created_at: new Date().toISOString(),
           });
+          pushMemberNotification(state, target.id, {
+            title_vi: `Duyệt nạp Ví ROAR thành công +${Number(reqItem.total_credit_vnd || 0).toLocaleString('vi-VN')}₫!`,
+            title_en: `ROAR Wallet Top-Up Approved +${Number(reqItem.total_credit_vnd || 0).toLocaleString('en-US')} VND!`,
+            message_vi: `Yêu cầu nạp ${Number(reqItem.amount_vnd || 0).toLocaleString('vi-VN')}₫ (${reqItem.reference_code}) đã được xác nhận kèm +${reqItem.bonus_pct || 0}% thưởng và +${reqItem.points_delta || 0} điểm ROAR.`,
+            message_en: `Your top-up request (${reqItem.reference_code}) was approved with +${reqItem.bonus_pct || 0}% bonus and +${reqItem.points_delta || 0} ROAR pts.`,
+            category: 'loyalty',
+            link_url: '/account?tab=wallet',
+          });
         }
+      } else {
+        pushMemberNotification(state, Number(reqItem.user_id), {
+          title_vi: `Yêu cầu nạp Ví ROAR chưa được duyệt (${reqItem.reference_code})`,
+          title_en: `ROAR Wallet Top-Up Declined (${reqItem.reference_code})`,
+          message_vi: `Yêu cầu nạp ${Number(reqItem.amount_vnd || 0).toLocaleString('vi-VN')}₫ chưa được duyệt. Vui lòng liên hệ Zalo 0904 313 192 để hỗ trợ.`,
+          message_en: `Your top-up request (${reqItem.reference_code}) was declined. Please contact ROAR support.`,
+          category: 'system',
+          link_url: '/account?tab=wallet',
+        });
       }
       state.settingsOverlay._wallet_requests = JSON.stringify(requests);
       writeState(state);
@@ -3587,6 +4074,14 @@ export async function handleStaticApiFallback(
       };
       requests.unshift(reqObj);
       state.settingsOverlay._wallet_requests = JSON.stringify(requests);
+      pushMemberNotification(state, me.id, {
+        title_vi: `Đã tiếp nhận yêu cầu nạp Ví ROAR (${refCode})`,
+        title_en: `ROAR Wallet Top-Up Request Received (${refCode})`,
+        message_vi: `Yêu cầu nạp ${amount.toLocaleString('vi-VN')}₫ (+${bonusPct}% thưởng = ${totalCredit.toLocaleString('vi-VN')}₫) đang chờ xác nhận chuyển khoản.`,
+        message_en: `Your ${amount.toLocaleString('en-US')} VND top-up (+${bonusPct}% bonus) is awaiting bank confirmation.`,
+        category: 'loyalty',
+        link_url: '/account?tab=wallet',
+      });
       writeState(state);
       await pushCloudWalletTopup(reqObj);
       return jsonResponse({
@@ -3606,6 +4101,17 @@ export async function handleStaticApiFallback(
     me.walletBalance = (me.walletBalance ?? 0) + totalCredit;
     me.points = (me.points ?? 0) + bonusPoints;
     syncStaticUserTier(state, me);
+    if (bonusPoints > 0) {
+      appendPointsLedger(state, me, {
+        source: 'wallet_topup',
+        entry_type: 'earn',
+        points: bonusPoints,
+        order_number: refCode,
+        order_amount_vnd: amount,
+        description_vi: `Thưởng nạp Ví ROAR ${amount.toLocaleString('vi-VN')}₫ (+${bonusPct}% thưởng)`,
+        description_en: `ROAR Wallet top-up bonus points (+${bonusPct}%)`,
+      });
+    }
     const tx = {
       id: Date.now(),
       user_id: me.id,
@@ -3618,6 +4124,14 @@ export async function handleStaticApiFallback(
       created_at: new Date().toISOString(),
     };
     state.walletTransactions.unshift(tx);
+    pushMemberNotification(state, me.id, {
+      title_vi: `Nạp Ví ROAR thành công +${totalCredit.toLocaleString('vi-VN')}₫!`,
+      title_en: `ROAR Wallet Credited +${totalCredit.toLocaleString('en-US')} VND!`,
+      message_vi: `Đã cộng ${totalCredit.toLocaleString('vi-VN')}₫ (+${bonusPct}% thưởng) vào Ví ROAR và +${bonusPoints} điểm thưởng (${refCode}).`,
+      message_en: `Credited ${totalCredit.toLocaleString('en-US')} VND (+${bonusPct}% bonus) & +${bonusPoints} ROAR points (${refCode}).`,
+      category: 'loyalty',
+      link_url: '/account?tab=wallet',
+    });
     writeState(state);
     return jsonResponse({
       ok: true,
@@ -3693,6 +4207,21 @@ export async function handleStaticApiFallback(
     });
     state.checkins[me.id] = rec;
     me.points = (me.points ?? 0) + reward.points;
+    appendPointsLedger(state, me, {
+      source: 'daily_checkin',
+      entry_type: 'earn',
+      points: reward.points,
+      description_vi: `Điểm danh hằng ngày — Ngày ${nextDay}/7 (${reward.bonusVi || 'Chuỗi ROAR'})`,
+      description_en: `Daily Check-in — Day ${nextDay}/7 (${reward.bonusEn || 'ROAR Streak'})`,
+    });
+    pushMemberNotification(state, me.id, {
+      title_vi: `Điểm danh ngày ${nextDay}/7 thành công (+${reward.points} điểm ROAR)!`,
+      title_en: `Day ${nextDay}/7 Check-in Complete (+${reward.points} ROAR pts)!`,
+      message_vi: `Bạn vừa nhận +${reward.points} điểm ROAR cho chuỗi điểm danh ngày ${nextDay}${reward.bonusVi ? ` · Quà mốc: ${reward.bonusVi}` : ''}.`,
+      message_en: `You earned +${reward.points} ROAR points for Day ${nextDay} check-in${reward.bonusEn ? ` · ${reward.bonusEn}` : ''}.`,
+      category: 'loyalty',
+      link_url: '/account?tab=rewards',
+    });
     syncStaticUserTier(state, me);
     writeState(state);
     return jsonResponse({
@@ -3818,6 +4347,13 @@ export async function handleStaticApiFallback(
       }
       me.points = (me.points ?? 0) - cost;
       usedPoints = cost;
+      appendPointsLedger(state, me, {
+        source: 'game_spend',
+        entry_type: 'redeem',
+        points: -cost,
+        description_vi: `Đổi ${cost} điểm lấy thêm lượt chơi ${cfg.title_vi || gameKey}`,
+        description_en: `Spent ${cost} pts for extra play on ${cfg.title_en || gameKey}`,
+      });
     }
 
     const score = Math.max(0, Math.floor(Number(body.score || 0)));
@@ -3903,7 +4439,17 @@ export async function handleStaticApiFallback(
     const endDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
     if (wonReward.reward_type === 'points') {
-      me.points = (me.points ?? 0) + Number(wonReward.reward_value || 0);
+      const wonPts = Number(wonReward.reward_value || 0);
+      me.points = (me.points ?? 0) + wonPts;
+      if (wonPts > 0) {
+        appendPointsLedger(state, me, {
+          source: 'game_reward',
+          entry_type: 'earn',
+          points: wonPts,
+          description_vi: `Trúng thưởng ${wonPts} điểm từ Mini-Game: ${cfg.title_vi || gameKey} (${wonReward.label_vi})`,
+          description_en: `Won ${wonPts} pts in Mini-Game: ${cfg.title_en || gameKey} (${wonReward.label_en})`,
+        });
+      }
       status = 'fulfilled';
     } else if (wonReward.reward_type !== 'product_gift') {
       promoCode = `ROAR-GM-${rnd}`;
@@ -3959,6 +4505,36 @@ export async function handleStaticApiFallback(
     };
     state.gameClaims!.unshift(claim);
     state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });
+    if (wonReward.reward_type === 'points') {
+      const wonPts = Number(wonReward.reward_value || 0);
+      pushMemberNotification(state, me.id, {
+        title_vi: `Thưởng Mini-Game ${cfg.title_vi || gameKey}: +${wonPts.toLocaleString('vi-VN')} điểm ROAR!`,
+        title_en: `${cfg.title_en || gameKey} Reward: +${wonPts.toLocaleString('en-US')} ROAR pts!`,
+        message_vi: `Chúc mừng bạn trúng "${wonReward.label_vi}" từ ${cfg.title_vi || gameKey}. Điểm đã được cộng ngay vào tài khoản!`,
+        message_en: `You won "${wonReward.label_en}" in ${cfg.title_en || gameKey}. Points credited immediately!`,
+        category: 'event',
+        link_url: '/account?tab=rewards',
+      });
+    } else if (wonReward.reward_type === 'product_gift') {
+      pushMemberNotification(state, me.id, {
+        title_vi: `Trúng Quà Mini-Game: ${wonReward.gift_product_name_vi || wonReward.label_vi}!`,
+        title_en: `Mini-Game Gift Won: ${wonReward.gift_product_name_en || wonReward.label_en}!`,
+        message_vi: `Mã quà tặng ${claimCode} từ ${cfg.title_vi || gameKey} đã lưu trong tài khoản. Áp dụng tại Thanh toán để nhận quà kèm đơn!`,
+        message_en: `Gift code ${claimCode} from ${cfg.title_en || gameKey} saved to your account. Apply at Checkout!`,
+        category: 'promo',
+        link_url: '/account?tab=vouchers',
+      });
+    } else {
+      pushMemberNotification(state, me.id, {
+        title_vi: `Trúng Voucher Mini-Game: ${wonReward.label_vi}!`,
+        title_en: `Mini-Game Voucher Won: ${wonReward.label_en}!`,
+        message_vi: `Mã ưu đãi ${promoCode} từ ${cfg.title_vi || gameKey} đã được lưu vào Ví Voucher thành viên.`,
+        message_en: `Voucher ${promoCode} from ${cfg.title_en || gameKey} has been saved to your Voucher Wallet.`,
+        category: 'promo',
+        link_url: '/account?tab=vouchers',
+      });
+    }
+    syncStaticUserTier(state, me);
     writeState(state);
 
     return jsonResponse({
@@ -4512,6 +5088,22 @@ export async function handleStaticApiFallback(
     };
     state.subscriptions = [created, ...(state.subscriptions || [])];
     u.points = (u.points ?? 50) + 25;
+    appendPointsLedger(state, u, {
+      source: 'order_cashback',
+      entry_type: 'earn',
+      points: 25,
+      description_vi: `Thưởng +25 điểm kích hoạt Gói Giao Định Kỳ (${created.product_name_vi})`,
+      description_en: `+25 pts for activating Coffee Subscription (${created.product_name_en})`,
+    });
+    pushMemberNotification(state, u.id, {
+      title_vi: `Kích hoạt Gói Giao Định Kỳ -${discountPct}% (+25 điểm)!`,
+      title_en: `Coffee Subscription (-${discountPct}%) Activated (+25 pts)!`,
+      message_vi: `Gói ${created.product_name_vi} (${created.quantity} gói · chu kỳ ${created.frequency_days} ngày) đã sẵn sàng, giao kỳ đầu ${nextDelivery} kèm Freeship & +25 điểm.`,
+      message_en: `${created.product_name_en} (${created.quantity}× every ${created.frequency_days} days) active. First delivery ${nextDelivery} with Free Shipping & +25 pts.`,
+      category: 'order',
+      link_url: '/account?tab=dashboard',
+    });
+    syncStaticUserTier(state, u);
     writeState(state);
     return jsonResponse({ ok: true, subscription: created, bonusPoints: 25 }, 201);
   }
@@ -4523,6 +5115,14 @@ export async function handleStaticApiFallback(
     const idx = (state.subscriptions || []).findIndex((s: any) => s.id === subId && s.user_id === u.id);
     if (idx === -1) return jsonResponse({ error: 'Not found' }, 404);
     state.subscriptions![idx] = { ...state.subscriptions![idx], ...body };
+    pushMemberNotification(state, u.id, {
+      title_vi: `Cập nhật Gói Giao Định Kỳ: ${state.subscriptions![idx].product_name_vi}`,
+      title_en: `Subscription Updated: ${state.subscriptions![idx].product_name_en}`,
+      message_vi: `Trạng thái gói định kỳ đã cập nhật (${state.subscriptions![idx].status}).`,
+      message_en: `Your coffee subscription status has been updated (${state.subscriptions![idx].status}).`,
+      category: 'order',
+      link_url: '/account?tab=dashboard',
+    });
     writeState(state);
     return jsonResponse({ ok: true, subscription: state.subscriptions![idx] });
   }
@@ -4544,16 +5144,244 @@ export async function handleStaticApiFallback(
     const u = resolveTokenUser(headers, state);
     if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
     const code = u.memberCode || `ROAR-${u.id}`;
+    const policy = getReferralPolicy(state);
+    const allRefs = state.referrals || [];
+    const f1Links = allRefs.filter((r) => r.referrer_user_id === u.id);
+    const f1UserIds = new Set(f1Links.map((r) => r.referee_user_id));
+    const f2Links = allRefs.filter(
+      (r) => r.parent_f2_user_id === u.id || f1UserIds.has(r.referrer_user_id)
+    );
+    const activeF1Count = f1Links.filter((r) => r.orders_count > 0 || r.status === 'rewarded' || r.status === 'active').length;
+    const f2Rank = calculateF2CommissionRate(activeF1Count, u.tier, policy);
+    const cashbackPct = calculateMembershipCashbackRate(u.tier, policy);
+
+    const totalF1Points = f1Links.reduce((s, r) => s + Number(r.f1_commission_points || 0), 0);
+    const totalF2Points = f2Links.reduce((s, r) => s + Number(r.f2_commission_points || 0), 0);
+    const totalEarnedVnd = (totalF1Points + totalF2Points) * (policy.vndPerPoint || 100);
+
     return jsonResponse({
       referralCode: code,
       sharePath: `/account?ref=${encodeURIComponent(code)}`,
       rewardPerOrderVnd: 50000,
       friendDiscountVnd: 50000,
-      totalInvited: 0,
-      rewardedCount: 0,
-      totalEarnedVnd: 0,
-      referrals: [],
+      totalInvited: f1Links.length,
+      totalF1Invited: f1Links.length,
+      activeF1Count,
+      totalF2Invited: f2Links.length,
+      rewardedCount: f1Links.filter((r) => r.status === 'rewarded').length,
+      totalF1Points,
+      totalF2Points,
+      totalCommissionPoints: totalF1Points + totalF2Points,
+      totalEarnedVnd,
+      cashbackPct,
+      f2Level: f2Rank,
+      policy,
+      referrals: f1Links,
+      f1Referrals: f1Links,
+      f2Referrals: f2Links,
     });
+  }
+
+  // Admin 2-Tier Referral Management, Policy & Multi-Source Points Ledger
+  if (pathname === '/api/admin/referrals' && method === 'GET') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const allRefs = state.referrals || [];
+    const policy = getReferralPolicy(state);
+    const totalF1Points = allRefs.reduce((s, r) => s + Number(r.f1_commission_points || 0), 0);
+    const totalF2Points = allRefs.reduce((s, r) => s + Number(r.f2_commission_points || 0), 0);
+    const totalReferralGmv = allRefs.reduce((s, r) => s + Number(r.total_spend_vnd || 0), 0);
+    const uniqueReferrers = new Set(allRefs.map((r) => r.referrer_user_id)).size;
+    return jsonResponse({
+      referrals: allRefs,
+      policy,
+      stats: {
+        totalLinks: allRefs.length,
+        f2ChainLinks: allRefs.filter((r) => Boolean(r.parent_f2_user_id)).length,
+        rewardedLinks: allRefs.filter((r) => r.status === 'rewarded').length,
+        flaggedLinks: allRefs.filter((r) => r.status === 'flagged').length,
+        uniqueReferrers,
+        totalF1Points,
+        totalF2Points,
+        totalReferralGmv,
+      },
+    });
+  }
+
+  const adminRefIdMatch = pathname.match(/^\/api\/admin\/referrals\/(\d+)$/);
+  if (adminRefIdMatch && method === 'PATCH') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const id = Number(adminRefIdMatch[1]);
+    const item = (state.referrals || []).find((r) => r.id === id);
+    if (!item) return jsonResponse({ error: 'Not found' }, 404);
+    if (body.status && ['registered', 'active', 'rewarded', 'flagged'].includes(String(body.status))) {
+      item.status = body.status;
+    }
+    writeState(state);
+    return jsonResponse({ ok: true, referral: item });
+  }
+
+  if (pathname === '/api/admin/referral-policy' && method === 'GET') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    return jsonResponse({ policy: getReferralPolicy(state) });
+  }
+
+  if (pathname === '/api/admin/referral-policy' && method === 'PATCH') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const cur = getReferralPolicy(state);
+    state.referralPolicy = {
+      ...cur,
+      ...body,
+      f1Brackets: { ...cur.f1Brackets, ...(body.f1Brackets || {}) },
+      f2Brackets: { ...cur.f2Brackets, ...(body.f2Brackets || {}) },
+      membershipCashback: Array.isArray(body.membershipCashback) ? body.membershipCashback : cur.membershipCashback,
+    };
+    writeState(state);
+    return jsonResponse({ ok: true, policy: state.referralPolicy });
+  }
+
+  if (pathname === '/api/admin/points-ledger' && method === 'GET') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const sourceFilter = (searchParams.get('source') || '').trim();
+    const q = (searchParams.get('q') || '').trim().toLowerCase();
+    let list = [...(state.pointsLedger || [])];
+    if (sourceFilter && sourceFilter !== 'all') {
+      list = list.filter((l) => l.source === sourceFilter);
+    }
+    if (q) {
+      list = list.filter((l) =>
+        `${l.user_name} ${l.user_email} ${l.member_code} ${l.order_number || ''} ${l.description_vi} ${l.related_member_name || ''}`
+          .toLowerCase()
+          .includes(q)
+      );
+    }
+    const all = state.pointsLedger || [];
+    const totalEarned = all.filter((l) => l.points > 0).reduce((s, l) => s + l.points, 0);
+    const totalRedeemed = all.filter((l) => l.points < 0).reduce((s, l) => s + Math.abs(l.points), 0);
+    const totalF1F2 = all
+      .filter((l) => l.source === 'referral_f1' || l.source === 'referral_f2' || l.source === 'referral_signup')
+      .reduce((s, l) => s + l.points, 0);
+    const totalGamesAndCheckin = all
+      .filter((l) => l.source === 'game_reward' || l.source === 'daily_checkin')
+      .reduce((s, l) => s + l.points, 0);
+    const bySource: Record<string, { count: number; points: number }> = {};
+    for (const l of all) {
+      if (!bySource[l.source]) bySource[l.source] = { count: 0, points: 0 };
+      bySource[l.source].count += 1;
+      bySource[l.source].points += l.points;
+    }
+    return jsonResponse({
+      ledger: list.slice(0, 200),
+      members: state.users.filter((x) => x.role !== 'admin').map((x) => ({
+        id: x.id,
+        full_name: x.fullName,
+        email: x.email,
+        member_code: x.memberCode,
+        points: x.points ?? 0,
+        tier: x.tier,
+      })),
+      summary: {
+        totalRecords: all.length,
+        totalEarned,
+        totalRedeemed,
+        totalF1F2,
+        totalGamesAndCheckin,
+        bySource,
+      },
+    });
+  }
+
+  if (pathname === '/api/admin/points-ledger/adjust' && method === 'POST') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const targetUserId = Number(body.userId || 0);
+    const pts = Math.round(Number(body.points || 0));
+    const source = (String(body.source || 'admin_adjust') as PointsLedgerSource);
+    const descVi = String(body.description || 'Điều chỉnh điểm bởi quản trị viên').trim();
+    const target = state.users.find((x) => x.id === targetUserId);
+    if (!target || !pts) return jsonResponse({ error: 'Vui lòng chọn thành viên và nhập số điểm khác 0.' }, 400);
+    target.points = Math.max(0, (target.points ?? 0) + pts);
+    const entry = appendPointsLedger(state, target, {
+      source,
+      entry_type: pts > 0 ? 'earn' : 'adjust',
+      points: pts,
+      description_vi: descVi,
+      description_en: descVi,
+    });
+    pushMemberNotification(state, target.id, {
+      title_vi: `Biến động Điểm ROAR: ${pts > 0 ? '+' : ''}${pts.toLocaleString('vi-VN')} điểm`,
+      title_en: `ROAR Points Update: ${pts > 0 ? '+' : ''}${pts.toLocaleString('en-US')} pts`,
+      message_vi: `${descVi}. Số dư điểm hiện tại: ${(target.points ?? 0).toLocaleString('vi-VN')} điểm.`,
+      message_en: `${descVi}. Current balance: ${(target.points ?? 0).toLocaleString('en-US')} pts.`,
+      category: 'loyalty',
+      link_url: '/account?tab=rewards',
+    });
+    syncStaticUserTier(state, target);
+    writeState(state);
+    return jsonResponse({ ok: true, entry, newBalance: target.points }, 201);
+  }
+
+  // Admin Roast Batches, Subscriptions & Gift Unboxings (Production Parity)
+  if (pathname === '/api/admin/roast-batches' && method === 'GET') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const batches = Array.isArray(state.roastBatches)
+      ? state.roastBatches
+      : (snap?.tables?.roast_batches || []);
+    return jsonResponse({ batches });
+  }
+  if (pathname === '/api/admin/roast-batches' && method === 'POST') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const base = Array.isArray(state.roastBatches) ? state.roastBatches : [...(snap?.tables?.roast_batches || [])];
+    const created = {
+      id: Date.now(),
+      ...body,
+      active: 1,
+      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    };
+    state.roastBatches = [created, ...base];
+    writeState(state);
+    return jsonResponse({ ok: true, batch: created }, 201);
+  }
+  const adminBatchDel = pathname.match(/^\/api\/admin\/roast-batches\/(\d+)$/);
+  if (adminBatchDel && method === 'DELETE') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const id = Number(adminBatchDel[1]);
+    const base = Array.isArray(state.roastBatches) ? state.roastBatches : [...(snap?.tables?.roast_batches || [])];
+    state.roastBatches = base.filter((b: any) => Number(b.id) !== id);
+    writeState(state);
+    return jsonResponse({ ok: true });
+  }
+  if (pathname === '/api/admin/subscriptions' && method === 'GET') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const list = (state.subscriptions || []).map((s: any) => {
+      const owner = state.users.find((x) => x.id === s.user_id);
+      return { ...s, customer_name: owner?.fullName || 'ROAR Member', customer_email: owner?.email || '' };
+    });
+    return jsonResponse({ subscriptions: list });
+  }
+  const adminSubPatch = pathname.match(/^\/api\/admin\/subscriptions\/(\d+)$/);
+  if (adminSubPatch && method === 'PATCH') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    const id = Number(adminSubPatch[1]);
+    const idx = (state.subscriptions || []).findIndex((s: any) => Number(s.id) === id);
+    if (idx === -1) return jsonResponse({ error: 'Not found' }, 404);
+    state.subscriptions![idx] = { ...state.subscriptions![idx], ...body };
+    writeState(state);
+    return jsonResponse({ ok: true, subscription: state.subscriptions![idx] });
+  }
+  if (pathname === '/api/admin/gifts/unboxings' && method === 'GET') {
+    const adminCheck = requireStaticAdmin(state, headers);
+    if (!adminCheck.ok) return adminCheck.response;
+    return jsonResponse({ gifts: state.giftUnboxings || [] });
   }
 
   // Personalized Picks & Exchange Rate (Static Parity)

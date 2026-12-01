@@ -31,6 +31,8 @@ import {
   LayoutGrid,
   Link2,
   Lock,
+  Maximize2,
+  Minimize2,
   Music,
   Navigation,
   PackageOpen,
@@ -717,6 +719,24 @@ export const PlayGamesPage: React.FC = () => {
   const floatScrollRef = useRef(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [isCarouselOverflowing, setIsCarouselOverflowing] = useState(true);
+  const [isGameFullscreen, setIsGameFullscreen] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth < 768 && Boolean(gameSlug || searchParams.get('game'))
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (!isGameFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsGameFullscreen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isGameFullscreen]);
 
   const shouldRunCarousel = activeCategory === 'all' || isCarouselOverflowing;
 
@@ -835,6 +855,9 @@ export const PlayGamesPage: React.FC = () => {
       const localHub = loadLocalGameProgressHub();
       saveLocalGameProgressHub({ ...localHub, lastPlayedGame: key });
       navigate(localePath(`/play/${GAME_URL_SLUGS[key]}`), { replace: true });
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setIsGameFullscreen(true);
+      }
       const btn = firstTrackRefs.current[key];
       if (btn) {
         btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -1547,14 +1570,28 @@ export const PlayGamesPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 mt-2.5 sm:mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(0,0.95fr)] gap-3 sm:gap-5 items-start">
         {/* Left Column: Active Game Arena + Daily Check-in */}
         <div className="space-y-3 sm:space-y-4 min-w-0 w-full">
-          <div className="rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-2 sm:p-3 shadow-sm w-full min-w-0 overflow-hidden">
-            <div className="mb-2 pb-2 border-b border-[#202020]/10 dark:border-white/10 space-y-1 min-w-0">
+          <div
+            className={
+              isGameFullscreen
+                ? 'fixed inset-0 z-[85] h-[100dvh] w-screen bg-[#0D1612] text-[#F8F5EF] flex flex-col overflow-hidden rounded-none border-0 p-0'
+                : 'rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-2 sm:p-3 shadow-sm w-full min-w-0 overflow-hidden'
+            }
+          >
+            <div
+              className={
+                isGameFullscreen
+                  ? 'shrink-0 px-2.5 py-1.5 border-b border-white/10 bg-[#0B120F]/95 backdrop-blur-md space-y-1 min-w-0'
+                  : 'mb-2 pb-2 border-b border-[#202020]/10 dark:border-white/10 space-y-1 min-w-0'
+              }
+            >
               {/* Row 1: Single-line Title + Ultra-compact Icon Controls */}
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <h2
                     title={lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
-                    className="font-serif text-[14px] sm:text-[15px] font-bold text-[#111111] dark:text-[#F8F5EF] leading-tight truncate"
+                    className={`font-serif text-[14px] sm:text-[15px] font-bold leading-tight truncate ${
+                      isGameFullscreen ? 'text-[#F8F5EF]' : 'text-[#111111] dark:text-[#F8F5EF]'
+                    }`}
                   >
                     {lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
                   </h2>
@@ -1579,7 +1616,9 @@ export const PlayGamesPage: React.FC = () => {
                     className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors cursor-pointer ${
                       sfxMuted
                         ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
-                        : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#00552B] dark:text-[#C6A667] hover:border-[#00552B] dark:hover:border-[#C6A667]'
+                        : isGameFullscreen
+                          ? 'border-white/15 bg-white/5 text-[#C6A667] hover:border-[#C6A667]'
+                          : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#00552B] dark:text-[#C6A667] hover:border-[#00552B] dark:hover:border-[#C6A667]'
                     }`}
                   >
                     {sfxMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -1593,113 +1632,174 @@ export const PlayGamesPage: React.FC = () => {
                     className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors cursor-pointer ${
                       lofiOn
                         ? 'border-[#C6A667] bg-[#C6A667]/20 text-[#8C6D32] dark:text-[#FDE68A]'
-                        : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:border-[#00552B] dark:hover:border-[#C6A667]'
+                        : isGameFullscreen
+                          ? 'border-white/15 bg-white/5 text-white/75 hover:border-[#C6A667]'
+                          : 'border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:border-[#00552B] dark:hover:border-[#C6A667]'
                     }`}
                   >
                     <Music className="w-3.5 h-3.5" />
                   </button>
 
+                  {!isGameFullscreen && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyGameLink(
+                          activeGame,
+                          lang === 'en' ? currentConfig.title_en : currentConfig.title_vi
+                        )
+                      }
+                      title={t('Sao chép liên kết game', 'Copy game link')}
+                      aria-label={t('Sao chép liên kết game', 'Copy game link')}
+                      className="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-md border border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer"
+                    >
+                      {copiedGameKey === activeGame ? (
+                        <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#7CE0A8]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                      )}
+                    </button>
+                  )}
+
+                  {!isGameFullscreen && (
+                    <button
+                      type="button"
+                      onClick={() => setDuelComposerOpen((open) => !open)}
+                      title={t('Tạo kèo thách đấu 1v1', 'Create 1v1 Duel')}
+                      className={`inline-flex items-center gap-1 h-7 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                        duelComposerOpen
+                          ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
+                          : 'border-[#C6A667]/45 bg-[#C6A667]/12 text-[#8C6D32] dark:text-[#FDE68A] hover:bg-[#C6A667]/22'
+                      }`}
+                    >
+                      <Swords className="w-3 h-3 shrink-0" />
+                      <span>1v1</span>
+                    </button>
+                  )}
+
+                  {isGameFullscreen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        gameSound.tick();
+                        setArmoryOpen(true);
+                      }}
+                      title={t('Kho Trang Bị', 'Armory')}
+                      className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[#C6A667]/45 bg-[#003D25] text-[#FDE68A] text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      <Swords className="w-3 h-3 text-[#C6A667]" />
+                      <span>×{armoryBuffs.scoreMultiplier.toFixed(1)}</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() =>
-                      handleCopyGameLink(
-                        activeGame,
-                        lang === 'en' ? currentConfig.title_en : currentConfig.title_vi
-                      )
-                    }
-                    title={t('Sao chép liên kết game', 'Copy game link')}
-                    aria-label={t('Sao chép liên kết game', 'Copy game link')}
-                    className="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-md border border-[#202020]/12 dark:border-white/12 bg-[#F8F5EF] dark:bg-[#0E1512] hover:border-[#00552B] dark:hover:border-[#C6A667] text-[#202020] dark:text-[#F1EFEA] transition-colors cursor-pointer"
+                    onClick={() => {
+                      gameSound.tick();
+                      setIsGameFullscreen((v) => !v);
+                    }}
+                    title={isGameFullscreen ? t('Thoát toàn màn hình', 'Exit fullscreen') : t('Chơi toàn màn hình', 'Play fullscreen')}
+                    aria-label={isGameFullscreen ? t('Thoát toàn màn hình', 'Exit fullscreen') : t('Chơi toàn màn hình', 'Play fullscreen')}
+                    className={`inline-flex items-center justify-center gap-1 h-7 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      isGameFullscreen
+                        ? 'border-red-400/45 bg-red-500/20 text-red-200 hover:bg-red-500/30'
+                        : 'border-[#00552B]/35 dark:border-[#C6A667]/45 bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#FDE68A] hover:bg-[#00552B]/20'
+                    }`}
                   >
-                    {copiedGameKey === activeGame ? (
-                      <Check className="w-3.5 h-3.5 text-[#00552B] dark:text-[#7CE0A8]" />
+                    {isGameFullscreen ? (
+                      <>
+                        <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('Thoát', 'Exit')}</span>
+                      </>
                     ) : (
-                      <Copy className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                      <>
+                        <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                        <span className="hidden xs:inline sm:inline">{t('Full', 'Full')}</span>
+                      </>
                     )}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setDuelComposerOpen((open) => !open)}
-                    title={t('Tạo kèo thách đấu 1v1', 'Create 1v1 Duel')}
-                    className={`inline-flex items-center gap-1 h-7 px-2 rounded-md border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                      duelComposerOpen
-                        ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
-                        : 'border-[#C6A667]/45 bg-[#C6A667]/12 text-[#8C6D32] dark:text-[#FDE68A] hover:bg-[#C6A667]/22'
-                    }`}
-                  >
-                    <Swords className="w-3 h-3 shrink-0" />
-                    <span>1v1</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleShareGameLink(
-                        activeGame,
-                        lang === 'en' ? currentConfig.title_en : currentConfig.title_vi,
-                        lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi
-                      )
-                    }
-                    title={t('Chia sẻ trò chơi', 'Share game')}
-                    aria-label={t('Chia sẻ trò chơi', 'Share game')}
-                    className="inline-flex items-center justify-center w-7 h-7 sm:w-auto sm:px-2 sm:gap-1 rounded-md bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Share2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden md:inline">{t('Chia sẻ', 'Share')}</span>
-                  </button>
+                  {!isGameFullscreen && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleShareGameLink(
+                          activeGame,
+                          lang === 'en' ? currentConfig.title_en : currentConfig.title_vi,
+                          lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi
+                        )
+                      }
+                      title={t('Chia sẻ trò chơi', 'Share game')}
+                      aria-label={t('Chia sẻ trò chơi', 'Share game')}
+                      className="inline-flex items-center justify-center w-7 h-7 sm:w-auto sm:px-2 sm:gap-1 rounded-md bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Share2 className="w-3.5 h-3.5 shrink-0" />
+                      <span className="hidden md:inline">{t('Chia sẻ', 'Share')}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {/* Row 2: Single-line Truncated Subtitle + Inline Compact Armory Loadout Trigger */}
-              <div className="flex items-center justify-between gap-2 min-w-0 text-[11px]">
-                <p
-                  title={lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
-                  className="hidden sm:block text-[#202020]/60 dark:text-[#F1EFEA]/60 truncate min-w-0 flex-1"
-                >
-                  {lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
-                </p>
+              {/* Row 2: Single-line Truncated Subtitle + Inline Compact Armory Loadout Trigger (hidden in mobile fullscreen to maximize canvas height) */}
+              {!isGameFullscreen && (
+                <div className="flex items-center justify-between gap-2 min-w-0 text-[11px]">
+                  <p
+                    title={lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
+                    className="hidden sm:block text-[#202020]/60 dark:text-[#F1EFEA]/60 truncate min-w-0 flex-1"
+                  >
+                    {lang === 'en' ? currentConfig.subtitle_en : currentConfig.subtitle_vi}
+                  </p>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    gameSound.tick();
-                    setArmoryOpen(true);
-                  }}
-                  title={t('Mở Kho Vũ Khí, Giáp & Cửa Hàng Vật Phẩm ROAR', 'Open ROAR Armory & Item Shop')}
-                  className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-1.5 px-2 py-0.5 rounded-md bg-[#003D25]/90 hover:bg-[#00552B] text-[#FDE68A] border border-[#C6A667]/40 text-[10.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                    <Swords className="w-3 h-3 text-[#C6A667] shrink-0" />
-                    <span className="truncate max-w-[140px]">
-                      {lang === 'en' ? armoryBuffs.equippedWeapon.nameEn : armoryBuffs.equippedWeapon.nameVi}
-                    </span>
-                    <span className="text-[#C6A667]/60">·</span>
-                    <span className="font-mono font-bold text-[#7CE0A8] tabular-nums">
-                      ×{armoryBuffs.scoreMultiplier.toFixed(2)}
-                    </span>
-                    {armoryState.armedConsumables.length > 0 && (
-                      <span className="text-amber-300 font-bold">
-                        +{armoryState.armedConsumables.length}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameSound.tick();
+                      setArmoryOpen(true);
+                    }}
+                    title={t('Mở Kho Vũ Khí, Giáp & Cửa Hàng Vật Phẩm ROAR', 'Open ROAR Armory & Item Shop')}
+                    className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-1.5 px-2 py-0.5 rounded-md bg-[#003D25]/90 hover:bg-[#00552B] text-[#FDE68A] border border-[#C6A667]/40 text-[10.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                      <Swords className="w-3 h-3 text-[#C6A667] shrink-0" />
+                      <span className="truncate max-w-[140px]">
+                        {lang === 'en' ? armoryBuffs.equippedWeapon.nameEn : armoryBuffs.equippedWeapon.nameVi}
                       </span>
-                    )}
-                  </span>
-                  <span className="text-[#C6A667] font-bold pl-1 border-l border-[#C6A667]/30">
-                    {t('Trang bị', 'Armory')}
-                  </span>
-                </button>
-              </div>
+                      <span className="text-[#C6A667]/60">·</span>
+                      <span className="font-mono font-bold text-[#7CE0A8] tabular-nums">
+                        ×{armoryBuffs.scoreMultiplier.toFixed(2)}
+                      </span>
+                      {armoryState.armedConsumables.length > 0 && (
+                        <span className="text-amber-300 font-bold">
+                          +{armoryState.armedConsumables.length}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[#C6A667] font-bold pl-1 border-l border-[#C6A667]/30">
+                      {t('Trang bị', 'Armory')}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
 
-            <GameDuelChallengeBanner
-              activeGame={activeGame}
-              gameTitle={lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
-              myBestScore={gameProgressMap[activeGame]?.best_score || 0}
-              incomingDuel={incomingDuel}
-              onDismissDuel={() => setDuelDismissed(true)}
-              composerOpen={duelComposerOpen}
-              onCloseComposer={() => setDuelComposerOpen(false)}
-            />
+            <div
+              className={
+                isGameFullscreen
+                  ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain px-1.5 sm:px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col justify-start'
+                  : 'min-w-0'
+              }
+            >
+            {!isGameFullscreen && (
+              <GameDuelChallengeBanner
+                activeGame={activeGame}
+                gameTitle={lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}
+                myBestScore={gameProgressMap[activeGame]?.best_score || 0}
+                incomingDuel={incomingDuel}
+                onDismissDuel={() => setDuelDismissed(true)}
+                composerOpen={duelComposerOpen}
+                onCloseComposer={() => setDuelComposerOpen(false)}
+              />
+            )}
 
             <GameStageErrorBoundary gameKey={activeGame} lang={lang}>
             <React.Suspense
@@ -2869,24 +2969,27 @@ export const PlayGamesPage: React.FC = () => {
             )}
             </React.Suspense>
             </GameStageErrorBoundary>
+            </div>
 
             {/* Always-Visible Mobile & Desktop Social Share Bar for Active Game */}
-            <div className="mt-3 pt-3 border-t border-[#202020]/10 dark:border-white/10">
-              <SocialShareBar
-                lang={lang}
-                label={t('Chia sẻ game & rủ bạn săn quà:', 'Share game with friends:')}
-                onNotify={showToast}
-                payload={{
-                  url: getGameShareUrl(activeGame),
-                  title: `ROAR COFFEE® — ${lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}`,
-                  text:
-                    lang === 'en'
-                      ? `Play ${currentConfig.title_en} at ROAR COFFEE® and win real specialty coffee rewards!`
-                      : `Chơi ngay ${currentConfig.title_vi} tại ROAR COFFEE® săn quà cà phê đặc sản miễn phí!`,
-                  hashtags: ['ROARCOFFEE', 'RoarPlayAndWin', 'CaPheVietNam'],
-                }}
-              />
-            </div>
+            {!isGameFullscreen && (
+              <div className="mt-3 pt-3 border-t border-[#202020]/10 dark:border-white/10">
+                <SocialShareBar
+                  lang={lang}
+                  label={t('Chia sẻ game & rủ bạn săn quà:', 'Share game with friends:')}
+                  onNotify={showToast}
+                  payload={{
+                    url: getGameShareUrl(activeGame),
+                    title: `ROAR COFFEE® — ${lang === 'en' ? currentConfig.title_en : currentConfig.title_vi}`,
+                    text:
+                      lang === 'en'
+                        ? `Play ${currentConfig.title_en} at ROAR COFFEE® and win real specialty coffee rewards!`
+                        : `Chơi ngay ${currentConfig.title_vi} tại ROAR COFFEE® săn quà cà phê đặc sản miễn phí!`,
+                    hashtags: ['ROARCOFFEE', 'RoarPlayAndWin', 'CaPheVietNam'],
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Community Referral & Viral Squad Growth Hub */}

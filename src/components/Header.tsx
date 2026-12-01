@@ -1200,12 +1200,12 @@ export const Header: React.FC = () => {
                   const v = String(raw || '').trim();
                   return /^https?:\/\//i.test(v) ? v : fallback;
                 };
-                const zaloDigits = String(settings.zalo_phone || settings.hotline || '0901234567').replace(/\D/g, '') || '0901234567';
+                const zaloDigits = String(settings.zalo_phone || settings.hotline || '0904313192').replace(/\D/g, '') || '0904313192';
                 const mobileSocials = [
-                  { key: 'facebook', label: 'FB', enabled: settings.social_facebook_enabled !== '0', href: safeUrl(settings.facebook_url, 'https://www.facebook.com/roarcoffeevn') },
+                  { key: 'facebook', label: 'FB', enabled: settings.social_facebook_enabled !== '0', href: safeUrl(settings.facebook_url, 'https://www.facebook.com/RoArCoffee.vn') },
                   { key: 'instagram', label: 'IG', enabled: settings.social_instagram_enabled !== '0', href: safeUrl(settings.instagram_url, 'https://www.instagram.com/roarcoffee.vn') },
                   { key: 'tiktok', label: 'TikTok', enabled: settings.social_tiktok_enabled !== '0', href: safeUrl(settings.tiktok_url, 'https://www.tiktok.com/@roarcoffee.vn') },
-                  { key: 'youtube', label: 'YT', enabled: settings.social_youtube_enabled !== '0', href: safeUrl(settings.youtube_url, 'https://www.youtube.com/@roarcoffeevn') },
+                  { key: 'youtube', label: 'YT', enabled: settings.social_youtube_enabled !== '0', href: safeUrl(settings.youtube_url, 'https://www.youtube.com/@RoArCoffeeShorts') },
                   { key: 'zalo', label: 'Zalo', enabled: settings.social_zalo_enabled !== '0', href: safeUrl(settings.zalo_url, `https://zalo.me/${zaloDigits}`) },
                 ].filter((s) => s.enabled);
                 if (mobileSocials.length === 0) return null;
