@@ -457,14 +457,25 @@ export const Header: React.FC = () => {
 
         {/* Mobile Compact Header (320px–430px & tablet) with centered vertical logo */}
         <div className="lg:hidden relative flex items-center justify-between h-[56px] px-2.5 sm:px-4">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={t('Mở menu điều hướng', 'Open navigation menu')}
-            className="w-10 h-10 flex items-center justify-center text-[#202020] dark:text-[#F1EFEA] cursor-pointer shrink-0 z-10"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0 z-10">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={t('Mở menu điều hướng', 'Open navigation menu')}
+              className="w-9 h-9 flex items-center justify-center text-[#202020] dark:text-[#F1EFEA] cursor-pointer shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              aria-label={t('Quét mã QR / bao bì', 'Scan QR / bag barcode')}
+              title={t('Quét mã QR / bao bì', 'Scan QR / bag barcode')}
+              className="w-8 h-8 flex items-center justify-center rounded border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer shrink-0"
+            >
+              <ScanBarcode className="w-4 h-4" />
+            </button>
+          </div>
 
           <Link
             to={localePath('/')}
@@ -482,14 +493,6 @@ export const Header: React.FC = () => {
               className="w-8 h-8 flex items-center justify-center rounded border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
             >
               <Search className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setScannerOpen(true)}
-              aria-label={t('Quét mã bao bì', 'Scan bag barcode')}
-              className="w-8 h-8 flex items-center justify-center rounded border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
-            >
-              <ScanBarcode className="w-4 h-4" />
             </button>
             <button
               type="button"
