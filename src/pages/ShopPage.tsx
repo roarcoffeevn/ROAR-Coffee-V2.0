@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Eye, Gamepad2, Gift, Heart, Printer, Scale, Search, Sparkles, Tag, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Compass, Eye, Gamepad2, Gift, Heart, Printer, Scale, ScanBarcode, Search, Sparkles, Table2, Tag, X } from 'lucide-react';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { GiftVoucherModal } from '../components/GiftVoucherModal';
 import { MediaImage } from '../components/MediaImage';
 import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
@@ -12,6 +13,7 @@ import { type Product, useStore } from '../context/StoreContext';
 import { parseCategoryBanners } from '../lib/categoryBanners';
 import { useCompareProducts } from '../lib/compareStore';
 import { localizeCoffeeType, localizeVariantLabel } from '../lib/i18nHelpers';
+import { isProductTasteMatch, readTasteDna } from '../lib/memberPreferences';
 import { getTierPriceRange, resolveVolumeTier } from '../lib/pricing';
 import { printB2BQuoteSheet, printBrandCatalogue } from '../lib/printDocuments';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
@@ -29,7 +31,7 @@ function normalizeCategoryParam(cat: string | null | undefined): string | null {
 
 export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) => {
   const { lang, t, localePath } = useI18n();
-  const { settings, formatPrice, currency, setCurrency, addToCart, wishlist, toggleWishlist, showToast, activeGameClaims, pendingVoucherCode, setPendingVoucherCode } = useStore();
+  const { user, settings, formatPrice, currency, setCurrency, addToCart, wishlist, toggleWishlist, showToast, activeGameClaims, pendingVoucherCode, setPendingVoucherCode } = useStore();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -51,6 +53,21 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [qvVariantIdx, setQvVariantIdx] = useState(0);
   const [qvQty, setQvQty] = useState(1);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [tasteMatchOnly, setTasteMatchOnly] = useState(false);
+  const [tasteDna, setTasteDna] = useState(() => readTasteDna(user?.id));
+
+  useEffect(() => {
+    setTasteDna(readTasteDna(user?.id));
+    const onDnaUpdate = () => setTasteDna(readTasteDna(user?.id));
+    window.addEventListener('roar:taste-dna-updated', onDnaUpdate);
+    return () => window.removeEventListener('roar:taste-dna-updated', onDnaUpdate);
+  }, [user?.id]);
+
+  const displayedProducts = useMemo(() => {
+    if (!tasteMatchOnly || !tasteDna) return products;
+    return products.filter((p) => isProductTasteMatch(p, tasteDna));
+  }, [products, tasteMatchOnly, tasteDna]);
 
   const handleToggleCompare = (product: Product) => {
     const res = toggleCompareItem(product);
@@ -189,6 +206,23 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             )}
 
             <Link
+              to={localePath('/dat-nhanh')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#00552B]/25 dark:border-[#C6A667]/30 bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667] text-[11px] sm:text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
+            >
+              <Table2 className="w-3.5 h-3.5" />
+              <span>{t('Đặt nhanh 1 trang', 'Quick Order')}</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] text-[11px] sm:text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ScanBarcode className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+              <span>{t('Quét mã bao bì', 'Scan Bag')}</span>
+            </button>
+
+            <Link
               to={localePath('/coffee-lab?tab=quiz')}
               className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#00552B]/25 dark:border-[#C6A667]/30 bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
             >
@@ -198,7 +232,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
             <Link
               to={localePath('/coffee-lab?tab=wheel')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
+              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
             >
               <Compass className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
               <span>{t('Bánh xe hương vị', 'Flavor Wheel')}</span>
@@ -253,7 +287,32 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
           ))}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {category !== 'green_bean' && (
+            tasteDna ? (
+              <button
+                type="button"
+                onClick={() => setTasteMatchOnly((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] xl:text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                  tasteMatchOnly
+                    ? 'bg-[#00552B] text-white border-[#00552B]'
+                    : 'bg-white dark:bg-[#16221C] border-[#00552B]/30 dark:border-[#C6A667]/35 text-[#00552B] dark:text-[#C6A667]'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{t('Hợp gu của tôi', 'My Taste DNA')}</span>
+              </button>
+            ) : (
+              <Link
+                to={localePath('/account')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:border-[#00552B] whitespace-nowrap"
+              >
+                <Sparkles className="w-3 h-3 text-[#C6A667]" />
+                <span>{t('Lưu gu của bạn', 'Set Taste DNA')}</span>
+              </Link>
+            )
+          )}
+
           {category !== 'green_bean' && (
             <select
               value={mascotFilter}
@@ -558,7 +617,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
           );
         }
 
-        if (products.length === 0) {
+        if (displayedProducts.length === 0) {
           return (
             <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-12 text-center space-y-3">
               <p className="text-base font-medium text-[#202020] dark:text-[#F1EFEA]">
@@ -570,6 +629,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                   setCategory('all');
                   setSearch('');
                   setMascotFilter('');
+                  setTasteMatchOnly(false);
                   setGcTypeFilter('all');
                   setGcScreenFilter('all');
                   setGcProcFilter('all');
@@ -584,8 +644,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
         return (
           <div className={gridClass}>
-            {products.map((p, idx) => {
+            {displayedProducts.map((p, idx) => {
               const wished = wishlist.includes(p.slug);
+              const tasteMatched = isProductTasteMatch(p, tasteDna);
               const isDripBag = p.category === 'drip_bag' && Array.isArray(p.variants) && p.variants.length > 0;
               const selectedDripIdx = isDripBag ? Math.min(variantByProduct[p.id] ?? 0, p.variants.length - 1) : 0;
               const activeDripVar = isDripBag ? p.variants[selectedDripIdx] : null;
@@ -651,6 +712,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                         </span>
                         <span>·</span>
                         <span className="truncate">{localizeCoffeeType(p.coffee_type, lang)}</span>
+                        {tasteMatched && (
+                          <span className="ml-auto text-[10px] font-sans font-bold text-[#00552B] dark:text-[#C6A667]">
+                            ★ {t('Chuẩn gu', 'Match')}
+                          </span>
+                        )}
                         {!isAllGrid && p.status === 'configurable_on_request' && (
                           <>
                             <span>·</span>
@@ -1191,6 +1257,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
         initialMode={giftModalMode}
         onClose={() => setGiftModalProduct(null)}
       />
+
+      <BarcodeScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
     </div>
   );
 };

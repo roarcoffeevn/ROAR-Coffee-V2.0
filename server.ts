@@ -1557,6 +1557,40 @@ app.post('/api/account/notifications/read', requireAuth, (req: AuthedRequest, re
   res.json({ ok: true, unreadNotifications: unreadRow.c });
 });
 
+app.delete('/api/account/notifications/:id', requireAuth, (req: AuthedRequest, res) => {
+  const userId = req.authUser!.userId;
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id) || id <= 0) {
+    res.status(400).json({ error: 'Invalid notification ID' });
+    return;
+  }
+  const info = db.prepare('DELETE FROM user_notifications WHERE id = ? AND user_id = ?').run(id, userId);
+  const unreadRow = db
+    .prepare('SELECT COUNT(*) as c FROM user_notifications WHERE user_id = ? AND is_read = 0')
+    .get(userId) as { c: number };
+  res.json({ ok: true, deletedCount: info.changes, unreadNotifications: unreadRow.c, unreadCount: unreadRow.c });
+});
+
+app.post('/api/account/notifications/delete', requireAuth, (req: AuthedRequest, res) => {
+  const userId = req.authUser!.userId;
+  const { notificationId, scope } = req.body || {};
+  let deletedCount = 0;
+  if (notificationId) {
+    const info = db.prepare('DELETE FROM user_notifications WHERE id = ? AND user_id = ?').run(Number(notificationId), userId);
+    deletedCount = info.changes;
+  } else if (scope === 'read') {
+    const info = db.prepare('DELETE FROM user_notifications WHERE user_id = ? AND is_read = 1').run(userId);
+    deletedCount = info.changes;
+  } else if (scope === 'all') {
+    const info = db.prepare('DELETE FROM user_notifications WHERE user_id = ?').run(userId);
+    deletedCount = info.changes;
+  }
+  const unreadRow = db
+    .prepare('SELECT COUNT(*) as c FROM user_notifications WHERE user_id = ? AND is_read = 0')
+    .get(userId) as { c: number };
+  res.json({ ok: true, deletedCount, unreadNotifications: unreadRow.c, unreadCount: unreadRow.c });
+});
+
 // ---------- PUBLIC STOREFRONT & CATALOG ----------
 app.get('/api/site-bootstrap', (_req, res) => {
   const settingsRows = db.prepare('SELECT key, value FROM site_settings').all() as Array<{ key: string; value: string }>;

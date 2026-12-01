@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { TOTAL_GAMES_COUNT } from '../lib/gamesCatalog';
 import {
@@ -20,6 +20,7 @@ import {
   Printer,
   QrCode,
   RefreshCw,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -50,6 +51,12 @@ import {
   getOfficialZaloUrl,
   getRoarBankConfig,
 } from '../lib/vietqr';
+import {
+  buildShareCartUrl,
+  decodeSharedCart,
+  readSavedVatProfile,
+  saveVatProfile,
+} from '../lib/memberPreferences';
 
 interface PaymentMethodOption {
   id: string;
@@ -633,6 +640,9 @@ export const CartPage: React.FC = () => {
   const [previewVoucherType, setPreviewVoucherType] = useState('');
   const [previewVoucherMsg, setPreviewVoucherMsg] = useState('');
   const [deliveryPlan, setDeliveryPlanState] = useState<DeliveryPlan>(() => readDeliveryPlan());
+  const [cartSearchParams, setCartSearchParams] = useSearchParams();
+  const importedShareTokenRef = useRef<string>('');
+  const [copiedCartLink, setCopiedCartLink] = useState(false);
 
   const handleDeliveryPlanChange = (next: DeliveryPlan) => {
     setDeliveryPlanState(next);
@@ -649,6 +659,68 @@ export const CartPage: React.FC = () => {
       .then((list) => setPromoList(list || []))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const token = cartSearchParams.get('share_cart');
+    if (!token || importedShareTokenRef.current === token) return;
+    importedShareTokenRef.current = token;
+    const entries = decodeSharedCart(token);
+    if (entries.length === 0) return;
+    fetchProductsWithFallback(new URLSearchParams())
+      .then((allProducts) => {
+        const bySlug = new Map((allProducts || []).map((p) => [p.slug, p]));
+        let addedCount = 0;
+        for (const entry of entries) {
+          const p = bySlug.get(entry.s);
+          if (!p) continue;
+          const isBulkKg = p.category === 'roasted_beans' || p.category === 'green_bean';
+          const matchedVar = entry.v
+            ? (p.variants || []).find((v) => v.label === entry.v) || p.variants?.[0]
+            : p.variants?.[0];
+          const tier = isBulkKg && p.pricing_tiers?.length ? resolveVolumeTier(p.pricing_tiers, entry.q) : null;
+          addToCart({
+            productId: p.id,
+            slug: p.slug,
+            sku: matchedVar?.sku || p.sku,
+            nameVi: p.name_vi,
+            nameEn: p.name_en,
+            variantLabel: entry.v || matchedVar?.label || (isBulkKg ? `${entry.q} kg` : '250g'),
+            unitPriceVnd: tier ? tier.priceVnd : matchedVar?.priceVnd || p.price_vnd,
+            unitPriceUsd: tier ? tier.priceUsd : matchedVar?.priceUsd || p.price_usd,
+            quantity: entry.q,
+            imageKey: matchedVar?.imageKey || p.image_key,
+            unit: isBulkKg ? 'kg' : 'unit',
+            pricingTiers: isBulkKg ? p.pricing_tiers : undefined,
+          });
+          addedCount += 1;
+        }
+        if (addedCount > 0) {
+          showToast(
+            t(
+              `Đã nạp ${addedCount} sản phẩm từ liên kết giỏ hàng được chia sẻ!`,
+              `Loaded ${addedCount} products from shared cart link!`
+            )
+          );
+        }
+        const next = new URLSearchParams(cartSearchParams);
+        next.delete('share_cart');
+        setCartSearchParams(next, { replace: true });
+      })
+      .catch(() => {});
+  }, [cartSearchParams, setCartSearchParams, addToCart, showToast, t]);
+
+  const handleShareCartLink = async () => {
+    if (cart.length === 0) return;
+    const url = buildShareCartUrl(cart, localePath('/cart'));
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedCartLink(true);
+      showToast(t('Đã sao chép link giỏ hàng! Gửi Zalo / Email để duyệt đơn nhanh.', 'Copied shareable cart link!'));
+      window.setTimeout(() => setCopiedCartLink(false), 2600);
+    } catch {
+      showToast(url);
+    }
+  };
 
   useEffect(() => {
     if (pendingVoucherCode && !voucherInput) {
@@ -815,7 +887,17 @@ export const CartPage: React.FC = () => {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {cart.length > 0 && (
+            <button
+              type="button"
+              onClick={handleShareCartLink}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#00552B]/30 dark:border-[#C6A667]/35 bg-white dark:bg-[#16221C] text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B] hover:text-white dark:hover:bg-[#C6A667] dark:hover:text-[#111111] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {copiedCartLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copiedCartLink ? t('Đã chép link giỏ', 'Link Copied') : t('Chia sẻ link giỏ hàng', 'Share Cart Link')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setCurrency(currency === 'VND' ? 'USD' : 'VND')}
@@ -1328,11 +1410,15 @@ export const CheckoutPage: React.FC = () => {
   const [shippingAddress, setShippingAddress] = useState(defaultAddr?.addressLine || '');
   const [paymentMethod, setPaymentMethod] = useState('vietqr');
   const [notes, setNotes] = useState('');
+  const [preferredDeliveryDate, setPreferredDeliveryDate] = useState('');
+  const [deliveryTimeSlot, setDeliveryTimeSlot] = useState<'' | 'morning' | 'afternoon' | 'evening'>('');
+  const savedVatProfile = useMemo(() => readSavedVatProfile(user?.id), [user?.id]);
   const [requireInvoice, setRequireInvoice] = useState(false);
-  const [invoiceCompanyName, setInvoiceCompanyName] = useState(user?.companyName || '');
-  const [invoiceTaxId, setInvoiceTaxId] = useState('');
-  const [invoiceCompanyAddress, setInvoiceCompanyAddress] = useState('');
-  const [invoiceEmail, setInvoiceEmail] = useState(user?.email || '');
+  const [invoiceCompanyName, setInvoiceCompanyName] = useState(savedVatProfile?.companyName || user?.companyName || '');
+  const [invoiceTaxId, setInvoiceTaxId] = useState(savedVatProfile?.taxId || '');
+  const [invoiceCompanyAddress, setInvoiceCompanyAddress] = useState(savedVatProfile?.companyAddress || '');
+  const [invoiceEmail, setInvoiceEmail] = useState(savedVatProfile?.invoiceEmail || user?.email || '');
+  const [saveVatForNext, setSaveVatForNext] = useState(true);
 
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherDiscount, setVoucherDiscount] = useState(0);
@@ -1517,7 +1603,17 @@ export const CheckoutPage: React.FC = () => {
         deliveryPlan === 'once'
           ? ''
           : `[Giao định kỳ -10%: ${getDeliveryPlanLabel(deliveryPlan, 'vi')}]`;
-      const submittedNotes = [notes.trim(), planNote].filter(Boolean).join(' | ');
+      const slotLabelMap: Record<string, string> = {
+        morning: 'Sáng (08:00–12:00)',
+        afternoon: 'Chiều (13:00–17:00)',
+        evening: 'Tối (18:00–21:00)',
+      };
+      const scheduleParts = [
+        preferredDeliveryDate ? `Ngày ${preferredDeliveryDate}` : '',
+        deliveryTimeSlot ? slotLabelMap[deliveryTimeSlot] : '',
+      ].filter(Boolean);
+      const scheduleNote = scheduleParts.length > 0 ? `[Hẹn giao: ${scheduleParts.join(' · ')}]` : '';
+      const submittedNotes = [notes.trim(), scheduleNote, planNote].filter(Boolean).join(' | ');
       const res = await apiFetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1560,6 +1656,14 @@ export const CheckoutPage: React.FC = () => {
       }));
       const d = await res.json();
       if (res.ok) {
+        if (requireInvoice && saveVatForNext && invoiceCompanyName.trim() && invoiceTaxId.trim()) {
+          saveVatProfile(user?.id, {
+            companyName: invoiceCompanyName,
+            taxId: invoiceTaxId,
+            companyAddress: invoiceCompanyAddress,
+            invoiceEmail: invoiceEmail || customerEmail,
+          });
+        }
         if (voucherCode.trim()) {
           markRoarCubeVoucherUsed(voucherCode.trim(), d.order?.orderNumber || '').catch(() => {});
         }
@@ -1797,6 +1901,49 @@ export const CheckoutPage: React.FC = () => {
               <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">{t('Địa chỉ nhận hàng chi tiết *', 'Full Delivery Address *')}</label>
               <input type="text" required value={shippingAddress} onChange={(e) => setShippingAddress(e.target.value)} className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2" />
             </div>
+            {/* Preferred Delivery Date & Time Slot */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-sm">
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">
+                  <Calendar className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                  <span>{t('Hẹn ngày nhận hàng (tùy chọn)', 'Preferred Delivery Date (optional)')}</span>
+                </label>
+                <input
+                  type="date"
+                  min={new Date().toISOString().slice(0, 10)}
+                  value={preferredDeliveryDate}
+                  onChange={(e) => setPreferredDeliveryDate(e.target.value)}
+                  className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">
+                  <Clock className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667]" />
+                  <span>{t('Khung giờ giao hàng', 'Delivery Time Window')}</span>
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {([
+                    { id: 'morning', vi: 'Sáng 8–12h', en: '8am–12pm' },
+                    { id: 'afternoon', vi: 'Chiều 13–17h', en: '1pm–5pm' },
+                    { id: 'evening', vi: 'Tối 18–21h', en: '6pm–9pm' },
+                  ] as const).map((slot) => (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => setDeliveryTimeSlot(deliveryTimeSlot === slot.id ? '' : slot.id)}
+                      className={`py-2 px-1.5 rounded border text-[11px] font-semibold cursor-pointer transition-colors ${
+                        deliveryTimeSlot === slot.id
+                          ? 'bg-[#00552B] text-white border-[#00552B]'
+                          : 'bg-white dark:bg-[#0E1512] border-[#202020]/15 dark:border-white/15 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]'
+                      }`}
+                    >
+                      {t(slot.vi, slot.en)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             <div className="text-sm">
               <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">{t('Ghi chú đơn hàng', 'Order Notes')}</label>
               <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2" />
@@ -1829,8 +1976,15 @@ export const CheckoutPage: React.FC = () => {
                   onChange={(e) => {
                     const checked = e.target.checked;
                     setRequireInvoice(checked);
-                    if (checked && !invoiceEmail && customerEmail) {
-                      setInvoiceEmail(customerEmail);
+                    if (checked) {
+                      if (savedVatProfile) {
+                        if (!invoiceCompanyName) setInvoiceCompanyName(savedVatProfile.companyName);
+                        if (!invoiceTaxId) setInvoiceTaxId(savedVatProfile.taxId);
+                        if (!invoiceCompanyAddress) setInvoiceCompanyAddress(savedVatProfile.companyAddress);
+                        if (!invoiceEmail) setInvoiceEmail(savedVatProfile.invoiceEmail || customerEmail);
+                      } else if (!invoiceEmail && customerEmail) {
+                        setInvoiceEmail(customerEmail);
+                      }
                     }
                   }}
                   className="w-4 h-4 accent-[#00552B] rounded cursor-pointer"
@@ -1843,6 +1997,27 @@ export const CheckoutPage: React.FC = () => {
 
             {requireInvoice && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#202020]/10 dark:border-white/10 text-sm">
+                {savedVatProfile && (
+                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#00552B]/8 dark:bg-[#C6A667]/12 border border-[#00552B]/20 dark:border-[#C6A667]/25 text-xs">
+                    <span className="text-[#003D25] dark:text-[#F3D79B] font-medium truncate">
+                      {t('Hồ sơ VAT đã lưu:', 'Saved VAT profile:')}{' '}
+                      <strong className="font-semibold">{savedVatProfile.companyName}</strong> ({savedVatProfile.taxId})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInvoiceCompanyName(savedVatProfile.companyName);
+                        setInvoiceTaxId(savedVatProfile.taxId);
+                        setInvoiceCompanyAddress(savedVatProfile.companyAddress);
+                        setInvoiceEmail(savedVatProfile.invoiceEmail || customerEmail);
+                        showToast(t('Đã điền thông tin VAT đã lưu!', 'Filled saved VAT info!'));
+                      }}
+                      className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] hover:underline cursor-pointer shrink-0"
+                    >
+                      {t('Điền lại hồ sơ đã lưu', 'Apply Saved')}
+                    </button>
+                  </div>
+                )}
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 mb-1">
                     {t('Tên công ty / Đơn vị xuất hóa đơn *', 'Company / Organization Name *')}
@@ -1894,6 +2069,23 @@ export const CheckoutPage: React.FC = () => {
                     placeholder={t('Số nhà, Đường, Phường/Xã, Quận/Huyện, Tỉnh/TP', 'Street, Ward, District, City')}
                     className="w-full bg-white dark:bg-[#0E1512] border border-[#202020]/15 dark:border-white/15 rounded px-3 py-2"
                   />
+                </div>
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#202020]/80 dark:text-[#F1EFEA]/80 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={saveVatForNext}
+                      onChange={(e) => setSaveVatForNext(e.target.checked)}
+                      className="w-3.5 h-3.5 accent-[#00552B] rounded cursor-pointer"
+                    />
+                    <span>{t('Lưu hồ sơ VAT này cho các lần đặt hàng sau', 'Save VAT profile for future orders')}</span>
+                  </label>
+                  <Link
+                    to={localePath('/account?tab=profile')}
+                    className="text-[11px] font-medium text-[#00552B] dark:text-[#C6A667] hover:underline"
+                  >
+                    {t('Quản lý trong Tài khoản →', 'Manage in Account →')}
+                  </Link>
                 </div>
               </div>
             )}

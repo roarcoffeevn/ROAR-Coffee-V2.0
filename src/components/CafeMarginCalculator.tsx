@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { Calculator, Coffee, FileText, PackageCheck, ShoppingBag, TrendingUp } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Calculator, Check, Coffee, ExternalLink, FileText, PackageCheck, Share2, ShoppingBag, TrendingUp } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { resolveVolumeTier } from '../lib/pricing';
@@ -11,6 +12,7 @@ import { B2BInquiryModal } from './B2BInquiryModal';
 interface CafeMarginCalculatorProps {
   product?: Product;
   products?: Product[];
+  standalone?: boolean;
 }
 
 function parseWeightGrams(label?: string): number | null {
@@ -84,9 +86,10 @@ function estimateRetailPerKgPricing(p: Product, monthlyKg: number) {
   return { priceVnd, priceUsd, labelVi, labelEn, discountPct, packNoteVi, packNoteEn };
 }
 
-export const CafeMarginCalculator: React.FC<CafeMarginCalculatorProps> = ({ product, products = [] }) => {
-  const { lang, t } = useI18n();
+export const CafeMarginCalculator: React.FC<CafeMarginCalculatorProps> = ({ product, products = [], standalone = false }) => {
+  const { lang, t, localePath } = useI18n();
   const { addToCart, formatPrice, showToast, settings } = useStore();
+  const [searchParams] = useSearchParams();
 
   const roastedBeanCatalog = useMemo(() => {
     if (product) return [product];
@@ -111,7 +114,7 @@ export const CafeMarginCalculator: React.FC<CafeMarginCalculatorProps> = ({ prod
   );
 
   const [selectedSlug, setSelectedSlug] = useState<string>(
-    product?.slug || roastedBeanCatalog[0]?.slug || ''
+    searchParams.get('sku') || product?.slug || roastedBeanCatalog[0]?.slug || ''
   );
 
   const activeProduct = useMemo(() => {
@@ -119,15 +122,74 @@ export const CafeMarginCalculator: React.FC<CafeMarginCalculatorProps> = ({ prod
     return roastedBeanCatalog.find((p) => p.slug === selectedSlug) || roastedBeanCatalog[0] || null;
   }, [product, roastedBeanCatalog, selectedSlug]);
 
-  const [cafeName, setCafeName] = useState('');
-  const [cupsPerDay, setCupsPerDay] = useState(80);
-  const [doseG, setDoseG] = useState(20);
-  const [menuPriceVnd, setMenuPriceVnd] = useState(32000);
-  const [extraCostPerCupVnd, setExtraCostPerCupVnd] = useState(5500);
-  const [monthlyFixedCostVnd, setMonthlyFixedCostVnd] = useState(18000000);
+  const readNumParam = (key: string, fallback: number, min: number, max: number) => {
+    const raw = searchParams.get(key);
+    if (!raw) return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  };
+
+  const [cafeName, setCafeName] = useState(() => searchParams.get('cafe') || '');
+  const [cupsPerDay, setCupsPerDay] = useState(() => readNumParam('cups', 80, 20, 500));
+  const [doseG, setDoseG] = useState(() => readNumParam('dose', 20, 14, 30));
+  const [menuPriceVnd, setMenuPriceVnd] = useState(() => readNumParam('price', 32000, 15000, 150000));
+  const [extraCostPerCupVnd, setExtraCostPerCupVnd] = useState(() => readNumParam('extra', 5500, 0, 50000));
+  const [monthlyFixedCostVnd, setMonthlyFixedCostVnd] = useState(() => readNumParam('fixed', 18000000, 0, 500000000));
   const [sampleModalOpen, setSampleModalOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+
+  useEffect(() => {
+    const urlSku = searchParams.get('sku');
+    if (urlSku && !product && roastedBeanCatalog.some((p) => p.slug === urlSku)) {
+      setSelectedSlug(urlSku);
+    }
+  }, [searchParams, product, roastedBeanCatalog]);
 
   if (!activeProduct) return null;
+
+  const buildSharePlanUrl = () => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://roarcoffee.vn';
+    const qs = new URLSearchParams();
+    qs.set('sku', activeProduct.slug);
+    qs.set('cups', String(cupsPerDay));
+    qs.set('dose', String(doseG));
+    qs.set('price', String(menuPriceVnd));
+    qs.set('extra', String(extraCostPerCupVnd));
+    qs.set('fixed', String(monthlyFixedCostVnd));
+    if (cafeName.trim()) qs.set('cafe', cafeName.trim().slice(0, 60));
+    const basePath = lang === 'en' ? '/en/cafe-calculator' : '/du-toan-quan-cafe';
+    return `${origin}${basePath}?${qs.toString()}`;
+  };
+
+  const handleSharePlanLink = async () => {
+    const url = buildSharePlanUrl();
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.innerWidth < 768) {
+      try {
+        await navigator.share({
+          title: t(
+            `Dự toán lợi nhuận quán ${cafeName || 'ROAR HORECA'}`,
+            `${cafeName || 'ROAR HORECA'} Café Profit Plan`
+          ),
+          text: t(
+            `Ước tính ${cupsPerDay} ly/ngày · Cost hạt ${formatPrice(beanCostPerCupVnd)}/ly · Hòa vốn ${breakEvenCupsPerDay} ly/ngày`,
+            `${cupsPerDay} cups/day · Bean COGS ${formatPrice(beanCostPerCupVnd)}/cup · Break-even ${breakEvenCupsPerDay} cups/day`
+          ),
+          url,
+        });
+        return;
+      } catch {
+        // fallback copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      showToast(t('Đã sao chép link Dự Toán Quán — gửi Zalo cho cộng sự xem đúng số liệu này!', 'Copied shareable Café Profit Plan link!'));
+      window.setTimeout(() => setShareCopied(false), 2200);
+    } catch {
+      showToast(url);
+    }
+  };
 
   const monthlyKg = Math.max(1, Math.ceil((cupsPerDay * doseG * 30) / 1000));
   const tiers = activeProduct.pricing_tiers || [];
@@ -432,12 +494,29 @@ export const CafeMarginCalculator: React.FC<CafeMarginCalculatorProps> = ({ prod
               </button>
               <button
                 type="button"
+                onClick={handleSharePlanLink}
+                className="px-2.5 py-1.5 rounded-md bg-[#C6A667]/20 hover:bg-[#C6A667]/30 border border-[#C6A667]/50 text-[#FDE68A] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                {shareCopied ? <Check className="w-3 h-3 text-emerald-300" /> : <Share2 className="w-3 h-3" />}
+                <span>{shareCopied ? t('Đã copy link!', 'Link copied!') : t('Chia sẻ link dự toán', 'Share Plan Link')}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setSampleModalOpen(true)}
-                className="px-2.5 py-1.5 rounded-md border border-[#C6A667]/60 hover:bg-[#C6A667]/15 text-[#F8F5EF] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                className="px-2.5 py-1.5 rounded-md border border-white/25 hover:bg-white/10 text-[#F8F5EF] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
               >
                 <PackageCheck className="w-3 h-3 text-[#C6A667]" />
                 <span>{t('Sample Test 3 gu miễn phí', 'Free 3-Gu Sample Kit')}</span>
               </button>
+              {!standalone && (
+                <Link
+                  to={localePath(`/du-toan-quan-cafe?sku=${encodeURIComponent(activeProduct.slug)}&cups=${cupsPerDay}&dose=${doseG}&price=${menuPriceVnd}`)}
+                  className="px-2.5 py-1.5 rounded-md text-white/80 hover:text-[#E6C987] text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  <span>{t('Trang dự toán riêng', 'Full Page')}</span>
+                </Link>
+              )}
             </div>
           </div>
         </div>

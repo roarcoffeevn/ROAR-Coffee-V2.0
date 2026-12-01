@@ -21,6 +21,7 @@ import { SocialShareBar } from '../components/SocialShareBar';
 import { ProductRichDetailSection } from '../components/ProductRichDetailSection';
 import { RoastedGuidelineTastingCard } from '../components/RoastedGuidelineTastingCard';
 import { getProductRichDossier } from '../lib/productRichDetails';
+import { matchVariantIndexByTasteDna, readTasteDna } from '../lib/memberPreferences';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -47,6 +48,7 @@ export const ProductDetailPage: React.FC = () => {
   const [reviews, setReviews] = useState<any[]>([]);
   const [related, setRelated] = useState<Product[]>([]);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [autoMatchedGrind, setAutoMatchedGrind] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -111,7 +113,14 @@ export const ProductDetailPage: React.FC = () => {
         recordRecentlyViewed(d.product);
         setReviews(d.reviews || []);
         setRelated(d.related || []);
-        setSelectedVariantIdx(0);
+        const dnaMatchIdx = matchVariantIndexByTasteDna(d.product.variants, readTasteDna(user?.id));
+        if (dnaMatchIdx >= 0) {
+          setSelectedVariantIdx(dnaMatchIdx);
+          setAutoMatchedGrind(true);
+        } else {
+          setSelectedVariantIdx(0);
+          setAutoMatchedGrind(false);
+        }
         setActiveImageIdx(0);
         trackRecentlyViewed(d.product.slug);
         try {
@@ -825,9 +834,16 @@ export const ProductDetailPage: React.FC = () => {
           ) : (
             product.variants.length > 0 && (
               <div className="space-y-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-[#202020]/70 dark:text-[#F1EFEA]/70 block">
-                  {t('Quy cách & Biến thể', 'Select Packaging / Variant')}
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-[#202020]/70 dark:text-[#F1EFEA]/70 block">
+                    {t('Quy cách & Biến thể', 'Select Packaging / Variant')}
+                  </label>
+                  {autoMatchedGrind && (
+                    <span className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667]">
+                      {t('✓ Tự chọn theo Hồ sơ Khẩu vị của bạn', '✓ Pre-selected from your Taste DNA')}
+                    </span>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {product.variants.map((v, idx) => (
                     <button
@@ -835,6 +851,7 @@ export const ProductDetailPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedVariantIdx(idx);
+                        setAutoMatchedGrind(false);
                         if (v.imageKey) setActiveImageIdx(0);
                       }}
                       className={`min-h-[54px] px-3.5 py-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer ${

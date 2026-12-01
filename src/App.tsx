@@ -56,6 +56,8 @@ const FarmToCupPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'Fa
 const OriginsPage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'OriginsPage');
 const SignatureReservePage = lazyNamedWithRetry(() => import('./pages/StoryPages'), 'SignatureReservePage');
 const AffiliateMiniShopPage = lazyNamedWithRetry(() => import('./pages/AffiliateMiniShopPage'), 'AffiliateMiniShopPage');
+const QuickOrderPage = lazyNamedWithRetry(() => import('./pages/QuickOrderPage'), 'QuickOrderPage');
+const CafeCalculatorPage = lazyNamedWithRetry(() => import('./pages/CafeCalculatorPage'), 'CafeCalculatorPage');
 
 function RouteLoadingFallback() {
   return (
@@ -242,6 +244,10 @@ function renderPublicRoutes() {
     <Route path="category/gift-vouchers" element={<ShopPage defaultCategory="gift_voucher" />} />
     <Route path="category/green-coffee" element={<ShopPage defaultCategory="green_bean" />} />
     <Route path="b2b" element={<PartnersPage />} />
+    <Route path="dat-nhanh" element={<QuickOrderPage />} />
+    <Route path="quick-order" element={<QuickOrderPage />} />
+    <Route path="du-toan-quan-cafe" element={<CafeCalculatorPage />} />
+    <Route path="cafe-calculator" element={<CafeCalculatorPage />} />
     <Route path="track-order" element={<OrderTrackPage />} />
     <Route path="tra-cuu-don-hang" element={<OrderTrackPage />} />
     <Route path="dai-su" element={<AffiliateMiniShopPage />} />

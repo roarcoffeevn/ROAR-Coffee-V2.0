@@ -113,7 +113,8 @@ function hydrateAffiliateProducts(db: any, slugs: string[]) {
   const placeholders = cleanSlugs.map(() => '?').join(',');
   const rows = db
     .prepare(
-      `SELECT id, slug, sku, category, sub_category, name_vi, name_en, short_desc_vi, short_desc_en,
+      `SELECT id, slug, sku, category, sub_category, name_vi, name_en,
+              subtitle_vi, subtitle_en, description_vi, description_en,
               price_vnd, price_usd, image_key, tasting_notes_vi, tasting_notes_en, variants_json, pricing_tiers_json
        FROM products
        WHERE slug IN (${placeholders}) AND status = 'active'`
@@ -126,7 +127,8 @@ function hydrateAffiliateProducts(db: any, slugs: string[]) {
   if (ordered.length < 3) {
     const fallback = db
       .prepare(
-        `SELECT id, slug, sku, category, sub_category, name_vi, name_en, short_desc_vi, short_desc_en,
+        `SELECT id, slug, sku, category, sub_category, name_vi, name_en,
+                subtitle_vi, subtitle_en, description_vi, description_en,
                 price_vnd, price_usd, image_key, tasting_notes_vi, tasting_notes_en, variants_json, pricing_tiers_json
          FROM products
          WHERE status = 'active' AND category IN ('roasted', 'roasted_beans', 'drip_bag', 'instant')
@@ -160,8 +162,12 @@ function hydrateAffiliateProducts(db: any, slugs: string[]) {
       sub_category: p.sub_category,
       name_vi: p.name_vi,
       name_en: p.name_en,
-      short_desc_vi: p.short_desc_vi,
-      short_desc_en: p.short_desc_en,
+      subtitle_vi: p.subtitle_vi || '',
+      subtitle_en: p.subtitle_en || '',
+      description_vi: p.description_vi || '',
+      description_en: p.description_en || '',
+      short_desc_vi: p.subtitle_vi || p.description_vi || '',
+      short_desc_en: p.subtitle_en || p.description_en || '',
       price_vnd: Number(p.price_vnd || 0),
       price_usd: Number(p.price_usd || 0),
       image_key: p.image_key,

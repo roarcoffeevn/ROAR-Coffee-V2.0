@@ -20,6 +20,7 @@ import {
 import { AdminPageEditLink } from '../components/AdminPageEditBar';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
 import { CafeMarginCalculator } from '../components/CafeMarginCalculator';
+import { MultiRecipientGiftingPanel } from '../components/MultiRecipientGiftingPanel';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { printB2BQuoteSheet, printBrandCatalogue } from '../lib/printDocuments';
@@ -231,6 +232,8 @@ export const PartnersPage: React.FC = () => {
       {(allCatalogProducts.length > 0 || b2bProducts.length > 0) && (
         <CafeMarginCalculator products={allCatalogProducts.length > 0 ? allCatalogProducts : b2bProducts} />
       )}
+
+      <MultiRecipientGiftingPanel />
 
       <B2BInquiryModal open={modalOpen} onClose={() => setModalOpen(false)} defaultType={modalType} />
     </div>

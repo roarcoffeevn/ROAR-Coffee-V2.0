@@ -372,7 +372,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         method !== 'GET' &&
         method !== 'HEAD' &&
         urlStr.includes('/api/') &&
-        !urlStr.includes('/api/account/notifications/read') &&
+        !urlStr.includes('/api/account/notifications/') &&
         !urlStr.includes('/api/auth/logout') &&
         !urlStr.includes('/api/ai/chat') &&
         !urlStr.includes('/api/games/progress');

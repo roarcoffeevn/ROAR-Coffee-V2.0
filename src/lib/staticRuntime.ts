@@ -1542,6 +1542,40 @@ export async function handleStaticApiFallback(
     return jsonResponse({ ok: true, unreadCount });
   }
 
+  const notifDeleteMatch = pathname.match(/^\/api\/account\/notifications\/(\d+)$/);
+  if (notifDeleteMatch && method === 'DELETE') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const notifId = Number(notifDeleteMatch[1]);
+    const before = (state.userNotifications || []).length;
+    state.userNotifications = (state.userNotifications || []).filter(
+      (n) => !(n.user_id === u.id && n.id === notifId)
+    );
+    const deletedCount = before - state.userNotifications.length;
+    writeState(state);
+    const unreadCount = state.userNotifications.filter((n) => n.user_id === u.id && !n.is_read).length;
+    return jsonResponse({ ok: true, deletedCount, unreadCount, unreadNotifications: unreadCount });
+  }
+
+  if (pathname === '/api/account/notifications/delete' && method === 'POST') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    const notifId = body.notificationId ? Number(body.notificationId) : null;
+    const scope = String(body.scope || '');
+    const before = (state.userNotifications || []).length;
+    state.userNotifications = (state.userNotifications || []).filter((n) => {
+      if (n.user_id !== u.id) return true;
+      if (notifId) return n.id !== notifId;
+      if (scope === 'read') return !n.is_read;
+      if (scope === 'all') return false;
+      return true;
+    });
+    const deletedCount = before - state.userNotifications.length;
+    writeState(state);
+    const unreadCount = state.userNotifications.filter((n) => n.user_id === u.id && !n.is_read).length;
+    return jsonResponse({ ok: true, deletedCount, unreadCount, unreadNotifications: unreadCount });
+  }
+
   if (pathname === '/api/account/notifications/poll' && method === 'GET') {
     const u = resolveTokenUser(headers, state);
     if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Gamepad2, Gift, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import { Check, Gamepad2, Gift, Minus, Plus, Share2, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
 import { localizeVariantLabel } from '../lib/i18nHelpers';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
+import { buildShareCartUrl } from '../lib/memberPreferences';
 
 const TIER1_FREESHIP_VND = 500000;
 const TIER2_GIFT_VND = 900000;
@@ -601,7 +602,7 @@ export const CartDrawer: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               <Link
                 to={localePath('/cart')}
                 onClick={() => setCartOpen(false)}
@@ -617,6 +618,23 @@ export const CartDrawer: React.FC = () => {
                 {t('Thanh toán', 'Checkout')}
               </Link>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                const url = buildShareCartUrl(cart, localePath('/cart'));
+                navigator.clipboard?.writeText(url).catch(() => {});
+                showToast(
+                  t(
+                    'Đã sao chép link Giỏ Hàng! Gửi qua Zalo để đồng nghiệp/sếp bấm vào nạp nguyên giỏ này.',
+                    'Copied shareable Cart link! Send it so anyone can load this exact cart.'
+                  )
+                );
+              }}
+              className="w-full py-1.5 rounded-lg text-[11.5px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/8 dark:hover:bg-[#C6A667]/12 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>{t('Chia sẻ link giỏ hàng (Gửi Zalo / Duyệt đơn)', 'Share Cart Link')}</span>
+            </button>
           </div>
         )}
       </aside>

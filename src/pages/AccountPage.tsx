@@ -33,10 +33,18 @@ import {
   getOfficialZaloUrl,
   getRoarBankConfig,
 } from '../lib/vietqr';
+import {
+  AdminQuickCommandBar,
+  AffiliateAmbassadorTab,
+  MemberVipDigitalPass,
+  SavedVatProfileCard,
+  SavedWishlistTab,
+  TasteDnaAndGameBadgesCard,
+} from '../components/AccountVipModules';
 
 export const AccountPage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
-  const { user, setAuthSession, clearAuthSession, apiFetch, refreshUser, formatPrice, addToCart, setCartOpen, showToast, vcbRate, settings } = useStore();
+  const { user, setAuthSession, clearAuthSession, apiFetch, refreshUser, formatPrice, addToCart, setCartOpen, showToast, vcbRate, settings, wishlist } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -64,10 +72,13 @@ export const AccountPage: React.FC = () => {
   const [demoCodeHint, setDemoCodeHint] = useState('');
 
   const initialTab = (searchParams.get('tab') as any) || 'dashboard';
-  const [tab, setTab] = useState<'dashboard' | 'wallet' | 'notifications' | 'vouchers' | 'orders' | 'rewards' | 'profile'>(
-    ['dashboard', 'wallet', 'notifications', 'vouchers', 'orders', 'rewards', 'profile'].includes(initialTab) ? initialTab : 'dashboard'
+  const [tab, setTab] = useState<'dashboard' | 'wallet' | 'affiliate' | 'wishlist' | 'notifications' | 'vouchers' | 'orders' | 'rewards' | 'profile'>(
+    ['dashboard', 'wallet', 'affiliate', 'wishlist', 'notifications', 'vouchers', 'orders', 'rewards', 'profile'].includes(initialTab) ? initialTab : 'dashboard'
   );
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'order' | 'promo' | 'event' | 'system'>('all');
+  const [confirmClearAllNotifs, setConfirmClearAllNotifs] = useState(false);
+  const [notifBusy, setNotifBusy] = useState(false);
+  const [subBusyId, setSubBusyId] = useState<number | null>(null);
   const [voucherCat, setVoucherCat] = useState<'all' | 'percent' | 'fixed' | 'free_shipping' | 'game' | 'member'>('all');
   const [ledgerSourceFilter, setLedgerSourceFilter] = useState<'all' | PointsLedgerSource>('all');
   const [refTreeTab, setRefTreeTab] = useState<'f1' | 'f2' | 'policy'>('f1');
@@ -394,7 +405,7 @@ export const AccountPage: React.FC = () => {
 
   useEffect(() => {
     const qTab = searchParams.get('tab');
-    if (qTab && ['dashboard', 'wallet', 'notifications', 'vouchers', 'orders', 'rewards', 'profile'].includes(qTab)) {
+    if (qTab && ['dashboard', 'wallet', 'affiliate', 'wishlist', 'notifications', 'vouchers', 'orders', 'rewards', 'profile'].includes(qTab)) {
       setTab(qTab as any);
     }
   }, [searchParams]);
@@ -463,6 +474,58 @@ export const AccountPage: React.FC = () => {
       if (!notificationId) {
         showToast(t('Đã đánh dấu đã đọc tất cả thông báo', 'Marked all notifications as read'));
       }
+    }
+  };
+
+  const deleteNotifications = async (opts: { notificationId?: number; scope?: 'read' | 'all' }) => {
+    if (notifBusy) return;
+    setNotifBusy(true);
+    try {
+      const res = opts.notificationId
+        ? await apiFetch(`/api/account/notifications/${opts.notificationId}`, { method: 'DELETE' })
+        : await apiFetch('/api/account/notifications/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scope: opts.scope }),
+          });
+      if (res.ok) {
+        setConfirmClearAllNotifs(false);
+        await loadDashboard();
+        await refreshUser();
+        showToast(
+          opts.notificationId
+            ? t('Đã xóa thông báo.', 'Notification deleted.')
+            : opts.scope === 'read'
+            ? t('Đã xóa tất cả thông báo đã đọc.', 'Deleted all read notifications.')
+            : t('Đã xóa toàn bộ thông báo.', 'Cleared all notifications.')
+        );
+      }
+    } finally {
+      setNotifBusy(false);
+    }
+  };
+
+  const updateSubscriptionQuick = async (subId: number, payload: { status?: 'active' | 'paused'; action?: 'deliver_now' }) => {
+    if (subBusyId !== null) return;
+    setSubBusyId(subId);
+    try {
+      const res = await apiFetch(`/api/subscriptions/${subId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        await loadDashboard();
+        showToast(
+          payload.action === 'deliver_now'
+            ? t('Đã xác nhận rang & giao sớm kỳ này!', 'Immediate fresh roast refill scheduled!')
+            : payload.status === 'paused'
+            ? t('Đã tạm dừng gói giao định kỳ.', 'Subscription paused.')
+            : t('Đã kích hoạt lại gói giao định kỳ!', 'Subscription resumed!')
+        );
+      }
+    } finally {
+      setSubBusyId(null);
     }
   };
 
@@ -934,49 +997,39 @@ export const AccountPage: React.FC = () => {
     .filter((o: any) => o.order_status !== 'Cancelled')
     .reduce((sum: number, o: any) => sum + Number(o.total || 0), 0);
 
-  return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
-      {/* Member Header */}
-      <div className="bg-[#003D25] text-white rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-[11px] uppercase tracking-widest text-[#C6A667] font-semibold">
-            {activeTierDisplay} · <span className="font-mono">{user.memberCode}</span>
-          </p>
-          <h1 className="text-xl sm:text-2xl font-bold leading-tight">
-            {t('Xin chào,', 'Welcome back,')} {user.fullName}
-          </h1>
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#F8F5EF]/80">
-            <span>{user.email}</span>
-            {user.emailVerified ? (
-              <span className="inline-flex items-center gap-1 text-[#C6A667]"><UserCheck className="w-3.5 h-3.5" /> {t('Đã xác thực email', 'Email Verified')}</span>
-            ) : (
-              <button type="button" onClick={handleVerifyEmail} className="underline text-[#C6A667] cursor-pointer">
-                {t('Xác thực email ngay', 'Verify Email Now')}
-              </button>
-            )}
-          </div>
-        </div>
+  const walletBalanceVnd = Number(
+    walletData?.wallet?.balance_vnd ?? walletData?.balanceVnd ?? dash?.wallet?.balance_vnd ?? 0
+  );
+  const availablePoints = Number(dash?.points?.available ?? user.points?.available ?? 0);
+  const accumulatedPoints = Number(dash?.points?.available ?? user.points?.available ?? 0) + Number(dash?.points?.redeemed ?? 0);
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="bg-white/10 px-3.5 py-2 rounded-lg border border-white/15">
-            <span className="text-[10.5px] text-[#C6A667] block">{t('Điểm khả dụng', 'Available Points')}</span>
-            <span className="text-xl font-bold font-mono tabular-nums">{dash?.points?.available ?? user.points?.available ?? 0}</span>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-white/25 rounded-lg text-xs font-medium hover:bg-white/10 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" /> {t('Đăng xuất', 'Sign Out')}
-          </button>
-        </div>
-      </div>
+  return (
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-4 sm:space-y-5">
+      {/* 1. Digital VIP Member Pass + QR + Tier Progress */}
+      <MemberVipDigitalPass
+        user={user}
+        activeTierName={activeTierName}
+        activeTierDisplay={activeTierDisplay}
+        availablePoints={availablePoints}
+        accumulatedPoints={accumulatedPoints}
+        lifetimeSpendVnd={lifetimeSpendVnd}
+        walletBalanceVnd={walletBalanceVnd}
+        onVerifyEmail={handleVerifyEmail}
+        onLogout={handleLogout}
+        onOpenWallet={() => switchTab('wallet')}
+        onOpenRewards={() => switchTab('rewards')}
+      />
+
+      {/* 2. Admin Quick Command Bar (Auto-shown only for Admin accounts) */}
+      {user.role === 'admin' && <AdminQuickCommandBar adminRole={user.adminRole} />}
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-1.5 border-b border-[#202020]/10 dark:border-white/10 pb-2.5">
         {[
           { id: 'dashboard', vi: 'Tổng quan', en: 'Dashboard' },
           { id: 'wallet', vi: 'Ví ROAR & Nạp tiền', en: 'ROAR Wallet' },
+          { id: 'affiliate', vi: 'Đại Sứ 8%', en: 'Ambassador 8%' },
+          { id: 'wishlist', vi: 'Đã lưu', en: 'Saved', badge: wishlist.length },
           { id: 'notifications', vi: 'Thông báo', en: 'Notifications', badge: unreadCount },
           { id: 'vouchers', vi: 'Ưu đãi & Voucher', en: 'Offers & Vouchers', badge: dash?.activeVouchers?.length },
           { id: 'orders', vi: 'Đơn hàng', en: 'Orders' },
@@ -1007,8 +1060,21 @@ export const AccountPage: React.FC = () => {
         ))}
       </div>
 
+      {tab === 'wishlist' && <SavedWishlistTab />}
+
+      {tab === 'affiliate' && (
+        <AffiliateAmbassadorTab
+          referralHub={referralHub}
+          onWalletUpdated={() => {
+            loadWallet();
+            loadDashboard();
+            refreshUser();
+          }}
+        />
+      )}
+
       {tab === 'dashboard' && dash && (
-        <div className="space-y-8">
+        <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white dark:bg-[#16221C] p-5 rounded-xl border border-[#202020]/10 dark:border-white/10">
               <span className="text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Điểm khả dụng', 'Available Points')}</span>
@@ -1081,6 +1147,14 @@ export const AccountPage: React.FC = () => {
               </div>
             );
           })()}
+
+          {/* 4. Taste DNA & ROAR Play Achievements */}
+          <TasteDnaAndGameBadgesCard
+            userId={user.id}
+            pointsTotal={accumulatedPoints}
+            ordersCount={dash.orders.length}
+            referralCount={Number(referralHub?.totalF1Invited ?? referralHub?.totalInvited ?? 0)}
+          />
 
           {/* Referral Program & Coffee Subscriptions Hub */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1305,27 +1379,54 @@ export const AccountPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="space-y-2.5">
-                  {mySubscriptions.slice(0, 2).map((sub: any) => (
-                    <div
-                      key={sub.id}
-                      className="p-3.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] flex flex-wrap items-center justify-between gap-2 text-xs"
-                    >
-                      <div>
-                        <p className="font-semibold text-[#202020] dark:text-white">
-                          {lang === 'vi' ? sub.product_name_vi : sub.product_name_en} ({sub.variant_label} × {sub.quantity})
-                        </p>
-                        <p className="text-[#202020]/65 dark:text-white/65 font-mono tabular-nums mt-0.5">
-                          {sub.frequency_days}d · -{sub.discount_pct}% · {t('Kỳ tới:', 'Next:')} {sub.next_delivery_date} · {sub.status}
-                        </p>
-                      </div>
-                      <Link
-                        to={localePath('/subscriptions')}
-                        className="px-3 py-1.5 rounded border border-[#00552B]/30 text-[#00552B] dark:text-[#C6A667] font-semibold hover:bg-[#00552B]/5"
+                  {mySubscriptions.slice(0, 3).map((sub: any) => {
+                    const isPaused = String(sub.status || '').toLowerCase() === 'paused';
+                    const isBusy = subBusyId === sub.id;
+                    return (
+                      <div
+                        key={sub.id}
+                        className="p-3.5 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
-                        {t('Điều chỉnh', 'Manage')}
-                      </Link>
-                    </div>
-                  ))}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#202020] dark:text-white truncate">
+                            {lang === 'vi' ? sub.product_name_vi : sub.product_name_en} ({sub.variant_label} × {sub.quantity})
+                          </p>
+                          <p className="text-[#202020]/65 dark:text-white/65 font-mono tabular-nums mt-0.5">
+                            {sub.frequency_days}d · -{sub.discount_pct}% · {t('Kỳ tới:', 'Next:')} {sub.next_delivery_date} ·{' '}
+                            <span className={isPaused ? 'text-amber-600 dark:text-amber-300 font-bold' : 'text-emerald-700 dark:text-emerald-300 font-bold'}>
+                              {isPaused ? t('Tạm dừng', 'Paused') : t('Đang chạy', 'Active')}
+                            </span>
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {!isPaused && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => updateSubscriptionQuick(sub.id, { action: 'deliver_now' })}
+                              className="px-2.5 py-1.5 rounded bg-[#00552B] hover:bg-[#003D25] text-white font-semibold cursor-pointer disabled:opacity-50"
+                            >
+                              {t('Giao ngay', 'Deliver Now')}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => updateSubscriptionQuick(sub.id, { status: isPaused ? 'active' : 'paused' })}
+                            className="px-2.5 py-1.5 rounded border border-[#202020]/20 dark:border-white/20 text-[#202020] dark:text-[#F1EFEA] font-semibold hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer disabled:opacity-50"
+                          >
+                            {isPaused ? t('Tiếp tục', 'Resume') : t('Tạm dừng', 'Pause')}
+                          </button>
+                          <Link
+                            to={localePath('/subscriptions')}
+                            className="px-2.5 py-1.5 rounded border border-[#00552B]/30 text-[#00552B] dark:text-[#C6A667] font-semibold hover:bg-[#00552B]/5"
+                          >
+                            {t('Chi tiết', 'Edit')}
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1480,8 +1581,8 @@ export const AccountPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
               {[
                 { id: 'all', label: t('Tất cả', 'All') },
                 { id: 'unread', label: `${t('Chưa đọc', 'Unread')} (${unreadCount})` },
@@ -1494,7 +1595,7 @@ export const AccountPage: React.FC = () => {
                   key={flt.id}
                   type="button"
                   onClick={() => setNotifFilter(flt.id as any)}
-                  className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer ${
                     notifFilter === flt.id
                       ? 'bg-[#00552B] text-white'
                       : 'bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020]/75 dark:text-[#F1EFEA]/75'
@@ -1504,38 +1605,87 @@ export const AccountPage: React.FC = () => {
                 </button>
               ))}
             </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={() => markNotificationsRead()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#00552B]/30 dark:border-[#C6A667]/40 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/5 cursor-pointer"
-              >
-                <CheckCheck className="w-3.5 h-3.5" />
-                {t('Đánh dấu đã đọc tất cả', 'Mark All Read')}
-              </button>
-            )}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  disabled={notifBusy}
+                  onClick={() => markNotificationsRead()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#00552B]/30 dark:border-[#C6A667]/40 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-[#00552B]/5 cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span>{t('Đọc tất cả', 'Mark All Read')}</span>
+                </button>
+              )}
+
+              {(dash.notifications || []).some((n: any) => n.is_read) && (
+                <button
+                  type="button"
+                  disabled={notifBusy}
+                  onClick={() => deleteNotifications({ scope: 'read' })}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-semibold text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-red-600 dark:hover:text-red-400 hover:border-red-400/50 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{t('Xóa đã đọc', 'Delete Read')}</span>
+                </button>
+              )}
+
+              {(dash.notifications || []).length > 0 && (
+                confirmClearAllNotifs ? (
+                  <div className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={notifBusy}
+                      onClick={() => deleteNotifications({ scope: 'all' })}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{t('Xác nhận xóa hết', 'Confirm Clear All')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearAllNotifs(false)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 text-xs font-medium cursor-pointer"
+                    >
+                      {t('Hủy', 'Cancel')}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={notifBusy}
+                    onClick={() => setConfirmClearAllNotifs(true)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-400/35 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{t('Xóa tất cả', 'Clear All')}</span>
+                  </button>
+                )
+              )}
+            </div>
           </div>
 
           {filteredNotifications.length === 0 ? (
-            <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-10 text-center space-y-2">
+            <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-8 text-center space-y-2">
               <Bell className="w-8 h-8 mx-auto text-[#202020]/25 dark:text-[#F1EFEA]/25" />
               <p className="text-sm text-[#202020]/65 dark:text-[#F1EFEA]/65">
                 {t('Không có thông báo nào trong mục này.', 'No notifications in this category.')}
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {filteredNotifications.map((n: any) => (
                 <div
                   key={n.id}
                   onClick={() => !n.is_read && markNotificationsRead(n.id)}
-                  className={`rounded-xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors cursor-pointer ${
+                  className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors cursor-pointer ${
                     n.is_read
                       ? 'bg-white dark:bg-[#16221C] border-[#202020]/10 dark:border-white/10'
                       : 'bg-[#F8F5EF] dark:bg-[#192820] border-[#C6A667] ring-1 ring-[#C6A667]/25'
                   }`}
                 >
-                  <div className="space-y-1.5">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-mono font-bold uppercase text-[#00552B] dark:text-[#C6A667]">
                         {n.category === 'order'
@@ -1549,16 +1699,16 @@ export const AccountPage: React.FC = () => {
                           : t('Hệ thống', 'System')}
                       </span>
                       {!n.is_read && (
-                        <span className="px-2 py-0.5 rounded bg-[#C6A667] text-[#111111] text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-[#C6A667] text-[#111111] text-[10px] font-bold">
                           {t('Mới', 'New')}
                         </span>
                       )}
                       <span className="text-[#202020]/50 dark:text-[#F1EFEA]/50 font-mono tabular-nums">{n.created_at}</span>
                     </div>
-                    <h3 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
+                    <h3 className="text-sm sm:text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
                       {lang === 'vi' ? n.title_vi : n.title_en}
                     </h3>
-                    <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
                       {lang === 'vi' ? n.message_vi : n.message_en}
                     </p>
                   </div>
@@ -1570,7 +1720,7 @@ export const AccountPage: React.FC = () => {
                           e.stopPropagation();
                           markNotificationsRead(n.id);
                         }}
-                        className="px-3 py-1.5 text-xs font-medium border border-[#202020]/15 dark:border-white/15 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                        className="px-2.5 py-1.5 text-xs font-medium border border-[#202020]/15 dark:border-white/15 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
                       >
                         {t('Đã đọc', 'Mark Read')}
                       </button>
@@ -1579,11 +1729,24 @@ export const AccountPage: React.FC = () => {
                       <Link
                         to={localePath(n.link_url)}
                         onClick={(e) => e.stopPropagation()}
-                        className="px-3.5 py-1.5 bg-[#00552B] text-white text-xs font-semibold rounded-lg hover:bg-[#003D25]"
+                        className="px-3 py-1.5 bg-[#00552B] text-white text-xs font-semibold rounded-lg hover:bg-[#003D25]"
                       >
                         {t('Xem chi tiết', 'View Detail')}
                       </Link>
                     )}
+                    <button
+                      type="button"
+                      disabled={notifBusy}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteNotifications({ notificationId: n.id });
+                      }}
+                      title={t('Xóa thông báo này', 'Delete notification')}
+                      aria-label={t('Xóa thông báo này', 'Delete notification')}
+                      className="p-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 text-[#202020]/55 dark:text-[#F1EFEA]/55 hover:text-red-600 dark:hover:text-red-400 hover:border-red-400/50 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -2551,6 +2714,12 @@ export const AccountPage: React.FC = () => {
               </button>
             </form>
           </div>
+
+          <SavedVatProfileCard
+            userId={user.id}
+            defaultEmail={user.email}
+            defaultCompany={user.companyName}
+          />
 
           <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-6 space-y-4 text-sm">
             <h2 className="text-lg font-bold flex items-center gap-2"><Shield className="w-4 h-4 text-[#00552B] dark:text-[#C6A667]" /> {t('Quyền riêng tư & Dữ liệu', 'Privacy & Account Deletion')}</h2>

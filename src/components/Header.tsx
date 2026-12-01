@@ -10,6 +10,7 @@ import {
   Menu,
   Monitor,
   Moon,
+  ScanBarcode,
   Search,
   ShoppingBag,
   Sun,
@@ -20,6 +21,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
+import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { MediaImage } from './MediaImage';
 import { PWAInstallButton } from './PWAInstallPrompt';
@@ -147,6 +149,7 @@ export const Header: React.FC = () => {
   const [drawerExpanded, setDrawerExpanded] = useState<string | null>('m-coffee');
   const [drawerSubExpanded, setDrawerSubExpanded] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickbarPaused, setQuickbarPaused] = useState(false);
 
@@ -344,6 +347,16 @@ export const Header: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => setScannerOpen(true)}
+              aria-label={t('Quét mã bao bì EAN-13 / QR lô rang', 'Scan Packaging EAN-13 / Batch QR')}
+              title={t('Quét mã bao bì đặt lại nhanh', 'Scan coffee bag barcode')}
+              className="p-1.5 rounded-md border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667] hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors cursor-pointer"
+            >
+              <ScanBarcode className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={toggleTheme}
               aria-label={
                 themeMode === 'system'
@@ -472,6 +485,14 @@ export const Header: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => setScannerOpen(true)}
+              aria-label={t('Quét mã bao bì', 'Scan bag barcode')}
+              className="w-8 h-8 flex items-center justify-center rounded border border-[#202020]/15 dark:border-white/15 text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+            >
+              <ScanBarcode className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
               onClick={toggleTheme}
               aria-label={
                 themeMode === 'system'
@@ -576,6 +597,7 @@ export const Header: React.FC = () => {
 
         {/* Instant Global Search Command Palette (Desktop Ctrl+K & Mobile) */}
         <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+        <BarcodeScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
 
         {/* Dynamic Desktop Level-2 Mega Menu Dropdown (Managed via Admin CMS) */}
         {activeMegaItem && activeMegaGroups.length > 0 && (() => {
@@ -898,18 +920,18 @@ export const Header: React.FC = () => {
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <Link
-                            to={localePath('/partners')}
+                            to={localePath('/du-toan-quan-cafe')}
                             onClick={closeAll}
                             className="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] text-xs font-bold whitespace-nowrap"
                           >
-                            {t('Nhận Báo Giá', 'Request Quote')}
+                            {t('Dự Toán Quán', 'Cafe Calculator')}
                           </Link>
                           <Link
-                            to={localePath('/oem-export')}
+                            to={localePath('/dat-nhanh')}
                             onClick={closeAll}
                             className="inline-flex items-center justify-center px-3 py-2 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold whitespace-nowrap"
                           >
-                            {t('Gia công OEM', 'OEM / Export')}
+                            {t('Đặt Nhanh Sỉ', 'Quick Order')}
                           </Link>
                         </div>
                       </div>
