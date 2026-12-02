@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Flame, RotateCcw, Share2, ShoppingBag, Sliders } from 'lucide-react';
+import { Check, Download, Flame, RotateCcw, Share2, ShoppingBag, Sliders } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { buildCanonicalShareUrl, copyShareText } from '../lib/socialShare';
@@ -92,7 +92,17 @@ const BEAN_BASES: BeanBase[] = [
 type RoastKey = 'light-med' | 'medium' | 'med-dark' | 'dark';
 type GrindKey = 'whole' | 'phin' | 'espresso' | 'v60';
 type WeightKey = 250 | 500 | 1000;
-type LabelTheme = 'forest' | 'obsidian' | 'ivory';
+type LabelTheme = 'forest' | 'obsidian' | 'ivory' | 'gold';
+type BagEmblemKey = 'crest' | 'tiger' | 'lion' | 'eagle' | 'dragon' | 'gift';
+
+const BAG_EMBLEMS: Array<{ id: BagEmblemKey; vi: string; en: string; mark: string }> = [
+  { id: 'crest', vi: 'Huy hiệu ROAR', en: 'ROAR Crest', mark: 'RC' },
+  { id: 'tiger', vi: 'Hổ Đậm Vị', en: 'Tiger Bold', mark: 'TG' },
+  { id: 'lion', vi: 'Sư Tử Phin', en: 'Lion Phin', mark: 'LN' },
+  { id: 'eagle', vi: 'Đại Bàng Gold', en: 'Eagle Gold', mark: 'EG' },
+  { id: 'dragon', vi: 'Rồng Di Sản', en: 'Dragon Lot', mark: 'DR' },
+  { id: 'gift', vi: 'Quà Doanh Nghiệp', en: 'Corporate Gift', mark: 'VIP' },
+];
 
 const ROAST_OPTIONS: Array<{
   id: RoastKey;
@@ -173,9 +183,11 @@ export const CustomBlendStudio: React.FC = () => {
   const [grind, setGrind] = useState<GrindKey>('phin');
   const [weight, setWeight] = useState<WeightKey>(500);
   const [labelTheme, setLabelTheme] = useState<LabelTheme>('forest');
+  const [bagEmblem, setBagEmblem] = useState<BagEmblemKey>('crest');
   const [blendName, setBlendName] = useState<string>('');
   const [dedication, setDedication] = useState<string>('');
   const [copiedFormula, setCopiedFormula] = useState(false);
+  const [tilt, setTilt] = useState<{ rx: number; ry: number; sx: number; sy: number }>({ rx: 0, ry: 0, sx: 50, sy: 35 });
 
   // Hydrate shared custom blend from URL query params if present
   useEffect(() => {
@@ -563,66 +575,275 @@ export const CustomBlendStudio: React.FC = () => {
           </div>
         </div>
 
-        {/* RIGHT: Live Label Mockup + Sensory Forecast + Checkout */}
+        {/* RIGHT: Interactive 3D Tilt Stand-Up Pouch + Sensory Forecast + Checkout */}
         <div className="lg:col-span-5 p-6 sm:p-8 bg-[#FAF7F0]/65 dark:bg-[#0E1512]/55 flex flex-col justify-between gap-6">
           <div className="space-y-5">
-            {/* Label Theme Selector */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA]">
-                {t('Xem trước nhãn túi in tên riêng', 'Live Custom Bag Label')}
-              </span>
-              <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#202020]/8 dark:bg-white/10">
-                {(['forest', 'obsidian', 'ivory'] as const).map((th) => (
+            {/* Bag Material Theme + Emblem Selector */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#202020] dark:text-[#F1EFEA]">
+                  {t('Túi 3D in tên riêng (rê chuột để xoay)', '3D Custom Pouch (move pointer to tilt)')}
+                </span>
+                <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#202020]/8 dark:bg-white/10">
+                  {(['forest', 'obsidian', 'ivory', 'gold'] as const).map((th) => (
+                    <button
+                      key={th}
+                      type="button"
+                      onClick={() => setLabelTheme(th)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                        labelTheme === th
+                          ? 'bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667]'
+                          : 'text-[#202020]/65 dark:text-[#F1EFEA]/70'
+                      }`}
+                    >
+                      {th === 'forest'
+                        ? t('Xanh', 'Forest')
+                        : th === 'obsidian'
+                          ? t('Đen', 'Black')
+                          : th === 'ivory'
+                            ? t('Kem', 'Ivory')
+                            : t('Vàng', 'Gold')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1">
+                {BAG_EMBLEMS.map((emb) => (
                   <button
-                    key={th}
+                    key={emb.id}
                     type="button"
-                    onClick={() => setLabelTheme(th)}
-                    className={`px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
-                      labelTheme === th
-                        ? 'bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667]'
-                        : 'text-[#202020]/65 dark:text-[#F1EFEA]/70'
+                    onClick={() => setBagEmblem(emb.id)}
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                      bagEmblem === emb.id
+                        ? 'bg-[#00552B] text-white border-[#00552B]'
+                        : 'bg-white dark:bg-[#16221C] border-[#202020]/10 dark:border-white/12 text-[#202020]/70 dark:text-[#F1EFEA]/75 hover:border-[#00552B]'
                     }`}
                   >
-                    {th === 'forest' ? t('Xanh', 'Forest') : th === 'obsidian' ? t('Đen', 'Black') : t('Kem', 'Ivory')}
+                    {isVi ? emb.vi : emb.en}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Bespoke Coffee Bag Label Preview */}
-            <div className={`rounded-xl border ${labelPalette.border} ${labelPalette.bg} ${labelPalette.text} p-5 space-y-4`}>
-              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
-                <span className={`font-bold ${labelPalette.accent}`}>ROAR COFFEE® · BESPOKE LOT</span>
-                <span className={labelPalette.muted}>{computed.formulaCode}</span>
-              </div>
+            {/* Interactive 3D Tilt Stand-Up Coffee Pouch */}
+            <div
+              className="flex justify-center py-1"
+              style={{ perspective: '950px' }}
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const px = (e.clientX - rect.left) / rect.width;
+                const py = (e.clientY - rect.top) / rect.height;
+                setTilt({
+                  rx: Number(((0.5 - py) * 14).toFixed(2)),
+                  ry: Number(((px - 0.5) * 18).toFixed(2)),
+                  sx: Math.round(px * 100),
+                  sy: Math.round(py * 100),
+                });
+              }}
+              onMouseLeave={() => setTilt({ rx: 0, ry: 0, sx: 50, sy: 35 })}
+            >
+              <div
+                className={`relative w-full max-w-[330px] rounded-2xl border overflow-hidden shadow-xl transition-transform duration-150 ease-out ${
+                  labelTheme === 'gold'
+                    ? 'bg-gradient-to-b from-[#2A200D] via-[#1C1508] to-[#120D05] text-[#FBF5E6] border-[#C6A667]/65'
+                    : `${labelPalette.border} ${labelPalette.bg} ${labelPalette.text}`
+                }`}
+                style={{
+                  transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                  transformStyle: 'preserve-3d',
+                }}
+              >
+                {/* Specular metallic reflection overlay */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+                  style={{
+                    background: `radial-gradient(circle at ${tilt.sx}% ${tilt.sy}%, rgba(255,255,255,0.18), transparent 55%)`,
+                  }}
+                />
 
-              <div className="space-y-1 py-2 border-y border-current/12">
-                <p className={`text-[11px] ${labelPalette.muted}`}>
-                  {isVi ? roastMeta.labelVi : roastMeta.labelEn} · {roastMeta.agtron} · {grindLabel}
-                </p>
-                <h3 className="font-serif text-2xl font-bold leading-snug break-words">
-                  {effectiveBlendName}
-                </h3>
-                {dedication.trim() && (
-                  <p className={`text-xs italic ${labelPalette.muted}`}>“{dedication.trim()}”</p>
-                )}
-              </div>
+                {/* Top Heat-Seal Crimp + Tear Notches */}
+                <div className="relative h-5 border-b border-current/15 bg-black/15 flex items-center justify-between px-3">
+                  <span className="w-2 h-0.5 bg-current/35 rounded-full" />
+                  <span className="text-[8px] font-mono tracking-[0.22em] opacity-55 uppercase">
+                    ROASTED FRESH · DAK LAK &amp; CAU DAT
+                  </span>
+                  <span className="w-2 h-0.5 bg-current/35 rounded-full" />
+                </div>
 
-              <div className="space-y-1.5">
-                <p className={`text-xs font-semibold ${labelPalette.accent}`}>
-                  {(isVi ? computed.notesVi : computed.notesEn).join(' · ')}
-                </p>
-                <p className={`text-[11px] font-mono tabular-nums ${labelPalette.muted}`}>
-                  {BEAN_BASES.filter((b) => ratios[b.id] > 0)
-                    .map((b) => `${ratios[b.id]}% ${b.id === 'robusta' ? 'Robusta' : b.id === 'arabica' ? 'Arabica' : b.id === 'culi' ? 'Culi' : 'Anaerobic'}`)
-                    .join(' · ')}
-                </p>
-              </div>
+                {/* One-Way Degassing Valve + Crest Seal */}
+                <div className="px-5 pt-4 pb-5 space-y-3.5 relative">
+                  <div className="flex items-center justify-between text-[10px] font-mono tabular-nums">
+                    <span className={`font-bold ${labelTheme === 'gold' ? 'text-[#E3C482]' : labelPalette.accent}`}>
+                      ROAR COFFEE® · BESPOKE
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        title={t('Van 1 chiều bảo toàn hương', 'One-way aroma valve')}
+                        className="w-4 h-4 rounded-full border border-current/35 flex items-center justify-center opacity-70"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current/45" />
+                      </span>
+                      <span className={labelTheme === 'gold' ? 'text-[#FBF5E6]/70' : labelPalette.muted}>
+                        {computed.formulaCode}
+                      </span>
+                    </div>
+                  </div>
 
-              <div className={`flex items-center justify-between text-[11px] font-mono tabular-nums pt-2 border-t border-current/12 ${labelPalette.muted}`}>
-                <span>NET WT {weight}g</span>
-                <span>~{computed.caffeineMgCup}mg CAFFEINE / CUP</span>
+                  {/* Center Printed Label Frame */}
+                  <div className="rounded-xl border border-current/18 bg-black/10 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-[10px] font-mono ${labelTheme === 'gold' ? 'text-[#E3C482]' : labelPalette.muted}`}>
+                        {isVi ? roastMeta.labelVi : roastMeta.labelEn} · {roastMeta.agtron}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded border border-[#C6A667]/50 text-[9px] font-mono font-bold text-[#C6A667]">
+                        {BAG_EMBLEMS.find((e) => e.id === bagEmblem)?.mark || 'RC'}
+                      </span>
+                    </div>
+
+                    <h3 className="font-serif text-xl sm:text-2xl font-bold leading-snug break-words">
+                      {effectiveBlendName}
+                    </h3>
+                    {dedication.trim() && (
+                      <p className={`text-xs italic ${labelTheme === 'gold' ? 'text-[#FBF5E6]/75' : labelPalette.muted}`}>
+                        “{dedication.trim()}”
+                      </p>
+                    )}
+
+                    <div className="pt-2 border-t border-current/12 space-y-1">
+                      <p className={`text-[11px] font-semibold ${labelTheme === 'gold' ? 'text-[#E3C482]' : labelPalette.accent}`}>
+                        {(isVi ? computed.notesVi : computed.notesEn).join(' · ')}
+                      </p>
+                      <p className={`text-[10px] font-mono tabular-nums ${labelTheme === 'gold' ? 'text-[#FBF5E6]/70' : labelPalette.muted}`}>
+                        {BEAN_BASES.filter((b) => ratios[b.id] > 0)
+                          .map((b) => `${ratios[b.id]}% ${b.id === 'robusta' ? 'Robusta' : b.id === 'arabica' ? 'Arabica' : b.id === 'culi' ? 'Culi' : 'Anaerobic'}`)
+                          .join(' · ')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`flex items-center justify-between text-[10px] font-mono tabular-nums pt-1 ${
+                      labelTheme === 'gold' ? 'text-[#FBF5E6]/70' : labelPalette.muted
+                    }`}
+                  >
+                    <span>NET WT {weight}g · {grindLabel}</span>
+                    <span>~{computed.caffeineMgCup}mg CAF</span>
+                  </div>
+                </div>
+
+                {/* Pouch Bottom Gusset Shadow */}
+                <div className="h-3 bg-gradient-to-t from-black/30 to-transparent" />
               </div>
+            </div>
+
+            {/* Download PNG Mockup Button */}
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 720;
+                    canvas.height = 960;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return;
+
+                    const bgMap: Record<LabelTheme, string> = {
+                      forest: '#003D25',
+                      obsidian: '#141715',
+                      ivory: '#FBF8F1',
+                      gold: '#1E1608',
+                    };
+                    const fgMap: Record<LabelTheme, string> = {
+                      forest: '#F8F5EF',
+                      obsidian: '#F8F5EF',
+                      ivory: '#202020',
+                      gold: '#FBF5E6',
+                    };
+                    const accentMap: Record<LabelTheme, string> = {
+                      forest: '#C6A667',
+                      obsidian: '#C6A667',
+                      ivory: '#00552B',
+                      gold: '#E3C482',
+                    };
+
+                    ctx.fillStyle = '#EFECE4';
+                    ctx.fillRect(0, 0, 720, 960);
+
+                    // Stand-up bag body
+                    ctx.fillStyle = bgMap[labelTheme];
+                    ctx.beginPath();
+                    ctx.roundRect(110, 70, 500, 810, 32);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#C6A667';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    // Top crimp line
+                    ctx.strokeStyle = 'rgba(198,166,103,0.35)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(110, 128);
+                    ctx.lineTo(610, 128);
+                    ctx.stroke();
+
+                    // Brand header
+                    ctx.fillStyle = accentMap[labelTheme];
+                    ctx.font = 'bold 20px monospace';
+                    ctx.fillText('ROAR COFFEE® · BESPOKE LOT', 155, 190);
+
+                    ctx.font = '18px monospace';
+                    ctx.fillText(computed.formulaCode, 155, 224);
+
+                    // Title
+                    ctx.fillStyle = fgMap[labelTheme];
+                    ctx.font = 'bold 42px Georgia, serif';
+                    ctx.fillText(effectiveBlendName.slice(0, 22), 155, 360);
+
+                    if (dedication.trim()) {
+                      ctx.font = 'italic 22px Georgia, serif';
+                      ctx.fillText(`"${dedication.trim().slice(0, 34)}"`, 155, 412);
+                    }
+
+                    // Tasting notes
+                    ctx.fillStyle = accentMap[labelTheme];
+                    ctx.font = 'bold 22px sans-serif';
+                    ctx.fillText((isVi ? computed.notesVi : computed.notesEn).join(' · ').slice(0, 38), 155, 520);
+
+                    // Specs
+                    ctx.fillStyle = fgMap[labelTheme];
+                    ctx.font = '20px monospace';
+                    ctx.fillText(`${isVi ? roastMeta.labelVi : roastMeta.labelEn} · ${roastMeta.agtron}`, 155, 575);
+                    ctx.fillText(
+                      BEAN_BASES.filter((b) => ratios[b.id] > 0)
+                        .map((b) => `${ratios[b.id]}% ${b.id.toUpperCase()}`)
+                        .join(' · '),
+                      155,
+                      620
+                    );
+
+                    // Footer
+                    ctx.fillStyle = accentMap[labelTheme];
+                    ctx.font = 'bold 20px monospace';
+                    ctx.fillText(`NET WT ${weight}g · ${grindLabel}`, 155, 815);
+
+                    const link = document.createElement('a');
+                    link.download = `ROAR-Custom-Bag-${computed.formulaCode}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showToast(t('Đã tải ảnh xem trước túi ROAR 3D!', 'Downloaded ROAR custom bag mockup PNG!'));
+                  } catch {
+                    showToast(t('Không thể xuất ảnh trên trình duyệt này.', 'Could not export image on this browser.'));
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{t('Tải ảnh mockup túi cá nhân hóa (PNG)', 'Download Custom Bag Mockup (PNG)')}</span>
+              </button>
             </div>
 
             {/* Live 5-Axis Sensory Forecast */}

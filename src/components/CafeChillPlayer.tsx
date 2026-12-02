@@ -5,6 +5,7 @@ import {
   Coffee,
   Dices,
   Headphones,
+  Maximize2,
   Moon,
   Music2,
   Pause,
@@ -263,14 +264,28 @@ export const CafeChillPlayer: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              aria-label={t('Thu gọn trình phát nhạc', 'Collapse audio studio')}
-              className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setExpanded(false);
+                  window.dispatchEvent(new CustomEvent('roar-open-focus-lounge'));
+                }}
+                title={t('Mở Phòng Tập Trung Toàn Màn Hình', 'Open Fullscreen Focus Lounge')}
+                aria-label={t('Mở Phòng Tập Trung Toàn Màn Hình', 'Open Fullscreen Focus Lounge')}
+                className="p-1.5 rounded-lg hover:bg-white/15 text-[#C6A667] hover:text-white cursor-pointer"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label={t('Thu gọn trình phát nhạc', 'Collapse audio studio')}
+                className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Studio Mode Switcher */}

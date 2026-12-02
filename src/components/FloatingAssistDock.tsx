@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUp,
+  BellRing,
   Bot,
   CheckCircle2,
   ChevronLeft,
@@ -13,6 +14,7 @@ import {
   Gift,
   Headphones,
   LayoutGrid,
+  Maximize2,
   MessageCircle,
   PackageSearch,
   PhoneCall,
@@ -553,6 +555,36 @@ export const FloatingAssistDock: React.FC = () => {
                       <Headphones className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
                       <span>{t('Nhạc Quán ROAR Chill (14 bản)', 'ROAR Chill Audio (14 tracks)')}</span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHubOpen(false);
+                        window.dispatchEvent(new CustomEvent('roar-open-focus-lounge'));
+                      }}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <Maximize2 className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                        <span>{t('Phòng Tập Trung Sáng ROAR', 'ROAR Morning Focus Lounge')}</span>
+                      </span>
+                      <span className="text-[9px] font-mono font-bold uppercase text-[#00552B] dark:text-[#C6A667]">
+                        25/50m
+                      </span>
+                    </button>
+
+                    <Link
+                      to={localePath('/lich-nhac-giong-noi')}
+                      onMouseEnter={() => prefetchRoute('/lich-nhac-giong-noi')}
+                      onClick={() => setHubOpen(false)}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <BellRing className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                        <span>{t('Lịch Nhắc & Giọng Nói ROAR', 'Smart Voice Reminders')}</span>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 opacity-45" />
+                    </Link>
 
                     <Link
                       to={localePath('/play')}

@@ -10,6 +10,8 @@ import { Header } from './components/Header';
 import { LiveActivityToast } from './components/LiveActivityToast';
 import { MemberPushListener } from './components/MemberPushListener';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { MorningFocusLoungeModal } from './components/MorningFocusLoungeModal';
+import { SmartReminderDaemon } from './components/SmartReminderDaemon';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallPrompt';
 import { UnfinishedOrderReminder } from './components/UnfinishedOrderReminder';
 import { StoreProvider } from './context/StoreContext';
@@ -383,6 +385,12 @@ function renderPublicRoutes() {
     <Route path="badges" element={<CommunityViralPage defaultTab="badges" />} />
     <Route path="huy-hieu" element={<CommunityViralPage defaultTab="badges" />} />
     <Route path="coffee-lab" element={<CoffeeLabPage defaultTab="quiz" />} />
+    <Route path="lich-nhac-giong-noi" element={<CoffeeLabPage defaultTab="reminders" />} />
+    <Route path="voice-reminders" element={<CoffeeLabPage defaultTab="reminders" />} />
+    <Route path="phong-rang-ao" element={<CoffeeLabPage defaultTab="roast" />} />
+    <Route path="roast-lab" element={<CoffeeLabPage defaultTab="roast" />} />
+    <Route path="hom-nay-uong-gi" element={<CoffeeLabPage defaultTab="mood" />} />
+    <Route path="mood-picker" element={<CoffeeLabPage defaultTab="mood" />} />
     <Route path="tim-gu-ca-phe" element={<CoffeeLabPage defaultTab="quiz" />} />
     <Route path="tu-phoi-tron" element={<CoffeeLabPage defaultTab="blend" />} />
     <Route path="custom-blend" element={<CoffeeLabPage defaultTab="blend" />} />
@@ -459,6 +467,8 @@ function AppLayout() {
       <Footer />
       <MobileBottomNav />
       <CafeChillPlayer />
+      <MorningFocusLoungeModal />
+      <SmartReminderDaemon />
       <LiveActivityToast />
       <MemberPushListener />
       <FloatingAssistDock />

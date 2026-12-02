@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Stethoscope } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Compass, Stethoscope } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 
 type MethodId = 'phin' | 'espresso' | 'v60' | 'moka' | 'coldbrew';
@@ -218,12 +218,23 @@ function diagnoseBrew(method: MethodId, symptom: SymptomId): DiagnosisResult {
   };
 }
 
+const SYMPTOM_COORDS: Record<SymptomId, { x: number; y: number }> = {
+  sour: { x: 20, y: 46 },
+  bitter: { x: 82, y: 58 },
+  weak: { x: 46, y: 80 },
+  fast: { x: 24, y: 74 },
+  stalled: { x: 80, y: 24 },
+  thin_crema: { x: 30, y: 72 },
+};
+
 export const BaristaTroubleshooter: React.FC = () => {
   const { lang, t, localePath } = useI18n();
   const isVi = lang === 'vi';
 
   const [method, setMethod] = useState<MethodId>('phin');
   const [symptom, setSymptom] = useState<SymptomId>('sour');
+  const [compassPt, setCompassPt] = useState<{ x: number; y: number }>(SYMPTOM_COORDS.sour);
+  const draggingCompassRef = useRef(false);
 
   const availableSymptoms = useMemo(
     () => SYMPTOMS.filter((s) => !s.methods || s.methods.includes(method)),
@@ -234,10 +245,61 @@ export const BaristaTroubleshooter: React.FC = () => {
     ? symptom
     : availableSymptoms[0].id;
 
+  const isSweetSpot = Math.hypot(compassPt.x - 50, compassPt.y - 50) <= 14;
+
   const diagnosis = useMemo(
     () => diagnoseBrew(method, effectiveSymptom),
     [method, effectiveSymptom]
   );
+
+  const compassVectorGuide = useMemo(() => {
+    const dx = compassPt.x - 50; // <0 sour/under, >0 bitter/over
+    const dy = compassPt.y - 50; // <0 strong/concentrated, >0 weak/watery
+    if (Math.hypot(dx, dy) <= 14) {
+      return {
+        vi: 'Điểm Ngọt Chuẩn (Sweet Spot 18–22% EY) — Giữ nguyên công thức này!',
+        en: 'Sweet Spot (18–22% EY) — Lock in this recipe!',
+      };
+    }
+    const partsVi: string[] = [];
+    const partsEn: string[] = [];
+    if (dx < -14) {
+      partsVi.push('Xay mịn hơn 1–2 nấc');
+      partsEn.push('Grind 1–2 clicks finer');
+    } else if (dx > 14) {
+      partsVi.push('Xay thô hơn 1–2 nấc & hạ nhiệt 2°C');
+      partsEn.push('Coarsen 1–2 clicks & lower temp 2°C');
+    }
+    if (dy > 14) {
+      partsVi.push('Tăng thêm +2–3g cà phê (hoặc bớt nước)');
+      partsEn.push('Add +2–3g coffee dose (or less water)');
+    } else if (dy < -14) {
+      partsVi.push('Thêm +15–20ml nước (hoặc giảm 2g bột)');
+      partsEn.push('Add +15–20ml water (or -2g dose)');
+    }
+    return {
+      vi: partsVi.join(' + '),
+      en: partsEn.join(' + '),
+    };
+  }, [compassPt]);
+
+  const updateCompassFromPointer = (clientX: number, clientY: number, el: SVGSVGElement) => {
+    const rect = el.getBoundingClientRect();
+    const nx = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+    const ny = Math.max(8, Math.min(92, ((clientY - rect.top) / rect.height) * 100));
+    setCompassPt({ x: Math.round(nx), y: Math.round(ny) });
+
+    // Sync closest symptom automatically so full prescription stays coherent
+    const dx = nx - 50;
+    const dy = ny - 50;
+    if (Math.abs(dy) > Math.abs(dx) && dy > 16) {
+      setSymptom('weak');
+    } else if (dx < -12) {
+      setSymptom(dy > 18 && availableSymptoms.some((s) => s.id === 'fast') ? 'fast' : 'sour');
+    } else if (dx > 12) {
+      setSymptom(dy < -18 && availableSymptoms.some((s) => s.id === 'stalled') ? 'stalled' : 'bitter');
+    }
+  };
 
   return (
     <section
@@ -301,7 +363,10 @@ export const BaristaTroubleshooter: React.FC = () => {
                   <button
                     key={s.id}
                     type="button"
-                    onClick={() => setSymptom(s.id)}
+                    onClick={() => {
+                      setSymptom(s.id);
+                      setCompassPt(SYMPTOM_COORDS[s.id]);
+                    }}
                     className={`px-3.5 py-2.5 rounded-lg text-xs font-semibold text-left border transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#202020] dark:bg-[#C6A667] text-white dark:text-[#111111] border-[#202020] dark:border-[#C6A667]'
@@ -319,31 +384,110 @@ export const BaristaTroubleshooter: React.FC = () => {
         {/* RIGHT: Prescription & Extraction Compass */}
         <div className="lg:col-span-7 p-6 sm:p-8 bg-[#FAF7F0]/60 dark:bg-[#0E1512]/55 flex flex-col justify-between gap-6">
           <div className="space-y-5">
-            {/* Extraction Spectrum Indicator */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
-                  {t('Kết quả chẩn đoán chiết xuất', 'Extraction Diagnosis')}
-                </span>
-                <span className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">
-                  {isVi ? diagnosis.stateVi : diagnosis.stateEn}
+            {/* Interactive 2D Coffee Extraction Compass */}
+            <div className="rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+              <div className="sm:col-span-5 flex flex-col items-center">
+                <svg
+                  viewBox="0 0 200 200"
+                  className="w-[188px] h-[188px] select-none touch-none cursor-crosshair"
+                  role="application"
+                  aria-label={t('La bàn chiết xuất 2D tương tác', 'Interactive 2D Extraction Compass')}
+                  onPointerDown={(e) => {
+                    draggingCompassRef.current = true;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    updateCompassFromPointer(e.clientX, e.clientY, e.currentTarget);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!draggingCompassRef.current) return;
+                    updateCompassFromPointer(e.clientX, e.clientY, e.currentTarget);
+                  }}
+                  onPointerUp={() => {
+                    draggingCompassRef.current = false;
+                  }}
+                  onPointerCancel={() => {
+                    draggingCompassRef.current = false;
+                  }}
+                >
+                  {/* Compass Backdrop */}
+                  <rect
+                    x="12"
+                    y="12"
+                    width="176"
+                    height="176"
+                    rx="14"
+                    className="fill-[#FAF7F0] dark:fill-[#0E1512] stroke-[#202020]/15 dark:stroke-white/15"
+                    strokeWidth="1.2"
+                  />
+                  {/* Axes */}
+                  <line x1="100" y1="20" x2="100" y2="180" stroke="currentColor" className="text-[#202020]/15 dark:text-white/15" strokeDasharray="3 3" />
+                  <line x1="20" y1="100" x2="180" y2="100" stroke="currentColor" className="text-[#202020]/15 dark:text-white/15" strokeDasharray="3 3" />
+
+                  {/* Sweet Spot Target Ring */}
+                  <circle cx="100" cy="100" r="24" fill="rgba(0,85,43,0.14)" stroke="#00552B" strokeWidth="1.4" />
+                  <circle cx="100" cy="100" r="4" fill="#00552B" />
+
+                  {/* Axis Labels */}
+                  <text x="100" y="25" textAnchor="middle" className="fill-[#202020]/65 dark:fill-[#F1EFEA]/70 text-[9px] font-bold">
+                    {t('ĐẬM ĐẶC', 'STRONG')}
+                  </text>
+                  <text x="100" y="182" textAnchor="middle" className="fill-[#202020]/65 dark:fill-[#F1EFEA]/70 text-[9px] font-bold">
+                    {t('LOÃNG / NHẠT', 'WEAK')}
+                  </text>
+                  <text x="20" y="96" textAnchor="start" className="fill-[#D97706] text-[9px] font-bold">
+                    {t('CHUA', 'SOUR')}
+                  </text>
+                  <text x="180" y="96" textAnchor="end" className="fill-[#9A3412] dark:fill-[#F59E0B] text-[9px] font-bold">
+                    {t('ĐẮNG', 'BITTER')}
+                  </text>
+
+                  {/* Guidance Vector Arrow toward Sweet Spot */}
+                  {!isSweetSpot && (
+                    <line
+                      x1={compassPt.x * 2}
+                      y1={compassPt.y * 2}
+                      x2={100}
+                      y2={100}
+                      stroke="#C6A667"
+                      strokeWidth="2.2"
+                      strokeDasharray="4 3"
+                    />
+                  )}
+
+                  {/* User Cup Pin */}
+                  <circle
+                    cx={compassPt.x * 2}
+                    cy={compassPt.y * 2}
+                    r="8"
+                    fill={isSweetSpot ? '#00552B' : '#C6A667'}
+                    stroke="#FFFFFF"
+                    strokeWidth="2"
+                  />
+                </svg>
+                <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/60 mt-1">
+                  {t('Chạm hoặc kéo chấm vàng theo vị ly bạn pha', 'Click or drag dot to match your cup taste')}
                 </span>
               </div>
 
-              <div className="relative pt-1 pb-2">
-                <div className="h-2 rounded-full bg-gradient-to-r from-[#D99B43] via-[#00552B] to-[#6E2A1B] opacity-85" />
-                <div
-                  className="absolute top-0 w-3.5 h-4 -ml-1.5 rounded-sm bg-[#202020] dark:bg-[#F8F5EF] border-2 border-white dark:border-[#0E1512] transition-all duration-200"
-                  style={{ left: `${diagnosis.extractionPosition}%` }}
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="flex justify-between text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/65">
-                <span>{t('Thiếu (Chua / Mỏng)', 'Under (Sour / Thin)')}</span>
-                <span className="font-semibold text-[#00552B] dark:text-[#C6A667]">
-                  {t('Điểm Ngọt Chuẩn (18–22% EY)', 'Sweet Spot (18–22% EY)')}
-                </span>
-                <span>{t('Quá mức (Đắng / Chát)', 'Over (Bitter / Dry)')}</span>
+              <div className="sm:col-span-7 space-y-2.5">
+                <p className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>{t('La Bàn Chiết Xuất 2D', '2D Extraction Compass')}</span>
+                </p>
+                <p className="text-sm font-bold text-[#202020] dark:text-[#F1EFEA]">
+                  {isSweetSpot
+                    ? t('Điểm Ngọt Chuẩn ROAR (18–22% EY)', 'ROAR Sweet Spot (18–22% EY)')
+                    : isVi
+                      ? diagnosis.stateVi
+                      : diagnosis.stateEn}
+                </p>
+                <div className="rounded-lg bg-[#FAF7F0] dark:bg-[#0E1512] border border-[#00552B]/15 dark:border-[#C6A667]/25 px-3 py-2 text-xs">
+                  <span className="text-[10px] uppercase tracking-wider text-[#202020]/55 dark:text-[#F1EFEA]/55 block">
+                    {t('Hướng chỉnh theo mũi tên La Bàn', 'Compass Vector Direction')}
+                  </span>
+                  <span className="font-bold text-[#00552B] dark:text-[#C6A667]">
+                    {isVi ? compassVectorGuide.vi : compassVectorGuide.en}
+                  </span>
+                </div>
               </div>
             </div>
 

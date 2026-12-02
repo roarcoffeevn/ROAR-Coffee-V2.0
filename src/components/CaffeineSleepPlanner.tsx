@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Clock, Moon, Sunrise, Zap } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, BellRing, Clock, Moon, Sunrise, Zap } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { useStore } from '../context/StoreContext';
+import { applySmartRemindersFromCaffeinePlan } from '../lib/smartReminderEngine';
 
 type SensitivityLevel = 'sensitive' | 'normal' | 'strong';
 
@@ -28,6 +30,8 @@ function formatHour(h: number): string {
 
 export const CaffeineSleepPlanner: React.FC = () => {
   const { lang, t, localePath } = useI18n();
+  const { showToast } = useStore();
+  const navigate = useNavigate();
   const isVi = lang === 'vi';
 
   const [wakeHour, setWakeHour] = useState<number>(6.5); // 06:30
@@ -399,6 +403,42 @@ export const CaffeineSleepPlanner: React.FC = () => {
                 </Link>
               </div>
             ))}
+          </div>
+
+          {/* 1-Click Sync to Smart Voice Reminders */}
+          <div className="pt-4 border-t border-[#202020]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70">
+              {t(
+                'Tự động nạp toàn bộ giờ uống cà phê & giờ cắt caffeine trên vào Lịch Nhắc Giọng Nói ROAR.',
+                'Auto-schedule all calculated cup times & your curfew into ROAR Smart Voice Reminders.'
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                applySmartRemindersFromCaffeinePlan(
+                  plan.cups.map((c) => ({
+                    time: formatHour(c.hour),
+                    labelVi: c.labelVi,
+                    labelEn: c.labelEn,
+                    productNameVi: c.productNameVi,
+                    productNameEn: c.productNameEn,
+                  })),
+                  formatHour(plan.curfewHour)
+                );
+                showToast(
+                  t(
+                    `Đã đồng bộ ${plan.cups.length + 1} mốc nhắc giọng nói từ biểu đồ Caffeine của bạn!`,
+                    `Synced ${plan.cups.length + 1} voice reminders from your Caffeine chart!`
+                  )
+                );
+                navigate(localePath('/lich-nhac-giong-noi'));
+              }}
+              className="px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <BellRing className="w-3.5 h-3.5 text-[#C6A667]" />
+              <span>{t('Bật Lịch Nhắc Giọng Nói Từ Biểu Đồ Này', 'Sync to Smart Voice Reminders')}</span>
+            </button>
           </div>
         </div>
       </div>

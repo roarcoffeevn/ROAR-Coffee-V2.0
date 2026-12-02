@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, Copy, Plus, Share2, ShoppingBag, Trash2, Users } from 'lucide-react';
+import { Check, Copy, Gift, MessageSquare, Plus, Share2, ShoppingBag, Trash2, Users, Zap } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { formatVndNumber } from '../lib/currencyFormat';
@@ -301,6 +301,63 @@ export const GroupOrderHub: React.FC = () => {
     showToast(t(`Đã thêm món của ${who} vào đơn nhóm!`, `Added ${who}'s item to group order!`));
   };
 
+  const quickOfficePicks = useMemo(() => {
+    const preferredSlugs = [
+      'roar-drip-bag-blend',
+      'instant-gold-collection',
+      'roar-phin-heritage',
+      'roar-espresso-gold',
+    ];
+    const picked: Product[] = [];
+    for (const slug of preferredSlugs) {
+      const match = products.find((p) => p.slug === slug);
+      if (match) picked.push(match);
+    }
+    for (const p of products) {
+      if (picked.length >= 4) break;
+      if (!picked.some((x) => x.slug === p.slug)) picked.push(p);
+    }
+    return picked;
+  }, [products]);
+
+  const handleQuickAddOfficePick = async (prod: Product) => {
+    if (!room) return;
+    const who = memberName.trim() || user?.fullName || t('Đồng nghiệp', 'Colleague');
+    const firstVar = prod.variants?.[0] || {
+      label: 'Standard',
+      priceVnd: prod.price_vnd,
+      priceUsd: prod.price_usd,
+    };
+    const entry: GroupOrderEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      memberName: who,
+      productId: prod.id,
+      slug: prod.slug,
+      sku: prod.sku,
+      nameVi: prod.name_vi,
+      nameEn: prod.name_en,
+      variantLabel: firstVar.label,
+      unitPriceVnd: firstVar.priceVnd,
+      unitPriceUsd: firstVar.priceUsd,
+      quantity: 1,
+      weightKg: estimateItemWeightKg(firstVar.label, prod.category),
+      imageKey: prod.image_key,
+      note: t('Chọn nhanh văn phòng', 'Office quick-add'),
+    };
+    const updatedEntries = [...room.entries, entry];
+    persistRoom({ ...room, entries: updatedEntries });
+    if (fbSignedIn) {
+      const ok = await syncCloudGroupOrderEntries(room.code, updatedEntries);
+      if (ok) setCloudSynced(true);
+    }
+    showToast(
+      t(
+        `⚡ Đã thêm nhanh ${prod.name_vi} cho ${who}!`,
+        `⚡ Quick-added ${prod.name_en} for ${who}!`
+      )
+    );
+  };
+
   const handleRemoveEntry = async (id: string) => {
     if (!room) return;
     const updatedEntries = room.entries.filter((x) => x.id !== id);
@@ -344,15 +401,49 @@ export const GroupOrderHub: React.FC = () => {
     };
   }, [room]);
 
+  const buildRoomShareUrl = (activeRoom: GroupOrderRoom) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://roarcoffee.vn';
+    const encoded = encodeRoomForShare(activeRoom);
+    return `${origin}${localePath('/community')}?tab=group&room=${encodeURIComponent(activeRoom.code)}${encoded ? `&gdata=${encodeURIComponent(encoded)}` : ''}`;
+  };
+
   const handleCopyGroupLink = async () => {
     if (!room) return;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://roarcoffee.vn';
-    const encoded = encodeRoomForShare(room);
-    const url = `${origin}${localePath('/community')}?tab=group&room=${encodeURIComponent(room.code)}${encoded ? `&gdata=${encodeURIComponent(encoded)}` : ''}`;
+    const url = buildRoomShareUrl(room);
     await copyShareText(url);
     setCopiedLink(true);
     showToast(t('Đã sao chép link mời đồng nghiệp gom đơn! Dán vào Zalo/Slack ngay.', 'Copied group invite link! Paste into Zalo/Slack.'));
     window.setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const handleCopyZaloInvite = async () => {
+    if (!room) return;
+    const url = buildRoomShareUrl(room);
+    const unlockedGifts: string[] = [];
+    if (stats.totalVnd >= 350000 || stats.freeShipUnlocked) unlockedGifts.push('Freeship');
+    if (stats.totalVnd >= 650000) unlockedGifts.push('Phin Nhôm ROAR');
+    if (stats.totalVnd >= 1200000) unlockedGifts.push('Ly Sứ ROAR');
+    const nextTierGap =
+      stats.totalVnd < 350000
+        ? `Còn ${formatVndNumber(350000 - stats.totalVnd)}₫ mở Freeship`
+        : stats.totalVnd < 650000
+          ? `Còn ${formatVndNumber(650000 - stats.totalVnd)}₫ nhận tặng Phin Nhôm ROAR`
+          : stats.totalVnd < 1200000
+            ? `Còn ${formatVndNumber(1200000 - stats.totalVnd)}₫ nhận tặng thêm Ly Sứ ROAR`
+            : 'Đã mở khóa trọn bộ 3 quà tặng VIP!';
+
+    const inviteMsg =
+      lang === 'vi'
+        ? `☕ GOM ĐƠN CÀ PHÊ ROAR — ${room.roomName} (${room.code})\n👥 Trưởng nhóm: ${room.hostName} · Đã gom: ${stats.totalItems} món (${formatVndNumber(stats.totalVnd)}₫)\n🎁 Quà đang mở: ${unlockedGifts.length > 0 ? unlockedGifts.join(' + ') : 'Chưa đạt mốc 1'} · ${nextTierGap}${stats.discountPct > 0 ? `\n🏷️ Đang giảm thêm -${stats.discountPct}% toàn nhóm!` : ''}\n👉 Bấm link chọn gu & cỡ xay của bạn: ${url}`
+        : `☕ ROAR OFFICE COFFEE ORDER — ${room.roomName} (${room.code})\n👥 Host: ${room.hostName} · Current: ${stats.totalItems} items (${formatVndNumber(stats.totalVnd)}₫)\n🎁 Perks unlocked: ${unlockedGifts.length > 0 ? unlockedGifts.join(' + ') : 'Starting soon'}${stats.discountPct > 0 ? ` · Group discount -${stats.discountPct}%` : ''}\n👉 Add your roast & grind here: ${url}`;
+
+    await copyShareText(inviteMsg);
+    showToast(
+      t(
+        'Đã chép tin nhắn mời chuẩn Zalo/Slack kèm mốc quà! Dán vào nhóm công ty ngay.',
+        'Copied formatted team invite with live reward status! Paste into Zalo/Slack.'
+      )
+    );
   };
 
   const handlePushAllToCart = (goCheckout: boolean) => {
@@ -462,11 +553,19 @@ export const GroupOrderHub: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={handleCopyZaloInvite}
+              className="px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-[#C6A667]" />
+              <span>{t('Chép tin mời Zalo/Slack', 'Copy Team Invite')}</span>
+            </button>
+            <button
+              type="button"
               onClick={handleCopyGroupLink}
-              className="px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 rounded-lg bg-[#C6A667] hover:bg-[#b59454] text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? t('Đã sao chép link!', 'Copied Link!') : t('Gửi link rủ đồng nghiệp', 'Copy Invite Link')}</span>
+              <span>{copiedLink ? t('Đã chép link!', 'Copied Link!') : t('Chép link', 'Copy Link')}</span>
             </button>
             <button
               type="button"
@@ -521,6 +620,61 @@ export const GroupOrderHub: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* 3-Tier Office Gift Ladder (350k Freeship → 650k Phin Nhôm → 1.2M Ly Sứ) */}
+        <div className="p-4 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/8 dark:border-white/10 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#003D25] dark:text-[#C6A667]">
+              <Gift className="w-4 h-4 shrink-0" />
+              <span>{t('Thang Quà Tặng Văn Phòng 3 Tầng (Tự động tặng kèm đơn nhóm)', '3-Tier Office Gift Ladder (Auto-included)')}</span>
+            </span>
+            <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums">
+              {formatVndNumber(stats.totalVnd)}₫ / 1.200.000₫
+            </span>
+          </div>
+          <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#00552B] via-[#3A8A5C] to-[#C6A667] transition-all duration-300"
+              style={{ width: `${Math.min(100, Math.round((stats.totalVnd / 1200000) * 100))}%` }}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+            {[
+              {
+                threshold: 350000,
+                labelVi: 'Mốc 350k · Freeship Văn Phòng',
+                labelEn: '350k · Office Freeship',
+                unlocked: stats.totalVnd >= 350000 || stats.freeShipUnlocked,
+              },
+              {
+                threshold: 650000,
+                labelVi: 'Mốc 650k · Tặng Phin Nhôm ROAR',
+                labelEn: '650k · Free ROAR Aluminum Phin',
+                unlocked: stats.totalVnd >= 650000,
+              },
+              {
+                threshold: 1200000,
+                labelVi: 'Mốc 1.2M · Tặng thêm Ly Sứ ROAR',
+                labelEn: '1.2M · Bonus ROAR Ceramic Mug',
+                unlocked: stats.totalVnd >= 1200000,
+              },
+            ].map((tier) => (
+              <div
+                key={tier.threshold}
+                className={`px-3 py-2 rounded-lg border flex items-center justify-between gap-2 ${
+                  tier.unlocked
+                    ? 'bg-[#00552B]/10 dark:bg-[#00552B]/30 border-[#00552B]/35 dark:border-[#C6A667]/45 text-[#003D25] dark:text-[#F3D79B] font-semibold'
+                    : 'bg-white/70 dark:bg-[#16221C]/70 border-[#202020]/10 dark:border-white/10 text-[#202020]/65 dark:text-[#F1EFEA]/65'
+                }`}
+              >
+                <span className="truncate">{t(tier.labelVi, tier.labelEn)}</span>
+                <span className="font-mono text-[10px] shrink-0">
+                  {tier.unlocked ? '✓' : `${Math.round((Math.min(stats.totalVnd, tier.threshold) / tier.threshold) * 100)}%`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Main Split: Add Member Item + Shared List & Bill Split */}
@@ -532,6 +686,33 @@ export const GroupOrderHub: React.FC = () => {
           <h4 className="text-base font-bold text-[#202020] dark:text-[#F1EFEA]">
             {t('Thêm món của bạn vào đơn nhóm', 'Add Your Coffee to Group Order')}
           </h4>
+
+          {/* 1-Click Office Quick-Add Presets */}
+          {quickOfficePicks.length > 0 && (
+            <div className="space-y-2 pb-2 border-b border-[#202020]/8 dark:border-white/10">
+              <p className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1">
+                <Zap className="w-3.5 h-3.5" />
+                <span>{t('Chọn nhanh 1 chạm cho đồng nghiệp:', '1-Tap Office Favorites:')}</span>
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {quickOfficePicks.map((p) => (
+                  <button
+                    key={p.slug}
+                    type="button"
+                    onClick={() => handleQuickAddOfficePick(p)}
+                    className="px-2.5 py-2 rounded-lg bg-[#F8F5EF] dark:bg-[#0E1512] hover:bg-[#00552B] hover:text-white border border-[#202020]/10 dark:border-white/10 text-left transition-colors cursor-pointer group"
+                  >
+                    <p className="text-[11px] font-bold truncate">
+                      + {lang === 'en' ? p.name_en : p.name_vi}
+                    </p>
+                    <p className="text-[10px] font-mono opacity-70 group-hover:text-[#C6A667] group-hover:opacity-100 tabular-nums">
+                      {formatVndNumber(p.variants?.[0]?.priceVnd || p.price_vnd)}₫
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold mb-1">{t('Tên của bạn', 'Your Name')}</label>

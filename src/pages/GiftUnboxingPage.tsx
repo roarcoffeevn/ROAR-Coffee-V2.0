@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Check,
@@ -81,6 +81,159 @@ function toGiftProductItem(p: Product): GiftProductItem {
     variants: Array.isArray(p.variants) ? p.variants : [],
   };
 }
+
+const ScratchVoucherCard: React.FC<{
+  voucherCode: string;
+  soundEnabled: boolean;
+  onRevealed: () => void;
+  onCopy: () => void;
+  copied: boolean;
+}> = ({ voucherCode, soundEnabled, onRevealed, onCopy, copied }) => {
+  const { t } = useI18n();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawingRef = useRef(false);
+  const strokesRef = useRef(0);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    setRevealed(false);
+    strokesRef.current = 0;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.globalCompositeOperation = 'source-over';
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#E3C482');
+    grad.addColorStop(0.35, '#C6A667');
+    grad.addColorStop(0.65, '#B28C43');
+    grad.addColorStop(1, '#DFC07A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle metallic brushed grain lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 1;
+    for (let y = 4; y < h; y += 6) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#1E1608';
+    ctx.font = 'bold 13px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(t('✦ CÀO NHŨ VÀNG NHẬN MÃ QUÀ ✦', '✦ SCRATCH GOLD FOIL TO REVEAL ✦'), w / 2, h / 2);
+  }, [voucherCode, t]);
+
+  const finishReveal = () => {
+    if (revealed) return;
+    setRevealed(true);
+    if (soundEnabled) playWarmUnboxingChime();
+    onRevealed();
+  };
+
+  const scratchAt = (clientX: number, clientY: number) => {
+    if (revealed) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(x, y, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    strokesRef.current += 1;
+    if (strokesRef.current % 8 === 0) {
+      try {
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let cleared = 0;
+        const total = pixels.length / 4;
+        for (let i = 3; i < pixels.length; i += 16) {
+          if (pixels[i] === 0) cleared += 4;
+        }
+        if (cleared / total >= 0.42) {
+          finishReveal();
+        }
+      } catch {
+        if (strokesRef.current >= 28) finishReveal();
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-mono uppercase tracking-widest opacity-75">
+          {revealed
+            ? t('Mã đặc quyền đã mở khóa', 'Exclusive Gift Voucher Unlocked')
+            : t('Cào lớp nhũ vàng bên dưới để mở mã quà', 'Scratch the gold foil to unveil your code')}
+        </p>
+        {!revealed && (
+          <button
+            type="button"
+            onClick={finishReveal}
+            className="text-[11px] font-semibold underline opacity-75 hover:opacity-100 cursor-pointer"
+          >
+            {t('Lật nhanh', 'Reveal now')}
+          </button>
+        )}
+      </div>
+
+      <div className="relative w-full max-w-[320px] h-[64px] rounded-xl overflow-hidden border border-[#C6A667]/60 bg-black/20 select-none touch-none">
+        {/* Revealed code layer */}
+        <div className="absolute inset-0 flex items-center justify-between px-4">
+          <span className="text-xl font-mono font-bold tracking-wider text-[#E6CC93]">
+            {voucherCode}
+          </span>
+          <button
+            type="button"
+            onClick={onCopy}
+            className="px-2.5 py-1.5 rounded-lg border border-white/25 hover:border-[#C6A667] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer text-white"
+            aria-label="Copy voucher"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-[#7CE0A8]" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copied ? t('Đã chép', 'Copied') : t('Chép', 'Copy')}</span>
+          </button>
+        </div>
+
+        {/* Interactive gold foil scratch canvas */}
+        {!revealed && (
+          <canvas
+            ref={canvasRef}
+            width={320}
+            height={64}
+            onPointerDown={(e) => {
+              drawingRef.current = true;
+              (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
+              scratchAt(e.clientX, e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (!drawingRef.current) return;
+              scratchAt(e.clientX, e.clientY);
+            }}
+            onPointerUp={() => {
+              drawingRef.current = false;
+            }}
+            onPointerCancel={() => {
+              drawingRef.current = false;
+            }}
+            className="absolute inset-0 w-full h-full cursor-crosshair"
+          />
+        )}
+      </div>
+    </div>
+  );
+};
 
 export const GiftUnboxingPage: React.FC = () => {
   const { token } = useParams<{ token: string }>();
@@ -473,32 +626,31 @@ export const GiftUnboxingPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Voucher Box */}
-              <div className="mt-8 pt-6 border-t border-current/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <p className={`text-[11px] font-mono uppercase tracking-widest ${themeClasses.sub}`}>
-                    {t('Mã đặc quyền kèm theo thiệp', 'Exclusive Gift Voucher')}
-                  </p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className={`text-xl font-mono font-bold tracking-wider ${themeClasses.accent}`}>
-                      {gift.voucherCode}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyVoucher}
-                      className="p-1.5 rounded border border-current/20 hover:border-current/50 cursor-pointer"
-                      aria-label="Copy voucher"
-                    >
-                      {copiedVoucher ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
+              {/* Interactive Gold-Foil Scratch Voucher Box */}
+              <div className="mt-8 pt-6 border-t border-current/15 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <ScratchVoucherCard
+                    voucherCode={gift.voucherCode}
+                    soundEnabled={soundEnabled}
+                    copied={copiedVoucher}
+                    onCopy={handleCopyVoucher}
+                    onRevealed={() => {
+                      setPendingVoucherCode(gift.voucherCode || 'ROARCOMBO12');
+                      showToast(
+                        t(
+                          `Chúc mừng! Đã mở khóa mã quà tặng ${gift.voucherCode}`,
+                          `Congrats! Unlocked gift code ${gift.voucherCode}`
+                        )
+                      );
+                    }}
+                  />
                 </div>
 
-                <div className="flex flex-wrap gap-2.5">
+                <div className="flex flex-wrap gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleClaimGift(gift.products.length > 0)}
-                    className="px-5 py-3 rounded-xl bg-[#C6A667] hover:bg-[#b59454] text-[#0E1512] font-semibold text-sm flex items-center gap-2 transition cursor-pointer"
+                    className="px-5 py-3 rounded-xl bg-[#C6A667] hover:bg-[#b59454] text-[#0E1512] font-semibold text-sm flex items-center gap-2 transition cursor-pointer whitespace-nowrap"
                   >
                     <ShoppingBag className="w-4 h-4" />
                     {claimed

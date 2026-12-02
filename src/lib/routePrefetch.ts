@@ -33,6 +33,12 @@ export function prefetchRoute(rawPath: string): void {
   }
   if (
     p.startsWith('/coffee-lab') ||
+    p.startsWith('/lich-nhac-giong-noi') ||
+    p.startsWith('/voice-reminders') ||
+    p.startsWith('/phong-rang-ao') ||
+    p.startsWith('/roast-lab') ||
+    p.startsWith('/hom-nay-uong-gi') ||
+    p.startsWith('/mood-picker') ||
     p.startsWith('/tim-gu-ca-phe') ||
     p.startsWith('/tu-phoi-tron') ||
     p.startsWith('/bac-si-pha-che') ||

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, Clock, Compass, Gift, Share2, Sliders, Sparkles, Stethoscope, Timer } from 'lucide-react';
+import { BellRing, Check, Clock, Coffee, Compass, Flame, Gift, Share2, Sliders, Sparkles, Stethoscope, Timer } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { copyShareText } from '../lib/socialShare';
@@ -10,12 +10,18 @@ import { CoffeeTasteQuiz } from '../components/CoffeeTasteQuizModal';
 import { CustomBlendStudio } from '../components/CustomBlendStudio';
 import { FlavorWheelExplorer } from '../components/FlavorWheelExplorer';
 import { GiftBoxBuilder } from '../components/GiftBoxBuilder';
+import { InteractiveRoastLab } from '../components/InteractiveRoastLab';
 import { LiveBrewTimer } from '../components/LiveBrewTimer';
+import { MoodPairingPicker } from '../components/MoodPairingPicker';
+import { SmartVoiceReminderHub } from '../components/SmartVoiceReminderHub';
 import { EcosystemInterlinkHub } from '../components/EcosystemInterlinkHub';
 
-export type LabTab = 'quiz' | 'blend' | 'troubleshoot' | 'caffeine' | 'wheel' | 'giftbox' | 'timer';
+export type LabTab = 'reminders' | 'roast' | 'mood' | 'quiz' | 'blend' | 'troubleshoot' | 'caffeine' | 'wheel' | 'giftbox' | 'timer';
 
 const LAB_CANONICAL_PATH: Record<LabTab, string> = {
+  reminders: '/lich-nhac-giong-noi',
+  roast: '/phong-rang-ao',
+  mood: '/hom-nay-uong-gi',
   quiz: '/tim-gu-ca-phe',
   blend: '/tu-phoi-tron',
   troubleshoot: '/bac-si-pha-che',
@@ -25,7 +31,7 @@ const LAB_CANONICAL_PATH: Record<LabTab, string> = {
   timer: '/dong-ho-pha-che',
 };
 
-const VALID_LAB_TABS: LabTab[] = ['quiz', 'blend', 'troubleshoot', 'caffeine', 'wheel', 'giftbox', 'timer'];
+const VALID_LAB_TABS: LabTab[] = ['reminders', 'roast', 'mood', 'quiz', 'blend', 'troubleshoot', 'caffeine', 'wheel', 'giftbox', 'timer'];
 
 export const CoffeeLabPage: React.FC<{ defaultTab?: LabTab }> = ({ defaultTab = 'quiz' }) => {
   const { t, localePath } = useI18n();
@@ -59,9 +65,12 @@ export const CoffeeLabPage: React.FC<{ defaultTab?: LabTab }> = ({ defaultTab = 
   }, [activeTab, localePath]);
 
   const tabs: Array<{ key: LabTab; icon: React.ComponentType<{ className?: string }>; labelVi: string; labelEn: string }> = [
+    { key: 'reminders', icon: BellRing, labelVi: 'Lịch Nhắc Giọng Nói', labelEn: 'Voice Reminders' },
+    { key: 'roast', icon: Flame, labelVi: 'Phòng Rang Ảo', labelEn: 'Roast Curve Lab' },
+    { key: 'mood', icon: Coffee, labelVi: 'Hôm Nay Uống Gì?', labelEn: 'Mood & Pairing' },
     { key: 'quiz', icon: Sparkles, labelVi: 'Tìm Gu 30s', labelEn: '30s Taste Quiz' },
-    { key: 'blend', icon: Sliders, labelVi: 'Tự Phối Trộn Gu', labelEn: 'Custom Blend Studio' },
-    { key: 'troubleshoot', icon: Stethoscope, labelVi: 'Bác Sĩ Pha Chế', labelEn: 'Brew Troubleshooter' },
+    { key: 'blend', icon: Sliders, labelVi: 'Tự Phối Trộn 3D', labelEn: '3D Custom Blend' },
+    { key: 'troubleshoot', icon: Stethoscope, labelVi: 'La Bàn Chiết Xuất', labelEn: 'Extraction Compass' },
     { key: 'caffeine', icon: Clock, labelVi: 'Lịch Caffeine & Ngủ', labelEn: 'Caffeine Planner' },
     { key: 'wheel', icon: Compass, labelVi: 'Bánh Xe Hương Vị', labelEn: 'Flavor Wheel' },
     { key: 'giftbox', icon: Gift, labelVi: 'Thiết Kế Hộp Quà', labelEn: 'Custom Gift Box' },
@@ -78,12 +87,12 @@ export const CoffeeLabPage: React.FC<{ defaultTab?: LabTab }> = ({ defaultTab = 
                 ROAR COFFEE LAB · {t('TRẢI NGHIỆM CẢM QUAN & CÁ NHÂN HÓA', 'SENSORY LAB & PERSONALIZATION')}
               </p>
               <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-balance">
-                {t('ROAR Coffee Lab: Tự Phối Gu, Chỉnh Vị & Lịch Năng Lượng', 'ROAR Coffee Lab: Custom Blends, Dial-In & Energy Timing')}
+                {t('ROAR Coffee Lab: Lịch Nhắc Giọng Nói, Phòng Rang Ảo & Phối Gu 3D', 'ROAR Coffee Lab: Voice Reminders, Roast Lab & 3D Blend')}
               </h1>
               <p className="text-xs sm:text-sm text-[#F8F5EF]/80 leading-relaxed">
                 {t(
-                  '7 công cụ tương tác có đường dẫn riêng dễ chia sẻ: tự phối tỷ lệ hạt in nhãn riêng, chẩn đoán lỗi pha chế 1 chạm, lập lịch uống caffeine không mất ngủ, bánh xe hương vị, thiết kế hộp quà và đồng hồ pha.',
-                  '7 interactive craft tools each with a dedicated shareable URL: custom origin blend studio, brew troubleshooter, caffeine & sleep planner, 30s quiz, flavor wheel, gift box builder, and live timer.'
+                  '10 công cụ tương tác chuyên sâu: lịch nhắc thông minh đọc bằng giọng nói tiếng Việt, phòng rang ảo, chọn món theo tâm trạng, tự phối túi 3D xuất ảnh PNG, la bàn chiết xuất 2D, lập lịch caffeine, bánh xe hương vị và đồng hồ pha chế.',
+                  '10 interactive craft tools each with a dedicated shareable URL: smart voice reminders, live roast curve simulator, mood & food pairing picker, 3D custom blend studio with PNG export, 2D extraction compass, caffeine planner, flavor wheel, gift box builder, and brew timer.'
                 )}
               </p>
             </div>
@@ -137,6 +146,9 @@ export const CoffeeLabPage: React.FC<{ defaultTab?: LabTab }> = ({ defaultTab = 
       </div>
 
       <div className="max-w-[1280px] mx-auto px-3 sm:px-6 py-5 sm:py-10">
+        {activeTab === 'reminders' && <SmartVoiceReminderHub />}
+        {activeTab === 'roast' && <InteractiveRoastLab />}
+        {activeTab === 'mood' && <MoodPairingPicker />}
         {activeTab === 'quiz' && <CoffeeTasteQuiz />}
         {activeTab === 'blend' && <CustomBlendStudio />}
         {activeTab === 'troubleshoot' && <BaristaTroubleshooter />}
