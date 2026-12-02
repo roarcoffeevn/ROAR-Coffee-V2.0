@@ -61,6 +61,12 @@ import dripGuVietBox10 from '../assets/images/drip_gu_viet_box10_1795872031300.j
 import dripGuVietPouch30 from '../assets/images/drip_gu_viet_pouch30_1795872035389.jpg';
 import dripViThanhBox10 from '../assets/images/drip_vi_thanh_box10_1795872037363.jpg';
 import dripViThanhPouch30 from '../assets/images/drip_vi_thanh_pouch30_1795872038982.jpg';
+import merchRoarMug from '../assets/images/merch_roar_mug_branded_1796203901048.jpg';
+import merchRoarPhin from '../assets/images/merch_roar_phin_branded_1796203901903.jpg';
+import merchRoarThermos from '../assets/images/merch_roar_thermos_branded_1796203904779.jpg';
+import merchRoarCap from '../assets/images/merch_roar_cap_branded_1796203906642.jpg';
+import merchRoarUmbrella from '../assets/images/merch_roar_umbrella_branded_1796203908100.jpg';
+import merchRoarTote from '../assets/images/merch_roar_tote_branded_1796203908794.jpg';
 
 export const OFFICIAL_LOGOS = {
   horizontal: '/assets/aistudio/ROAR_COFFEE_Logo_Ngang_1_Mau_e2b7f050.png',
@@ -132,6 +138,12 @@ export const MEDIA_ASSETS: Record<string, string> = {
   drip_gu_viet_pouch30: dripGuVietPouch30,
   drip_vi_thanh_box10: dripViThanhBox10,
   drip_vi_thanh_pouch30: dripViThanhPouch30,
+  merch_roar_mug: merchRoarMug,
+  merch_roar_phin: merchRoarPhin,
+  merch_roar_thermos: merchRoarThermos,
+  merch_roar_cap: merchRoarCap,
+  merch_roar_umbrella: merchRoarUmbrella,
+  merch_roar_tote: merchRoarTote,
   '/assets/pepper/tieu-den-xay.svg': pepperGroundBlackJar,
   '/assets/pepper/tieu-den-so.svg': pepperHulledWhiteJar,
   '/assets/pepper/tieu-den-coi-xay.svg': pepperBlackGrinderJar,
@@ -182,6 +194,12 @@ export const BUILTIN_MEDIA_ITEMS: BuiltinMediaItem[] = [
   { key: 'drip_gu_viet_pouch30', labelVi: 'Phin giấy Gu Việt — Túi zip 30 phin · 300 g (ROAR-PG-GV-30)', labelEn: 'Gu Việt Drip Bag — Zip pouch of 30 · 300 g (ROAR-PG-GV-30)', category: 'Cà phê phin giấy', url: dripGuVietPouch30 },
   { key: 'drip_vi_thanh_box10', labelVi: 'Phin giấy Vị Thanh — Hộp 10 phin · 100 g (ROAR-PG-VT-10)', labelEn: 'Vị Thanh Drip Bag — Box of 10 · 100 g (ROAR-PG-VT-10)', category: 'Cà phê phin giấy', url: dripViThanhBox10 },
   { key: 'drip_vi_thanh_pouch30', labelVi: 'Phin giấy Vị Thanh — Túi zip 30 phin · 300 g (ROAR-PG-VT-30)', labelEn: 'Vị Thanh Drip Bag — Zip pouch of 30 · 300 g (ROAR-PG-VT-30)', category: 'Cà phê phin giấy', url: dripViThanhPouch30 },
+  { key: 'merch_roar_mug', labelVi: 'Ly Sứ ROAR Heritage 350ml Viền Vàng', labelEn: 'ROAR Heritage Ceramic Mug 350ml', category: 'Quà tặng & Merchandise', url: merchRoarMug },
+  { key: 'merch_roar_phin', labelVi: 'Phin Cà Phê Nhôm Anodized Cao Cấp ROAR', labelEn: 'ROAR Anodized Aluminum Phin Filter', category: 'Quà tặng & Merchandise', url: merchRoarPhin },
+  { key: 'merch_roar_thermos', labelVi: 'Bình Giữ Nhiệt ROAR Inox 304 500ml', labelEn: 'ROAR Insulated Vacuum Bottle 500ml', category: 'Quà tặng & Merchandise', url: merchRoarThermos },
+  { key: 'merch_roar_cap', labelVi: 'Nón Lưỡi Trai ROAR COFFEE® Cotton Thêu Nổi', labelEn: 'ROAR Embroidered Cotton Cap', category: 'Quà tặng & Merchandise', url: merchRoarCap },
+  { key: 'merch_roar_umbrella', labelVi: 'Dù Gập Tự Động 2 Chiều ROAR Chống Tia UV', labelEn: 'ROAR Auto-Fold UV Umbrella', category: 'Quà tặng & Merchandise', url: merchRoarUmbrella },
+  { key: 'merch_roar_tote', labelVi: 'Túi Tote Canvas ROAR & Bộ Sổ Tay Thưởng Vị', labelEn: 'ROAR Canvas Tote & Tasting Notebook Set', category: 'Quà tặng & Merchandise', url: merchRoarTote },
   { key: '/assets/vouchers/gift-voucher-50k.jpg', labelVi: 'Thẻ Quà Tặng Gift Voucher 50.000₫', labelEn: 'Gift Voucher 50,000 VND', category: 'Voucher', url: '/assets/vouchers/gift-voucher-50k.jpg' },
   { key: '/assets/vouchers/gift-voucher-100k.jpg', labelVi: 'Thẻ Quà Tặng Gift Voucher 100.000₫', labelEn: 'Gift Voucher 100,000 VND', category: 'Voucher', url: '/assets/vouchers/gift-voucher-100k.jpg' },
   { key: '/assets/vouchers/gift-voucher-500k.jpg', labelVi: 'Thẻ Quà Tặng Gift Voucher 500.000₫', labelEn: 'Gift Voucher 500,000 VND', category: 'Voucher', url: '/assets/vouchers/gift-voucher-500k.jpg' },

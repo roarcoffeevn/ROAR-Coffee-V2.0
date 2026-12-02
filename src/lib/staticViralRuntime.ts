@@ -612,7 +612,20 @@ export function handleStaticViralRequest(deps: StaticViralDeps): Response | null
     return jsonResponse({ ok: true, voucherCode, pointsAwarded: 100, squad: formatSquad(sq), points: { available: me.points ?? 0, pending: 0, redeemed: 0 } });
   }
 
-  // 5. Group Slash
+  // 5. Group Slash (supports Admin CMS slash_deal_products_json configuration)
+  const getActiveSlashProducts = () => {
+    try {
+      const raw = state?.settingsOverlay?.slash_deal_products_json;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    return GROUP_SLASH_PRODUCTS;
+  };
+
   const fmtSlash = (s: ViralStore['slashSessions'][number]) => ({
     ...s,
     finalPriceVnd: Math.max(0, s.basePriceVnd - s.currentDiscountVnd),
@@ -624,7 +637,7 @@ export function handleStaticViralRequest(deps: StaticViralDeps): Response | null
     const mySessions = me ? store.slashSessions.filter((s) => s.ownerUserId === me.id).map(fmtSlash) : [];
     const found = code ? store.slashSessions.find((s) => s.code === code) : null;
     return jsonResponse({
-      products: GROUP_SLASH_PRODUCTS,
+      products: getActiveSlashProducts(),
       mySessions,
       invitedSession: found ? fmtSlash(found) : null,
     });
@@ -632,7 +645,7 @@ export function handleStaticViralRequest(deps: StaticViralDeps): Response | null
 
   if (pathname === '/api/viral/slash/start' && method === 'POST') {
     if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập để mở phiên Chém Giá.' }, 401);
-    const spec = GROUP_SLASH_PRODUCTS.find((p) => p.slug === String(body.productSlug || ''));
+    const spec = getActiveSlashProducts().find((p: any) => p.slug === String(body.productSlug || ''));
     if (!spec) return jsonResponse({ error: 'Sản phẩm không hợp lệ.' }, 400);
     const existing = store.slashSessions.find(
       (s) => s.ownerUserId === me.id && s.productSlug === spec.slug && s.status === 'active'

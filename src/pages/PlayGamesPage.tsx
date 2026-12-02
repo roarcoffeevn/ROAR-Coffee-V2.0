@@ -907,16 +907,32 @@ export const PlayGamesPage: React.FC = () => {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    if (!isGameFullscreen) return;
+    if (!isGameFullscreen) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      return;
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // On wide desktop monitors, also request native browser fullscreen for true edge-to-edge widescreen play
+    if (window.innerWidth >= 1024 && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsGameFullscreen(false);
     };
+    const onFsChange = () => {
+      if (!document.fullscreenElement && window.innerWidth >= 1024) {
+        setIsGameFullscreen(false);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('fullscreenchange', onFsChange);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('fullscreenchange', onFsChange);
     };
   }, [isGameFullscreen]);
 
@@ -1373,6 +1389,16 @@ export const PlayGamesPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
+              <Link
+                to={localePath('/game')}
+                className="px-2.5 py-1.5 rounded-lg border border-emerald-300/40 bg-emerald-950/65 hover:bg-emerald-900/75 text-emerald-100 text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                title={t('Mở ROAR Cube 3D · Giải Đấu Tuần', 'Open ROAR Cube 3D · Weekly Tournament')}
+              >
+                <Box className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+                <span className="hidden sm:inline">ROAR Cube 3D</span>
+                <span className="sm:hidden">Cube 3D</span>
+              </Link>
+
               <button
                 type="button"
                 onClick={() => {
@@ -2377,7 +2403,7 @@ export const PlayGamesPage: React.FC = () => {
               ref={stageContainerRef}
               className={
                 isGameFullscreen
-                  ? 'relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-1.5 sm:px-3 pt-1.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col justify-start'
+                  ? 'relative flex-1 min-h-0 w-full overflow-y-auto overscroll-contain px-2 sm:px-5 lg:px-8 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col justify-start lg:justify-center items-center'
                   : `relative min-w-0 rounded-xl transition-all ${
                       graphicsMode === 'ultra'
                         ? 'p-1 sm:p-1.5 bg-gradient-to-b from-[#071D14] via-[#0B241A] to-[#071811] border border-[#C6A667]/35 shadow-[0_12px_36px_-14px_rgba(0,85,43,0.55),inset_0_1px_0_rgba(253,230,138,0.22)]'
@@ -2413,7 +2439,13 @@ export const PlayGamesPage: React.FC = () => {
               />
             )}
 
-            <div className={graphicsMode === 'ultra' ? 'relative z-10 [&_canvas]:contrast-[1.05] [&_canvas]:saturate-[1.12]' : 'relative z-10'}>
+            <div
+              className={`relative z-10 ${
+                isGameFullscreen
+                  ? 'w-full max-w-none flex-1 flex flex-col justify-center lg:[&>div]:w-full lg:[&>div]:max-w-[1440px] lg:[&>div]:mx-auto lg:[&_.max-w-md]:max-w-4xl lg:[&_.max-w-lg]:max-w-5xl lg:[&_.max-w-xl]:max-w-6xl lg:[&_.max-w-2xl]:max-w-[1360px] lg:[&_canvas]:max-h-[calc(100dvh-135px)] lg:[&_canvas]:w-auto lg:[&_canvas]:max-w-full'
+                  : ''
+              } ${graphicsMode === 'ultra' ? '[&_canvas]:contrast-[1.05] [&_canvas]:saturate-[1.12]' : ''}`}
+            >
             <GameStageErrorBoundary gameKey={activeGame} lang={lang}>
             <React.Suspense
               fallback={

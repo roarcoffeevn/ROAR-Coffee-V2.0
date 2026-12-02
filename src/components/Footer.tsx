@@ -257,6 +257,16 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
+              <Link to={localePath('/coffee-lab')} className="hover:text-white text-[#C6A667] font-medium">
+                {t('Coffee Lab · Tìm Gu & Phối Trộn', 'Coffee Lab · Taste & Blend')}
+              </Link>
+            </li>
+            <li>
+              <Link to={localePath('/dau-gia')} className="hover:text-white text-[#C6A667]">
+                {t('Đấu Giá Live ROAR', 'ROAR Live Auction')}
+              </Link>
+            </li>
+            <li>
               <Link to={localePath('/play')} className="hover:text-white text-[#C6A667] font-medium">
                 {t('ROAR Play & Win (Nhận Quà)', 'ROAR Play & Win (Gifts)')}
               </Link>
@@ -270,6 +280,11 @@ export const Footer: React.FC = () => {
             {t('Đối tác & Dịch vụ', 'Partners & Care')}
           </h3>
           <ul className="space-y-1 text-xs text-[#F8F5EF]/80 leading-snug">
+            <li>
+              <Link to={localePath('/dai-ly')} className="hover:text-white text-[#C6A667] font-medium">
+                {t('Đăng ký Đại lý Phân phối', 'Become a Distributor')}
+              </Link>
+            </li>
             <li>
               <Link to={localePath('/partners')} className="hover:text-white">
                 {t('Bán sỉ & HORECA', 'Wholesale & HORECA')}

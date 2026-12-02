@@ -3,6 +3,10 @@ import {
   BarChart3,
   CalendarCheck2,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
   Edit3,
   Gamepad2,
   Gift,
@@ -11,6 +15,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   Sparkles,
   Trash2,
   X,
@@ -132,6 +137,8 @@ export const AdminGamesManager: React.FC = () => {
 
   const [subTab, setSubTab] = useState<'rewards' | 'analytics' | 'checkin' | 'claims' | 'support_news'>('rewards');
   const [selectedGame, setSelectedGame] = useState<GameKey>('wheel');
+  const [gameSearch, setGameSearch] = useState('');
+  const [showAllGameGrid, setShowAllGameGrid] = useState(false);
   const [configs, setConfigs] = useState<GameConfigRecord[]>([]);
   const [rewards, setRewards] = useState<GameRewardRecord[]>([]);
   const [claims, setClaims] = useState<GameRewardClaimRecord[]>([]);
@@ -412,81 +419,100 @@ export const AdminGamesManager: React.FC = () => {
     return claims.filter((c) => c.status === claimFilter);
   }, [claims, claimFilter]);
 
-  return (
-    <div className="space-y-6">
-      {/* Header & Sub-Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#202020]/10 dark:border-[#2E443A]">
-        <div>
-          <h2 className="font-serif text-2xl font-bold text-[#111111] dark:text-[#F8F5EF] flex items-center gap-2">
-            <Gamepad2 className="w-6 h-6 text-[#00552B] dark:text-[#C6A667]" />
-            <span>Quản lý Mini-Game & Thay Thế Quà Tặng Kèm</span>
-          </h2>
-          <p className="text-xs text-[#202020]/70 dark:text-slate-300 mt-1">
-            Chỉnh sửa, thêm/xóa hoặc thay thế trực tiếp quà tặng sản phẩm, voucher giảm giá, điểm thưởng cho 7 mini-game, lịch điểm danh 7 ngày & theo dõi hiệu quả chuyển đổi.
-          </p>
-        </div>
+  const allGameKeys = useMemo(() => Object.keys(GAME_LABELS) as GameKey[], []);
+  const filteredGameKeys = useMemo(() => {
+    const q = gameSearch.trim().toLowerCase();
+    if (!q) return allGameKeys;
+    return allGameKeys.filter(
+      (gk) => gk.toLowerCase().includes(q) || GAME_LABELS[gk].toLowerCase().includes(q)
+    );
+  }, [allGameKeys, gameSearch]);
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSubTab('rewards')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              subTab === 'rewards'
-                ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
-            }`}
-          >
-            <Gift className="w-3.5 h-3.5" />
-            <span>Kho Quà 7 Mini-Game</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('analytics')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              subTab === 'analytics'
-                ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>Thống Kê & Chuyển Đổi</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('checkin')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              subTab === 'checkin'
-                ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
-            }`}
-          >
-            <CalendarCheck2 className="w-3.5 h-3.5" />
-            <span>Điểm Danh 7 Ngày</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('claims')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              subTab === 'claims'
-                ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Trúng Thưởng & Giao Quà ({claims.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('support_news')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              subTab === 'support_news'
-                ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A]'
-            }`}
-          >
-            <Headphones className="w-3.5 h-3.5" />
-            <span>CSKH Trực Tiếp & Tin Game ({adminTickets.length})</span>
-          </button>
+  const currentGameIdx = allGameKeys.indexOf(selectedGame);
+  const stepSelectedGame = (dir: -1 | 1) => {
+    const nextIdx = (currentGameIdx + dir + allGameKeys.length) % allGameKeys.length;
+    setSelectedGame(allGameKeys[nextIdx]);
+  };
+
+  const QUICK_PINNED_GAMES: GameKey[] = ['wheel', 'shake', 'fortune', 'quiz', 'mystery', 'cubeaway'];
+
+  return (
+    <div className="space-y-4">
+      {/* Compact Header & Sub-Tabs */}
+      <div className="bg-white dark:bg-[#16221D] rounded-xl border border-[#202020]/10 dark:border-[#2E443A] p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-[#111111] dark:text-[#F8F5EF] flex items-center gap-2">
+              <Gamepad2 className="w-5 h-5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+              <span>Quản lý {allGameKeys.length} Mini-Game & Kho Quà Tặng</span>
+            </h2>
+            <p className="text-xs text-[#202020]/65 dark:text-slate-300 mt-0.5">
+              Chỉnh luật chơi, kho quà tặng sản phẩm, voucher, điểm danh 7 ngày & theo dõi tỷ lệ chuyển đổi.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+            <button
+              type="button"
+              onClick={() => setSubTab('rewards')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                subTab === 'rewards'
+                  ? 'bg-[#00552B] text-white'
+                  : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2B4137]'
+              }`}
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>Kho Quà ({allGameKeys.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('analytics')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                subTab === 'analytics'
+                  ? 'bg-[#00552B] text-white'
+                  : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2B4137]'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Thống Kê</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('checkin')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                subTab === 'checkin'
+                  ? 'bg-[#00552B] text-white'
+                  : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2B4137]'
+              }`}
+            >
+              <CalendarCheck2 className="w-3.5 h-3.5" />
+              <span>Điểm Danh 7N</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('claims')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                subTab === 'claims'
+                  ? 'bg-[#00552B] text-white'
+                  : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2B4137]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Trúng Quà ({claims.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('support_news')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                subTab === 'support_news'
+                  ? 'bg-[#00552B] text-white'
+                  : 'bg-slate-100 dark:bg-[#22342C] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#2B4137]'
+              }`}
+            >
+              <Headphones className="w-3.5 h-3.5" />
+              <span>CSKH & Tin ({adminTickets.length})</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -495,27 +521,130 @@ export const AdminGamesManager: React.FC = () => {
       ) : loading ? (
         <div className="py-10 text-center text-sm text-[#202020]/60 dark:text-slate-300">Đang tải dữ liệu trò chơi...</div>
       ) : subTab === 'rewards' ? (
-        <div className="space-y-6">
-          {/* 7 Game Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {(Object.keys(GAME_LABELS) as GameKey[]).map((gk) => {
-              const cnt = rewards.filter((r) => r.game_key === gk).length;
-              const active = selectedGame === gk;
-              return (
+        <div className="space-y-4">
+          {/* Compact 1-Row Game Selector Bar (Replaces 14-row pill wall) */}
+          <div className="bg-white dark:bg-[#16221D] rounded-xl border border-[#202020]/10 dark:border-[#2E443A] p-3 space-y-2.5">
+            <div className="flex flex-col md:flex-row md:items-center gap-2">
+              {/* Searchable Dropdown + Prev/Next */}
+              <div className="flex items-center gap-1.5 flex-1 min-w-0">
                 <button
-                  key={gk}
                   type="button"
-                  onClick={() => setSelectedGame(gk)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${
-                    active
-                      ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
-                      : 'bg-white dark:bg-[#16221D] border-[#202020]/10 dark:border-[#2E443A] hover:border-[#C6A667]'
-                  }`}
+                  onClick={() => stepSelectedGame(-1)}
+                  title="Game trước"
+                  className="p-1.5 rounded-lg border border-[#202020]/15 dark:border-[#354E43] hover:border-[#00552B] cursor-pointer shrink-0"
                 >
-                  {GAME_LABELS[gk]} ({cnt})
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
-              );
-            })}
+                <select
+                  value={selectedGame}
+                  onChange={(e) => setSelectedGame(e.target.value as GameKey)}
+                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-[#C6A667]/60 bg-[#FAF7F0] dark:bg-[#23362E] text-xs font-bold text-[#111111] dark:text-[#F8F5EF] cursor-pointer"
+                >
+                  {filteredGameKeys.map((gk) => {
+                    const idx = allGameKeys.indexOf(gk) + 1;
+                    const cnt = rewards.filter((r) => r.game_key === gk).length;
+                    return (
+                      <option key={gk} value={gk}>
+                        {String(idx).padStart(2, '0')}. {GAME_LABELS[gk]} ({cnt} quà)
+                      </option>
+                    );
+                  })}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => stepSelectedGame(1)}
+                  title="Game tiếp theo"
+                  className="p-1.5 rounded-lg border border-[#202020]/15 dark:border-[#354E43] hover:border-[#00552B] cursor-pointer shrink-0"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <span className="text-[11px] font-mono font-bold text-[#00552B] dark:text-[#C6A667] px-2 py-1 rounded bg-[#00552B]/8 dark:bg-[#C6A667]/15 tabular-nums shrink-0">
+                  {currentGameIdx + 1}/{allGameKeys.length}
+                </span>
+              </div>
+
+              {/* Quick Search + Optional Grid Toggle */}
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex-1 md:w-48">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={gameSearch}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setGameSearch(val);
+                      const match = allGameKeys.find(
+                        (gk) => gk.toLowerCase().includes(val.trim().toLowerCase()) || GAME_LABELS[gk].toLowerCase().includes(val.trim().toLowerCase())
+                      );
+                      if (val.trim() && match) setSelectedGame(match);
+                    }}
+                    placeholder="Lọc nhanh 59 game..."
+                    className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#354E43] bg-white dark:bg-[#23362E] text-xs"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllGameGrid((v) => !v)}
+                  className="px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-[#354E43] hover:border-[#00552B] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>{showAllGameGrid ? 'Thu gọn' : `Xem tất cả (${allGameKeys.length})`}</span>
+                  {showAllGameGrid ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Single-Row Flagship Quick Shortcuts */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">
+                Nổi bật:
+              </span>
+              {QUICK_PINNED_GAMES.map((gk) => {
+                const cnt = rewards.filter((r) => r.game_key === gk).length;
+                const active = selectedGame === gk;
+                return (
+                  <button
+                    key={gk}
+                    type="button"
+                    onClick={() => setSelectedGame(gk)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
+                        : 'bg-[#FAF7F0] dark:bg-[#1E2E27] border-[#202020]/10 dark:border-[#2E443A] hover:border-[#C6A667]'
+                    }`}
+                  >
+                    {GAME_LABELS[gk].split('·')[0].trim()} ({cnt})
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Optional Expandable Compact Grid (Hidden by default) */}
+            {showAllGameGrid && (
+              <div className="pt-2.5 border-t border-[#202020]/10 dark:border-[#2E443A] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 max-h-64 overflow-y-auto pr-1">
+                {filteredGameKeys.map((gk) => {
+                  const cnt = rewards.filter((r) => r.game_key === gk).length;
+                  const active = selectedGame === gk;
+                  return (
+                    <button
+                      key={gk}
+                      type="button"
+                      onClick={() => {
+                        setSelectedGame(gk);
+                        setShowAllGameGrid(false);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg text-left text-[11px] font-semibold transition-colors cursor-pointer border truncate ${
+                        active
+                          ? 'bg-[#C6A667] text-[#111111] border-[#C6A667]'
+                          : 'bg-slate-50 dark:bg-[#1C2C25] border-[#202020]/10 dark:border-[#2E443A] hover:border-[#C6A667]'
+                      }`}
+                      title={`${GAME_LABELS[gk]} (${cnt})`}
+                    >
+                      {GAME_LABELS[gk]} ({cnt})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Game Config Card */}

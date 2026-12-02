@@ -363,6 +363,37 @@ export const AccountPage: React.FC = () => {
     }
   };
 
+  const [convertingPoints, setConvertingPoints] = useState(false);
+
+  const handleConvertPointsToWallet = async (points: number) => {
+    if (!points || points < 10 || convertingPoints) {
+      showToast(t('Cần tối thiểu 10 điểm (1.000₫) để quy đổi vào Ví ROAR.', 'Minimum 10 points (1,000 VND) required to convert to ROAR Wallet.'));
+      return;
+    }
+    setConvertingPoints(true);
+    try {
+      const res = await apiFetch('/api/wallet/convert-points', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ points }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast(
+          t(
+            `Đã quy đổi ${Number(d.pointsConverted || points).toLocaleString()} điểm thành +${Number(d.creditedVnd || points * 100).toLocaleString('vi-VN')}₫ vào Ví ROAR!`,
+            `Converted ${Number(d.pointsConverted || points).toLocaleString()} pts into +${Number(d.creditedVnd || points * 100).toLocaleString('en-US')} VND in your ROAR Wallet!`
+          )
+        );
+        await Promise.all([loadWallet(), loadDashboard(), refreshUser()]);
+      } else {
+        showToast(d.error || t('Không thể quy đổi điểm lúc này.', 'Unable to convert points right now.'));
+      }
+    } finally {
+      setConvertingPoints(false);
+    }
+  };
+
   const loadDashboard = async () => {
     if (!user) return;
     const res = await apiFetch('/api/account/dashboard');
@@ -998,9 +1029,14 @@ export const AccountPage: React.FC = () => {
     .reduce((sum: number, o: any) => sum + Number(o.total || 0), 0);
 
   const walletBalanceVnd = Number(
-    walletData?.wallet?.balance_vnd ?? walletData?.balanceVnd ?? dash?.wallet?.balance_vnd ?? 0
+    walletData?.walletBalanceVnd ??
+      walletData?.wallet?.balance_vnd ??
+      walletData?.balanceVnd ??
+      dash?.wallet?.balance_vnd ??
+      user.walletBalanceVnd ??
+      0
   );
-  const availablePoints = Number(dash?.points?.available ?? user.points?.available ?? 0);
+  const availablePoints = Number(walletData?.points?.available ?? dash?.points?.available ?? user.points?.available ?? 0);
   const accumulatedPoints = Number(dash?.points?.available ?? user.points?.available ?? 0) + Number(dash?.points?.redeemed ?? 0);
 
   return (
@@ -2130,6 +2166,65 @@ export const AccountPage: React.FC = () => {
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{t('Dùng Ví thanh toán ngay', 'Pay with Wallet')}</span>
                 </Link>
+              </div>
+            </div>
+
+            {/* Unified Purchasing Power Strip: ROAR Wallet + Reward Points + Ambassador Commission */}
+            <div className="mt-5 pt-4 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-3 relative z-10">
+              <div className="rounded-xl bg-black/25 border border-white/12 p-3">
+                <p className="text-[11px] uppercase tracking-wider text-[#F8F5EF]/70 font-semibold">
+                  {t('Tổng sức mua khả dụng', 'Total Purchasing Power')}
+                </p>
+                <p className="text-lg font-mono font-bold text-[#C6A667] mt-1 tabular-nums">
+                  {formatPrice(walletBalanceVnd + availablePoints * 100)}
+                </p>
+                <p className="text-[11px] text-[#F8F5EF]/70 mt-0.5">
+                  {t('Gồm Ví ROAR + Điểm thưởng (1đ = 100₫)', 'ROAR Wallet + Points (1 pt = 100 VND)')}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-black/25 border border-white/12 p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-[#F8F5EF]/70 font-semibold">
+                    {t('Điểm thưởng → Ví ROAR', 'Reward Points → Wallet')}
+                  </p>
+                  <p className="text-sm font-mono font-bold text-white mt-0.5 tabular-nums">
+                    {availablePoints.toLocaleString()} {t('điểm', 'pts')} = {formatPrice(availablePoints * 100)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={convertingPoints || availablePoints < 10}
+                  onClick={() => handleConvertPointsToWallet(availablePoints)}
+                  className="w-full py-1.5 px-2.5 rounded-lg bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  {convertingPoints
+                    ? t('Đang quy đổi...', 'Converting...')
+                    : availablePoints >= 10
+                      ? t(`Quy đổi ${availablePoints.toLocaleString()} điểm vào Ví`, `Convert ${availablePoints.toLocaleString()} pts to Wallet`)
+                      : t('Cần tối thiểu 10 điểm để quy đổi', 'Min 10 pts to convert')}
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-black/25 border border-white/12 p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-[#F8F5EF]/70 font-semibold">
+                    {t('Hoa hồng Đại Sứ 8%', 'Ambassador 8% Commission')}
+                  </p>
+                  <p className="text-[11px] text-[#F8F5EF]/80 mt-1">
+                    {t(
+                      'Chuyển hoa hồng giới thiệu thẳng vào Ví ROAR (nhận ngay +10% thưởng).',
+                      'Convert referral commissions straight into ROAR Wallet (+10% bonus).'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => switchTab('affiliate')}
+                  className="w-full py-1.5 px-2.5 rounded-lg bg-white/12 hover:bg-white/20 text-[#F8F5EF] border border-white/15 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  {t('Mở Ví Đại Sứ 8% →', 'Open Ambassador 8% →')}
+                </button>
               </div>
             </div>
           </div>

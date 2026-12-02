@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { MediaImage } from '../components/MediaImage';
 import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
+import { clearUnfinishedOrderReminder, saveUnfinishedOrderReminder } from '../components/UnfinishedOrderReminder';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { localizeOrderStatus, localizePaymentStatus, localizeVariantLabel } from '../lib/i18nHelpers';
@@ -89,6 +90,48 @@ const PAYMENT_OPTIONS: PaymentMethodOption[] = [
     isQR: true,
   },
   {
+    id: 'wallet',
+    labelVi: 'Ví Thành viên ROAR (Thanh toán bằng số dư Ví)',
+    labelEn: 'ROAR Member Wallet (Pay with Wallet Balance)',
+    subVi: 'Trừ trực tiếp từ số dư Ví ROAR đã nạp (+10% đến +30% thưởng) · Xác nhận tức thì',
+    subEn: 'Instant deduction from your ROAR Member Wallet (+10% to +30% top-up bonus)',
+    accentColor: '#00552B',
+    badgeText: 'ROAR WALLET',
+    accountName: 'ROAR REWARDS WALLET',
+    accountNumber: '',
+    bankOrWalletVi: 'Ví Thành viên ROAR COFFEE®',
+    bankOrWalletEn: 'ROAR COFFEE® Member Wallet',
+    isQR: false,
+  },
+  {
+    id: 'points',
+    labelVi: 'Mua hàng bằng Điểm thưởng ROAR (Quy đổi 100% Điểm)',
+    labelEn: 'Pay 100% with ROAR Reward Points',
+    subVi: 'Quy đổi trực tiếp điểm tích lũy (1 điểm = 100₫) để thanh toán toàn bộ đơn hàng',
+    subEn: 'Redeem your accumulated reward points (1 pt = 100 VND) to cover the full order',
+    accentColor: '#C6A667',
+    badgeText: 'ROAR POINTS',
+    accountName: 'ROAR REWARDS POINTS',
+    accountNumber: '',
+    bankOrWalletVi: 'Điểm thưởng Thành viên ROAR COFFEE®',
+    bankOrWalletEn: 'ROAR COFFEE® Reward Points',
+    isQR: false,
+  },
+  {
+    id: 'cod',
+    labelVi: 'Thanh toán khi nhận hàng (COD)',
+    labelEn: 'Cash on Delivery (COD)',
+    subVi: 'Kiểm tra niêm phong và thanh toán trực tiếp cho shipper',
+    subEn: 'Inspect package seal and pay courier upon delivery',
+    accentColor: '#202020',
+    badgeText: 'COD',
+    accountName: '',
+    accountNumber: '',
+    bankOrWalletVi: '',
+    bankOrWalletEn: '',
+    isQR: false,
+  },
+  {
     id: 'momo',
     labelVi: 'Ví điện tử MoMo (QR)',
     labelEn: 'MoMo E-Wallet (QR)',
@@ -143,48 +186,6 @@ const PAYMENT_OPTIONS: PaymentMethodOption[] = [
     bankOrWalletVi: 'Ví điện tử ShopeePay',
     bankOrWalletEn: 'ShopeePay E-Wallet',
     isQR: true,
-  },
-  {
-    id: 'wallet',
-    labelVi: 'Ví Thành viên ROAR (Thanh toán bằng số dư Ví)',
-    labelEn: 'ROAR Member Wallet (Pay with Wallet Balance)',
-    subVi: 'Trừ trực tiếp từ số dư Ví ROAR đã nạp (+10% đến +30% thưởng) · Xác nhận tức thì',
-    subEn: 'Instant deduction from your ROAR Member Wallet (+10% to +30% top-up bonus)',
-    accentColor: '#00552B',
-    badgeText: 'ROAR WALLET',
-    accountName: 'ROAR REWARDS WALLET',
-    accountNumber: '',
-    bankOrWalletVi: 'Ví Thành viên ROAR COFFEE®',
-    bankOrWalletEn: 'ROAR COFFEE® Member Wallet',
-    isQR: false,
-  },
-  {
-    id: 'points',
-    labelVi: 'Mua hàng bằng Điểm thưởng ROAR (Quy đổi 100% Điểm)',
-    labelEn: 'Pay 100% with ROAR Reward Points',
-    subVi: 'Quy đổi trực tiếp điểm tích lũy (1 điểm = 100₫) để thanh toán toàn bộ đơn hàng',
-    subEn: 'Redeem your accumulated reward points (1 pt = 100 VND) to cover the full order',
-    accentColor: '#C6A667',
-    badgeText: 'ROAR POINTS',
-    accountName: 'ROAR REWARDS POINTS',
-    accountNumber: '',
-    bankOrWalletVi: 'Điểm thưởng Thành viên ROAR COFFEE®',
-    bankOrWalletEn: 'ROAR COFFEE® Reward Points',
-    isQR: false,
-  },
-  {
-    id: 'cod',
-    labelVi: 'Thanh toán khi nhận hàng (COD)',
-    labelEn: 'Cash on Delivery (COD)',
-    subVi: 'Kiểm tra niêm phong và thanh toán trực tiếp cho shipper',
-    subEn: 'Inspect package seal and pay courier upon delivery',
-    accentColor: '#202020',
-    badgeText: 'COD',
-    accountName: '',
-    accountNumber: '',
-    bankOrWalletVi: '',
-    bankOrWalletEn: '',
-    isQR: false,
   },
 ];
 
@@ -310,6 +311,7 @@ const PaymentQRPanel: React.FC<{
       });
       if (res.ok) {
         setPaymentStatus('pending_verification');
+        clearUnfinishedOrderReminder(orderNumber);
         fireAdminNotify({
           eventType: 'payment_confirmed',
           reference: orderNumber,
@@ -1669,6 +1671,21 @@ export const CheckoutPage: React.FC = () => {
         }
         setConfirmedItems(snapshotItems);
         setConfirmedOrder(d.order);
+        if (d.order?.orderNumber) {
+          const isAwaiting =
+            d.order.paymentStatus === 'awaiting_payment' ||
+            (paymentMethod !== 'cod' && paymentMethod !== 'wallet' && paymentMethod !== 'points' && d.order.paymentStatus !== 'paid');
+          if (isAwaiting) {
+            saveUnfinishedOrderReminder({
+              orderNumber: String(d.order.orderNumber),
+              totalVnd: Math.max(0, Number(d.order.total || 0) - subscriptionDiscount),
+              paymentMethod,
+              createdAt: new Date().toISOString(),
+            });
+          } else {
+            clearUnfinishedOrderReminder(String(d.order.orderNumber));
+          }
+        }
         setConfirmedDeliveryPlan(deliveryPlan);
         setConfirmedSubDiscount(subscriptionDiscount);
         setConfirmedMembership(d.membership || null);

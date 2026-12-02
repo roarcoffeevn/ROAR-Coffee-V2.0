@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Camera,
@@ -191,13 +192,16 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ open, 
       label: lang === 'vi' ? p.name_vi : p.name_en,
     }));
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Quét Mã Vạch / QR Bao Bì ROAR', 'Scan ROAR Pack Barcode / QR')}
+      className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/12 dark:border-[#C6A667]/30 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-[#16221C] border border-[#202020]/12 dark:border-[#C6A667]/30 shadow-2xl overflow-hidden my-auto max-h-[90dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 py-3.5 bg-[#003D25] text-white flex items-center justify-between gap-2">
@@ -222,13 +226,13 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ open, 
           </button>
         </div>
 
-        <div className="p-4 space-y-3.5">
+        <div className="p-3.5 sm:p-4 space-y-3 overflow-y-auto">
           {/* Camera Viewfinder */}
           {cameraActive ? (
-            <div className="relative rounded-xl overflow-hidden bg-black aspect-[16/10] border border-[#C6A667]/40">
+            <div className="relative rounded-xl overflow-hidden bg-black aspect-[4/3] sm:aspect-[16/10] border border-[#C6A667]/40">
               <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="w-56 h-24 rounded-lg border-2 border-[#C6A667] shadow-[0_0_0_9999px_rgba(0,0,0,0.4)]" />
+                <div className="w-48 h-28 sm:w-56 sm:h-28 rounded-lg border-2 border-[#C6A667] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
               </div>
               <button
                 type="button"
@@ -396,4 +400,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ open, 
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return modalContent;
+  return createPortal(modalContent, document.body);
 };

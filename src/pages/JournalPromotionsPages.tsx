@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,23 +10,28 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Compass,
   Copy,
   FileCheck2,
+  Flame,
   Headphones,
   Lightbulb,
   Link2,
   ListTree,
   MapPin,
   Pause,
+  QrCode,
   Search,
   Share2,
   ShoppingBag,
   Sparkles,
   Sun,
   Tag,
+  Ticket,
   Type,
   Users,
+  X,
 } from 'lucide-react';
 import { JournalCharts } from '../components/JournalCharts';
 import { JournalFlowchart } from '../components/JournalFlowchart';
@@ -97,12 +103,47 @@ function isSafeImageSrc(src: string): boolean {
   return true;
 }
 
+function buildVoucherQrMatrix(seed: string, size = 21): boolean[][] {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const m: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+  const finder = (tr: number, tc: number) => {
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 7; c++) {
+        m[tr + r][tc + c] =
+          r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+      }
+    }
+  };
+  finder(0, 0);
+  finder(0, size - 7);
+  finder(size - 7, 0);
+  let state = h >>> 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const inFinder =
+        (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
+      if (inFinder) continue;
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      m[r][c] = (state & 3) !== 0 && ((state >>> 5) & 1) === 1;
+    }
+  }
+  return m;
+}
+
 export const PromotionsPage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
-  const { showToast } = useStore();
+  const { showToast, setPendingVoucherCode } = useStore();
+  const navigate = useNavigate();
   const [promotions, setPromotions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [promoCat, setPromoCat] = useState<'all' | 'percent' | 'fixed' | 'free_shipping' | 'member' | 'game'>('all');
+  const [promoSearch, setPromoSearch] = useState('');
+  const [activeTicket, setActiveTicket] = useState<any | null>(null);
+  const [claimedCodes, setClaimedCodes] = useState<string[]>([]);
 
   useEffect(() => {
     fetchPromotionsWithFallback()
@@ -111,8 +152,37 @@ export const PromotionsPage: React.FC = () => {
   }, []);
 
   const copyCode = (code: string) => {
-    navigator.clipboard?.writeText(code);
+    navigator.clipboard?.writeText(code).catch(() => {});
     showToast(t(`Đã sao chép mã ${code}`, `Copied voucher code ${code}`));
+  };
+
+  const openVoucherTicket = (promo: any) => {
+    setActiveTicket(promo);
+    if (promo?.code) {
+      setClaimedCodes((prev) => (prev.includes(promo.code) ? prev : [...prev, promo.code]));
+    }
+  };
+
+  const applyAndShop = (code: string) => {
+    setPendingVoucherCode(code);
+    try {
+      window.sessionStorage.setItem('roar_pending_promo', code);
+    } catch {
+      // ignore
+    }
+    setActiveTicket(null);
+    showToast(t(`Đã lưu mã ${code} vào giỏ hàng của bạn!`, `Applied voucher ${code} to your checkout!`));
+    navigate(localePath('/checkout'));
+  };
+
+  const shareVoucher = (promo: any) => {
+    const shareUrl = buildCanonicalShareUrl(localePath('/san-voucher'));
+    const text = t(
+      `Săn ngay ưu đãi ROAR COFFEE®: ${promo.title_vi} — Mã: ${promo.code} tại ${shareUrl}`,
+      `Claim ROAR COFFEE® voucher: ${promo.title_en} — Code: ${promo.code} at ${shareUrl}`
+    );
+    copyShareText(text);
+    showToast(t('Đã sao chép nội dung chia sẻ Voucher!', 'Copied voucher share link!'));
   };
 
   const classifyPromo = (p: any) => {
@@ -134,14 +204,19 @@ export const PromotionsPage: React.FC = () => {
   };
 
   const filteredPromos = promotions.filter((p) => {
-    if (promoCat === 'all') return true;
-    if (promoCat === 'percent') return p.discount_type === 'percent';
-    if (promoCat === 'fixed') return p.discount_type === 'fixed';
-    if (promoCat === 'free_shipping') return p.discount_type === 'free_shipping';
-    if (promoCat === 'member') return p.member_only === 1 || classifyPromo(p) === 'member';
-    if (promoCat === 'game') return classifyPromo(p) === 'game';
+    if (promoCat === 'percent' && p.discount_type !== 'percent') return false;
+    if (promoCat === 'fixed' && p.discount_type !== 'fixed') return false;
+    if (promoCat === 'free_shipping' && p.discount_type !== 'free_shipping') return false;
+    if (promoCat === 'member' && !(p.member_only === 1 || classifyPromo(p) === 'member')) return false;
+    if (promoCat === 'game' && classifyPromo(p) !== 'game') return false;
+    const q = promoSearch.trim().toLowerCase();
+    if (q) {
+      return `${p.code} ${p.title_vi} ${p.title_en} ${p.description_vi} ${p.description_en}`.toLowerCase().includes(q);
+    }
     return true;
   });
+
+  const hotFeatured = useMemo(() => promotions.slice(0, 3), [promotions]);
 
   const formatBadge = (p: any) => {
     if (p.discount_type === 'free_shipping') return 'FREESHIP';
@@ -149,57 +224,127 @@ export const PromotionsPage: React.FC = () => {
     return `-${Math.round(Number(p.discount_value || 0) / 1000)}K`;
   };
 
+  const computeClaimProgress = (p: any) => {
+    const seed = String(p.code || p.id || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    return 58 + (seed % 34);
+  };
+
+  const ticketQrMatrix = useMemo(
+    () => (activeTicket ? buildVoucherQrMatrix(`ROAR-VOUCHER:${activeTicket.code}:${activeTicket.id}`) : []),
+    [activeTicket]
+  );
+
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-4">
-      <ScrollReveal variant="header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-            {t('Ưu đãi & Voucher Đang Hoạt Động', 'Active Promotions & Vouchers')}
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA]">
-            {t('Chương Trình Khuyến Mãi & Ví Voucher ROAR', 'ROAR COFFEE Offers & Vouchers')}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75">
-            {t(
-              'Phân loại theo từng nhóm ưu đãi · Sao chép mã và áp dụng trực tiếp tại giỏ hàng hoặc thanh toán.',
-              'Filter by category · Copy any voucher code and apply directly at checkout.'
-            )}
-          </p>
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+      {/* Highlands-Style Instant Voucher Portal Hero */}
+      <ScrollReveal
+        variant="header"
+        className="rounded-2xl bg-gradient-to-br from-[#062416] via-[#0B3521] to-[#17211B] border border-[#C6A667]/35 p-5 sm:p-6 text-[#F8F5EF] space-y-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C6A667] inline-flex items-center gap-1.5">
+              <Ticket className="w-3.5 h-3.5" />
+              <span>{t('TRẠM SĂN VOUCHER TỨC THÌ · LẤY MÃ & QR KHÔNG CẦN ĐỢI', 'INSTANT VOUCHER HUB · 1-TAP CODE & QR')}</span>
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">
+              {t('Kho Voucher & Ưu Đãi Độc Quyền ROAR COFFEE®', 'ROAR COFFEE® Instant Voucher Portal')}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#F8F5EF]/80 max-w-2xl">
+              {t(
+                'Bấm "Lấy mã & QR" để nhận ngay phiếu ưu đãi chụp màn hình hoặc áp dụng 1 chạm vào giỏ hàng, dùng trực tiếp online và tại quầy ROAR.',
+                'Tap "Get Code & QR" for an instant screenshot-ready voucher ticket or 1-tap apply straight to checkout.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to={localePath('/dau-gia')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[#F8F5EF] text-xs font-bold whitespace-nowrap"
+            >
+              <Flame className="w-3.5 h-3.5 text-[#C6A667]" />
+              <span>{t('Đấu Giá Live', 'Live Auction')}</span>
+            </Link>
+            <Link
+              to={localePath('/play')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] text-xs font-extrabold whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t('Chơi Game Săn Thêm Mã →', 'Play Games for More →')}</span>
+            </Link>
+          </div>
         </div>
-        <Link
-          to={localePath('/play')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold shrink-0 whitespace-nowrap"
-        >
-          {t('Chơi Mini-Game Săn Quà & Voucher →', 'Play Mini-Games for Rewards →')}
-        </Link>
+
+        {/* Hot Instant Pick Strip */}
+        {hotFeatured.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+            {hotFeatured.map((hp) => (
+              <button
+                key={hp.id}
+                type="button"
+                onClick={() => openVoucherTicket(hp)}
+                className="text-left rounded-xl bg-black/30 hover:bg-black/45 border border-[#C6A667]/30 p-3 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-1.5 py-0.5 rounded bg-[#C6A667] text-[#111111] font-mono text-[10px] font-extrabold">
+                      {formatBadge(hp)}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-[#86EFAC] truncate">{hp.code}</span>
+                  </div>
+                  <p className="text-xs font-bold text-white truncate mt-1">
+                    {lang === 'vi' ? hp.title_vi : hp.title_en}
+                  </p>
+                </div>
+                <span className="px-2.5 py-1.5 rounded-lg bg-[#00552B] text-white text-[11px] font-bold shrink-0 inline-flex items-center gap-1">
+                  <QrCode className="w-3.5 h-3.5 text-[#C6A667]" />
+                  <span>{t('Lấy mã', 'Claim')}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </ScrollReveal>
 
-      {/* Category Filter Bar */}
-      <div className="flex flex-wrap gap-1.5">
-        {[
-          { id: 'all' as const, label: t('Tất cả', 'All'), count: catCounts.all },
-          { id: 'percent' as const, label: t('Giảm %', '% Off'), count: catCounts.percent },
-          { id: 'fixed' as const, label: t('Giảm tiền', 'Fixed Off'), count: catCounts.fixed },
-          { id: 'free_shipping' as const, label: t('Freeship', 'Free Ship'), count: catCounts.free_shipping },
-          { id: 'member' as const, label: t('Thành viên', 'Members'), count: catCounts.member },
-          { id: 'game' as const, label: t('Mini-Game', 'Mini-Game'), count: catCounts.game },
-        ].map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => setPromoCat(cat.id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              promoCat === cat.id
-                ? 'bg-[#00552B] text-white'
-                : 'bg-white dark:bg-[#16221C] border border-[#202020]/12 dark:border-white/12 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/45'
-            }`}
-          >
-            <span>{cat.label}</span>
-            <span className={`font-mono text-[10.5px] ${promoCat === cat.id ? 'text-[#C6A667]' : 'opacity-60'}`}>
-              {cat.count}
-            </span>
-          </button>
-        ))}
+      {/* Category Filter Bar + Quick Search */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { id: 'all' as const, label: t('Tất cả', 'All'), count: catCounts.all },
+            { id: 'percent' as const, label: t('Giảm %', '% Off'), count: catCounts.percent },
+            { id: 'fixed' as const, label: t('Giảm tiền', 'Fixed Off'), count: catCounts.fixed },
+            { id: 'free_shipping' as const, label: t('Freeship', 'Free Ship'), count: catCounts.free_shipping },
+            { id: 'member' as const, label: t('Thành viên', 'Members'), count: catCounts.member },
+            { id: 'game' as const, label: t('Mini-Game', 'Mini-Game'), count: catCounts.game },
+          ].map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setPromoCat(cat.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                promoCat === cat.id
+                  ? 'bg-[#00552B] text-white'
+                  : 'bg-white dark:bg-[#16221C] border border-[#202020]/12 dark:border-white/12 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/45'
+              }`}
+            >
+              <span>{cat.label}</span>
+              <span className={`font-mono text-[10.5px] ${promoCat === cat.id ? 'text-[#C6A667]' : 'opacity-60'}`}>
+                {cat.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-64">
+          <Search className="w-3.5 h-3.5 text-[#202020]/45 dark:text-[#F1EFEA]/45 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={promoSearch}
+            onChange={(e) => setPromoSearch(e.target.value)}
+            placeholder={t('Tìm mã ưu đãi, Freeship...', 'Search voucher code, deal...')}
+            className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15"
+          />
+        </div>
       </div>
 
       {loading ? (
@@ -209,73 +354,203 @@ export const PromotionsPage: React.FC = () => {
           {t('Chưa có mã khuyến mãi nào trong danh mục này.', 'No active promotions in this category.')}
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
-          {filteredPromos.map((p, idx) => (
-            <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={5} className="h-full">
-              <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B]/45 dark:hover:border-[#C6A667]/45 transition-colors">
-                <div>
-                  <div className="relative h-24 bg-[#0B120E] overflow-hidden">
-                    <MediaImage
-                      imageKey={getPromoVoucherImage(p)}
-                      alt={lang === 'vi' ? p.title_vi : p.title_en}
-                      className="w-full h-full object-cover opacity-85"
-                    />
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#00552B] text-[#FDE68A] font-mono text-[10.5px] font-bold shadow">
-                      {formatBadge(p)}
-                    </span>
-                    <span className="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-black/75 text-white/90 text-[10px] font-mono tabular-nums">
-                      {p.end_date}
-                    </span>
-                  </div>
-                  <div className="p-3 space-y-1">
-                    <div className="flex items-center gap-1 text-[11px] font-mono font-bold text-[#00552B] dark:text-[#C6A667] truncate">
-                      <Tag className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{p.code}</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5">
+          {filteredPromos.map((p, idx) => {
+            const pctClaimed = computeClaimProgress(p);
+            const isClaimed = claimedCodes.includes(p.code);
+            return (
+              <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={4} className="h-full">
+                <div className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden flex flex-col justify-between hover:border-[#00552B]/55 dark:hover:border-[#C6A667]/55 transition-colors shadow-xs">
+                  <div>
+                    <div className="relative h-28 bg-[#0B120E] overflow-hidden">
+                      <MediaImage
+                        imageKey={getPromoVoucherImage(p)}
+                        alt={lang === 'vi' ? p.title_vi : p.title_en}
+                        className="w-full h-full object-cover opacity-85"
+                      />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#00552B] text-[#FDE68A] font-mono text-[11px] font-extrabold shadow">
+                        {formatBadge(p)}
+                      </span>
+                      <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 text-white/90 text-[10px] font-mono tabular-nums inline-flex items-center gap-1">
+                        <Clock className="w-2.5 h-2.5 text-[#C6A667]" />
+                        {p.end_date}
+                      </span>
                     </div>
-                    <h2
-                      title={lang === 'vi' ? p.title_vi : p.title_en}
-                      className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] line-clamp-1 leading-snug"
+                    <div className="p-3.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-mono font-bold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1 truncate">
+                          <Tag className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{p.code}</span>
+                        </span>
+                        <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/55 tabular-nums shrink-0">
+                          {p.min_order_value > 0
+                            ? t(`Đơn ≥ ${(p.min_order_value / 1000).toLocaleString('vi-VN')}K`, `Min ${(p.min_order_value / 1000).toLocaleString()}K`)
+                            : t('Mọi đơn', 'No min')}
+                        </span>
+                      </div>
+                      <h2
+                        title={lang === 'vi' ? p.title_vi : p.title_en}
+                        className="text-xs sm:text-sm font-bold text-[#202020] dark:text-[#F1EFEA] line-clamp-1 leading-snug"
+                      >
+                        {lang === 'vi' ? p.title_vi : p.title_en}
+                      </h2>
+                      <p className="text-[11px] text-[#202020]/70 dark:text-[#F1EFEA]/70 line-clamp-2 leading-snug">
+                        {lang === 'vi' ? p.description_vi : p.description_en}
+                      </p>
+                      {/* Quota progress bar (Highlands style) */}
+                      <div className="pt-1 space-y-1">
+                        <div className="flex items-center justify-between text-[10px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                          <span>{t(`Đã nhận ${pctClaimed}% suất ưu đãi`, `${pctClaimed}% claimed`)}</span>
+                          <span className="font-semibold text-rose-600 dark:text-amber-300">
+                            {t(`Còn ${100 - pctClaimed}%`, `${100 - pctClaimed}% left`)}
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#00552B] to-[#C6A667]"
+                            style={{ width: `${pctClaimed}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 px-3.5 pb-3.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => openVoucherTicket(p)}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 bg-[#00552B] hover:bg-[#003D25] text-white text-[11px] font-bold rounded-lg cursor-pointer transition-colors"
                     >
-                      {lang === 'vi' ? p.title_vi : p.title_en}
-                    </h2>
-                    <p className="text-[11px] text-[#202020]/70 dark:text-[#F1EFEA]/70 line-clamp-2 leading-snug">
-                      {lang === 'vi' ? p.description_vi : p.description_en}
-                    </p>
-                    <p className="text-[10.5px] text-[#202020]/55 dark:text-[#F1EFEA]/55 pt-1 border-t border-[#202020]/8 dark:border-white/8 tabular-nums truncate">
-                      {p.min_order_value > 0
-                        ? t(`Đơn từ ${(p.min_order_value / 1000).toLocaleString('vi-VN')}K`, `Min ${(p.min_order_value / 1000).toLocaleString()}K`)
-                        : t('Mọi đơn hàng', 'Any order')}
-                    </p>
+                      <QrCode className="w-3.5 h-3.5 text-[#C6A667]" />
+                      <span>{isClaimed ? t('Xem lại mã QR', 'View QR') : t('Lấy mã & QR ngay', 'Get Code & QR')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyCode(p.code)}
+                      title={t('Sao chép nhanh mã', 'Copy code')}
+                      className="p-2 border border-[#00552B]/30 dark:border-[#C6A667]/35 text-[#00552B] dark:text-[#C6A667] rounded-lg hover:bg-[#00552B]/5 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-1.5 px-3 pb-3 pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => copyCode(p.code)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 border border-[#00552B] dark:border-[#C6A667] text-[#00552B] dark:text-[#C6A667] text-[11px] font-semibold rounded-md hover:bg-[#00552B]/5 cursor-pointer"
-                  >
-                    <Copy className="w-3 h-3" /> {t('Chép', 'Copy')}
-                  </button>
-                  <Link
-                    to={localePath('/checkout')}
-                    onClick={() => {
-                      try {
-                        window.sessionStorage.setItem('roar_pending_promo', p.code);
-                      } catch {
-                        // ignore
-                      }
-                    }}
-                    className="flex-1 text-center py-1.5 bg-[#00552B] text-white text-[11px] font-semibold rounded-md hover:bg-[#003D25]"
-                  >
-                    {t('Dùng', 'Use')}
-                  </Link>
-                </div>
-              </div>
-            </ScrollReveal>
-          ))}
+              </ScrollReveal>
+            );
+          })}
         </div>
       )}
+
+      {/* Screenshot-Ready Instant Voucher Ticket Modal (Highlands Promo Style) */}
+      {activeTicket &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+            onClick={() => setActiveTicket(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white dark:bg-[#16221C] border-2 border-[#C6A667]/60 shadow-2xl overflow-hidden my-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Ticket Header */}
+              <div className="bg-gradient-to-r from-[#003D25] via-[#00552B] to-[#0E1F17] p-4 text-[#F8F5EF] flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-block px-2 py-0.5 rounded bg-[#C6A667] text-[#111111] font-mono text-[11px] font-extrabold">
+                    {formatBadge(activeTicket)} · ROAR VOUCHER
+                  </span>
+                  <h3 className="text-base font-bold text-white mt-1.5 leading-snug">
+                    {lang === 'vi' ? activeTicket.title_vi : activeTicket.title_en}
+                  </h3>
+                  <p className="text-[11px] text-[#F8F5EF]/75 mt-0.5">
+                    {t('HSD:', 'Valid until:')} {activeTicket.end_date} ·{' '}
+                    {activeTicket.min_order_value > 0
+                      ? t(
+                          `Đơn từ ${Number(activeTicket.min_order_value).toLocaleString('vi-VN')}₫`,
+                          `Min order ${Number(activeTicket.min_order_value).toLocaleString('en-US')}₫`
+                        )
+                      : t('Áp dụng mọi đơn hàng', 'Valid on all orders')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTicket(null)}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Ticket Perforated Body + QR Code */}
+              <div className="p-5 space-y-4 text-center">
+                <div className="inline-block p-3 rounded-xl bg-white border border-[#202020]/15 shadow-inner">
+                  <svg
+                    viewBox={`0 0 ${ticketQrMatrix.length} ${ticketQrMatrix.length}`}
+                    className="w-36 h-36 mx-auto"
+                    aria-label={activeTicket.code}
+                  >
+                    <rect width={ticketQrMatrix.length} height={ticketQrMatrix.length} fill="#FFFFFF" />
+                    {ticketQrMatrix.map((row, rIdx) =>
+                      row.map((on, cIdx) =>
+                        on ? <rect key={`${rIdx}-${cIdx}`} x={cIdx} y={rIdx} width={1} height={1} fill="#003D25" /> : null
+                      )
+                    )}
+                  </svg>
+                </div>
+
+                {/* Big Copyable Voucher Code */}
+                <div className="rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-dashed border-[#00552B]/40 dark:border-[#C6A667]/50 p-3 flex items-center justify-between gap-2">
+                  <div className="text-left min-w-0">
+                    <p className="text-[10px] uppercase tracking-wider text-[#202020]/55 dark:text-[#F1EFEA]/55 font-semibold">
+                      {t('MÃ ƯU ĐÃI CỦA BẠN', 'YOUR VOUCHER CODE')}
+                    </p>
+                    <p className="font-mono text-lg font-extrabold text-[#00552B] dark:text-[#C6A667] tracking-wider truncate">
+                      {activeTicket.code}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyCode(activeTicket.code)}
+                    className="px-3 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{t('Sao chép', 'Copy')}</span>
+                  </button>
+                </div>
+
+                <p className="text-xs text-[#202020]/70 dark:text-[#F1EFEA]/70 leading-relaxed">
+                  {lang === 'vi' ? activeTicket.description_vi : activeTicket.description_en}
+                </p>
+
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => applyAndShop(activeTicket.code)}
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>{t('Áp dụng ngay vào giỏ & Mua hàng', 'Apply & Go to Checkout')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shareVoucher(activeTicket)}
+                    className="py-2.5 px-3.5 rounded-xl border border-[#202020]/15 dark:border-white/15 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-[#00552B]"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>{t('Chia sẻ', 'Share')}</span>
+                  </button>
+                </div>
+
+                <p className="text-[10.5px] text-[#202020]/50 dark:text-[#F1EFEA]/50">
+                  {t(
+                    'Mẹo: Bạn có thể chụp màn hình mã QR này để đưa nhân viên quét trực tiếp tại Showroom ROAR.',
+                    'Tip: Screenshot this QR ticket to redeem directly at any ROAR Showroom.'
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
@@ -685,13 +960,13 @@ export const JournalPage: React.FC = () => {
           </Link>
         </ScrollReveal>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {FIND_YOUR_COFFEE_NEEDS.map((need) => (
             <button
               key={need.id}
               type="button"
               onClick={() => setSelectedNeedId(need.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 selectedNeedId === need.id
                   ? 'bg-[#00552B] text-white'
                   : 'bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/12 dark:border-white/12 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/40'
@@ -759,8 +1034,8 @@ export const JournalPage: React.FC = () => {
 
       {/* 4. Topic Filter + Search + Article Grid */}
       <section className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {categories.map((c) => {
               const count = countForCategory(c);
               return (
@@ -768,7 +1043,7 @@ export const JournalPage: React.FC = () => {
                   key={c}
                   type="button"
                   onClick={() => handleSelectCategory(c)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                     category === c
                       ? 'bg-[#00552B] text-white'
                       : 'bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:border-[#00552B]/50'

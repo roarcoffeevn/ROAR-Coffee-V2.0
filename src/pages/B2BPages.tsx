@@ -87,6 +87,15 @@ export const PartnersPage: React.FC = () => {
           <p className="text-base text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
             {body}
           </p>
+          <div className="pt-1 flex flex-wrap items-center gap-2.5">
+            <Link
+              to={localePath('/dai-ly')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-bold transition-colors"
+            >
+              <span>{t('Đăng ký trở thành Đại lý Phân phối (Chiết khấu 22%–45%)', 'Apply as an Official Distributor (22%–45% Margin)')}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-[#C6A667]" />
+            </Link>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {allCatalogProducts.length > 0 && (

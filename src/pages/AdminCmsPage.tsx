@@ -40,6 +40,7 @@ import {
   Shield,
   ShieldAlert,
   ShoppingCart,
+  Store,
   Sun,
   Tag,
   Trash2,
@@ -75,16 +76,24 @@ import { AdminCustomerExportPanel } from '../components/admin/AdminCustomerExpor
 import { AdminHeroBannerManager } from '../components/admin/AdminHeroBannerManager';
 import { AdminGamesManager } from '../components/admin/AdminGamesManager';
 import { AdminCombosManager } from '../components/admin/AdminCombosManager';
+import { AdminSlashAuctionManager } from '../components/admin/AdminSlashAuctionManager';
 import { AdminNotificationsCenter } from '../components/admin/AdminNotificationsCenter';
 import { AdminInventoryManager } from '../components/admin/AdminInventoryManager';
 import { AdminCrmAutomationManager } from '../components/admin/AdminCrmAutomationManager';
 import { AdminGrowthToolsManager } from '../components/admin/AdminGrowthToolsManager';
 import { ResetPasswordModal, type ResetPasswordTarget } from '../components/admin/ResetPasswordModal';
 import { AdminOverviewDashboard } from '../components/admin/AdminOverviewDashboard';
+import { AdminDistributorsManager, isDistributorInquiry } from '../components/admin/AdminDistributorsManager';
 import { RoarCubeAdminPanel } from '../components/roarcube/RoarCubeAdminPanel';
 import { loginWithBiometricPasskey } from '../lib/webauthn';
+import {
+  getFirebaseAuth,
+  isFirebaseAdminUser,
+  signInWithGoogleSmart,
+  subscribeFirebaseAuth,
+} from '../lib/firebaseClient';
 
-type CmsSection = AdminPermission | 'menus' | 'hero' | 'games' | 'roar_cube' | 'combos' | 'notifications' | 'inventory' | 'crm' | 'growth';
+type CmsSection = AdminPermission | 'distributors' | 'menus' | 'hero' | 'games' | 'roar_cube' | 'combos' | 'notifications' | 'inventory' | 'crm' | 'growth';
 
 const CATEGORY_LABELS_VI: Record<string, string> = {
   roasted: 'Cà phê Rang xay',
@@ -190,6 +199,67 @@ export const AdminCmsPage: React.FC = () => {
   const [notifyMessageVi, setNotifyMessageVi] = useState('');
   const [notifyMessageEn, setNotifyMessageEn] = useState('');
   const [notifyCategory, setNotifyCategory] = useState<'promo' | 'loyalty' | 'order' | 'system'>('promo');
+  const [cloudAdminConnected, setCloudAdminConnected] = useState<boolean>(() =>
+    isFirebaseAdminUser(getFirebaseAuth().currentUser)
+  );
+  const [syncingCloudAuth, setSyncingCloudAuth] = useState(false);
+
+  useEffect(() => {
+    return subscribeFirebaseAuth((fbUser) => {
+      const ok = isFirebaseAdminUser(fbUser);
+      setCloudAdminConnected(ok);
+    });
+  }, []);
+
+  const handleConnectGoogleAdminCloud = async (alsoLoginCms = false) => {
+    setSyncingCloudAuth(true);
+    setLoginError('');
+    try {
+      const res = await signInWithGoogleSmart();
+      if (res.redirected) return;
+      if (!res.user) {
+        if (res.error) showToast(res.error);
+        return;
+      }
+      if (!isFirebaseAdminUser(res.user)) {
+        const msg = t(
+          `Tài khoản Google ${res.user.email || ''} chưa nằm trong danh sách Admin Cloud (roarcoffee.vn@gmail.com).`,
+          `Google account ${res.user.email || ''} is not authorized as a Cloud Admin.`
+        );
+        setLoginError(msg);
+        showToast(msg);
+        return;
+      }
+      setCloudAdminConnected(true);
+      if (alsoLoginCms) {
+        const loginRes = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: res.user.email || 'admin@roarcoffee.vn',
+            googleVerified: true,
+            firebaseUid: res.user.uid,
+            displayName: res.user.displayName || 'ROAR Cloud Admin',
+          }),
+        });
+        if (loginRes.ok) {
+          const data = await loginRes.json();
+          if (data?.user && data?.token) {
+            setAuthSession(data.user, data.token);
+          }
+        }
+      }
+      showToast(
+        t(
+          'Đã kết nối Google Cloud Admin — đang đồng bộ Thành viên, Đơn hàng & Ví từ Cloud!',
+          'Connected Google Cloud Admin — syncing Members, Orders & Wallet from Cloud!'
+        )
+      );
+      await loadAll();
+    } finally {
+      setSyncingCloudAuth(false);
+    }
+  };
   const [sendingNotify, setSendingNotify] = useState(false);
   const [resetPasswordTarget, setResetPasswordTarget] = useState<ResetPasswordTarget | null>(null);
 
@@ -331,17 +401,19 @@ export const AdminCmsPage: React.FC = () => {
       requestedSectionParam &&
       (requestedSectionParam === 'menus' || requestedSectionParam === 'hero'
         ? hasAdminPermission(user, 'settings')
-        : requestedSectionParam === 'games' || requestedSectionParam === 'roar_cube'
-          ? hasAdminPermission(user, 'promotions')
-          : requestedSectionParam === 'combos'
-            ? hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'products')
-            : requestedSectionParam === 'inventory'
-              ? hasAdminPermission(user, 'products')
-              : requestedSectionParam === 'notifications' || requestedSectionParam === 'crm'
-                ? hasAdminPermission(user, 'customers')
-                : requestedSectionParam === 'growth'
-                  ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
-                  : hasAdminPermission(user, requestedSectionParam))
+        : requestedSectionParam === 'distributors'
+          ? hasAdminPermission(user, 'b2b')
+          : requestedSectionParam === 'games' || requestedSectionParam === 'roar_cube'
+            ? hasAdminPermission(user, 'promotions')
+            : requestedSectionParam === 'combos'
+              ? hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'products')
+              : requestedSectionParam === 'inventory'
+                ? hasAdminPermission(user, 'products')
+                : requestedSectionParam === 'notifications' || requestedSectionParam === 'crm'
+                  ? hasAdminPermission(user, 'customers')
+                  : requestedSectionParam === 'growth'
+                    ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
+                    : hasAdminPermission(user, requestedSectionParam))
     ) {
       setSection(requestedSectionParam);
     }
@@ -830,6 +902,19 @@ export const AdminCmsPage: React.FC = () => {
                 <Fingerprint className="w-4 h-4 shrink-0" />
                 <span>{t('Đăng nhập nhanh bằng Vân tay / Khuôn mặt', 'Quick Sign-In with Fingerprint / Face ID')}</span>
               </button>
+              <button
+                type="button"
+                disabled={loggingIn || syncingCloudAuth}
+                onClick={() => handleConnectGoogleAdminCloud(true)}
+                className="w-full py-2.5 px-3 rounded-lg border border-emerald-400/40 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-55"
+              >
+                <Database className="w-4 h-4 shrink-0 text-[#C6A667]" />
+                <span>
+                  {syncingCloudAuth
+                    ? t('Đang kết nối Google Cloud Admin...', 'Connecting Google Cloud Admin...')
+                    : t('Đăng nhập Google Admin (Đồng bộ Cloud mọi trình duyệt)', 'Sign in with Google Admin (Cross-Browser Cloud Sync)')}
+                </span>
+              </button>
               <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-300">
                 <Link to="/" className="hover:text-white">
                   ← {t('Về trang chủ', 'Back to Storefront')}
@@ -918,6 +1003,12 @@ export const AdminCmsPage: React.FC = () => {
       groupLabel: t('Đối tác & Hệ thống', 'Partners & System'),
       items: [
         {
+          id: 'distributors',
+          label: t('Đại lý Phân phối', 'Distributors'),
+          icon: <Store className="w-4 h-4" />,
+          count: inquiries.filter(isDistributorInquiry).length,
+        },
+        {
           id: 'b2b',
           label: t('Yêu cầu B2B & Newsletter', 'B2B & Newsletter'),
           icon: <Briefcase className="w-4 h-4" />,
@@ -943,17 +1034,19 @@ export const AdminCmsPage: React.FC = () => {
       items: grp.items.filter((item) =>
         item.id === 'menus' || item.id === 'hero'
           ? hasAdminPermission(user, 'settings')
-          : item.id === 'games' || item.id === 'roar_cube'
-            ? hasAdminPermission(user, 'promotions')
-            : item.id === 'combos'
-              ? hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'products')
-              : item.id === 'inventory'
-                ? hasAdminPermission(user, 'products')
-                : item.id === 'notifications' || item.id === 'crm'
-                  ? hasAdminPermission(user, 'customers')
-                  : item.id === 'growth'
-                    ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
-                    : hasAdminPermission(user, item.id)
+          : item.id === 'distributors'
+            ? hasAdminPermission(user, 'b2b')
+            : item.id === 'games' || item.id === 'roar_cube'
+              ? hasAdminPermission(user, 'promotions')
+              : item.id === 'combos'
+                ? hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'products')
+                : item.id === 'inventory'
+                  ? hasAdminPermission(user, 'products')
+                  : item.id === 'notifications' || item.id === 'crm'
+                    ? hasAdminPermission(user, 'customers')
+                    : item.id === 'growth'
+                      ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
+                      : hasAdminPermission(user, item.id)
       ),
     }))
     .filter((grp) => grp.items.length > 0);
@@ -1005,7 +1098,7 @@ export const AdminCmsPage: React.FC = () => {
                     type="button"
                     onClick={() => selectSection(item.id)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                      active ? 'bg-[#00552B] text-white' : 'text-slate-300 hover:bg-white dark:bg-[#16221D]/8 hover:text-white'
+                      active ? 'bg-[#00552B] text-white' : 'text-slate-200 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -1015,7 +1108,7 @@ export const AdminCmsPage: React.FC = () => {
                     {item.count !== undefined && (
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums ${
-                          active ? 'bg-white dark:bg-[#16221D]/20 text-white' : 'bg-white dark:bg-[#16221D]/10 text-slate-300'
+                          active ? 'bg-white/20 text-white' : 'bg-white/12 text-slate-200'
                         }`}
                       >
                         {item.count}
@@ -1040,7 +1133,7 @@ export const AdminCmsPage: React.FC = () => {
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-slate-200 font-medium cursor-pointer"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/12 hover:bg-white/20 border border-white/15 text-white font-semibold cursor-pointer transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           {t('Đăng xuất', 'Sign Out')}
@@ -1083,6 +1176,32 @@ export const AdminCmsPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {!cloudAdminConnected ? (
+              <button
+                type="button"
+                disabled={syncingCloudAuth}
+                onClick={() => handleConnectGoogleAdminCloud(false)}
+                title={t(
+                  'Kết nối Google Admin để tải toàn bộ Thành viên, Đơn hàng & Nạp ví đồng bộ từ Cloud giữa các trình duyệt',
+                  'Connect Google Admin to sync all Members, Orders & Wallet top-ups across browsers'
+                )}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:py-1.5 rounded-lg border border-amber-500/45 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-[11px] sm:text-xs font-bold text-amber-900 dark:text-amber-200 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Database className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden md:inline">
+                  {syncingCloudAuth ? t('Đang đồng bộ...', 'Syncing...') : t('Đồng bộ Cloud (Google)', 'Cloud Sync (Google)')}
+                </span>
+                <span className="md:hidden">Cloud</span>
+              </button>
+            ) : (
+              <span
+                title={t('Đã đồng bộ dữ liệu Cloud Firestore đa trình duyệt', 'Synced with Cloud Firestore across browsers')}
+                className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700/60 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200 whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Cloud Live</span>
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -1252,9 +1371,9 @@ export const AdminCmsPage: React.FC = () => {
               </div>
 
               {/* Vietcombank Exchange Rate Sync Strip */}
-              <div className="bg-emerald-50 dark:bg-emerald-950/55/80 border border-emerald-200 dark:border-emerald-700/60 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700/60 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="min-w-0">
-                  <span className="font-bold text-[#003D25]">
+                  <span className="font-bold text-[#003D25] dark:text-emerald-200">
                     {t('Tỉ giá Vietcombank (VCB):', 'Vietcombank Rate (VCB):')}
                   </span>{' '}
                   <span className="font-mono font-bold text-[#00552B] dark:text-[#6EE7A8] tabular-nums">
@@ -1575,7 +1694,7 @@ export const AdminCmsPage: React.FC = () => {
                       <span
                         className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
                           active
-                            ? 'bg-white dark:bg-[#16221D]/20 text-white'
+                            ? 'bg-white/20 text-white'
                             : tab.id === 'Pending' && count > 0
                               ? 'bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300'
                               : 'bg-slate-100 dark:bg-[#22342C] text-slate-600 dark:text-slate-300'
@@ -2381,13 +2500,16 @@ export const AdminCmsPage: React.FC = () => {
             </div>
           )}
 
-          {/* 7A. STOREFRONT COMBO & BUNDLE MANAGER */}
+          {/* 7A. STOREFRONT COMBO & BUNDLE MANAGER + GROUP SLASH / LIVE AUCTION CONFIG */}
           {resolvedSection === 'combos' && (hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'products')) && (
-            <AdminCombosManager
-              products={products}
-              promotions={promotions}
-              formatPrice={(v) => `${Number(v || 0).toLocaleString('vi-VN')}₫`}
-            />
+            <div className="space-y-6">
+              <AdminCombosManager
+                products={products}
+                promotions={promotions}
+                formatPrice={(v) => `${Number(v || 0).toLocaleString('vi-VN')}₫`}
+              />
+              <AdminSlashAuctionManager products={products} />
+            </div>
           )}
 
           {/* 7B. MINI-GAMES, REWARDS & ATTACHED GIFTS (GAME & QUÀ TẶNG) */}
@@ -2418,15 +2540,23 @@ export const AdminCmsPage: React.FC = () => {
           {/* 7F. GROWTH TOOLS: ROAST BATCHES, SUBSCRIPTIONS, REFERRALS & GIFT UNBOXINGS */}
           {resolvedSection === 'growth' &&
             (hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')) && (
-              <AdminGrowthToolsManager products={products} />
+              <div className="space-y-6">
+                <AdminGrowthToolsManager products={products} />
+                <AdminSlashAuctionManager products={products} />
+              </div>
             )}
+
+          {/* 7B. DISTRIBUTOR REGISTRATION & TRACKING MANAGER (ĐẠI LÝ PHÂN PHỐI) */}
+          {resolvedSection === 'distributors' && hasAdminPermission(user, 'b2b') && (
+            <AdminDistributorsManager inquiries={inquiries} onRefresh={loadAll} />
+          )}
 
           {/* 8. B2B INQUIRIES & NEWSLETTER SUBSCRIBERS (YÊU CẦU & NEWSLETTER) */}
           {resolvedSection === 'b2b' && hasAdminPermission(user, 'b2b') && (
             <div className="space-y-4">
               {/* Sub-tabs */}
               <div className="bg-white dark:bg-[#16221D] p-2 rounded-xl border border-slate-200 dark:border-[#2C4238] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setB2bSubTab('inquiries')}
@@ -2444,6 +2574,16 @@ export const AdminCmsPage: React.FC = () => {
                     }`}
                   >
                     {t('Đăng ký nhận tin (Newsletter)', 'Newsletter Subscribers')} ({newsletterSubscribers.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectSection('distributors')}
+                    className="px-3.5 py-2 rounded-lg font-semibold cursor-pointer bg-[#C6A667]/20 text-[#00552B] dark:text-[#E5C98B] border border-[#C6A667]/40 hover:bg-[#C6A667]/30 inline-flex items-center gap-1.5"
+                  >
+                    <Store className="w-3.5 h-3.5" />
+                    <span>
+                      {t('Mở Quản lý Đại lý Phân phối', 'Open Distributor Manager')} ({inquiries.filter(isDistributorInquiry).length})
+                    </span>
                   </button>
                 </div>
 
@@ -2950,7 +3090,7 @@ export const AdminCmsPage: React.FC = () => {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     title={`${item.label}: ${previewHref}`}
-                                    className="w-8 h-8 rounded-full border border-white/15 bg-white dark:bg-[#16221D]/5 text-[#F8F5EF]/85 hover:bg-[#C6A667] hover:text-[#111111] hover:border-[#C6A667] transition-colors flex items-center justify-center"
+                                    className="w-8 h-8 rounded-full border border-white/20 bg-white/10 text-[#F8F5EF] hover:bg-[#C6A667] hover:text-[#111111] hover:border-[#C6A667] transition-colors flex items-center justify-center"
                                   >
                                     {item.icon}
                                   </a>

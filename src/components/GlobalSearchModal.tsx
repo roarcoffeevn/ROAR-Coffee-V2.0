@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
   Coffee,
   Compass,
+  FileText,
   Gamepad2,
   PackageSearch,
   Plus,
@@ -17,7 +19,7 @@ import {
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
-import { fetchProductsWithFallback } from '../lib/staticFallback';
+import { fetchJournalWithFallback, fetchProductsWithFallback } from '../lib/staticFallback';
 import { DEFAULT_GAME_CONFIGS, GAME_URL_SLUGS } from '../lib/gamesCatalog';
 
 interface GlobalSearchModalProps {
@@ -149,8 +151,8 @@ const BREW_AND_FEATURE_SHORTCUTS: SearchShortcut[] = [
   },
 ];
 
-const TRENDING_TERMS_VI = ['Robusta', 'Phin giấy', 'Espresso', 'Bida', 'Rồng', 'Tra cứu đơn', 'Đại sứ', 'Giá sỉ'];
-const TRENDING_TERMS_EN = ['Robusta', 'Drip Bag', 'Espresso', 'Billiards', 'Dragon', 'Track Order', 'Ambassador', 'Wholesale'];
+const TRENDING_TERMS_VI = ['Robusta', 'Phin giấy', 'Espresso', 'Pha phin', 'Cầu Đất', 'Bida', 'Tra cứu đơn', 'Dự toán quán'];
+const TRENDING_TERMS_EN = ['Robusta', 'Drip Bag', 'Espresso', 'Phin Guide', 'Cau Dat', 'Billiards', 'Track Order', 'Cafe Cost'];
 
 function foldText(str: string): string {
   return String(str || '')
@@ -169,6 +171,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
 
   const [query, setQuery] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
+  const [articles, setArticles] = useState<any[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
@@ -179,7 +182,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
         .then((list) => setProducts((list || []).filter((p) => p.status === 'active')))
         .catch(() => {});
     }
-  }, [open, products.length]);
+    if (articles.length === 0) {
+      fetchJournalWithFallback()
+        .then((list) => setArticles(Array.isArray(list) ? list : []))
+        .catch(() => {});
+    }
+  }, [open, products.length, articles.length]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -198,6 +206,19 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
       })
       .slice(0, 5);
   }, [products, normalizedQ]);
+
+  const matchedArticles = useMemo(() => {
+    if (articles.length === 0) return [];
+    if (!normalizedQ) return articles.slice(0, 3);
+    return articles
+      .filter((a) => {
+        const hay = foldText(
+          `${a.title_vi || ''} ${a.title_en || ''} ${a.excerpt_vi || ''} ${a.excerpt_en || ''} ${a.category || ''} ${a.slug || ''} ${String(a.content_vi || '').slice(0, 400)}`
+        );
+        return hay.includes(normalizedQ);
+      })
+      .slice(0, 5);
+  }, [articles, normalizedQ]);
 
   const matchedGames = useMemo(() => {
     if (!normalizedQ) return DEFAULT_GAME_CONFIGS.slice(0, 4);
@@ -221,13 +242,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
   const flatDestinations = useMemo(() => {
     const list: Array<{ key: string; path: string }> = [];
     matchedProducts.forEach((p) => list.push({ key: `p-${p.id}`, path: `/product/${p.slug}` }));
+    matchedArticles.forEach((a) => list.push({ key: `a-${a.slug || a.id}`, path: `/journal/${a.slug}` }));
     matchedGames.forEach((g) => {
       const slug = GAME_URL_SLUGS[g.game_key] || g.game_key;
       list.push({ key: `g-${g.game_key}`, path: `/play/${slug}` });
     });
     matchedShortcuts.forEach((s) => list.push({ key: `s-${s.id}`, path: s.path }));
     return list;
-  }, [matchedProducts, matchedGames, matchedShortcuts]);
+  }, [matchedProducts, matchedArticles, matchedGames, matchedShortcuts]);
 
   useEffect(() => {
     if (!open) return;
@@ -261,18 +283,22 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
     navigate(localePath(path));
   };
 
-  const hasAny = matchedProducts.length > 0 || matchedGames.length > 0 || matchedShortcuts.length > 0;
+  const hasAny =
+    matchedProducts.length > 0 ||
+    matchedArticles.length > 0 ||
+    matchedGames.length > 0 ||
+    matchedShortcuts.length > 0;
   let runningIdx = -1;
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={t('Tìm kiếm toàn trang ROAR COFFEE', 'Global ROAR COFFEE Search')}
-      className="fixed inset-0 z-[90] flex items-start justify-center p-3 sm:p-6 pt-[7vh] sm:pt-[10vh]"
+      className="fixed inset-0 z-[105] flex items-start justify-center p-3 sm:p-6 pt-[7vh] sm:pt-[10vh]"
     >
       <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131F19] border border-[#202020]/15 dark:border-[#C6A667]/30 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+      <div className="relative w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131F19] border border-[#202020]/15 dark:border-[#C6A667]/30 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
         {/* Search Input Header */}
         <div className="px-4 py-3.5 border-b border-[#202020]/10 dark:border-white/10 flex items-center gap-3 bg-[#F8F5EF]/70 dark:bg-[#0E1512]">
           <Search className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
@@ -282,8 +308,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t(
-              'Tìm nhanh sản phẩm, 59 trò chơi, cách pha, tra cứu đơn, Đại sứ...',
-              'Search coffees, 59 games, brew guides, order tracking, ambassador...'
+              'Tìm sản phẩm, bài viết Tạp chí, cách pha, 59 trò chơi, tra cứu đơn...',
+              'Search coffees, journal articles, brew guides, 59 games, tracking...'
             )}
             className="flex-1 bg-transparent text-sm text-[#202020] dark:text-[#F1EFEA] placeholder:text-[#202020]/45 dark:placeholder:text-white/40 focus:outline-none"
           />
@@ -428,7 +454,67 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
                 </section>
               )}
 
-              {/* 2. 59 Games */}
+              {/* 2. Journal Articles */}
+              {matchedArticles.length > 0 && (
+                <section className="space-y-1.5">
+                  <div className="flex items-center justify-between px-2">
+                    <span className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>{t('Bài viết & Tạp chí Cà phê', 'Journal Articles & Guides')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => go('/journal')}
+                      className="text-[11px] text-[#202020]/60 dark:text-white/60 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                    >
+                      {t('Tất cả bài viết →', 'All articles →')}
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {matchedArticles.map((art) => {
+                      runningIdx += 1;
+                      const isActive = runningIdx === activeIndex;
+                      const artTitle = lang === 'en' ? art.title_en || art.title_vi : art.title_vi || art.title_en;
+                      const artExcerpt = lang === 'en' ? art.excerpt_en || art.excerpt_vi : art.excerpt_vi || art.excerpt_en;
+                      return (
+                        <button
+                          key={art.slug || art.id}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(runningIdx)}
+                          onClick={() => go(`/journal/${art.slug}`)}
+                          className={`w-full flex items-center gap-3 p-2 rounded-xl text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-[#00552B]/10 dark:bg-[#C6A667]/15'
+                              : 'hover:bg-[#F8F5EF] dark:hover:bg-white/5'
+                          }`}
+                        >
+                          <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10">
+                            {art.cover_image_key ? (
+                              <MediaImage imageKey={art.cover_image_key} alt={artTitle} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-[#00552B] dark:text-[#C6A667]">
+                                <BookOpen className="w-4 h-4" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs sm:text-sm font-semibold text-[#202020] dark:text-[#F1EFEA] truncate">
+                              {artTitle}
+                            </p>
+                            <p className="text-[11px] text-[#202020]/60 dark:text-white/60 truncate">
+                              {art.category ? `${art.category} · ` : ''}
+                              {artExcerpt || t('Đọc chi tiết trên Tạp chí ROAR', 'Read on ROAR Journal')}
+                            </p>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* 3. 59 Games */}
               {matchedGames.length > 0 && (
                 <section className="space-y-1.5">
                   <div className="flex items-center justify-between px-2">
@@ -537,11 +623,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
         {/* Clean Footer Hints */}
         <div className="px-4 py-2.5 border-t border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF]/60 dark:bg-[#0E1512] flex items-center justify-between text-[11px] text-[#202020]/55 dark:text-white/55">
           <span>
-            {t('Tìm nhanh toàn bộ hệ sinh thái ROAR COFFEE', 'Instant search across the entire ROAR ecosystem')}
+            {t('Tìm nhanh sản phẩm, bài viết & toàn bộ hệ sinh thái ROAR COFFEE', 'Instant search across products, journal articles & ROAR ecosystem')}
           </span>
           <span className="hidden sm:inline font-mono">↑↓ · Enter · Ctrl+K</span>
         </div>
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return modalNode;
+  return createPortal(modalNode, document.body);
 };

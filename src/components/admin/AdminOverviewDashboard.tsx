@@ -330,7 +330,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={handleRefreshClick}
-              className="px-3 py-2 rounded-xl bg-white dark:bg-[#16221D]/10 hover:bg-white/18 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              className="px-3 py-2 rounded-xl bg-white/12 hover:bg-white/22 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{t('Làm mới', 'Refresh')}</span>
@@ -350,12 +350,12 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         </div>
 
         {/* Quick Workspace Shortcuts */}
-        <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mt-4 pt-3.5 border-t border-white/15 flex flex-wrap items-center gap-2 text-xs">
           {hasAdminPermission(user, 'orders') && (
             <button
               type="button"
               onClick={() => onSelectSection('orders')}
-              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white/12 hover:bg-white/22 border border-white/15 text-[#F8F5EF] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Đơn hàng', 'Orders')}</span>
@@ -365,7 +365,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('pages')}
-              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white/12 hover:bg-white/22 border border-white/15 text-[#F8F5EF] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <FileEdit className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Trang con', 'Pages')}</span>
@@ -375,7 +375,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('posts')}
-              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white/12 hover:bg-white/22 border border-white/15 text-[#F8F5EF] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <FileText className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Bài viết', 'Posts')}</span>
@@ -385,7 +385,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('media')}
-              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white/12 hover:bg-white/22 border border-white/15 text-[#F8F5EF] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <ImageIcon className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Thư viện ảnh', 'Media')}</span>
@@ -395,7 +395,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             <button
               type="button"
               onClick={() => onSelectSection('games')}
-              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#16221D]/8 hover:bg-white/15 text-[#F8F5EF] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-white/12 hover:bg-white/22 border border-white/15 text-[#F8F5EF] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
               <span>{t('Game & Quà', 'Games')}</span>

@@ -27,10 +27,42 @@ import { MediaImage } from './MediaImage';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { stripLocalePrefix, useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
-import { groupSubMenuItems, parseCmsMenus, type CmsMenuItem, type CmsSubMenuItem } from '../lib/cmsNavigation';
+import { groupSubMenuItems, parseCmsMenus, type CmsMenuItem, type CmsSubMenuItem, type SubMenuGroup } from '../lib/cmsNavigation';
 
 function isExternalHref(path: string): boolean {
   return /^https?:\/\//i.test(path);
+}
+
+function resolveTopMenuPath(item: CmsMenuItem): string {
+  const raw = (item.path || '').trim();
+  if (raw && !raw.startsWith('#')) return raw;
+  if (item.id === 'm-discover' || raw === '#discover') return '/about';
+  if (item.id === 'm-partners' || raw === '#partners') return '/partners';
+  const firstChild = (item.children || []).find((c) => c.visible !== false && c.path && !c.path.startsWith('#'));
+  return firstChild?.path || '/shop';
+}
+
+function resolveSubMenuGroupPath(group: SubMenuGroup): string {
+  const label = `${group.groupVi} ${group.groupEn}`.toLowerCase();
+  if (/rang xay|roasted coffee\b/.test(label) && !/hạt rang|beans/.test(label)) return '/coffee/roasted';
+  if (/hạt rang|roasted coffee beans/.test(label)) return '/coffee/roasted-beans';
+  if (/nhân xanh|green coffee/.test(label)) return '/coffee/green-coffee';
+  if (/phin giấy|drip bag/.test(label)) return '/coffee/ca-phe-phin-giay';
+  if (/hòa tan|instant/.test(label)) return '/coffee/instant';
+  if (/tiêu|pepper/.test(label)) return '/coffee/pepper';
+  if (/quà tặng doanh nghiệp|corporate gifting/.test(label)) return '/signature-reserve#gifting';
+  if (/quà tặng|gift|voucher/.test(label)) return '/coffee/gift-vouchers';
+  if (/bản sắc|identity|brand/.test(label)) return '/about';
+  if (/nguồn gốc|pha chế|origins|brewing/.test(label)) return '/origins';
+  if (/coffee lab/.test(label)) return '/coffee-lab';
+  if (/tạp chí|trò chơi|journal/.test(label)) return '/journal';
+  if (/cộng đồng|community/.test(label)) return '/community';
+  if (/thương mại nội địa|domestic commercial/.test(label)) return '/partners';
+  if (/sản xuất|quốc tế|manufacturing|global/.test(label)) return '/oem-export';
+  const highlighted = group.items.find((i) => i.highlight && i.path && !i.path.startsWith('#'));
+  if (highlighted) return highlighted.path;
+  const first = group.items.find((i) => i.path && !i.path.startsWith('#'));
+  return first?.path || '/shop';
 }
 
 const DISCOVER_VISUAL_MAP: Array<{
@@ -110,6 +142,112 @@ const DISCOVER_VISUAL_MAP: Array<{
     ctaPath: '/community',
     ctaVi: 'Tham gia Cộng đồng',
     ctaEn: 'Join Community',
+  },
+];
+
+const SHOP_VISUAL_MAP: Array<{
+  match: RegExp;
+  imageKey: string;
+  kickerVi: string;
+  kickerEn: string;
+  titleVi: string;
+  titleEn: string;
+  descVi: string;
+  descEn: string;
+  ctaPath: string;
+  ctaVi: string;
+  ctaEn: string;
+}> = [
+  {
+    match: /rang xay|roasted coffee$/i,
+    imageKey: 'product_robusta_house',
+    kickerVi: 'Cà Phê Rang Xay',
+    kickerEn: 'Roasted Coffee',
+    titleVi: '100% Rang Mộc Cao Nguyên · 8 Linh Vật',
+    titleEn: '100% Pure Highland Roast · 8 Mascots',
+    descVi: 'Chuẩn gu Phin truyền thống, Espresso đậm đà đến Signature Reserve giới hạn.',
+    descEn: 'From bold Vietnamese Phin and Espresso blends to limited Signature Reserve.',
+    ctaPath: '/coffee/roasted',
+    ctaVi: 'Xem Cà Phê Rang Xay',
+    ctaEn: 'Shop Roasted Coffee',
+  },
+  {
+    match: /hạt rang|roasted coffee beans/i,
+    imageKey: 'product_roasting_drum_clean',
+    kickerVi: 'Cà Phê Hạt Rang',
+    kickerEn: 'Roasted Coffee Beans',
+    titleVi: 'Hạt Rang Nguyên Chất S18 · 5 Mốc Giá Kg',
+    titleEn: 'Whole S18 Roasted Beans · 5 Kg Tiers',
+    descVi: 'Rang mới mỗi tuần cho quán cà phê, máy Espresso, văn phòng & khách sỉ.',
+    descEn: 'Freshly roasted weekly for cafes, espresso bars, offices & wholesale.',
+    ctaPath: '/coffee/roasted-beans',
+    ctaVi: 'Xem Bảng Giá Hạt Rang',
+    ctaEn: 'Shop Roasted Beans',
+  },
+  {
+    match: /phin giấy|drip bag/i,
+    imageKey: 'drip_dam_vi_box10',
+    kickerVi: 'Cà Phê Phin Giấy',
+    kickerEn: 'Drip Bag Coffee',
+    titleVi: '3 Gu Phin Giấy · Pha Chuẩn Trong 60 Giây',
+    titleEn: '3 Drip Bag Styles · 60-Second Brew',
+    descVi: 'Đậm Vị · Gu Việt · Vị Thanh — Hộp 10 phin dùng thử hoặc Túi Zip 30 phin tiết kiệm.',
+    descEn: 'Đậm Vị · Gu Việt · Vị Thanh — Box of 10 or 30-bag zip pouch for daily brewing.',
+    ctaPath: '/coffee/ca-phe-phin-giay',
+    ctaVi: 'Mua Cà Phê Phin Giấy',
+    ctaEn: 'Shop Drip Bags',
+  },
+  {
+    match: /nhân xanh|green coffee/i,
+    imageKey: 'product_green_coffee_beans',
+    kickerVi: 'Cà Phê Nhân Xanh B2B',
+    kickerEn: 'Green Coffee Beans',
+    titleVi: 'Ma Trận 27 Cấu Hình S14 · S16 · S18',
+    titleEn: '27-SKU Matrix · S14 · S16 · S18',
+    descVi: 'Robusta, Arabica, Culi sơ chế Natural / Honey / Washed CBU chuẩn xuất khẩu.',
+    descEn: 'Export-grade Robusta, Arabica & Culi in Natural, Honey & Washed CBU.',
+    ctaPath: '/coffee/green-beans',
+    ctaVi: 'Mở Ma Trận Nhân Xanh',
+    ctaEn: 'Open Green Matrix',
+  },
+  {
+    match: /hòa tan|instant/i,
+    imageKey: 'instant_gold_chill',
+    kickerVi: 'Cà Phê Hòa Tan',
+    kickerEn: 'Instant Coffee',
+    titleVi: 'Bộ Sưu Tập Hòa Tan Silver & Gold',
+    titleEn: 'Silver & Gold Instant Collection',
+    descVi: 'Cà phê Muối, 3in1 và đen hòa tan đậm vị, tiện lợi mọi lúc mọi nơi.',
+    descEn: 'Salted coffee, 3-in-1 and rich black instant sticks ready anywhere.',
+    ctaPath: '/coffee/instant',
+    ctaVi: 'Xem Cà Phê Hòa Tan',
+    ctaEn: 'Shop Instant Coffee',
+  },
+  {
+    match: /tiêu|pepper/i,
+    imageKey: 'pepper_black_grinder_jar',
+    kickerVi: 'Tiêu Tây Nguyên',
+    kickerEn: 'Highland Pepper',
+    titleVi: 'Tiêu Đen & Tiêu Sọ Đắk Lắk · Cối Xay 70g',
+    titleEn: 'Highland Black & White Pepper · 70g Grinder',
+    descVi: 'Hạt tiêu chín cây thơm nồng tự nhiên, có lọ xay sẵn 45g/90g và lọ cối xay tiện lợi.',
+    descEn: 'Aromatic sun-dried highland pepper in 45g/90g ground jars & 70g grinders.',
+    ctaPath: '/coffee/pepper',
+    ctaVi: 'Xem Tiêu Tây Nguyên',
+    ctaEn: 'Shop Highland Pepper',
+  },
+  {
+    match: /quà tặng|gift|voucher/i,
+    imageKey: 'merch_roar_mug',
+    kickerVi: 'Quà Tặng & Gift Voucher',
+    kickerEn: 'Gifts & Gift Vouchers',
+    titleVi: 'Merchandise ROAR (Ly, Phin, Bình, Nón, Dù) & Voucher',
+    titleEn: 'ROAR Merchandise (Mug, Phin, Tumbler, Cap) & Vouchers',
+    descVi: 'Quà tặng thương hiệu chính hãng, hộp quà thiết kế riêng & thẻ E-Voucher 50K–1M.',
+    descEn: 'Official ROAR branded merchandise, custom gift boxes & 50K–1M E-Vouchers.',
+    ctaPath: '/coffee/gift-vouchers',
+    ctaVi: 'Xem Quà Tặng & Voucher',
+    ctaEn: 'Shop Gifts & Vouchers',
   },
 ];
 
@@ -287,7 +425,6 @@ export const Header: React.FC = () => {
             {headerMenus.map((item) => {
               const visibleChildren = (item.children || []).filter((c) => c.visible !== false);
               const hasChildren = visibleChildren.length > 0;
-              const isHashOnly = item.path.startsWith('#') || !item.path.trim();
               const label = lang === 'vi' ? item.labelVi : item.labelEn;
 
               if (!hasChildren) {
@@ -302,21 +439,25 @@ export const Header: React.FC = () => {
                 );
               }
 
+              const targetPath = resolveTopMenuPath(item);
+
               return (
                 <div key={item.id} className="relative" onMouseEnter={() => setOpenMegaId(item.id)}>
-                  {isHashOnly ? (
-                    <button
-                      type="button"
-                      onClick={() => setOpenMegaId(openMegaId === item.id ? null : item.id)}
-                      className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2 cursor-pointer"
+                  {isExternalHref(targetPath) || item.openInNewTab ? (
+                    <a
+                      href={isExternalHref(targetPath) ? targetPath : localePath(targetPath)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={closeAll}
+                      className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2"
                       aria-expanded={openMegaId === item.id}
                     >
                       <span>{label}</span>
                       <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-                    </button>
+                    </a>
                   ) : (
                     <Link
-                      to={localePath(item.path)}
+                      to={localePath(targetPath)}
                       onClick={closeAll}
                       className="flex items-center gap-1 whitespace-nowrap shrink-0 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors py-2"
                       aria-expanded={openMegaId === item.id}
@@ -614,8 +755,10 @@ export const Header: React.FC = () => {
             const groupLabel = expandedGroup
               ? `${expandedGroup.groupVi} ${expandedGroup.groupEn}`
               : '';
+            const isShopMega = activeMegaItem.id === 'm-coffee';
+            const visualPool = isShopMega ? SHOP_VISUAL_MAP : DISCOVER_VISUAL_MAP;
             const visualSpotlight =
-              DISCOVER_VISUAL_MAP.find((v) => v.match.test(groupLabel)) || DISCOVER_VISUAL_MAP[0];
+              visualPool.find((v) => v.match.test(groupLabel)) || visualPool[0];
 
             return (
               <div className="hidden lg:block border-t border-[#202020]/10 dark:border-white/10 bg-white dark:bg-[#16221C] shadow-xl">
@@ -624,18 +767,22 @@ export const Header: React.FC = () => {
                     {/* Left: Compact Level-2 Category Column */}
                     <div className="w-[248px] shrink-0 space-y-1">
                       <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-[#202020]/55 dark:text-[#F1EFEA]/55">
-                        {t('Danh mục khám phá', 'Explore Categories')}
+                        {isShopMega
+                          ? t('Danh mục cửa hàng', 'Shop Categories')
+                          : t('Danh mục khám phá', 'Explore Categories')}
                       </p>
                       {activeMegaGroups.map((group) => {
                         const isSelected = expandedGroup?.key === group.key;
+                        const groupTarget = resolveSubMenuGroupPath(group);
                         return (
-                          <button
+                          <Link
                             key={group.key}
-                            type="button"
+                            to={localePath(groupTarget)}
                             onMouseEnter={() => setActiveLevel2GroupKey(group.key)}
-                            onClick={() => setActiveLevel2GroupKey(group.key)}
+                            onFocus={() => setActiveLevel2GroupKey(group.key)}
+                            onClick={closeAll}
                             aria-expanded={isSelected}
-                            className={`w-full px-3 py-2.5 rounded-lg text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            className={`w-full px-3 py-2.5 rounded-lg text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${
                               isSelected
                                 ? 'bg-[#00552B] text-white'
                                 : 'text-[#202020] dark:text-[#F1EFEA] hover:bg-[#F8F5EF] dark:hover:bg-white/5'
@@ -656,7 +803,7 @@ export const Header: React.FC = () => {
                                 }`}
                               />
                             </span>
-                          </button>
+                          </Link>
                         );
                       })}
                     </div>
@@ -665,46 +812,93 @@ export const Header: React.FC = () => {
                     <div className="flex-1 min-w-0 pl-5 border-l border-[#202020]/10 dark:border-white/10 py-1 flex flex-col justify-between">
                       {expandedGroup && (
                         <div>
-                          <p className="text-xs font-bold tracking-wide text-[#00552B] dark:text-[#C6A667] mb-3">
-                            {lang === 'vi' ? expandedGroup.groupVi : expandedGroup.groupEn}
-                          </p>
-                          <ul className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-[#202020]/85 dark:text-[#F1EFEA]/85">
+                          <Link
+                            to={localePath(resolveSubMenuGroupPath(expandedGroup))}
+                            onClick={closeAll}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-[#00552B] dark:text-[#C6A667] hover:underline mb-3"
+                          >
+                            <span>{lang === 'vi' ? expandedGroup.groupVi : expandedGroup.groupEn}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                          <ul className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-[13px] text-[#202020]/85 dark:text-[#F1EFEA]/85">
                             {expandedGroup.items.map((sub) => (
                               <li key={sub.id} className="py-0.5">
-                                {renderSubLink(sub, 'block')}
+                                {renderSubLink(sub, 'block truncate')}
                               </li>
                             ))}
                           </ul>
                         </div>
                       )}
 
-                      {/* Slim Voucher & Game Mega Strip inside Discover */}
+                      {/* Slim Bottom Action Strip */}
                       <div className="mt-5 pt-4 border-t border-[#202020]/10 dark:border-white/10 flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-[#C6A667]/40 bg-[#003D25]">
-                            <MediaImage
-                              imageKey="/assets/vouchers/promo-member.jpg"
-                              alt={t('Ưu đãi ROAR Voucher', 'ROAR Member Voucher')}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
-                              {t('Săn Voucher 50K & Freeship tại 53 Mini-Game ROAR', 'Win 50K Vouchers & Freeship in 53 Mini-Games')}
-                            </p>
-                            <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
-                              {t('Chơi miễn phí mỗi ngày · Lưu mã dùng ngay tại giỏ hàng', 'Free daily plays · Auto-saved to your checkout bag')}
-                            </p>
-                          </div>
-                        </div>
-                        <Link
-                          to={localePath('/play')}
-                          onClick={closeAll}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
-                        >
-                          <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
-                          <span>{t('Chơi ngay', 'Play Now')}</span>
-                        </Link>
+                        {isShopMega ? (
+                          <>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-[#C6A667]/40 bg-[#003D25]">
+                                <MediaImage
+                                  imageKey="/assets/vouchers/gift-voucher-500k.jpg"
+                                  alt={t('Ưu đãi ROAR Shop', 'ROAR Shop Offer')}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                                  {t('Mã ROARWELCOME10 · Giảm 10% + Freeship từ 500K', 'Code ROARWELCOME10 · 10% OFF + Freeship 500K')}
+                                </p>
+                                <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
+                                  {t('Áp dụng cho Cà phê, Phin giấy, Tiêu Tây Nguyên & Quà tặng', 'Valid across Roasted, Drip Bag, Pepper & Gift Collections')}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleClaimMenuVoucher('ROARWELCOME10', '/shop')}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d8b878] text-[#111111] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                              >
+                                <Ticket className="w-3.5 h-3.5" />
+                                <span>{t('Lưu mã', 'Save Code')}</span>
+                              </button>
+                              <Link
+                                to={localePath('/shop')}
+                                onClick={closeAll}
+                                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                              >
+                                <span>{t('Tất cả sản phẩm', 'All Products')}</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </Link>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-[#C6A667]/40 bg-[#003D25]">
+                                <MediaImage
+                                  imageKey="/assets/vouchers/promo-member.jpg"
+                                  alt={t('Ưu đãi ROAR Voucher', 'ROAR Member Voucher')}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                                  {t('Săn Voucher 50K & Freeship tại 53 Mini-Game ROAR', 'Win 50K Vouchers & Freeship in 53 Mini-Games')}
+                                </p>
+                                <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65 truncate">
+                                  {t('Chơi miễn phí mỗi ngày · Lưu mã dùng ngay tại giỏ hàng', 'Free daily plays · Auto-saved to your checkout bag')}
+                                </p>
+                              </div>
+                            </div>
+                            <Link
+                              to={localePath('/play')}
+                              onClick={closeAll}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                            >
+                              <Gamepad2 className="w-3.5 h-3.5 text-[#C6A667]" />
+                              <span>{t('Chơi ngay', 'Play Now')}</span>
+                            </Link>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -758,7 +952,9 @@ export const Header: React.FC = () => {
                   <div
                     className={
                       showCoffeeCatalogCard || showPartnersVisualCard
-                        ? `col-span-8 grid ${activeMegaGroups.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-6`
+                        ? activeMegaGroups.length >= 4
+                          ? 'col-span-9 grid grid-cols-4 gap-5'
+                          : `col-span-8 grid ${activeMegaGroups.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-6`
                         : 'contents'
                     }
                   >
@@ -767,9 +963,14 @@ export const Header: React.FC = () => {
                       return (
                         <div key={group.key}>
                           {(group.groupVi || group.groupEn) && (
-                            <p className="text-xs font-bold tracking-wide text-[#00552B] dark:text-[#C6A667] mb-3">
-                              {lang === 'vi' ? group.groupVi : group.groupEn}
-                            </p>
+                            <Link
+                              to={localePath(resolveSubMenuGroupPath(group))}
+                              onClick={closeAll}
+                              className="inline-flex items-center gap-1 text-xs font-bold tracking-wide text-[#00552B] dark:text-[#C6A667] hover:underline mb-3"
+                            >
+                              <span>{lang === 'vi' ? group.groupVi : group.groupEn}</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </Link>
                           )}
                           <ul
                             className={
@@ -798,7 +999,11 @@ export const Header: React.FC = () => {
 
                   {/* Coffee Mega Visual Showcase + Interactive Voucher Banner */}
                   {showCoffeeCatalogCard && (
-                    <div className="col-span-4 space-y-3 pl-5 border-l border-[#202020]/10 dark:border-white/10">
+                    <div
+                      className={`${
+                        activeMegaGroups.length >= 4 ? 'col-span-3 pl-4' : 'col-span-4 pl-5'
+                      } space-y-3 border-l border-[#202020]/10 dark:border-white/10`}
+                    >
                       {/* 2-Up Visual Product Spotlights */}
                       <div className="grid grid-cols-2 gap-3">
                         <Link
@@ -1096,39 +1301,62 @@ export const Header: React.FC = () => {
 
                 return (
                   <div key={item.id} className="border-b border-[#202020]/8 dark:border-white/10">
-                    <button
-                      type="button"
-                      onClick={() => setDrawerExpanded(expanded ? null : item.id)}
-                      className="w-full py-3 flex items-center justify-between cursor-pointer"
-                    >
-                      <span>{label}</span>
-                      <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-                    </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        to={localePath(resolveTopMenuPath(item))}
+                        onClick={closeAll}
+                        className="flex-1 py-3 hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors"
+                      >
+                        {label}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerExpanded(expanded ? null : item.id)}
+                        aria-label={t(`Mở danh mục con ${label}`, `Toggle ${label} submenu`)}
+                        aria-expanded={expanded}
+                        className="p-2.5 -mr-1.5 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
+                      >
+                        <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                      </button>
+                    </div>
                     {expanded && (
                       <div className="pb-3 pl-2 space-y-2 text-[13px] font-normal text-[#202020]/80 dark:text-[#F1EFEA]/80">
                         {groups.map((grp) => {
                           const useNestedAccordion = item.id === 'm-discover' || (groups.length >= 3 && visibleChildren.length >= 12);
                           const subKey = `${item.id}:${grp.key}`;
                           const isSubOpen = !useNestedAccordion || drawerSubExpanded === subKey;
+                          const grpTarget = resolveSubMenuGroupPath(grp);
                           return (
                             <div key={grp.key} className="space-y-1">
                               {groups.length > 1 && (grp.groupVi || grp.groupEn) && (
                                 useNestedAccordion ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setDrawerSubExpanded((prev) => (prev === subKey ? null : subKey))}
-                                    className="w-full py-2 px-2.5 rounded-lg bg-white/70 dark:bg-white/[0.04] flex items-center justify-between gap-2 text-xs font-semibold text-[#00552B] dark:text-[#C6A667] cursor-pointer"
-                                  >
-                                    <span>{lang === 'vi' ? grp.groupVi : grp.groupEn}</span>
-                                    <span className="inline-flex items-center gap-1 text-[10px] opacity-75">
+                                  <div className="w-full rounded-lg bg-white/70 dark:bg-white/[0.04] flex items-center justify-between gap-1 text-xs font-semibold text-[#00552B] dark:text-[#C6A667]">
+                                    <Link
+                                      to={localePath(grpTarget)}
+                                      onClick={closeAll}
+                                      className="flex-1 py-2 pl-2.5 pr-1 hover:underline truncate"
+                                    >
+                                      {lang === 'vi' ? grp.groupVi : grp.groupEn}
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDrawerSubExpanded((prev) => (prev === subKey ? null : subKey))}
+                                      aria-label={t(`Mở mục con ${grp.groupVi}`, `Toggle ${grp.groupEn}`)}
+                                      className="py-2 pr-2.5 pl-2 inline-flex items-center gap-1 text-[10px] opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+                                    >
                                       <span className="font-mono">{grp.items.length}</span>
                                       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isSubOpen ? 'rotate-180' : ''}`} />
-                                    </span>
-                                  </button>
+                                    </button>
+                                  </div>
                                 ) : (
-                                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] pt-1">
-                                    {lang === 'vi' ? grp.groupVi : grp.groupEn}
-                                  </p>
+                                  <Link
+                                    to={localePath(grpTarget)}
+                                    onClick={closeAll}
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] hover:underline pt-1"
+                                  >
+                                    <span>{lang === 'vi' ? grp.groupVi : grp.groupEn}</span>
+                                    <ArrowRight className="w-3 h-3" />
+                                  </Link>
                                 )
                               )}
                               {isSubOpen && (

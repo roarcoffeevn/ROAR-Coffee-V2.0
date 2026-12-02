@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { RefreshCw, TrendingUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw, Search, TrendingUp } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import type { GameAnalyticsResponse, GameKey } from '../../lib/gamesCatalog';
 
@@ -86,6 +86,8 @@ export const AdminGamesAnalytics: React.FC = () => {
   const [data, setData] = useState<GameAnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [tableSearch, setTableSearch] = useState('');
+  const [showAllGameRows, setShowAllGameRows] = useState(false);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
@@ -112,13 +114,23 @@ export const AdminGamesAnalytics: React.FC = () => {
 
   const formatVnd = (n: number) => `${Math.round(Number(n || 0)).toLocaleString('vi-VN')}₫`;
 
-  const chartByGameData = (data?.byGame || []).map((g) => ({
-    name: SHORT_GAME_LABELS[g.game_key] || g.title_vi,
+  const sortedByGame = [...(data?.byGame || [])].sort((a, b) => b.plays - a.plays || b.wins - a.wins);
+
+  const chartByGameData = sortedByGame.slice(0, 10).map((g) => ({
+    name: (SHORT_GAME_LABELS[g.game_key] || g.title_vi).replace(/^ROAR\s+/i, '').slice(0, 14),
     plays: g.plays,
     wins: g.wins,
     redeemedOrders: g.redeemedOrders,
     conversionRatePct: g.conversionRatePct,
   }));
+
+  const filteredTableGames = sortedByGame.filter((row) => {
+    const q = tableSearch.trim().toLowerCase();
+    if (!q) return true;
+    const label = (SHORT_GAME_LABELS[row.game_key] || row.title_vi || '').toLowerCase();
+    return label.includes(q) || row.game_key.toLowerCase().includes(q);
+  });
+  const visibleTableGames = showAllGameRows || tableSearch.trim() ? filteredTableGames : filteredTableGames.slice(0, 10);
 
   return (
     <div className="space-y-6">
@@ -319,10 +331,10 @@ export const AdminGamesAnalytics: React.FC = () => {
             <div className="p-5 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-3">
               <div>
                 <h4 className="text-sm font-bold text-[#111111] dark:text-[#F8F5EF]">
-                  So Sánh Lượt Chơi & Chuyển Đổi Theo Từng Mini-Game
+                  Top 10 Mini-Game Có Lượt Chơi & Chuyển Đổi Cao Nhất
                 </h4>
                 <p className="text-[11px] text-[#202020]/60 dark:text-slate-300">
-                  Mức độ thu hút người chơi và số đơn quy đổi thành công của 7 trò chơi
+                  Mức độ thu hút người chơi và số đơn quy đổi thành công của 10 trò chơi nổi bật nhất
                 </p>
               </div>
               <div className="h-[280px] w-full">
@@ -390,13 +402,25 @@ export const AdminGamesAnalytics: React.FC = () => {
 
             {/* Detailed Table Per Game */}
             <div className="p-5 rounded-xl bg-white dark:bg-[#16221D] border border-[#202020]/10 dark:border-[#2E443A] space-y-3">
-              <div>
-                <h4 className="text-sm font-bold text-[#111111] dark:text-[#F8F5EF]">
-                  Bảng Chỉ Số Chi Tiết Theo Từng Trò Chơi
-                </h4>
-                <p className="text-[11px] text-[#202020]/60 dark:text-slate-300">
-                  Tỷ lệ chuyển đổi = Số đơn áp dụng mã/quà chia cho tổng mã/quà có thể quy đổi của game đó
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-[#111111] dark:text-[#F8F5EF]">
+                    Bảng Chỉ Số Theo Từng Trò Chơi ({filteredTableGames.length})
+                  </h4>
+                  <p className="text-[11px] text-[#202020]/60 dark:text-slate-300">
+                    Sắp xếp theo lượt chơi cao nhất · Tỷ lệ chuyển đổi = Đơn áp dụng mã / Tổng quà quy đổi
+                  </p>
+                </div>
+                <div className="relative w-full sm:w-44">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={tableSearch}
+                    onChange={(e) => setTableSearch(e.target.value)}
+                    placeholder="Tìm tên game..."
+                    className="w-full pl-8 pr-2.5 py-1 rounded-lg border border-[#202020]/15 dark:border-[#2E443A] bg-transparent text-xs"
+                  />
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
@@ -412,28 +436,49 @@ export const AdminGamesAnalytics: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#202020]/8 dark:divide-white/8 tabular-nums">
-                    {data.byGame.map((row) => (
+                    {visibleTableGames.map((row) => (
                       <tr key={row.game_key} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                        <td className="py-2.5 pr-3 font-semibold text-[#111111] dark:text-[#F8F5EF] truncate max-w-[160px]">
+                        <td className="py-2 pr-3 font-semibold text-[#111111] dark:text-[#F8F5EF] truncate max-w-[160px]">
                           {SHORT_GAME_LABELS[row.game_key] || row.title_vi}
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono">{row.plays.toLocaleString('vi-VN')}</td>
-                        <td className="py-2.5 px-2 text-right font-mono">{row.uniquePlayers.toLocaleString('vi-VN')}</td>
-                        <td className="py-2.5 px-2 text-right font-mono">
+                        <td className="py-2 px-2 text-right font-mono">{row.plays.toLocaleString('vi-VN')}</td>
+                        <td className="py-2 px-2 text-right font-mono">{row.uniquePlayers.toLocaleString('vi-VN')}</td>
+                        <td className="py-2 px-2 text-right font-mono">
                           {row.wins} ({row.winRatePct}%)
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono">
+                        <td className="py-2 px-2 text-right font-mono">
                           {row.redeemedOrders}/{row.redeemableClaims}
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono font-bold text-[#00552B] dark:text-[#C6A667]">
+                        <td className="py-2 px-2 text-right font-mono font-bold text-[#00552B] dark:text-[#C6A667]">
                           {row.conversionRatePct}%
                         </td>
-                        <td className="py-2.5 pl-2 text-right font-mono">{formatVnd(row.attributedRevenueVnd)}</td>
+                        <td className="py-2 pl-2 text-right font-mono">{formatVnd(row.attributedRevenueVnd)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {!tableSearch.trim() && filteredTableGames.length > 10 && (
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllGameRows((v) => !v)}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-[#202020]/15 dark:border-[#2E443A] text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:bg-black/[0.03] cursor-pointer"
+                  >
+                    {showAllGameRows ? (
+                      <>
+                        <span>Thu gọn Top 10</span>
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        <span>Xem thêm {filteredTableGames.length - 10} trò chơi khác</span>
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </>

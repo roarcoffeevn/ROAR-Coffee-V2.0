@@ -1071,6 +1071,71 @@ app.post('/api/wallet/topup', requireAuth, (req: AuthedRequest, res) => {
   });
 });
 
+app.post('/api/wallet/convert-points', requireAuth, (req: AuthedRequest, res) => {
+  const userId = req.authUser!.userId;
+  const ptsSummary = getPointsSummary(userId);
+  const availablePts = Math.max(0, Math.floor(Number(ptsSummary.available || 0)));
+  const requestedRaw = req.body?.points;
+  const pointsToConvert =
+    requestedRaw !== undefined && Number.isFinite(Number(requestedRaw))
+      ? Math.min(availablePts, Math.max(0, Math.floor(Number(requestedRaw))))
+      : availablePts;
+
+  if (pointsToConvert < 10) {
+    res.status(400).json({ error: 'Cần tối thiểu 10 Điểm ROAR (1.000₫) để quy đổi vào Ví ROAR.' });
+    return;
+  }
+
+  const creditVnd = pointsToConvert * 100;
+  const refCode = `PTS2WAL-${Date.now().toString(36).toUpperCase()}`;
+
+  db.transaction(() => {
+    db.prepare(`
+      INSERT INTO points_ledger (user_id, order_id, entry_type, points, description_vi, description_en)
+      VALUES (?, NULL, 'redeem', ?, ?, ?)
+    `).run(
+      userId,
+      -pointsToConvert,
+      `Quy đổi ${pointsToConvert.toLocaleString('vi-VN')} Điểm ROAR vào Ví ROAR (+${creditVnd.toLocaleString('vi-VN')}₫)`,
+      `Converted ${pointsToConvert.toLocaleString('en-US')} ROAR Points into ROAR Wallet (+${creditVnd.toLocaleString('en-US')} VND)`
+    );
+
+    db.prepare('UPDATE users SET wallet_balance_vnd = wallet_balance_vnd + ? WHERE id = ?').run(creditVnd, userId);
+
+    db.prepare(`
+      INSERT INTO wallet_transactions (user_id, tx_type, amount_vnd, bonus_vnd, bonus_pct, points_delta, note, reference_code)
+      VALUES (?, 'points_convert', ?, 0, 0, ?, ?, ?)
+    `).run(
+      userId,
+      creditVnd,
+      -pointsToConvert,
+      `Quy đổi ${pointsToConvert.toLocaleString('vi-VN')} Điểm ROAR → +${creditVnd.toLocaleString('vi-VN')}₫ vào Ví ROAR thống nhất`,
+      refCode
+    );
+
+    createUserNotification(userId, {
+      category: 'loyalty',
+      titleVi: `Quy đổi Điểm → Ví ROAR thành công (+${creditVnd.toLocaleString('vi-VN')}₫)`,
+      titleEn: `ROAR Points Converted to Wallet (+${creditVnd.toLocaleString('en-US')} VND)`,
+      messageVi: `Đã hợp nhất ${pointsToConvert.toLocaleString('vi-VN')} điểm vào số dư Ví ROAR để thanh toán đơn hàng.`,
+      messageEn: `Merged ${pointsToConvert.toLocaleString('en-US')} points into your unified ROAR Wallet balance.`,
+      linkUrl: '/account?tab=wallet',
+    });
+  })();
+
+  const updatedUser = db.prepare('SELECT wallet_balance_vnd FROM users WHERE id = ?').get(userId) as any;
+  const nextPoints = getPointsSummary(userId);
+  scheduleSnapshotSync(db);
+  res.json({
+    ok: true,
+    convertedPoints: pointsToConvert,
+    creditedVnd: creditVnd,
+    walletBalanceVnd: Number(updatedUser?.wallet_balance_vnd || 0),
+    remainingPoints: Number(nextPoints.available || 0),
+    referenceCode: refCode,
+  });
+});
+
 app.get('/api/admin/wallet/requests', requirePermission('customers', 'promotions', 'orders'), (_req, res) => {
   const requests = db
     .prepare(`
@@ -1655,9 +1720,9 @@ app.get('/api/products', (req, res) => {
 
   if (normalizedCategory && normalizedCategory !== 'all') {
     if (normalizedCategory === 'gift_voucher') {
-      sql += " AND (sub_category = 'Gift Voucher' OR slug LIKE 'gift-voucher-%')";
+      sql += " AND (sub_category IN ('Gift Voucher', 'Quà Tặng Merchandise') OR slug LIKE 'gift-voucher-%' OR slug LIKE 'merch-%')";
     } else if (normalizedCategory === 'roasted') {
-      sql += " AND category = 'roasted' AND COALESCE(sub_category, '') != 'Gift Voucher'";
+      sql += " AND category = 'roasted' AND COALESCE(sub_category, '') NOT IN ('Gift Voucher', 'Quà Tặng Merchandise') AND slug NOT LIKE 'merch-%'";
     } else {
       sql += ' AND category = ?';
       params.push(normalizedCategory);
@@ -3459,16 +3524,21 @@ app.post('/api/b2b/inquiries', (req, res) => {
   const {
     inquiryType,
     companyName = '',
-    contactName,
+    contactName: rawContactName,
+    fullName,
     email,
     phone,
-    country = 'Vietnam',
+    country: rawCountry,
+    countryOrRegion,
     businessType = '',
     productSku = '',
     packagingOption = '',
     estimatedVolume = '',
     message,
   } = req.body || {};
+
+  const contactName = rawContactName || fullName || '';
+  const country = rawCountry || countryOrRegion || 'Vietnam';
 
   if (!inquiryType || !contactName || !email || !phone || !message) {
     res.status(400).json({ error: 'Please complete all required inquiry fields' });
@@ -3522,7 +3592,7 @@ app.post('/api/b2b/inquiries', (req, res) => {
     estimatedVolume: String(estimatedVolume).trim(),
     message: String(message).trim(),
   });
-  res.status(201).json({ ok: true, inquiryId });
+  res.status(201).json({ ok: true, id: inquiryId, inquiryId });
 });
 
 app.post('/api/newsletter', (req, res) => {

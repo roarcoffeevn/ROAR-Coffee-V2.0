@@ -421,6 +421,259 @@ const MASCOT_TRIO_FALLBACK_PRODUCTS: any[] = [
   },
 ];
 
+export const ROAR_MERCHANDISE_FALLBACK_PRODUCTS: any[] = [
+  {
+    id: 9401,
+    slug: 'merch-ly-su-roar',
+    sku: 'RC-MERCH-MUG-350',
+    barcode: '8936192094014',
+    category: 'roasted',
+    sub_category: 'Quà Tặng Merchandise',
+    name_vi: 'Ly Sứ ROAR Heritage 350ml (Viền Vàng Kim)',
+    name_en: 'ROAR Heritage Matte Ceramic Mug 350ml',
+    subtitle_vi: 'Gốm sứ men lì xanh rừng #003D25 viền mạ vàng champagne · Logo ROAR in nổi sang trọng',
+    subtitle_en: 'Matte forest-green ceramic mug with brushed gold rim & embossed ROAR crest',
+    description_vi:
+      'Ly sứ cao cấp ROAR Heritage dung tích 350ml nung ở 1.280°C, lớp men lì xanh rừng đặc trưng viền mạ vàng champagne tinh tế. Giữ nhiệt tốt cho cà phê Phin, Espresso Americano hoặc Latte, đi kèm hộp giấy quà tặng cứng sang trọng.',
+    description_en:
+      'High-fired 350ml matte forest-green ceramic mug finished with a subtle champagne-gold rim and ROAR crest. Ideal for Vietnamese Phin, Americano, or Latte, delivered in a rigid gift box.',
+    coffee_type: 'ROAR Merchandise',
+    blend_summary_vi: 'Gốm sứ nung 1.280°C · Men lì cao cấp viền mạ vàng',
+    blend_summary_en: '1,280°C stoneware ceramic · Matte glaze & gold rim',
+    blend_public: 1,
+    roast_profile_vi: 'Dung tích 350ml · Kèm hộp quà ROAR',
+    roast_profile_en: '350ml capacity · Includes ROAR gift box',
+    tasting_notes_vi: 'Chịu nhiệt cao · Quà tặng văn phòng & người yêu cà phê',
+    tasting_notes_en: 'Heat-retaining stoneware · Ideal desk & coffee gift',
+    brewing_methods_json: '[]',
+    variants_json: JSON.stringify([
+      { label: 'Ly Sứ Đơn 350ml (Kèm hộp quà)', priceVnd: 185000, priceUsd: 7.5 },
+      { label: 'Bộ 2 Ly Sứ Heritage + Hộp Quà Đôi', priceVnd: 349000, priceUsd: 14.0 },
+    ]),
+    packaging_options_json: JSON.stringify(['Hộp quà ROAR']),
+    pricing_tiers_json: '[]',
+    price_vnd: 185000,
+    price_usd: 7.5,
+    inventory: 180,
+    moq: '1 sản phẩm',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: '',
+    origin_region: 'ROAR COFFEE® Merchandise',
+    image_key: 'merch_roar_mug',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+  {
+    id: 9402,
+    slug: 'merch-phin-ca-phe-roar',
+    sku: 'RC-MERCH-PHIN-01',
+    barcode: '8936192094021',
+    category: 'roasted',
+    sub_category: 'Quà Tặng Merchandise',
+    name_vi: 'Phin Cà Phê Nhôm Anodized Cao Cấp ROAR',
+    name_en: 'ROAR Anodized Aluminum Vietnamese Phin Filter',
+    subtitle_vi: 'Nhôm Anodized xanh rừng kết hợp nắp & gài mạ vàng champagne · Lỗ chiết xuất chuẩn dòng chảy',
+    subtitle_en: 'Forest-green anodized aluminum phin with brushed gold lid & calibrated extraction holes',
+    description_vi:
+      'Phin cà phê ROAR chế tác từ nhôm Anodized siêu bền chống oxy hóa, an toàn thực phẩm tuyệt đối, thiết kế mật độ lỗ chiết xuất chuẩn giúp từng giọt cà phê nhỏ đều, đậm hương và sạch cặn. Logo ROAR khắc laser tinh xảo.',
+    description_en:
+      'Precision-machined food-grade anodized aluminum Vietnamese Phin with calibrated perforation for clean, aromatic slow-drip extraction. Laser-engraved with the ROAR emblem.',
+    coffee_type: 'ROAR Merchandise',
+    blend_summary_vi: 'Nhôm Anodized cao cấp không gỉ · Khắc laser ROAR',
+    blend_summary_en: 'Food-grade anodized aluminum · Laser-engraved ROAR',
+    blend_public: 1,
+    roast_profile_vi: 'Phin tiêu chuẩn pha 20–25g bột cà phê',
+    roast_profile_en: 'Standard size for 20–25g ground coffee',
+    tasting_notes_vi: 'Nhỏ giọt đều 4–5 phút · Sạch cặn · Bền màu theo năm tháng',
+    tasting_notes_en: 'Even 4–5 min drip · Clean cup · Scratch-resistant finish',
+    brewing_methods_json: '[]',
+    variants_json: JSON.stringify([
+      { label: 'Phin Tiêu Chuẩn 25g (Xanh Rừng · Vàng)', priceVnd: 149000, priceUsd: 6.0 },
+      { label: 'Bộ Phin + Ly Thủy Tinh Sọc + Hộp Quà', priceVnd: 219000, priceUsd: 8.8 },
+    ]),
+    packaging_options_json: JSON.stringify(['Hộp quà ROAR']),
+    pricing_tiers_json: '[]',
+    price_vnd: 149000,
+    price_usd: 6.0,
+    inventory: 180,
+    moq: '1 sản phẩm',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: '',
+    origin_region: 'ROAR COFFEE® Merchandise',
+    image_key: 'merch_roar_phin',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+  {
+    id: 9403,
+    slug: 'merch-binh-giu-nhiet-roar',
+    sku: 'RC-MERCH-TRM-500',
+    barcode: '8936192094038',
+    category: 'roasted',
+    sub_category: 'Quà Tặng Merchandise',
+    name_vi: 'Bình Giữ Nhiệt ROAR Inox 304 Cao Cấp 500ml',
+    name_en: 'ROAR 304 Stainless Insulated Vacuum Bottle 500ml',
+    subtitle_vi: 'Inox 304 hai lớp chân không · Giữ nóng 12h / lạnh 24h · Sơn tĩnh điện xanh rừng viền cổ vàng',
+    subtitle_en: 'Double-wall vacuum 304 stainless steel · 12h hot / 24h cold · Matte forest green & gold ring',
+    description_vi:
+      'Bình giữ nhiệt ROAR dung tích 500ml làm từ thép không gỉ Inox 304 an toàn tuyệt đối, không bám mùi cà phê. Công nghệ cách nhiệt chân không 2 lớp giữ cà phê đá lạnh suốt 24 giờ và cà phê nóng đến 12 giờ, chống đọng sương ngoài thân bình.',
+    description_en:
+      '500ml double-wall vacuum insulated flask in taste-neutral 304 stainless steel. Keeps iced coffee cold for 24 hours and hot brews steaming for 12 hours with zero exterior condensation.',
+    coffee_type: 'ROAR Merchandise',
+    blend_summary_vi: 'Inox 304 chuẩn thực phẩm · Gioăng silicone chống tràn',
+    blend_summary_en: 'Food-grade 304 stainless steel · Leakproof silicone seal',
+    blend_public: 1,
+    roast_profile_vi: 'Dung tích 500ml · Giữ nóng 12h · Giữ lạnh 24h',
+    roast_profile_en: '500ml · 12h hot / 24h cold retention',
+    tasting_notes_vi: 'Không bám mùi cà phê · Vừa hộc đựng ly ô tô & balo',
+    tasting_notes_en: 'Odor-free interior · Fits standard car cupholders',
+    brewing_methods_json: '[]',
+    variants_json: JSON.stringify([
+      { label: 'Bình Giữ Nhiệt 500ml (Xanh Rừng · Viền Vàng)', priceVnd: 349000, priceUsd: 14.0 },
+      { label: 'Bản Khắc Tên Cá Nhân + Hộp Quà Doanh Nghiệp', priceVnd: 389000, priceUsd: 15.6 },
+    ]),
+    packaging_options_json: JSON.stringify(['Hộp quà ROAR']),
+    pricing_tiers_json: '[]',
+    price_vnd: 349000,
+    price_usd: 14.0,
+    inventory: 180,
+    moq: '1 sản phẩm',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: '',
+    origin_region: 'ROAR COFFEE® Merchandise',
+    image_key: 'merch_roar_thermos',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+  {
+    id: 9404,
+    slug: 'merch-non-luoi-trai-roar',
+    sku: 'RC-MERCH-CAP-01',
+    barcode: '8936192094045',
+    category: 'roasted',
+    sub_category: 'Quà Tặng Merchandise',
+    name_vi: 'Nón Lưỡi Trai ROAR COFFEE® Cotton Thêu Nổi',
+    name_en: 'ROAR COFFEE® Embroidered Cotton Twill Cap',
+    subtitle_vi: 'Vải kaki cotton 100% thoáng khí · Logo ROAR thêu chỉ vàng kim 3D sắc nét · Khóa đồng điều chỉnh',
+    subtitle_en: '100% breathable cotton twill · 3D metallic gold embroidered ROAR crest · Brass strap buckle',
+    description_vi:
+      'Nón lưỡi trai form chuẩn cổ điển ROAR COFFEE® may từ vải kaki cotton dày dặn, thấm hút mồ hôi tốt, giữ form cứng cáp. Nổi bật với biểu tượng ROAR thêu nổi 3D bằng chỉ vàng ánh kim và khóa gài đồng khắc chìm phía sau.',
+    description_en:
+      'Classic structured 6-panel cap crafted from heavyweight breathable cotton twill with 3D metallic-gold ROAR crest embroidery and an adjustable antique brass strap.',
+    coffee_type: 'ROAR Merchandise',
+    blend_summary_vi: 'Cotton Twill 100% cao cấp · Thêu nổi 3D chỉ vàng kim',
+    blend_summary_en: '100% heavyweight cotton twill · 3D gold embroidery',
+    blend_public: 1,
+    roast_profile_vi: 'Freesize (54–60cm) · Khóa đồng tinh chỉnh linh hoạt',
+    roast_profile_en: 'One size (54–60cm) · Adjustable brass buckle',
+    tasting_notes_vi: 'Phù hợp dã ngoại, đi cà phê cuối tuần & quà tặng đồng phục',
+    tasting_notes_en: 'Ideal for daily wear, travel & coffee lover gifting',
+    brewing_methods_json: '[]',
+    variants_json: JSON.stringify([
+      { label: 'Xanh Rừng Thêu Chỉ Vàng (Freesize)', priceVnd: 229000, priceUsd: 9.2 },
+    ]),
+    packaging_options_json: JSON.stringify(['Túi rút ROAR']),
+    pricing_tiers_json: '[]',
+    price_vnd: 229000,
+    price_usd: 9.2,
+    inventory: 180,
+    moq: '1 sản phẩm',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: '',
+    origin_region: 'ROAR COFFEE® Merchandise',
+    image_key: 'merch_roar_cap',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+  {
+    id: 9405,
+    slug: 'merch-du-gap-tu-dong-roar',
+    sku: 'RC-MERCH-UMB-UV',
+    barcode: '8936192094052',
+    category: 'roasted',
+    sub_category: 'Quà Tặng Merchandise',
+    name_vi: 'Dù Gập Tự Động 2 Chiều ROAR Chống Tia UV 50+',
+    name_en: 'ROAR Auto-Open/Close UV50+ Folding Umbrella',
+    subtitle_vi: 'Tán dù xanh rừng phủ đen chống tia UV 99% · Khung sợi thủy tinh chống lật gió · Cán gỗ óc chó nút đồng',
+    subtitle_en: 'UPF 50+ windproof fiberglass frame · Forest-green canopy · Walnut handle with brass button',
+    description_vi:
+      'Dù gập tự động 2 chiều ROAR thiết kế đóng mở 1 chạm mượt mà, vải Pongee 210T trượt nước siêu nhanh và phủ lớp chống tia cực tím UPF 50+. Tay cầm gỗ óc chó thật phối nút bấm mạ vàng sang trọng, vừa lịch lãm vừa bền bỉ trong mọi thời tiết.',
+    description_en:
+      'One-touch auto open/close folding umbrella with water-repellent UPF 50+ 210T Pongee canopy, 8 wind-resistant fiberglass ribs, and a sculpted walnut handle with brass push-button.',
+    coffee_type: 'ROAR Merchandise',
+    blend_summary_vi: 'Vải Pongee 210T chống UV50+ · Nan sợi thủy tinh · Cán gỗ óc chó',
+    blend_summary_en: '210T Pongee UPF50+ · Fiberglass ribs · Walnut handle',
+    blend_public: 1,
+    roast_profile_vi: 'Đường kính mở 102cm · Gấp gọn 31cm · Kèm bao vải',
+    roast_profile_en: '102cm canopy · 31cm folded · Includes matching sleeve',
+    tasting_notes_vi: 'Đóng mở tự động 1 nút bấm · Quà tặng khách hàng & doanh nghiệp',
+    tasting_notes_en: 'One-hand auto button · Executive corporate gift favorite',
+    brewing_methods_json: '[]',
+    variants_json: JSON.stringify([
+      { label: 'Xanh Rừng Cán Gỗ Óc Chó (Tự động 2 chiều)', priceVnd: 289000, priceUsd: 11.5 },
+    ]),
+    packaging_options_json: JSON.stringify(['Bao vải đồng bộ ROAR']),
+    pricing_tiers_json: '[]',
+    price_vnd: 289000,
+    price_usd: 11.5,
+    inventory: 180,
+    moq: '1 sản phẩm',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: '',
+    origin_region: 'ROAR COFFEE® Merchandise',
+    image_key: 'merch_roar_umbrella',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+  {
+    id: 9406,
+    slug: 'merch-tui-tote-canvas-roar',
+    sku: 'RC-MERCH-TOTE-SET',
+    barcode: '8936192094069',
+    category: 'roasted',
+    sub_category: 'Quà Tặng Merchandise',
+    name_vi: 'Túi Tote Canvas ROAR & Bộ Sổ Tay Thưởng Vị',
+    name_en: 'ROAR Heavyweight Canvas Tote & Tasting Notebook Set',
+    subtitle_vi: 'Canvas mộc 12oz quai xanh rừng đinh tán đồng · Tùy chọn kèm sổ tay bìa cứng & bút kim loại',
+    subtitle_en: '12oz organic canvas tote with forest-green straps · Optional tasting notebook & brass pen',
+    description_vi:
+      'Túi Tote ROAR may từ vải bố canvas mộc 12oz dày dặn, đựng vừa laptop 15 inch và 2 túi cà phê 500g, quai dệt xanh rừng gia cố đinh tán chắc chắn. Bản Combo tặng kèm Sổ Tay Thưởng Vị bìa cứng ép kim vàng và bút kim loại đồng.',
+    description_en:
+      'Heavyweight 12oz unbleached canvas tote with riveted forest-green webbing straps that comfortably fits a 15" laptop. Available solo or as a gift set with our gold-foiled coffee tasting notebook and brass pen.',
+    coffee_type: 'ROAR Merchandise',
+    blend_summary_vi: 'Vải bố Canvas 12oz dày dặn · In lụa xanh rừng & ánh kim',
+    blend_summary_en: '12oz heavyweight canvas · Forest-green & gold print',
+    blend_public: 1,
+    roast_profile_vi: 'Kích thước 36×40×10cm · Chịu tải 10kg',
+    roast_profile_en: '36×40×10cm · 10kg load capacity',
+    tasting_notes_vi: 'Thân thiện môi trường · Đựng vừa laptop 15" & hộp cà phê',
+    tasting_notes_en: 'Eco-friendly daily carry · Fits 15" laptop & coffee bags',
+    brewing_methods_json: '[]',
+    variants_json: JSON.stringify([
+      { label: 'Túi Tote Canvas 12oz (Bản lẻ)', priceVnd: 169000, priceUsd: 6.8 },
+      { label: 'Combo Quà Tặng (Túi Tote + Sổ Tay + Bút Đồng)', priceVnd: 259000, priceUsd: 10.4 },
+    ]),
+    packaging_options_json: JSON.stringify(['Túi vải & hộp quà']),
+    pricing_tiers_json: '[]',
+    price_vnd: 259000,
+    price_usd: 10.4,
+    inventory: 180,
+    moq: '1 sản phẩm',
+    status: 'active',
+    is_demo_data: 0,
+    mascot_slug: '',
+    origin_region: 'ROAR COFFEE® Merchandise',
+    image_key: 'merch_roar_tote',
+    gallery_images_json: '[]',
+    featured: 1,
+  },
+];
+
 export async function fetchProductsWithFallback(queryParams?: URLSearchParams): Promise<Product[]> {
   const qs = queryParams ? queryParams.toString() : '';
   const live = await fetchJsonSafe(`/api/products${qs ? `?${qs}` : ''}`);
@@ -432,7 +685,7 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
   if (!snap?.tables?.products) return [];
 
   const mergedRawProducts = [...snap.tables.products];
-  for (const extra of MASCOT_TRIO_FALLBACK_PRODUCTS) {
+  for (const extra of [...MASCOT_TRIO_FALLBACK_PRODUCTS, ...ROAR_MERCHANDISE_FALLBACK_PRODUCTS]) {
     if (!mergedRawProducts.some((p) => p.slug === extra.slug)) {
       mergedRawProducts.push(extra);
     }
@@ -459,10 +712,20 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
     .filter((p) => {
       if (!normalizedCategory || normalizedCategory === 'all') return true;
       if (normalizedCategory === 'gift_voucher') {
-        return p.sub_category === 'Gift Voucher' || String(p.slug || '').startsWith('gift-voucher-');
+        return (
+          p.sub_category === 'Gift Voucher' ||
+          p.sub_category === 'Quà Tặng Merchandise' ||
+          String(p.slug || '').startsWith('gift-voucher-') ||
+          String(p.slug || '').startsWith('merch-')
+        );
       }
       if (normalizedCategory === 'roasted') {
-        return p.category === 'roasted' && p.sub_category !== 'Gift Voucher';
+        return (
+          p.category === 'roasted' &&
+          p.sub_category !== 'Gift Voucher' &&
+          p.sub_category !== 'Quà Tặng Merchandise' &&
+          !String(p.slug || '').startsWith('merch-')
+        );
       }
       return p.category === normalizedCategory;
     })
@@ -506,7 +769,7 @@ export async function fetchProductBySlugWithFallback(
 
   const snap = await loadStaticSnapshot();
   const baseProducts = snap?.tables?.products ? [...snap.tables.products] : [];
-  for (const extra of MASCOT_TRIO_FALLBACK_PRODUCTS) {
+  for (const extra of [...MASCOT_TRIO_FALLBACK_PRODUCTS, ...ROAR_MERCHANDISE_FALLBACK_PRODUCTS]) {
     if (!baseProducts.some((p) => p.slug === extra.slug)) {
       baseProducts.push(extra);
     }

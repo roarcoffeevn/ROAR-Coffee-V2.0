@@ -1,4 +1,5 @@
-import { loadStaticSnapshot } from './staticFallback';
+import { loadStaticSnapshot, ROAR_MERCHANDISE_FALLBACK_PRODUCTS } from './staticFallback';
+import { getFirebaseAuth, isFirebaseAdminUser } from './firebaseClient';
 import { calculateShippingFee, resolveVolumeTier } from './pricing';
 import { ALL_ADMIN_PERMISSIONS } from './rbac';
 import { buildLiveShippingTracking } from './shippingTracking';
@@ -333,6 +334,17 @@ interface StaticRuntimeState {
   referralPolicy?: RoarReferralPolicyConfig;
   roastBatches?: any[];
   giftUnboxings?: any[];
+  uploadedMedia?: Array<{
+    id: number;
+    filename: string;
+    url: string;
+    title: string;
+    alt_text: string;
+    mime_type: string;
+    size_bytes: number;
+    source_type: string;
+    created_at: string;
+  }>;
   userNotifications?: Array<{
     id: number;
     user_id: number;
@@ -1283,6 +1295,13 @@ export async function handleStaticApiFallback(
           }
         }
         writeState(state);
+      }
+    }
+    if (!found && body?.googleVerified && email) {
+      const fbUser = getFirebaseAuth().currentUser;
+      if (isFirebaseAdminUser(fbUser) && fbUser?.email?.toLowerCase() === email) {
+        found = state.users.find((x) => x.role === 'admin') || state.users[0];
+        await hydrateStaticStateFromCloud(state, true);
       }
     }
     if (!found) {
@@ -2489,10 +2508,11 @@ export async function handleStaticApiFallback(
       id: Date.now(),
       inquiry_type: body.inquiryType || 'contact',
       company_name: body.companyName || '',
-      contact_name: body.contactName || '',
+      contact_name: body.contactName || body.fullName || '',
       email: body.email || '',
       phone: body.phone || '',
-      country: body.country || 'Vietnam',
+      country: body.country || body.countryOrRegion || 'Vietnam',
+      business_type: body.businessType || '',
       product_sku: body.productSku || '',
       estimated_volume: body.estimatedVolume || '',
       message: body.message || '',
@@ -2510,12 +2530,12 @@ export async function handleStaticApiFallback(
       email: rec.email,
       phone: rec.phone,
       country: rec.country,
-      businessType: body.businessType || '',
+      businessType: rec.business_type,
       productSku: rec.product_sku,
       estimatedVolume: rec.estimated_volume,
       message: rec.message,
     });
-    return jsonResponse({ ok: true, id: rec.id }, 201);
+    return jsonResponse({ ok: true, id: rec.id, inquiryId: rec.id }, 201);
   }
 
   if (pathname === '/api/newsletter' && method === 'POST') {
@@ -2952,7 +2972,12 @@ export async function handleStaticApiFallback(
       });
     }
     if (pathname === '/api/admin/products' && method === 'GET') {
-      const list = [...(snap?.tables?.products || []), ...state.createdProducts].map((p: any) => ({
+      const baseList = [...(snap?.tables?.products || []), ...state.createdProducts];
+      const existingSlugs = new Set(baseList.map((p: any) => p.slug));
+      for (const m of ROAR_MERCHANDISE_FALLBACK_PRODUCTS) {
+        if (!existingSlugs.has(m.slug)) baseList.push(m);
+      }
+      const list = baseList.map((p: any) => ({
         ...p,
         ...(state.productsOverlay[p.id] || {}),
         variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
@@ -2968,7 +2993,12 @@ export async function handleStaticApiFallback(
       return jsonResponse({ ok: true });
     }
     if (pathname === '/api/admin/inventory/overview' && method === 'GET') {
-      const mergedProducts = [...(snap?.tables?.products || []), ...state.createdProducts].map((p: any) => ({
+      const baseProducts = [...(snap?.tables?.products || []), ...state.createdProducts];
+      const invSlugs = new Set(baseProducts.map((p: any) => p.slug));
+      for (const m of ROAR_MERCHANDISE_FALLBACK_PRODUCTS) {
+        if (!invSlugs.has(m.slug)) baseProducts.push(m);
+      }
+      const mergedProducts = baseProducts.map((p: any) => ({
         ...p,
         ...(state.productsOverlay[p.id] || {}),
       }));
@@ -3260,8 +3290,50 @@ export async function handleStaticApiFallback(
     }
     if (/^\/api\/admin\/customers\/(\d+|all)\/notify$/.test(pathname) && method === 'POST') {
       const targetParam = pathname.split('/')[4];
-      const sentCount = targetParam === 'all' ? state.users.length : 1;
-      return jsonResponse({ ok: true, sentCount });
+      const titleVi = String(body.titleVi || '').trim();
+      const messageVi = String(body.messageVi || '').trim();
+      if (!titleVi || !messageVi) {
+        return jsonResponse({ error: 'Vui lòng nhập tiêu đề và nội dung thông báo.' }, 400);
+      }
+      const titleEn = String(body.titleEn || titleVi).trim();
+      const messageEn = String(body.messageEn || messageVi).trim();
+      const category = ['order', 'promo', 'loyalty', 'system'].includes(String(body.category || ''))
+        ? String(body.category)
+        : 'promo';
+      const linkUrl = String(body.linkUrl || '/account');
+
+      let sentCount = 0;
+      if (targetParam === 'all') {
+        const recipients = state.users.filter((x) => x.role !== 'admin');
+        for (const recipient of recipients) {
+          pushMemberNotification(state, recipient.id, {
+            title_vi: titleVi,
+            title_en: titleEn,
+            message_vi: messageVi,
+            message_en: messageEn,
+            category,
+            link_url: linkUrl,
+          });
+          sentCount += 1;
+        }
+      } else {
+        const targetId = Number(targetParam);
+        const recipient = state.users.find((x) => x.id === targetId);
+        if (!recipient) {
+          return jsonResponse({ error: 'Không tìm thấy khách hàng.' }, 404);
+        }
+        pushMemberNotification(state, recipient.id, {
+          title_vi: titleVi,
+          title_en: titleEn,
+          message_vi: messageVi,
+          message_en: messageEn,
+          category,
+          link_url: linkUrl,
+        });
+        sentCount = 1;
+      }
+      writeState(state);
+      return jsonResponse({ ok: true, sentCount }, 201);
     }
     if (pathname === '/api/admin/loyalty-settings' && method === 'PATCH') {
       state.settingsOverlay._loyalty_settings = JSON.stringify(body || {});
@@ -3381,7 +3453,67 @@ export async function handleStaticApiFallback(
       return jsonResponse({ articles: snap?.tables?.journal_articles || [] });
     }
     if (pathname === '/api/admin/media' && method === 'GET') {
-      return jsonResponse({ assets: snap?.tables?.media_assets || [] });
+      const uploaded = Array.isArray(state.uploadedMedia) ? state.uploadedMedia : [];
+      const baseAssets = Array.isArray(snap?.tables?.media_assets) ? snap.tables.media_assets : [];
+      const seenIds = new Set(uploaded.map((a) => a.id));
+      const merged = [...uploaded, ...baseAssets.filter((a: any) => !seenIds.has(Number(a.id)))];
+      return jsonResponse({ assets: merged });
+    }
+    if (pathname === '/api/admin/media' && method === 'POST') {
+      const filename = String(body.filename || 'roar-upload.jpg').trim();
+      const dataUrl = String(body.dataUrl || '').trim();
+      const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
+      if (!match) {
+        return jsonResponse({ error: 'Chỉ hỗ trợ định dạng ảnh PNG, JPG, WEBP hoặc GIF.' }, 400);
+      }
+      const mimeType = match[1].toLowerCase().replace('image/jpg', 'image/jpeg');
+      const approxBytes = Math.round((match[2].replace(/\s+/g, '').length * 3) / 4);
+      if (approxBytes <= 0 || approxBytes > 6 * 1024 * 1024) {
+        return jsonResponse({ error: 'Dung lượng ảnh không hợp lệ (tối đa 6MB).' }, 400);
+      }
+      const cleanTitle = String(body.title || filename.replace(/\.[^.]+$/, '') || 'ROAR Media').trim();
+      const cleanAlt = String(body.altText || cleanTitle).trim();
+      const asset = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        filename,
+        url: dataUrl,
+        title: cleanTitle,
+        alt_text: cleanAlt,
+        mime_type: mimeType,
+        size_bytes: approxBytes,
+        source_type: 'uploaded',
+        created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      };
+      if (!Array.isArray(state.uploadedMedia)) state.uploadedMedia = [];
+      state.uploadedMedia.unshift(asset);
+      // Keep storage bounded to prevent localStorage overflow while preserving recent uploads
+      if (state.uploadedMedia.length > 40) {
+        state.uploadedMedia = state.uploadedMedia.slice(0, 40);
+      }
+      writeState(state);
+      return jsonResponse({ ok: true, asset }, 201);
+    }
+    if (/^\/api\/admin\/media\/\d+$/.test(pathname) && method === 'PATCH') {
+      const id = Number(pathname.split('/').pop());
+      if (!Array.isArray(state.uploadedMedia)) state.uploadedMedia = [];
+      state.uploadedMedia = state.uploadedMedia.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              title: body.title !== undefined ? String(body.title) : a.title,
+              alt_text: body.altText !== undefined ? String(body.altText) : a.alt_text,
+            }
+          : a
+      );
+      writeState(state);
+      return jsonResponse({ ok: true });
+    }
+    if (/^\/api\/admin\/media\/\d+$/.test(pathname) && method === 'DELETE') {
+      const id = Number(pathname.split('/').pop());
+      if (!Array.isArray(state.uploadedMedia)) state.uploadedMedia = [];
+      state.uploadedMedia = state.uploadedMedia.filter((a) => a.id !== id);
+      writeState(state);
+      return jsonResponse({ ok: true });
     }
     if (pathname === '/api/admin/team' && method === 'GET') {
       const admins = state.users
@@ -4116,6 +4248,58 @@ export async function handleStaticApiFallback(
       walletBalanceVnd: me.walletBalance ?? 0,
       points: { available: me.points ?? 120, pending: 0, redeemed: 0 },
       transactions,
+    });
+  }
+
+  if (pathname === '/api/wallet/convert-points' && method === 'POST') {
+    const me = resolveTokenUser(headers, state);
+    if (!me) return jsonResponse({ error: 'Vui lòng đăng nhập.' }, 401);
+    const currentPoints = Math.max(0, Math.floor(Number(me.points ?? 0)));
+    const requestedPoints = body?.points !== undefined ? Math.floor(Number(body.points)) : currentPoints;
+    const pointsToConvert = Math.min(currentPoints, Math.max(0, requestedPoints));
+    if (pointsToConvert < 10) {
+      return jsonResponse({ error: 'Cần tối thiểu 10 Điểm ROAR (1.000₫) để quy đổi vào Ví ROAR.' }, 400);
+    }
+    const creditVnd = pointsToConvert * 100;
+    const refCode = `PTS2WAL-${Date.now().toString(36).toUpperCase()}`;
+    me.points = Math.max(0, currentPoints - pointsToConvert);
+    me.walletBalance = Number(me.walletBalance ?? 0) + creditVnd;
+    state.walletTransactions.unshift({
+      id: Date.now(),
+      user_id: me.id,
+      tx_type: 'points_convert',
+      amount_vnd: creditVnd,
+      bonus_vnd: 0,
+      bonus_pct: 0,
+      points_delta: -pointsToConvert,
+      note: `Quy đổi ${pointsToConvert.toLocaleString('vi-VN')} Điểm ROAR → +${creditVnd.toLocaleString('vi-VN')}₫ vào Ví ROAR thống nhất`,
+      reference_code: refCode,
+      created_at: new Date().toISOString(),
+    });
+    appendPointsLedger(state, me, {
+      entry_type: 'redeem',
+      source: 'wallet_topup',
+      points: -pointsToConvert,
+      description_vi: `Quy đổi ${pointsToConvert.toLocaleString('vi-VN')} điểm vào Ví ROAR (+${creditVnd.toLocaleString('vi-VN')}₫)`,
+      description_en: `Converted ${pointsToConvert.toLocaleString('en-US')} pts to ROAR Wallet (+${creditVnd.toLocaleString('en-US')} VND)`,
+      order_number: refCode,
+    });
+    pushMemberNotification(state, me.id, {
+      title_vi: `Quy đổi Điểm → Ví ROAR thành công (+${creditVnd.toLocaleString('vi-VN')}₫)`,
+      title_en: `Points Converted to ROAR Wallet (+${creditVnd.toLocaleString('en-US')} VND)`,
+      message_vi: `Đã hợp nhất ${pointsToConvert.toLocaleString('vi-VN')} Điểm ROAR vào số dư Ví ROAR. Số dư hiện tại: ${me.walletBalance.toLocaleString('vi-VN')}₫.`,
+      message_en: `Merged ${pointsToConvert.toLocaleString('en-US')} ROAR Points into your unified ROAR Wallet.`,
+      category: 'loyalty',
+      link_url: '/account?tab=wallet',
+    });
+    writeState(state);
+    return jsonResponse({
+      ok: true,
+      convertedPoints: pointsToConvert,
+      creditedVnd: creditVnd,
+      walletBalanceVnd: me.walletBalance,
+      remainingPoints: me.points,
+      referenceCode: refCode,
     });
   }
 
@@ -5664,9 +5848,40 @@ export async function handleStaticApiFallback(
     if (viralRes) return viralRes;
   }
 
-  // Affiliate Ambassador Mini-Shop static fallback
+  // Affiliate Ambassador Mini-Shop static fallback (unified with ROAR Wallet)
   if (pathname.startsWith('/api/affiliate')) {
-    const affRes = await tryHandleStaticAffiliateApi(pathname, method, body);
+    const me = resolveTokenUser(headers, state);
+    const walletBridge = me
+      ? {
+          getBalanceVnd: () => Number(me.walletBalance ?? 0),
+          creditWalletVnd: (amountVnd: number, note: string, refCode: string) => {
+            me.walletBalance = Number(me.walletBalance ?? 0) + amountVnd;
+            state.walletTransactions.unshift({
+              id: Date.now(),
+              user_id: me.id,
+              tx_type: 'affiliate_commission',
+              amount_vnd: amountVnd,
+              bonus_vnd: 0,
+              bonus_pct: 0,
+              points_delta: 0,
+              note,
+              reference_code: refCode,
+              created_at: new Date().toISOString(),
+            });
+            pushMemberNotification(state, me.id, {
+              title_vi: `Đã cộng +${amountVnd.toLocaleString('vi-VN')}₫ hoa hồng vào Ví ROAR`,
+              title_en: `+${amountVnd.toLocaleString('en-US')} VND Ambassador commission credited`,
+              message_vi: `${note}. Số dư Ví ROAR hiện tại: ${me.walletBalance.toLocaleString('vi-VN')}₫.`,
+              message_en: `${note}. Current ROAR Wallet balance: ${me.walletBalance.toLocaleString('en-US')} VND.`,
+              category: 'loyalty',
+              link_url: '/account?tab=wallet',
+            });
+            writeState(state);
+            return me.walletBalance;
+          },
+        }
+      : undefined;
+    const affRes = await tryHandleStaticAffiliateApi(pathname, method, body, walletBridge);
     if (affRes) return affRes;
   }
 

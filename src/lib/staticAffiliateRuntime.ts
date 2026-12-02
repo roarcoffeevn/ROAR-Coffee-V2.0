@@ -96,10 +96,16 @@ function saveLocalShop(shop: AmbassadorShopData) {
   }
 }
 
+export interface StaticAffiliateWalletBridge {
+  getBalanceVnd: () => number;
+  creditWalletVnd: (amountVnd: number, note: string, refCode: string) => number;
+}
+
 export async function tryHandleStaticAffiliateApi(
   path: string,
   method: string,
-  bodyRaw?: any
+  bodyRaw?: any,
+  walletBridge?: StaticAffiliateWalletBridge
 ): Promise<Response | null> {
   if (!path.startsWith('/api/affiliate')) return null;
 
@@ -125,7 +131,9 @@ export async function tryHandleStaticAffiliateApi(
           created_at: new Date().toISOString().slice(0, 10),
         },
       ],
-      walletBalanceVnd: Number(shop.withdrawnCommissionVnd || 0),
+      walletBalanceVnd: walletBridge
+        ? walletBridge.getBalanceVnd()
+        : Number(shop.withdrawnCommissionVnd || 0),
     });
   }
 
@@ -170,10 +178,18 @@ export async function tryHandleStaticAffiliateApi(
       withdrawnCommissionVnd: Number(current.withdrawnCommissionVnd || 0) + pending,
     };
     saveLocalShop(next);
+    const refCode = `AMB-WD-${Date.now().toString(36).toUpperCase()}`;
+    const updatedBalance = walletBridge
+      ? walletBridge.creditWalletVnd(
+          pending,
+          `Chuyển hoa hồng Đại Sứ ROAR (${next.handle}) về Ví ROAR`,
+          refCode
+        )
+      : next.withdrawnCommissionVnd;
     return json({
       ok: true,
       transferredVnd: pending,
-      walletBalanceVnd: next.withdrawnCommissionVnd,
+      walletBalanceVnd: updatedBalance,
       handle: next.handle,
     });
   }

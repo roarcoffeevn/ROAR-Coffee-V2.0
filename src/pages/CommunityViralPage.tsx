@@ -10,6 +10,7 @@ import {
   Compass,
   Flame,
   FlaskConical,
+  Gavel,
   Gift,
   HeartHandshake,
   LayoutGrid,
@@ -34,6 +35,7 @@ import { CommunityCuppingRoom } from '../components/CommunityCuppingRoom';
 import { DailyCoffeePollCard } from '../components/DailyCoffeePollCard';
 import { GroupOrderHub } from '../components/GroupOrderHub';
 import { GroupSlashHub } from '../components/GroupSlashHub';
+import { LiveAuctionSection } from '../components/LiveAuctionSection';
 import { LuckyEnvelopeHub } from '../components/LuckyEnvelopeHub';
 import { MascotBadgeVault } from '../components/MascotBadgeVault';
 import { MascotBlindBoxAlbum } from '../components/MascotBlindBoxAlbum';
@@ -58,6 +60,7 @@ export type CommunityHubTab =
   | 'blindbox'
   | 'squad'
   | 'slash'
+  | 'auction'
   | 'suspended'
   | 'habit7'
   | 'cupping'
@@ -81,6 +84,7 @@ const TAB_CANONICAL_PATH: Record<CommunityHubTab, string> = {
   blindbox: '/bo-suu-tap-linh-vat',
   squad: '/to-doi-diem-danh',
   slash: '/chem-gia-tap-the',
+  auction: '/dau-gia',
   suspended: '/ca-phe-treo',
   habit7: '/thu-thach-7-ngay',
   cupping: '/phong-thu-nem',
@@ -98,7 +102,7 @@ const TAB_CANONICAL_PATH: Record<CommunityHubTab, string> = {
 };
 
 const VALID_TABS = new Set<string>(Object.keys(TAB_CANONICAL_PATH));
-const FEATURED_TABS: CommunityHubTab[] = ['feed', 'tournament', 'blindbox', 'slash'];
+const FEATURED_TABS: CommunityHubTab[] = ['auction', 'slash', 'feed', 'tournament'];
 
 type TabGroupKey = 'community' | 'play' | 'rewards' | 'tools';
 
@@ -171,6 +175,7 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
     { id: 'lucky', vi: 'Bao Lì Xì', en: 'Lucky Envelope', group: 'rewards', icon: <Gift className="w-3.5 h-3.5" /> },
     { id: 'badges', vi: '8 Huy Hiệu', en: '8 Badges', group: 'rewards', icon: <Award className="w-3.5 h-3.5" /> },
     { id: 'referral', vi: 'Mời Bạn', en: 'Referral', group: 'rewards', icon: <Gift className="w-3.5 h-3.5" /> },
+    { id: 'auction', vi: 'Đấu Giá Live', en: 'Live Auction', group: 'tools', icon: <Gavel className="w-3.5 h-3.5" /> },
     { id: 'slash', vi: 'Chém Giá Tập Thể', en: 'Group Slash', group: 'tools', icon: <Scissors className="w-3.5 h-3.5" /> },
     { id: 'group', vi: 'Đơn Nhóm Live', en: 'Group Order', group: 'tools', icon: <Users className="w-3.5 h-3.5" /> },
     { id: 'passport', vi: 'Hộ Chiếu 8 Vùng', en: 'Coffee Passport', group: 'tools', icon: <Compass className="w-3.5 h-3.5" /> },
@@ -393,6 +398,7 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
       {activeTab === 'blindbox' && <MascotBlindBoxAlbum />}
       {activeTab === 'squad' && <SquadStreakHub />}
       {activeTab === 'slash' && <GroupSlashHub />}
+      {activeTab === 'auction' && <LiveAuctionSection />}
       {activeTab === 'match' && <CoffeeSoulmateMatch />}
       {activeTab === 'clan' && <MascotClanWarHub />}
       {activeTab === 'suspended' && <SuspendedCoffeeWall />}

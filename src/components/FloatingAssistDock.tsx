@@ -3,10 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowUp,
   Bot,
-  Box,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Gamepad2,
   Headphones,
   LayoutGrid,
   MessageCircle,
@@ -461,12 +461,12 @@ export const FloatingAssistDock: React.FC = () => {
                 </a>
               </div>
               <Link
-                to={localePath('/game')}
+                to={localePath('/play')}
                 onClick={() => setMobileHubOpen(false)}
                 className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5"
               >
-                <Box className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
-                <span>{t('ROAR Cube 3D · Săn quà', 'ROAR Cube 3D · Gifts')}</span>
+                <Gamepad2 className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                <span>{t('ROAR Play & Win · Kho Game', 'ROAR Play & Win · Games Hub')}</span>
               </Link>
               <button
                 type="button"

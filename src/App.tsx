@@ -12,6 +12,7 @@ import { LiveActivityToast } from './components/LiveActivityToast';
 import { MemberPushListener } from './components/MemberPushListener';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallPrompt';
+import { UnfinishedOrderReminder } from './components/UnfinishedOrderReminder';
 import { StoreProvider } from './context/StoreContext';
 import { I18nProvider, stripLocalePrefix, useI18n } from './i18n/I18nContext';
 import { HomePage } from './pages/HomePage';
@@ -58,6 +59,7 @@ const SignatureReservePage = lazyNamedWithRetry(() => import('./pages/StoryPages
 const AffiliateMiniShopPage = lazyNamedWithRetry(() => import('./pages/AffiliateMiniShopPage'), 'AffiliateMiniShopPage');
 const QuickOrderPage = lazyNamedWithRetry(() => import('./pages/QuickOrderPage'), 'QuickOrderPage');
 const CafeCalculatorPage = lazyNamedWithRetry(() => import('./pages/CafeCalculatorPage'), 'CafeCalculatorPage');
+const DistributorPage = lazyNamedWithRetry(() => import('./pages/DistributorPage'), 'DistributorPage');
 
 function RouteLoadingFallback() {
   return (
@@ -270,6 +272,8 @@ function renderPublicRoutes() {
     <Route path="signature-reserve" element={<SignatureReservePage />} />
     <Route path="farm-membership" element={<FarmMembershipPage />} />
     <Route path="promotions" element={<PromotionsPage />} />
+    <Route path="voucher" element={<PromotionsPage />} />
+    <Route path="san-voucher" element={<PromotionsPage />} />
     <Route path="play" element={<PlayGamesPage />} />
     <Route path="play/:gameSlug" element={<PlayGamesPage />} />
     <Route path="games" element={<PlayGamesPage />} />
@@ -277,6 +281,8 @@ function renderPublicRoutes() {
     <Route path="roar-play" element={<PlayGamesPage />} />
     <Route path="roar-play/:gameSlug" element={<PlayGamesPage />} />
     <Route path="partners" element={<PartnersPage />} />
+    <Route path="dai-ly" element={<DistributorPage />} />
+    <Route path="distributor" element={<DistributorPage />} />
     <Route path="oem-export" element={<OemExportPage />} />
     <Route path="gia-thi-truong" element={<MarketPricesPage />} />
     <Route path="market-prices" element={<MarketPricesPage />} />
@@ -306,6 +312,8 @@ function renderPublicRoutes() {
     <Route path="squad-streak" element={<CommunityViralPage defaultTab="squad" />} />
     <Route path="chem-gia-tap-the" element={<CommunityViralPage defaultTab="slash" />} />
     <Route path="group-slash" element={<CommunityViralPage defaultTab="slash" />} />
+    <Route path="dau-gia" element={<CommunityViralPage defaultTab="auction" />} />
+    <Route path="live-auction" element={<CommunityViralPage defaultTab="auction" />} />
     <Route path="ca-phe-treo" element={<CommunityViralPage defaultTab="suspended" />} />
     <Route path="suspended-coffee" element={<CommunityViralPage defaultTab="suspended" />} />
     <Route path="thu-thach-7-ngay" element={<CommunityViralPage defaultTab="habit7" />} />
@@ -417,6 +425,7 @@ function AppLayout() {
       <FloatingGameLauncher />
       <FloatingAssistDock />
       <PWAInstallBanner />
+      <UnfinishedOrderReminder />
       <OfflineIndicator />
       <CoffeeCompareDock />
       <CartDrawer />

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Copy, Image as ImageIcon, Search, Trash2, Upload } from 'lucide-react';
 import { BUILTIN_MEDIA_ITEMS, resolveMediaUrl } from '../../lib/media';
+import { readAndOptimizeImageFile } from '../../lib/imageUploadHelper';
 import { useStore } from '../../context/StoreContext';
 import { useI18n } from '../../i18n/I18nContext';
 import type { MediaAssetRecord } from './MediaPickerModal';
@@ -82,12 +83,7 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           setErrorMsg(t(`Tệp "${file.name}" vượt quá giới hạn 6MB.`, `File "${file.name}" exceeds 6MB.`));
           continue;
         }
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ''));
-          reader.onerror = () => reject(new Error('read error'));
-          reader.readAsDataURL(file);
-        });
+        const { dataUrl } = await readAndOptimizeImageFile(file);
         const cleanTitle = file.name.replace(/\.[^.]+$/, '');
         const res = await apiFetch('/api/admin/media', {
           method: 'POST',
@@ -110,6 +106,8 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
         await onRefresh();
         showToast(t(`Đã tải lên ${successCount} hình ảnh mới`, `Uploaded ${successCount} image(s)`));
       }
+    } catch {
+      setErrorMsg(t('Lỗi đọc hoặc nén tệp hình ảnh.', 'Failed to read or process image file.'));
     } finally {
       setUploading(false);
     }
@@ -192,7 +190,7 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           handleUploadFiles(e.dataTransfer.files);
         }}
         className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-dashed rounded-xl p-3.5 sm:p-5 cursor-pointer transition-colors ${
-          dragging ? 'border-[#00552B] bg-emerald-50 dark:bg-emerald-950/55/70' : 'border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D] hover:border-[#00552B]'
+          dragging ? 'border-[#00552B] bg-emerald-50 dark:bg-emerald-950/60' : 'border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D] hover:border-[#00552B]'
         }`}
       >
         <div className="flex items-center gap-3 sm:gap-4">
@@ -206,7 +204,7 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                 : t('Tải ảnh mới lên Thư viện', 'Upload New Images')}
             </p>
             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate sm:whitespace-normal">
-              {t('Hỗ trợ PNG, JPG, WEBP, GIF (tối đa 6MB)', 'PNG, JPG, WEBP, GIF up to 6MB')}
+              {t('Hỗ trợ PNG, JPG, WEBP, GIF (tối đa 6MB · Tự động tối ưu dung lượng)', 'PNG, JPG, WEBP, GIF up to 6MB · Auto-optimized')}
             </p>
           </div>
         </div>
@@ -218,8 +216,12 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           multiple
           accept="image/png,image/jpeg,image/webp,image/gif"
           disabled={uploading}
-          onChange={(e) => handleUploadFiles(e.target.files)}
-          className="hidden dark:text-slate-50"
+          onChange={(e) => {
+            const files = e.target.files;
+            void handleUploadFiles(files);
+            e.target.value = '';
+          }}
+          className="hidden"
         />
       </label>
 

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, ImagePlus, Search, Upload, X } from 'lucide-react';
 import { BUILTIN_MEDIA_ITEMS, resolveMediaUrl } from '../../lib/media';
+import { readAndOptimizeImageFile } from '../../lib/imageUploadHelper';
 import { useStore } from '../../context/StoreContext';
 import { useI18n } from '../../i18n/I18nContext';
 
@@ -92,12 +93,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     }
     setUploading(true);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh'));
-        reader.readAsDataURL(file);
-      });
+      const { dataUrl } = await readAndOptimizeImageFile(file);
 
       const res = await apiFetch('/api/admin/media', {
         method: 'POST',
@@ -109,8 +105,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           altText: uploadAlt.trim() || uploadTitle.trim() || file.name.replace(/\.[^.]+$/, ''),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.asset?.url) {
         setUploadError(data.error || t('Tải ảnh lên thất bại.', 'Upload failed.'));
         return;
       }
@@ -223,7 +219,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                       }}
                       className={`group text-left rounded-lg border overflow-hidden transition-all cursor-pointer ${
                         active
-                          ? 'border-[#00552B] ring-2 ring-[#00552B]/25 bg-emerald-50 dark:bg-emerald-950/55/40'
+                          ? 'border-[#00552B] ring-2 ring-[#00552B]/25 bg-emerald-50 dark:bg-emerald-950/60'
                           : 'border-slate-200 hover:border-slate-300 dark:border-[#3E5C4E] bg-white dark:bg-[#16221D]'
                       }`}
                     >
@@ -316,7 +312,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                   disabled={uploading}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) processFileUpload(f);
+                    if (f) void processFileUpload(f);
+                    e.target.value = '';
                   }}
                   className="hidden"
                 />

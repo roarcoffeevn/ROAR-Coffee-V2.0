@@ -54,7 +54,7 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
     path: '/shop',
     visible: true,
     children: [
-      // Group 1: Cà Phê Rang Xay
+      // Group 1: Cà Phê Rang Xay (Full 14 Roasted Coffee Lines)
       {
         id: 'm-coffee-robusta-hb',
         labelVi: 'Robusta House Blend',
@@ -74,8 +74,26 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
         visible: true,
       },
       {
+        id: 'm-coffee-roar-dam',
+        labelVi: 'ROAR Đậm (Linh vật Hổ)',
+        labelEn: 'ROAR Đậm Bold (Tiger)',
+        path: '/product/roar-dam-bold',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-coffee-roar-phin',
+        labelVi: 'ROAR Phin (Linh vật Sư Tử)',
+        labelEn: 'ROAR Phin Heritage (Lion)',
+        path: '/product/roar-phin-heritage',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
         id: 'm-coffee-espresso',
-        labelVi: 'ROAR Espresso (Cá tính Cáo)',
+        labelVi: 'ROAR Espresso (Linh vật Cáo)',
         labelEn: 'ROAR Espresso (Fox)',
         path: '/product/roar-espresso',
         groupVi: 'Cà Phê Rang Xay',
@@ -92,9 +110,36 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
         visible: true,
       },
       {
+        id: 'm-coffee-roar-wolf',
+        labelVi: 'ROAR Sói Bền Bỉ 500g (Sói)',
+        labelEn: 'ROAR Enduring Wolf 500g',
+        path: '/product/roar-soi-ben-bi',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-coffee-roar-owl',
+        labelVi: 'ROAR Cú Mèo Thanh Tao 500g',
+        labelEn: 'ROAR Serene Owl 500g (Pour-Over)',
+        path: '/product/roar-cu-meo-thanh-tao',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-coffee-roar-dragon',
+        labelVi: 'ROAR Rồng Thăng Long 500g',
+        labelEn: 'ROAR Imperial Dragon 500g',
+        path: '/product/roar-rong-thang-long',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
         id: 'm-coffee-sig-reserve',
-        labelVi: 'Signature Reserve',
-        labelEn: 'Signature Reserve',
+        labelVi: 'Signature Reserve (Báo Đen)',
+        labelEn: 'Signature Reserve (Panther)',
         path: '/signature-reserve',
         groupVi: 'Cà Phê Rang Xay',
         groupEn: 'Roasted Coffee',
@@ -102,21 +147,96 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
         visible: true,
       },
       {
-        id: 'm-coffee-all-roasted',
-        labelVi: 'Tất cả dòng rang xay',
-        labelEn: 'All Roasted Collections',
-        path: '/coffee/roasted',
+        id: 'm-coffee-rx-dam-500g',
+        labelVi: 'Cà Phê Rang Xay Đậm 500g',
+        labelEn: 'Roasted Ground Bold 500g',
+        path: '/product/ca-phe-rang-xay-dam-500g',
         groupVi: 'Cà Phê Rang Xay',
         groupEn: 'Roasted Coffee',
         visible: true,
       },
       {
-        id: 'm-coffee-roasted-beans',
-        labelVi: 'Cà Phê Hạt Rang (Bảng giá kg / Sỉ)',
-        labelEn: 'Roasted Coffee Beans (Kg Tiers)',
-        path: '/coffee/roasted-beans',
+        id: 'm-coffee-rx-hai-hoa-500g',
+        labelVi: 'Cà Phê Rang Xay Hài Hoà 500g',
+        labelEn: 'Roasted Ground Balanced 500g',
+        path: '/product/ca-phe-rang-xay-hai-hoa-500g',
         groupVi: 'Cà Phê Rang Xay',
         groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-coffee-rx-thom-500g',
+        labelVi: 'Cà Phê Rang Xay Thơm 500g',
+        labelEn: 'Roasted Ground Aromatic 500g',
+        path: '/product/ca-phe-rang-xay-thom-500g',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-coffee-rx-espresso-500g',
+        labelVi: 'Cà Phê Rang Xay Espresso 500g',
+        labelEn: 'Roasted Ground Espresso 500g',
+        path: '/product/ca-phe-rang-xay-espresso-500g',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-coffee-all-roasted',
+        labelVi: 'Tất cả dòng Cà Phê Rang Xay →',
+        labelEn: 'All Roasted Collections →',
+        path: '/coffee/roasted',
+        groupVi: 'Cà Phê Rang Xay',
+        groupEn: 'Roasted Coffee',
+        highlight: true,
+        visible: true,
+      },
+
+      // Group 2: Cà Phê Hạt Rang (Dedicated Category)
+      {
+        id: 'm-beans-robusta',
+        labelVi: 'Hạt Rang Robusta Nguyên Chất',
+        labelEn: 'Whole Roasted Robusta',
+        path: '/coffee/roasted-beans?q=robusta',
+        groupVi: 'Cà Phê Hạt Rang',
+        groupEn: 'Roasted Coffee Beans',
+        visible: true,
+      },
+      {
+        id: 'm-beans-arabica',
+        labelVi: 'Hạt Rang Arabica Cầu Đất',
+        labelEn: 'Whole Roasted Arabica',
+        path: '/coffee/roasted-beans?q=arabica',
+        groupVi: 'Cà Phê Hạt Rang',
+        groupEn: 'Roasted Coffee Beans',
+        visible: true,
+      },
+      {
+        id: 'm-beans-culi',
+        labelVi: 'Hạt Rang Culi Thượng Hạng',
+        labelEn: 'Whole Roasted Culi Peaberry',
+        path: '/coffee/roasted-beans?q=culi',
+        groupVi: 'Cà Phê Hạt Rang',
+        groupEn: 'Roasted Coffee Beans',
+        visible: true,
+      },
+      {
+        id: 'm-beans-espresso',
+        labelVi: 'Hạt Pha Máy Espresso (Quán)',
+        labelEn: 'Espresso Machine Beans',
+        path: '/coffee/roasted-beans?q=espresso',
+        groupVi: 'Cà Phê Hạt Rang',
+        groupEn: 'Roasted Coffee Beans',
+        visible: true,
+      },
+      {
+        id: 'm-coffee-roasted-beans',
+        labelVi: 'Tất cả Cà Phê Hạt Rang (Bảng giá kg) →',
+        labelEn: 'All Roasted Beans (Kg Tiers) →',
+        path: '/coffee/roasted-beans',
+        groupVi: 'Cà Phê Hạt Rang',
+        groupEn: 'Roasted Coffee Beans',
         highlight: true,
         visible: true,
       },
@@ -214,14 +334,53 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
         visible: true,
       },
 
-      // Group 3: Cà Phê Hòa Tan & Đặc Sản
+      // Group 3: Cà Phê Phin Giấy (Dedicated Subcategory)
+      {
+        id: 'm-drip-dam-vi',
+        labelVi: 'Phin Giấy Đậm Vị (Đậm đà · Khởi năng lượng)',
+        labelEn: 'Drip Bag Đậm Vị (Bold & Rich)',
+        path: '/product/phin-giay-dam-vi',
+        groupVi: 'Cà Phê Phin Giấy',
+        groupEn: 'Drip Bag Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-drip-gu-viet',
+        labelVi: 'Phin Giấy Gu Việt (Chuẩn Phin truyền thống)',
+        labelEn: 'Drip Bag Gu Việt (Classic Phin)',
+        path: '/product/phin-giay-gu-viet',
+        groupVi: 'Cà Phê Phin Giấy',
+        groupEn: 'Drip Bag Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-drip-vi-thanh',
+        labelVi: 'Phin Giấy Vị Thanh (Êm dịu · Hương hoa quả)',
+        labelEn: 'Drip Bag Vị Thanh (Smooth & Aromatic)',
+        path: '/product/phin-giay-vi-thanh',
+        groupVi: 'Cà Phê Phin Giấy',
+        groupEn: 'Drip Bag Coffee',
+        visible: true,
+      },
+      {
+        id: 'm-drip-bag',
+        labelVi: 'Tất cả Cà Phê Phin Giấy (Hộp 10 · Túi 30) →',
+        labelEn: 'All Drip Bag Coffee (Box 10 · Pouch 30) →',
+        path: '/coffee/ca-phe-phin-giay',
+        groupVi: 'Cà Phê Phin Giấy',
+        groupEn: 'Drip Bag Coffee',
+        highlight: true,
+        visible: true,
+      },
+
+      // Group 4: Cà Phê Hòa Tan
       {
         id: 'm-inst-silver',
         labelVi: 'Bộ sưu tập Hòa tan Silver',
         labelEn: 'Silver Collection',
         path: '/product/instant-silver-collection',
-        groupVi: 'Cà Phê Hòa Tan & Quà Tặng',
-        groupEn: 'Instant Coffee & Gifts',
+        groupVi: 'Cà Phê Hòa Tan',
+        groupEn: 'Instant Coffee',
         visible: true,
       },
       {
@@ -229,46 +388,186 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
         labelVi: 'Bộ sưu tập Hòa tan Gold',
         labelEn: 'Gold Collection',
         path: '/product/instant-gold-collection',
-        groupVi: 'Cà Phê Hòa Tan & Quà Tặng',
-        groupEn: 'Instant Coffee & Gifts',
-        visible: true,
-      },
-      {
-        id: 'm-drip-bag',
-        labelVi: 'Cà phê phin giấy (Đậm Vị · Gu Việt · Vị Thanh)',
-        labelEn: 'Drip Bag Coffee (Đậm Vị · Gu Việt · Vị Thanh)',
-        path: '/coffee/ca-phe-phin-giay',
-        groupVi: 'Cà Phê Hòa Tan & Quà Tặng',
-        groupEn: 'Instant Coffee & Gifts',
-        highlight: true,
+        groupVi: 'Cà Phê Hòa Tan',
+        groupEn: 'Instant Coffee',
         visible: true,
       },
       {
         id: 'm-inst-all',
-        labelVi: 'Xem bộ sưu tập hòa tan',
-        labelEn: 'View Instant Coffee',
+        labelVi: 'Xem tất cả Cà phê Hòa tan →',
+        labelEn: 'All Instant Coffee →',
         path: '/coffee/instant',
-        groupVi: 'Cà Phê Hòa Tan & Quà Tặng',
-        groupEn: 'Instant Coffee & Gifts',
+        groupVi: 'Cà Phê Hòa Tan',
+        groupEn: 'Instant Coffee',
+        highlight: true,
+        visible: true,
+      },
+
+      // Group 5: Tiêu Tây Nguyên (Dedicated Subcategory)
+      {
+        id: 'm-pepper-black-ground',
+        labelVi: 'Tiêu Đen Xay Nguyên Chất (45g / 90g)',
+        labelEn: 'Highland Ground Black Pepper (45g / 90g)',
+        path: '/product/tieu-den-xay-90g',
+        groupVi: 'Tiêu Tây Nguyên',
+        groupEn: 'Highland Pepper',
+        visible: true,
+      },
+      {
+        id: 'm-pepper-white-ground',
+        labelVi: 'Tiêu Sọ Xay Tây Nguyên (45g / 90g)',
+        labelEn: 'Highland Ground White Pepper (45g / 90g)',
+        path: '/product/tieu-den-so-90g',
+        groupVi: 'Tiêu Tây Nguyên',
+        groupEn: 'Highland Pepper',
+        visible: true,
+      },
+      {
+        id: 'm-pepper-black-grinder',
+        labelVi: 'Tiêu Đen Hạt Cối Xay 70g',
+        labelEn: 'Whole Black Pepper Grinder 70g',
+        path: '/product/tieu-den-hat-coi-xay-70g',
+        groupVi: 'Tiêu Tây Nguyên',
+        groupEn: 'Highland Pepper',
+        visible: true,
+      },
+      {
+        id: 'm-pepper-white-grinder',
+        labelVi: 'Tiêu Sọ Hạt Cối Xay 70g',
+        labelEn: 'Whole White Pepper Grinder 70g',
+        path: '/product/tieu-so-hat-coi-xay-70g',
+        groupVi: 'Tiêu Tây Nguyên',
+        groupEn: 'Highland Pepper',
         visible: true,
       },
       {
         id: 'm-spec-pepper',
-        labelVi: 'Tiêu Đen & Tiêu Sọ Tây Nguyên',
-        labelEn: 'Highland Black & White Pepper',
+        labelVi: 'Tất cả Tiêu Đen & Tiêu Sọ Tây Nguyên →',
+        labelEn: 'All Highland Black & White Pepper →',
         path: '/coffee/pepper',
-        groupVi: 'Cà Phê Hòa Tan & Quà Tặng',
-        groupEn: 'Instant Coffee & Gifts',
+        groupVi: 'Tiêu Tây Nguyên',
+        groupEn: 'Highland Pepper',
+        highlight: true,
+        visible: true,
+      },
+
+      // Group 6: Quà Tặng & Gift Voucher (Merchandise + Gift Vouchers)
+      {
+        id: 'm-merch-ly-su',
+        labelVi: 'Ly Sứ ROAR Heritage 350ml',
+        labelEn: 'ROAR Heritage Ceramic Mug 350ml',
+        path: '/product/merch-ly-su-roar',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-merch-phin',
+        labelVi: 'Phin Cà Phê Nhôm Anodized ROAR',
+        labelEn: 'ROAR Anodized Aluminum Phin Filter',
+        path: '/product/merch-phin-ca-phe-roar',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-merch-thermos',
+        labelVi: 'Bình Giữ Nhiệt Inox 304 ROAR 500ml',
+        labelEn: 'ROAR Vacuum Tumbler 500ml',
+        path: '/product/merch-binh-giu-nhiet-roar',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-merch-cap',
+        labelVi: 'Nón Lưỡi Trai ROAR COFFEE®',
+        labelEn: 'ROAR Embroidered Cotton Cap',
+        path: '/product/merch-non-luoi-trai-roar',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-merch-umbrella',
+        labelVi: 'Dù Gập Tự Động 2 Chiều ROAR UV 50+',
+        labelEn: 'ROAR Auto-Fold UV50+ Umbrella',
+        path: '/product/merch-du-gap-tu-dong-roar',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-merch-tote',
+        labelVi: 'Túi Tote Canvas & Sổ Tay ROAR',
+        labelEn: 'ROAR Canvas Tote & Tasting Notebook',
+        path: '/product/merch-tui-tote-canvas-roar',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-gift-voucher-50k',
+        labelVi: 'Thẻ Quà Tặng 50.000đ',
+        labelEn: 'Gift Voucher 50,000₫',
+        path: '/product/gift-voucher-50k',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-gift-voucher-100k',
+        labelVi: 'Thẻ Quà Tặng 100.000đ',
+        labelEn: 'Gift Voucher 100,000₫',
+        path: '/product/gift-voucher-100k',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-gift-voucher-500k',
+        labelVi: 'Thẻ Quà Tặng 500.000đ',
+        labelEn: 'Gift Voucher 500,000₫',
+        path: '/product/gift-voucher-500k',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-gift-voucher-1m',
+        labelVi: 'Thẻ Quà Tặng 1.000.000đ',
+        labelEn: 'Gift Voucher 1,000,000₫',
+        path: '/product/gift-voucher-1m',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
+        id: 'm-gift-custom-box',
+        labelVi: 'Thiết Kế Hộp Quà & Thiệp Riêng',
+        labelEn: 'Custom Gift Box & E-Card',
+        path: '/hop-qua-tang',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
         highlight: true,
         visible: true,
       },
       {
+        id: 'm-gift-corporate',
+        labelVi: 'Quà Tặng Doanh Nghiệp (Reserve)',
+        labelEn: 'Corporate Reserve Gifting',
+        path: '/signature-reserve#gifting',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
+        visible: true,
+      },
+      {
         id: 'm-spec-voucher',
-        labelVi: 'Thẻ Quà Tặng Gift Voucher (50.000đ–1.000.000đ)',
-        labelEn: 'ROAR Gift Vouchers (50.000–1.000.000₫)',
+        labelVi: 'Tất cả Quà Tặng & Gift Voucher →',
+        labelEn: 'All Gifts & Gift Vouchers →',
         path: '/coffee/gift-vouchers',
-        groupVi: 'Cà Phê Hòa Tan & Quà Tặng',
-        groupEn: 'Instant Coffee & Gifts',
+        groupVi: 'Quà Tặng & Gift Voucher',
+        groupEn: 'Gifts & Gift Vouchers',
         highlight: true,
         visible: true,
       },
@@ -467,19 +766,9 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
         visible: true,
       },
       {
-        id: 'm-disc-roar-cube',
-        labelVi: 'ROAR Cube 3D — Săn Voucher',
-        labelEn: 'ROAR Cube 3D — Win Vouchers',
-        path: '/game',
-        groupVi: 'Tạp chí & Trò chơi',
-        groupEn: 'Journal & Play',
-        highlight: true,
-        visible: true,
-      },
-      {
         id: 'm-disc-play',
-        labelVi: 'ROAR Play & Win — Xin Xăm & Game',
-        labelEn: 'ROAR Play & Win — Mini-Games',
+        labelVi: 'ROAR Play & Win — Kho Game & Săn Quà',
+        labelEn: 'ROAR Play & Win — Full Games Hub',
         path: '/play',
         groupVi: 'Tạp chí & Trò chơi',
         groupEn: 'Journal & Play',
@@ -564,9 +853,19 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
     visible: true,
     children: [
       {
+        id: 'm-part-dist-apply',
+        labelVi: 'Đăng ký Đại lý Phân phối (Chính sách chiết khấu)',
+        labelEn: 'Become a Distributor (Wholesale Tiers)',
+        path: '/dai-ly',
+        groupVi: 'Thương mại Nội địa',
+        groupEn: 'Domestic Commercial',
+        highlight: true,
+        visible: true,
+      },
+      {
         id: 'm-part-dist',
-        labelVi: 'Nhà phân phối',
-        labelEn: 'Distributors',
+        labelVi: 'Nhà phân phối & Hợp tác B2B',
+        labelEn: 'Distributors & B2B',
         path: '/partners?tab=distributors',
         groupVi: 'Thương mại Nội địa',
         groupEn: 'Domestic Commercial',
@@ -658,7 +957,7 @@ export const DEFAULT_CMS_MENUS: CmsMenuItem[] = [
   { id: 'qb-vouchers', location: 'header_quickbar', labelVi: 'Gift Voucher', labelEn: 'Gift Voucher', path: '/coffee/gift-vouchers', visible: true },
   { id: 'qb-coffeelab', location: 'header_quickbar', labelVi: 'ROAR Coffee Lab', labelEn: 'ROAR Coffee Lab', path: '/coffee-lab', visible: true },
   { id: 'qb-community', location: 'header_quickbar', labelVi: 'Cộng đồng & Hợp Gu', labelEn: 'Community & Match', path: '/community', visible: true },
-  { id: 'qb-roarcube', location: 'header_quickbar', labelVi: 'ROAR Cube 3D · Săn Voucher', labelEn: 'ROAR Cube 3D · Vouchers', path: '/game', visible: true },
+  { id: 'qb-roarcube', location: 'header_quickbar', labelVi: 'ROAR Play & Win · Kho Game', labelEn: 'ROAR Play & Win · Games', path: '/play', visible: true },
   { id: 'qb-market-prices', location: 'header_quickbar', labelVi: 'Giá thị trường', labelEn: 'Market Prices', path: '/gia-thi-truong', visible: true },
   { id: 'qb-shop', location: 'header_quickbar', labelVi: 'Tất cả sản phẩm', labelEn: 'All Products', path: '/shop', visible: true },
 
@@ -716,6 +1015,16 @@ export const DEFAULT_CMS_CATEGORIES: CmsCategoryItem[] = [
     type: 'product',
     descriptionVi: '27 dòng nhân xanh tuyển chọn từ 10 vùng trồng Việt Nam',
     descriptionEn: '27 curated green bean lots across 10 Vietnamese origins',
+    visible: true,
+  },
+  {
+    id: 'cat-instant',
+    slug: 'instant',
+    nameVi: 'Cà phê Hòa Tan Silver & Gold',
+    nameEn: 'Instant Coffee Silver & Gold',
+    type: 'product',
+    descriptionVi: 'Cà phê hòa tan Silver, Gold, Cà phê Muối & 3in1 tiện lợi chuẩn vị',
+    descriptionEn: 'Silver, Gold, Salted Coffee & 3-in-1 specialty instant blends',
     visible: true,
   },
   {
@@ -899,6 +1208,132 @@ export function parseCmsMenus(rawJson?: string): CmsMenuItem[] {
       } else {
         result.push(marketQuick);
       }
+    }
+    // Backward-compat upgrade: ensure Cà Phê Hạt Rang is split into its own category group under m-coffee
+    const coffeeMenu = result.find((m) => m.location === 'header' && m.id === 'm-coffee');
+    if (coffeeMenu && Array.isArray(coffeeMenu.children)) {
+      const hasBeansGroup = coffeeMenu.children.some(
+        (c) => (c.groupVi || '').toLowerCase().includes('hạt rang')
+      );
+      if (!hasBeansGroup) {
+        const defaultCoffee = DEFAULT_CMS_MENUS.find((m) => m.id === 'm-coffee');
+        const defaultBeansItems = (defaultCoffee?.children || []).filter(
+          (c) => c.groupVi === 'Cà Phê Hạt Rang'
+        );
+        const filtered = coffeeMenu.children.filter(
+          (c) => c.id !== 'm-coffee-roasted-beans' && c.path !== '/coffee/roasted-beans'
+        );
+        const firstGreenIdx = filtered.findIndex((c) => (c.groupVi || '').includes('Nhân Xanh'));
+        if (firstGreenIdx >= 0) {
+          filtered.splice(firstGreenIdx, 0, ...defaultBeansItems);
+        } else {
+          filtered.push(...defaultBeansItems);
+        }
+        coffeeMenu.children = filtered;
+      }
+
+      // Backward-compat upgrade: split Drip Bag, Pepper, and Gifts into dedicated subcategories under m-coffee
+      const hasDripGroup = coffeeMenu.children.some((c) => (c.groupVi || '').toLowerCase().includes('phin giấy'));
+      const hasPepperGroup = coffeeMenu.children.some((c) => (c.groupVi || '').toLowerCase().includes('tiêu'));
+      const hasGiftGroup = coffeeMenu.children.some(
+        (c) => (c.groupVi || '').toLowerCase().includes('quà tặng') && !(c.groupVi || '').toLowerCase().includes('hòa tan')
+      );
+      if (!hasDripGroup || !hasPepperGroup || !hasGiftGroup) {
+        const defaultCoffee = DEFAULT_CMS_MENUS.find((m) => m.id === 'm-coffee');
+        const splitGroupNames = new Set([
+          'Cà Phê Phin Giấy',
+          'Cà Phê Hòa Tan',
+          'Tiêu Tây Nguyên',
+          'Quà Tặng & Gift Voucher',
+        ]);
+        const defaultSplitItems = (defaultCoffee?.children || []).filter((c) =>
+          splitGroupNames.has(c.groupVi || '')
+        );
+        const retained = coffeeMenu.children.filter((c) => {
+          const g = (c.groupVi || '').toLowerCase();
+          return (
+            !g.includes('hòa tan') &&
+            !g.includes('phin giấy') &&
+            !g.includes('tiêu') &&
+            !g.includes('quà tặng') &&
+            c.id !== 'm-drip-bag' &&
+            c.id !== 'm-spec-pepper' &&
+            c.id !== 'm-spec-voucher' &&
+            c.id !== 'm-inst-silver' &&
+            c.id !== 'm-inst-gold' &&
+            c.id !== 'm-inst-all'
+          );
+        });
+        coffeeMenu.children = [...retained, ...defaultSplitItems];
+      }
+
+      // Backward-compat upgrade: ensure all 14 Roasted Coffee products appear in Level-3 under Cà Phê Rang Xay
+      const defaultCoffee = DEFAULT_CMS_MENUS.find((m) => m.id === 'm-coffee');
+      const hasFullRoastedItems =
+        coffeeMenu.children.some((c) => c.path === '/product/roar-dam-bold') &&
+        coffeeMenu.children.some((c) => c.path === '/product/roar-rong-thang-long') &&
+        coffeeMenu.children.some((c) => c.path === '/product/ca-phe-rang-xay-dam-500g');
+      if (!hasFullRoastedItems && defaultCoffee?.children) {
+        const defaultRoastedItems = defaultCoffee.children.filter((c) => c.groupVi === 'Cà Phê Rang Xay');
+        const firstRoastedIdx = coffeeMenu.children.findIndex(
+          (c) => (c.groupVi || '').toLowerCase() === 'cà phê rang xay'
+        );
+        const withoutOldRoasted = coffeeMenu.children.filter(
+          (c) => (c.groupVi || '').toLowerCase() !== 'cà phê rang xay'
+        );
+        if (firstRoastedIdx >= 0) {
+          withoutOldRoasted.splice(firstRoastedIdx, 0, ...defaultRoastedItems);
+        } else {
+          withoutOldRoasted.unshift(...defaultRoastedItems);
+        }
+        coffeeMenu.children = withoutOldRoasted;
+      }
+
+      // Backward-compat upgrade: ensure the 6 ROAR Merchandise gift items appear under Quà Tặng & Gift Voucher
+      const hasMerchGiftItems = coffeeMenu.children.some((c) => c.path === '/product/merch-ly-su-roar');
+      if (!hasMerchGiftItems && defaultCoffee?.children) {
+        const defaultMerchItems = defaultCoffee.children.filter(
+          (c) => c.groupVi === 'Quà Tặng & Gift Voucher' && c.path.startsWith('/product/merch-')
+        );
+        const firstGiftIdx = coffeeMenu.children.findIndex((c) =>
+          (c.groupVi || '').toLowerCase().includes('quà tặng')
+        );
+        if (firstGiftIdx >= 0) {
+          coffeeMenu.children.splice(firstGiftIdx, 0, ...defaultMerchItems);
+        } else {
+          coffeeMenu.children.push(...defaultMerchItems);
+        }
+      }
+    }
+    // Backward-compat upgrade: redirect standalone ROAR Cube 3D menu shortcuts into full ROAR Play & Win (/play)
+    for (const m of result) {
+      if (m.location === 'header_quickbar' && (m.id === 'qb-roarcube' || m.path === '/game')) {
+        m.path = '/play';
+        m.labelVi = 'ROAR Play & Win · Kho Game';
+        m.labelEn = 'ROAR Play & Win · Games';
+      }
+      if (m.location === 'header' && m.id === 'm-discover' && Array.isArray(m.children)) {
+        m.children = m.children.filter((c) => c.id !== 'm-disc-roar-cube' && c.path !== '/game');
+        const playItem = m.children.find((c) => c.id === 'm-disc-play' || c.path === '/play');
+        if (playItem) {
+          playItem.labelVi = 'ROAR Play & Win — Kho Game & Săn Quà';
+          playItem.labelEn = 'ROAR Play & Win — Full Games Hub';
+        }
+      }
+    }
+    // Backward-compat upgrade: ensure Distributor Registration is present under Partners
+    const partnersMenu = result.find((m) => m.location === 'header' && m.id === 'm-partners');
+    if (partnersMenu && Array.isArray(partnersMenu.children) && !partnersMenu.children.some((c) => c.path === '/dai-ly')) {
+      partnersMenu.children.unshift({
+        id: 'm-part-dist-apply',
+        labelVi: 'Đăng ký Đại lý Phân phối (Chính sách chiết khấu)',
+        labelEn: 'Become a Distributor (Wholesale Tiers)',
+        path: '/dai-ly',
+        groupVi: 'Thương mại Nội địa',
+        groupEn: 'Domestic Commercial',
+        highlight: true,
+        visible: true,
+      });
     }
     return result;
   } catch {

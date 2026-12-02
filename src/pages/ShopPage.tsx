@@ -126,13 +126,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 sm:py-5 space-y-2.5 sm:space-y-3.5">
-      <ScrollReveal variant="header" className="border-b border-[#202020]/10 dark:border-white/10 pb-2.5 sm:pb-3.5 space-y-2">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <ScrollReveal variant="header" className="border-b border-[#202020]/10 dark:border-white/10 pb-2.5 sm:pb-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1.5">
           <div className="min-w-0 space-y-0.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#00552B] dark:text-[#C6A667]">
               {t('Danh mục Sản phẩm Chính thức', 'Official ROAR COFFEE Catalog')}
             </p>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight text-balance">
+            <h1 className="text-xl sm:text-2xl lg:text-[28px] font-bold text-[#202020] dark:text-[#F1EFEA] leading-tight">
               {category === 'roasted'
                 ? t('Cà Phê Rang Xay', 'Roasted Coffee Collections')
                 : category === 'roasted_beans'
@@ -146,29 +146,30 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 : category === 'green_bean'
                 ? t('Cà Phê Nhân Xanh (Giá Theo Kg)', 'Green Coffee Beans (Per Kg Catalog)')
                 : category === 'gift_voucher'
-                ? t('Thẻ Quà Tặng ROAR Gift Voucher', 'ROAR Gift Vouchers')
+                ? t('Quà Tặng Merchandise & Gift Voucher', 'ROAR Merchandise & Gift Vouchers')
                 : t('Tất Cả Sản Phẩm Cà Phê', 'All Coffee Products')}
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2 shrink-0">
-            <div className="flex items-center border border-[#202020]/15 dark:border-white/15 rounded-md overflow-hidden text-[11px] sm:text-xs font-mono shrink-0">
-              <button
-                type="button"
-                onClick={() => setCurrency('VND')}
-                className={`px-2.5 py-1.5 cursor-pointer ${currency === 'VND' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
-              >
-                VND (₫)
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrency('USD')}
-                className={`px-2.5 py-1.5 cursor-pointer ${currency === 'USD' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
-              >
-                USD ($)
-              </button>
-            </div>
+          <div className="flex items-center border border-[#202020]/15 dark:border-white/15 rounded-md overflow-hidden text-[11px] sm:text-xs font-mono shrink-0">
+            <button
+              type="button"
+              onClick={() => setCurrency('VND')}
+              className={`px-2.5 py-1.5 cursor-pointer ${currency === 'VND' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
+            >
+              VND (₫)
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrency('USD')}
+              className={`px-2.5 py-1.5 cursor-pointer ${currency === 'USD' ? 'bg-[#00552B] text-white' : 'bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]'}`}
+            >
+              USD ($)
+            </button>
+          </div>
+        </div>
 
+        <div className="flex flex-wrap items-center gap-2">
             {products.length > 0 && (
               <button
                 type="button"
@@ -222,6 +223,31 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
               <span>{t('Quét mã bao bì', 'Scan Bag')}</span>
             </button>
 
+            {category !== 'green_bean' && (
+              tasteDna ? (
+                <button
+                  type="button"
+                  onClick={() => setTasteMatchOnly((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                    tasteMatchOnly
+                      ? 'bg-[#00552B] text-white border-[#00552B]'
+                      : 'bg-white dark:bg-[#16221C] border-[#00552B]/30 dark:border-[#C6A667]/35 text-[#00552B] dark:text-[#C6A667]'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{t('Hợp gu của tôi', 'My Taste DNA')}</span>
+                </button>
+              ) : (
+                <Link
+                  to={localePath('/account')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[11px] sm:text-xs font-semibold text-[#202020] dark:text-[#F1EFEA] hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#C6A667]" />
+                  <span>{t('Lưu gu của bạn', 'Set Taste DNA')}</span>
+                </Link>
+              )
+            )}
+
             <Link
               to={localePath('/coffee-lab?tab=quiz')}
               className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#00552B]/25 dark:border-[#C6A667]/30 bg-white dark:bg-[#16221C] text-[#00552B] dark:text-[#C6A667] text-xs font-semibold rounded hover:border-[#00552B] dark:hover:border-[#C6A667] transition-colors whitespace-nowrap"
@@ -245,7 +271,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
               <span className="sm:hidden">{t('Ma trận 27 SKUs →', '27-SKU Matrix →')}</span>
               <span className="hidden sm:inline">{t('Mở Ma Trận Nhân Xanh (27 SKUs) →', 'B2B Green Beans Matrix →')}</span>
             </Link>
-          </div>
         </div>
 
         {category === 'drip_bag' && (
@@ -260,7 +285,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
       {/* Filters Bar */}
       <div className="flex flex-col xl:flex-row gap-2 items-stretch xl:items-center justify-between">
-        <div className="flex items-center flex-nowrap sm:flex-wrap gap-0.5 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg overflow-x-auto sm:overflow-visible no-scrollbar min-w-0">
+        <div className="flex items-center flex-nowrap gap-0.5 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg overflow-x-auto no-scrollbar min-w-0">
           {[
             { id: 'all', vi: 'Tất cả', en: 'All', to: '/shop' },
             { id: 'roasted', vi: 'Cà phê Rang Xay', en: 'Roasted Coffee', to: '/coffee/roasted' },
@@ -269,7 +294,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             { id: 'green_bean', vi: 'Cà phê Nhân Xanh', en: 'Green Coffee', to: '/coffee/green-coffee' },
             { id: 'instant', vi: 'Cà phê Hòa Tan', en: 'Instant Coffee', to: '/coffee/instant' },
             { id: 'pepper', vi: 'Tiêu Tây Nguyên', en: 'Highland Pepper', to: '/coffee/pepper' },
-            { id: 'gift_voucher', vi: 'Gift Voucher', en: 'Gift Voucher', to: '/coffee/gift-vouchers' },
+            { id: 'gift_voucher', vi: 'Quà tặng & Voucher', en: 'Gifts & Vouchers', to: '/coffee/gift-vouchers' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -278,7 +303,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 setCategory(tab.id);
                 navigate(localePath(tab.to));
               }}
-              className={`px-2 sm:px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 category === tab.id ? 'bg-[#00552B] text-white' : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#202020] dark:hover:text-white'
               }`}
             >
@@ -287,38 +312,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {category !== 'green_bean' && (
-            tasteDna ? (
-              <button
-                type="button"
-                onClick={() => setTasteMatchOnly((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] xl:text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-                  tasteMatchOnly
-                    ? 'bg-[#00552B] text-white border-[#00552B]'
-                    : 'bg-white dark:bg-[#16221C] border-[#00552B]/30 dark:border-[#C6A667]/35 text-[#00552B] dark:text-[#C6A667]'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{t('Hợp gu của tôi', 'My Taste DNA')}</span>
-              </button>
-            ) : (
-              <Link
-                to={localePath('/account')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[11px] text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:border-[#00552B] whitespace-nowrap"
-              >
-                <Sparkles className="w-3 h-3 text-[#C6A667]" />
-                <span>{t('Lưu gu của bạn', 'Set Taste DNA')}</span>
-              </Link>
-            )
-          )}
-
+        <div className="flex items-center gap-2 shrink-0">
           {category !== 'green_bean' && (
             <select
               value={mascotFilter}
               onChange={(e) => setMascotFilter(e.target.value)}
               aria-label={t('Lọc theo cá tính', 'Filter by personality')}
-              className="bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] xl:text-xs text-[#202020] dark:text-[#F1EFEA] w-[134px] xl:w-[144px] shrink-0"
+              className="bg-white dark:bg-[#16221C] border border-[#202020]/15 dark:border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] xl:text-xs text-[#202020] dark:text-[#F1EFEA] w-[132px] xl:w-[140px] shrink-0"
             >
               <option value="">{t('Tất cả Cá tính (8 Linh Vật)', 'All 8 Personalities')}</option>
               <option value="tiger">{t('Hổ (Vị đậm bản lĩnh)', 'Tiger (Bold)')}</option>
@@ -332,7 +332,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             </select>
           )}
 
-          <div className="relative flex-1 min-w-0 xl:flex-none xl:w-[205px]">
+          <div className="relative flex-1 min-w-0 xl:flex-none xl:w-[190px]">
             <Search className="w-3.5 h-3.5 text-[#202020]/45 dark:text-[#F1EFEA]/45 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -523,10 +523,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             </select>
           </div>
 
-          <div className="hidden md:flex bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-4 flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65 mr-1">{t('Dòng hạt:', 'Type:')}</span>
+          <div className="hidden md:flex bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 px-3 py-2 items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-3 text-[11px] shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65 mr-0.5">{t('Hạt:', 'Type:')}</span>
                 {[
                   { id: 'all', label: t('Tất cả', 'All') },
                   { id: 'Robusta', label: 'Robusta' },
@@ -537,7 +537,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                     key={opt.id}
                     type="button"
                     onClick={() => setGcTypeFilter(opt.id)}
-                    className={`px-2.5 py-1 rounded border cursor-pointer transition-colors ${
+                    className={`px-2 py-1 rounded border cursor-pointer transition-colors whitespace-nowrap ${
                       gcTypeFilter === opt.id
                         ? 'bg-[#00552B] text-white border-[#00552B] font-semibold'
                         : 'border-[#202020]/15 dark:border-white/15 hover:border-[#00552B]'
@@ -548,14 +548,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65 mr-1">{t('Cỡ sàng:', 'Screen:')}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65 mr-0.5">{t('Sàng:', 'Screen:')}</span>
                 {['all', 'S14', 'S16', 'S18'].map((sc) => (
                   <button
                     key={sc}
                     type="button"
                     onClick={() => setGcScreenFilter(sc)}
-                    className={`px-2.5 py-1 rounded border cursor-pointer transition-colors ${
+                    className={`px-2 py-1 rounded border cursor-pointer transition-colors whitespace-nowrap ${
                       gcScreenFilter === sc
                         ? 'bg-[#00552B] text-white border-[#00552B] font-semibold'
                         : 'border-[#202020]/15 dark:border-white/15 hover:border-[#00552B]'
@@ -566,19 +566,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65 mr-1">{t('Chế biến:', 'Process:')}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="font-semibold text-[#202020]/65 dark:text-[#F1EFEA]/65 mr-0.5">{t('Sơ chế:', 'Proc:')}</span>
                 {[
                   { id: 'all', label: t('Tất cả', 'All') },
-                  { id: 'NAT', label: 'Natural (NAT)' },
-                  { id: 'HON', label: 'Honey (HON)' },
-                  { id: 'CBU', label: 'Washed (CBU)' },
+                  { id: 'NAT', label: 'Natural' },
+                  { id: 'HON', label: 'Honey' },
+                  { id: 'CBU', label: 'Washed' },
                 ].map((pr) => (
                   <button
                     key={pr.id}
                     type="button"
                     onClick={() => setGcProcFilter(pr.id)}
-                    className={`px-2.5 py-1 rounded border cursor-pointer transition-colors ${
+                    className={`px-2 py-1 rounded border cursor-pointer transition-colors whitespace-nowrap ${
                       gcProcFilter === pr.id
                         ? 'bg-[#00552B] text-white border-[#00552B] font-semibold'
                         : 'border-[#202020]/15 dark:border-white/15 hover:border-[#00552B]'
@@ -592,7 +592,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
             <Link
               to={localePath('/coffee/green-beans')}
-              className="text-xs font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+              className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap shrink-0"
             >
               {t('Chuyển sang Bảng Ma trận 27 SKU →', 'Switch to 27-SKU Matrix View →')}
             </Link>

@@ -1090,6 +1090,33 @@ export function registerViralEngagementRoutes(app: Express, db: any, deps: Viral
     };
   };
 
+  const getActiveSlashProducts = () => {
+    try {
+      const row = db
+        .prepare("SELECT value FROM site_settings WHERE key = 'slash_deal_products_json'")
+        .get() as { value?: string } | undefined;
+      if (row?.value) {
+        const parsed = JSON.parse(row.value);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((item: any) => ({
+            slug: String(item.slug || 'robusta-house-blend'),
+            nameVi: String(item.nameVi || 'Cà phê ROAR'),
+            nameEn: String(item.nameEn || item.nameVi || 'ROAR Coffee'),
+            variantVi: String(item.variantVi || 'Rang Mộc Chuẩn ROAR'),
+            variantEn: String(item.variantEn || 'ROAR Artisan Roast'),
+            imageKey: String(item.imageKey || 'product_robusta_house'),
+            basePriceVnd: Math.max(50000, Number(item.basePriceVnd || 250000)),
+            maxDiscountVnd: Math.max(10000, Number(item.maxDiscountVnd || 50000)),
+            minOrderVnd: Math.max(0, Number(item.minOrderVnd || 150000)),
+          }));
+        }
+      }
+    } catch {
+      // fallback to default catalog
+    }
+    return GROUP_SLASH_PRODUCTS;
+  };
+
   app.get('/api/viral/slash', (req: AuthedRequest, res) => {
     const code = String(req.query?.code || '').trim().toUpperCase();
     let mySessions: any[] = [];
@@ -1105,7 +1132,7 @@ export function registerViralEngagementRoutes(app: Express, db: any, deps: Viral
       if (row) invitedSession = hydrateSlashSession(row);
     }
     res.json({
-      products: GROUP_SLASH_PRODUCTS,
+      products: getActiveSlashProducts(),
       mySessions,
       invitedSession,
     });
@@ -1114,7 +1141,7 @@ export function registerViralEngagementRoutes(app: Express, db: any, deps: Viral
   app.post('/api/viral/slash/start', requireAuth, (req: AuthedRequest, res) => {
     const userId = req.authUser!.userId;
     const slug = String(req.body?.productSlug || '').trim();
-    const spec = GROUP_SLASH_PRODUCTS.find((p) => p.slug === slug);
+    const spec = getActiveSlashProducts().find((p: any) => p.slug === slug);
     if (!spec) {
       res.status(400).json({ error: 'Sản phẩm Chém Giá không hợp lệ.' });
       return;
