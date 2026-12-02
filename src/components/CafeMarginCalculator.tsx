@@ -8,6 +8,7 @@ import { formatVndNumber } from '../lib/currencyFormat';
 import { printCafeProfitPlan } from '../lib/printDocuments';
 import { VndInput } from './VndInput';
 import { B2BInquiryModal } from './B2BInquiryModal';
+import { isGiftOrVoucherOrMerchProduct } from '../lib/dossiers/merchandiseDossiers';
 
 interface CafeMarginCalculatorProps {
   product?: Product;
@@ -92,10 +93,11 @@ export const CafeMarginCalculator: React.FC<CafeMarginCalculatorProps> = ({ prod
   const [searchParams] = useSearchParams();
 
   const roastedBeanCatalog = useMemo(() => {
-    if (product) return [product];
+    if (product) return isGiftOrVoucherOrMerchProduct(product) ? [] : [product];
     return products.filter(
       (p) =>
         p.status === 'active' &&
+        !isGiftOrVoucherOrMerchProduct(p) &&
         (p.category === 'roasted_beans' ||
           p.category === 'roasted' ||
           String(p.category) === 'signature_reserve' ||
@@ -118,7 +120,7 @@ export const CafeMarginCalculator: React.FC<CafeMarginCalculatorProps> = ({ prod
   );
 
   const activeProduct = useMemo(() => {
-    if (product) return product;
+    if (product) return isGiftOrVoucherOrMerchProduct(product) ? null : product;
     return roastedBeanCatalog.find((p) => p.slug === selectedSlug) || roastedBeanCatalog[0] || null;
   }, [product, roastedBeanCatalog, selectedSlug]);
 

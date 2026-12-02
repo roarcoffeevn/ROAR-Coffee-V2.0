@@ -87,8 +87,8 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
       setUploadError(t('Vui lòng chọn tệp hình ảnh (PNG, JPG, WEBP, GIF).', 'Please select an image file (PNG, JPG, WEBP, GIF).'));
       return;
     }
-    if (file.size > 6 * 1024 * 1024) {
-      setUploadError(t('Dung lượng ảnh tối đa là 6MB.', 'Maximum file size is 6MB.'));
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError(t('Dung lượng ảnh tối đa là 10MB.', 'Maximum file size is 10MB.'));
       return;
     }
     setUploading(true);

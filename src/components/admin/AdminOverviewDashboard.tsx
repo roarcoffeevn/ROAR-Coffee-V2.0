@@ -114,6 +114,7 @@ const CATEGORY_NAMES: Record<string, { vi: string; en: string }> = {
   instant: { vi: 'Hòa tan', en: 'Instant' },
   pepper: { vi: 'Tiêu Tây Nguyên', en: 'Highland Pepper' },
   green_bean: { vi: 'Nhân xanh B2B', en: 'Green Coffee' },
+  gift_voucher: { vi: 'Gift Voucher & Quà tặng', en: 'Gift Vouchers & Merch' },
 };
 
 const PAYMENT_NAMES: Record<string, { vi: string; en: string }> = {

@@ -8,8 +8,9 @@ import { localizeVariantLabel } from '../lib/i18nHelpers';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { buildShareCartUrl } from '../lib/memberPreferences';
 
-const TIER1_FREESHIP_VND = 500000;
-const TIER2_GIFT_VND = 900000;
+const TIER1_FREESHIP_VND = 350000;
+const TIER2_PHIN_VND = 650000;
+const TIER3_MUG_VND = 1200000;
 
 export const CartDrawer: React.FC = () => {
   const { t, lang, localePath } = useI18n();
@@ -101,8 +102,9 @@ export const CartDrawer: React.FC = () => {
   }, [cartOpen, pendingVoucherCode, cartSubtotalVnd, apiFetch, formatPrice, t]);
 
   const freeShipRemaining = Math.max(0, TIER1_FREESHIP_VND - cartSubtotalVnd);
-  const giftTierRemaining = Math.max(0, TIER2_GIFT_VND - cartSubtotalVnd);
-  const progressPct = Math.min(100, Math.round((cartSubtotalVnd / TIER2_GIFT_VND) * 100));
+  const phinTierRemaining = Math.max(0, TIER2_PHIN_VND - cartSubtotalVnd);
+  const mugTierRemaining = Math.max(0, TIER3_MUG_VND - cartSubtotalVnd);
+  const progressPct = Math.min(100, Math.round((cartSubtotalVnd / TIER3_MUG_VND) * 100));
 
   const upsellPicks = useMemo(() => {
     if (upsellCatalog.length === 0) return [];
@@ -181,9 +183,9 @@ export const CartDrawer: React.FC = () => {
           </div>
         </div>
 
-        {/* 2-Tier Free Shipping + Bonus Gift Progress */}
-        <div className="px-6 py-3 bg-[#00552B]/6 dark:bg-[#00552B]/25 border-b border-[#00552B]/12 dark:border-white/10 space-y-2">
-          <div className="flex items-center justify-between gap-2 text-xs text-[#003D25] dark:text-[#C6A667] font-medium">
+        {/* 3-Tier Gamified Freeship + Branded ROAR Merchandise Unlock Ladder */}
+        <div className="px-5 py-3 bg-[#00552B]/6 dark:bg-[#00552B]/25 border-b border-[#00552B]/12 dark:border-white/10 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs text-[#003D25] dark:text-[#C6A667] font-semibold">
             <span className="inline-flex items-center gap-1.5 min-w-0">
               {freeShipRemaining > 0 ? (
                 <Truck className="w-3.5 h-3.5 shrink-0" />
@@ -193,17 +195,22 @@ export const CartDrawer: React.FC = () => {
               <span className="truncate">
                 {freeShipRemaining > 0
                   ? t(
-                      `Thêm ${formatPrice(freeShipRemaining)} để mở khóa Freeship 500k`,
+                      `Thêm ${formatPrice(freeShipRemaining)} mở khóa Freeship 350k`,
                       `Add ${formatPrice(freeShipRemaining)} for Free Shipping`
                     )
-                  : giftTierRemaining > 0
+                  : phinTierRemaining > 0
                   ? t(
-                      `Đã đạt Freeship! Thêm ${formatPrice(giftTierRemaining)} để nhận Quà & X2 điểm`,
-                      `Free Shipping unlocked! Add ${formatPrice(giftTierRemaining)} for Bonus Gift`
+                      `Đã Freeship! Thêm ${formatPrice(phinTierRemaining)} tặng Phin Nhôm ROAR (149k)`,
+                      `Free Shipping unlocked! Add ${formatPrice(phinTierRemaining)} for a Free ROAR Phin`
+                    )
+                  : mugTierRemaining > 0
+                  ? t(
+                      `Đã tặng Phin ROAR! Thêm ${formatPrice(mugTierRemaining)} tặng thêm Ly Sứ ROAR (185k)`,
+                      `ROAR Phin unlocked! Add ${formatPrice(mugTierRemaining)} for Free ROAR Heritage Mug`
                     )
                   : t(
-                      'Đã mở khóa Freeship + Quà dùng thử & +40 điểm chơi Game!',
-                      'Unlocked Free Shipping + Sample Gift + 40 Play Points!'
+                      'Mở khóa FULL quà: Freeship + Phin Nhôm ROAR + Ly Sứ ROAR!',
+                      'MAX REWARD: Free Shipping + ROAR Phin + ROAR Ceramic Mug!'
                     )}
               </span>
             </span>
@@ -211,17 +218,21 @@ export const CartDrawer: React.FC = () => {
           </div>
           <div className="relative h-2 rounded-full bg-[#202020]/10 dark:bg-white/15 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#00552B] to-[#C6A667] transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-[#00552B] via-[#0D8A4E] to-[#C6A667] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
+            <span className="absolute top-0 bottom-0 left-[29%] w-0.5 bg-white/75" />
+            <span className="absolute top-0 bottom-0 left-[54%] w-0.5 bg-white/75" />
           </div>
-          <div className="flex items-center justify-between text-[10px] font-mono text-[#202020]/55 dark:text-[#F1EFEA]/55 tabular-nums">
-            <span>0₫</span>
+          <div className="grid grid-cols-3 text-[10px] font-mono text-[#202020]/55 dark:text-[#F1EFEA]/55 tabular-nums">
             <span className={freeShipRemaining === 0 ? 'text-[#00552B] dark:text-[#C6A667] font-bold' : ''}>
-              500k Freeship
+              {freeShipRemaining === 0 ? '✓ ' : ''}350k Freeship
             </span>
-            <span className={giftTierRemaining === 0 ? 'text-[#00552B] dark:text-[#C6A667] font-bold' : ''}>
-              900k Quà + X2 Điểm
+            <span className={`text-center ${phinTierRemaining === 0 ? 'text-[#00552B] dark:text-[#C6A667] font-bold' : ''}`}>
+              {phinTierRemaining === 0 ? '✓ ' : ''}650k Phin ROAR
+            </span>
+            <span className={`text-right ${mugTierRemaining === 0 ? 'text-[#00552B] dark:text-[#C6A667] font-bold' : ''}`}>
+              {mugTierRemaining === 0 ? '✓ ' : ''}1.2M Ly Sứ ROAR
             </span>
           </div>
         </div>
@@ -351,13 +362,32 @@ export const CartDrawer: React.FC = () => {
                   {t('Xem thêm', 'More')}
                 </Link>
               </div>
-              {giftTierRemaining === 0 && cart.length > 0 && (
-                <div className="px-3 py-2 rounded-xl bg-[#00552B]/10 dark:bg-[#C6A667]/15 border border-[#00552B]/25 dark:border-[#C6A667]/35 flex items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-2 font-semibold text-[#003D25] dark:text-[#F3D79B]">
-                    <Gift className="w-4 h-4 shrink-0" />
-                    <span>{t('Quà tặng kèm: 01 Gói Drip Bag Thử Gu + X2 Điểm ROAR', 'Unlocked Gift: 1x Sample Drip Bag + 2X ROAR Points')}</span>
-                  </span>
-                  <span className="font-mono text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] shrink-0">0₫</span>
+              {phinTierRemaining === 0 && cart.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="px-2.5 py-2 rounded-xl bg-[#00552B]/10 dark:bg-[#C6A667]/15 border border-[#00552B]/25 dark:border-[#C6A667]/35 flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-2 font-semibold text-[#003D25] dark:text-[#F3D79B] min-w-0">
+                      <span className="w-8 h-8 rounded-md overflow-hidden shrink-0 border border-[#C6A667]/40">
+                        <MediaImage imageKey="merch_roar_phin" alt="Phin ROAR" className="w-full h-full object-cover" />
+                      </span>
+                      <span className="truncate">
+                        {t('Quà mở khóa: Phin Nhôm Khắc Logo ROAR', 'Unlocked Gift: ROAR Engraved Aluminum Phin')}
+                      </span>
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] shrink-0">0₫</span>
+                  </div>
+                  {mugTierRemaining === 0 && (
+                    <div className="px-2.5 py-2 rounded-xl bg-[#C6A667]/15 border border-[#C6A667]/45 flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-2 font-semibold text-[#003D25] dark:text-[#F3D79B] min-w-0">
+                        <span className="w-8 h-8 rounded-md overflow-hidden shrink-0 border border-[#C6A667]/40">
+                          <MediaImage imageKey="merch_roar_mug" alt="Ly Sứ ROAR" className="w-full h-full object-cover" />
+                        </span>
+                        <span className="truncate">
+                          {t('Quà VIP: Ly Sứ ROAR Heritage In Logo', 'VIP Gift: ROAR Heritage Ceramic Mug')}
+                        </span>
+                      </span>
+                      <span className="font-mono text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] shrink-0">0₫</span>
+                    </div>
+                  )}
                 </div>
               )}
 

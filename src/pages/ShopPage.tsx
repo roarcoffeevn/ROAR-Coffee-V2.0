@@ -7,6 +7,7 @@ import { MediaImage } from '../components/MediaImage';
 import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
 import { RoastedCatalogGuideSection } from '../components/RoastedCatalogGuideSection';
 import { RoarCubePromoSection } from '../components/roarcube/RoarCubePromoSection';
+import { SmartBaristaStrip } from '../components/SmartBaristaStrip';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
@@ -481,6 +482,17 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
           </section>
         );
       })()}
+
+      {/* Smart Time-of-Day Barista Recommender + Restock 1-Tap + Wax-Seal Coffee Invite */}
+      {products.length > 0 && category !== 'green_bean' && (
+        <SmartBaristaStrip
+          products={products}
+          onQuickCategory={(cat) => {
+            setCategory(cat);
+            setMascotFilter('');
+          }}
+        />
+      )}
 
       {/* Inline Green Coffee Technical Sub-Filters (compact 3-col dropdowns on mobile; quick buttons on md+) */}
       {category === 'green_bean' && (

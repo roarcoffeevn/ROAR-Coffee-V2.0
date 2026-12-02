@@ -1765,6 +1765,31 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["vaultKey", "memberCode", "displayName", "role", "linkedOrderNumbers", "createdAt", "updatedAt"]
+    },
+    "CmsMediaAsset": {
+      "title": "CmsMediaAsset",
+      "description": "Admin CMS Media Library uploaded images and external image assets synced across roarcoffee.vn.",
+      "type": "object",
+      "properties": {
+        "assetId": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "numericId": { "type": "integer" },
+        "filename": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "minLength": 10, "maxLength": 480000 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "altText": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "enum": ["image/png", "image/jpeg", "image/webp", "image/gif"] },
+        "sizeBytes": { "type": "integer" },
+        "sourceType": { "type": "string", "enum": ["uploaded", "external_url"] },
+        "isPublic": { "type": "boolean" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "assetId", "numericId", "filename", "url", "title", "altText",
+        "mimeType", "sizeBytes", "sourceType", "isPublic", "uploadedBy",
+        "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1887,6 +1912,10 @@
     "/cloud_member_vault/{vaultKey}": {
       "schema": { "$ref": "#/entities/CloudMemberVault" },
       "description": "Zero-PII cross-device member login & order linkage keyed by 64-char SHA-256 digest of identifier + password."
+    },
+    "/cms_media_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/CmsMediaAsset" },
+      "description": "Admin-managed Media Library image assets persisted across devices on roarcoffee.vn."
     }
   }
 }

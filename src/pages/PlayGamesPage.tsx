@@ -250,6 +250,11 @@ const RoarSudokuGame = lazyNamedWithRetry(() => import('../components/games/Roar
 const RoarMinesweeperGame = lazyNamedWithRetry(() => import('../components/games/RoarMinesweeperGame'), 'RoarMinesweeperGame');
 const RoarAirHockeyGame = lazyNamedWithRetry(() => import('../components/games/RoarAirHockeyGame'), 'RoarAirHockeyGame');
 const RoarSkyJumpGame = lazyNamedWithRetry(() => import('../components/games/RoarSkyJumpGame'), 'RoarSkyJumpGame');
+const RoarNeonDriftGame = lazyNamedWithRetry(() => import('../components/games/RoarNeonDriftGame'), 'RoarNeonDriftGame');
+const RoarHighlandGolfGame = lazyNamedWithRetry(() => import('../components/games/RoarHighlandGolfGame'), 'RoarHighlandGolfGame');
+const RoarPianoConcertGame = lazyNamedWithRetry(() => import('../components/games/RoarPianoConcertGame'), 'RoarPianoConcertGame');
+const RoarNeonBowlingGame = lazyNamedWithRetry(() => import('../components/games/RoarNeonBowlingGame'), 'RoarNeonBowlingGame');
+const RoarNeonMazeGame = lazyNamedWithRetry(() => import('../components/games/RoarNeonMazeGame'), 'RoarNeonMazeGame');
 
 interface RecentWinner {
   id: number;
@@ -264,6 +269,11 @@ interface RecentWinner {
 }
 
 const VALID_GAME_KEYS: GameKey[] = [
+  'roardrift',
+  'roargolf',
+  'roarpiano',
+  'roarbowling',
+  'roarmaze',
   'roartienlen',
   'roarxiangqi',
   'roarsudoku',
@@ -421,6 +431,11 @@ export const PlayGamesPage: React.FC = () => {
     roarmines: 2,
     roarairhockey: 2,
     roarstackjump: 2,
+    roardrift: 2,
+    roargolf: 2,
+    roarpiano: 2,
+    roarbowling: 2,
+    roarmaze: 2,
   });
   const [gameProgressMap, setGameProgressMap] = useState<
     Record<string, SavedGameProgressEntry>
@@ -755,6 +770,11 @@ export const PlayGamesPage: React.FC = () => {
     tagEn: string;
     isNew?: boolean;
   }> = [
+    { key: 'roardrift', category: GAME_CATEGORY_MAP.roardrift, icon: <Car className="w-4 h-4" />, shortVi: 'ROAR Cao Tốc Neon 3D', shortEn: 'ROAR Neon Drift 3D', tagVi: 'Siêu xe Emerald GT xuyên đèo 3D, vượt sát NEAR MISS & bật NITRO Espresso', tagEn: '3D neon highway racer with Near Miss combos & Nitro boost', isNew: true },
+    { key: 'roarpiano', category: GAME_CATEGORY_MAP.roarpiano, icon: <Sparkles className="w-4 h-4" />, shortVi: 'ROAR Piano Hoàng Gia', shortEn: 'ROAR Royal Piano Tiles', tagVi: '4 làn phím pha lê (D·F·J·K), tự tay hòa tấu 3 bản nhạc Piano & Fever 2X', tagEn: '4-lane polyphonic Magic Piano Tiles with 3 melodies & 2X Fever', isNew: true },
+    { key: 'roargolf', category: GAME_CATEGORY_MAP.roargolf, icon: <Target className="w-4 h-4" />, shortVi: 'ROAR Golf Hoàng Gia', shortEn: 'ROAR Highland Mini-Golf', tagVi: '5 hố golf sân cỏ cao nguyên, tường bật, bệ tăng tốc & ghi Hole-in-One', tagEn: '5-hole physics coffee-estate mini-golf with boost pads & bumpers', isNew: true },
+    { key: 'roarbowling', category: GAME_CATEGORY_MAP.roarbowling, icon: <Flame className="w-4 h-4" />, shortVi: 'ROAR Bowling Hoàng Gia 3D', shortEn: 'ROAR Royal Bowling 3D', tagVi: 'Đường băng 3D xoáy Hook, vật lý đổ chuỗi 10 pin STRIKE & TURKEY mãn nhãn', tagEn: '3D hook-spin bowling lanes with realistic 10-pin chain strikes', isNew: true },
+    { key: 'roarmaze', category: GAME_CATEGORY_MAP.roarmaze, icon: <Zap className="w-4 h-4" />, shortVi: 'ROAR Mê Cung Neon', shortEn: 'ROAR Neon Bean Maze', tagVi: 'Săn Hạt Vàng trong mê cung ánh sáng, ăn Ngọc Espresso nuốt gọn 4 Thợ Săn', tagEn: 'Cyber-emerald Pac-Man maze with 4 smart hunters & warp tunnels', isNew: true },
     { key: 'roartienlen', category: GAME_CATEGORY_MAP.roartienlen, icon: <Award className="w-4 h-4" />, shortVi: 'ROAR Tiến Lên Miền Nam', shortEn: 'ROAR Thirteen Cards', tagVi: 'Đánh bài 52 lá với 3 AI Linh Vật — Đôi thông & Tứ quý chặt Heo', tagEn: '4-player Vietnamese Thirteen vs 3 Mascot AI', isNew: true },
     { key: 'roarxiangqi', category: GAME_CATEGORY_MAP.roarxiangqi, icon: <Swords className="w-4 h-4" />, shortVi: 'ROAR Cờ Tướng Hoàng Kim', shortEn: 'ROAR Imperial Xiangqi', tagVi: 'Bàn gỗ Sở Hà - Hán Giới, đấu trí AI Minimax chuẩn luật quốc tế', tagEn: 'Authentic 9×10 Xiangqi vs Minimax AI', isNew: true },
     { key: 'roarsudoku', category: GAME_CATEGORY_MAP.roarsudoku, icon: <Grid3X3 className="w-4 h-4" />, shortVi: 'ROAR Sudoku Hoàng Gia', shortEn: 'ROAR Royal Sudoku', tagVi: 'Sudoku 9×9 3 cấp độ, Ghi Chú Nháp, Gợi Ý & đua tốc độ', tagEn: '9×9 Sudoku with Pencil Notes & Smart Hints', isNew: true },
@@ -1454,9 +1474,9 @@ export const PlayGamesPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Search Bar + Segmented Category Filter Row */}
-          <div className="flex flex-col md:flex-row md:items-center gap-2">
-            <div className="relative w-full md:w-64 lg:w-72 shrink-0">
+          {/* Search Bar + Single-Line Category Filter Row */}
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+            <div className="relative w-full lg:w-56 xl:w-64 shrink-0">
               <Search className="w-3.5 h-3.5 text-[#C6A667] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
@@ -1475,11 +1495,11 @@ export const PlayGamesPage: React.FC = () => {
                   }
                 }}
                 placeholder={t(
-                  'Tìm tên game (Tiến Lên, Cờ Tướng, Bida...)',
-                  'Search games (Chess, Sudoku, Billiards...)'
+                  'Tìm tên game (Tiến Lên, Bida...)',
+                  'Search games (Chess, Golf...)'
                 )}
                 aria-label={t('Tìm kiếm tên game', 'Search game name')}
-                className="w-full h-8 pl-8 pr-16 rounded-lg bg-[#002818] border border-[#C6A667]/35 focus:border-[#C6A667] focus:outline-none text-xs text-white placeholder:text-white/50 transition-colors"
+                className="w-full h-8 pl-8 pr-14 rounded-lg bg-[#002818] border border-[#C6A667]/35 focus:border-[#C6A667] focus:outline-none text-xs text-white placeholder:text-white/50 transition-colors"
               />
               {gameSearch && (
                 <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -1498,25 +1518,27 @@ export const PlayGamesPage: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-1 min-w-0">
+            <div className="flex items-center lg:justify-between gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar flex-1 min-w-0">
               {GAME_CATEGORIES.map((cat) => {
                 const isCatActive = !normalizedSearch && activeCategory === cat.key;
+                const fullLabel = lang === 'en' ? cat.labelEn : cat.labelVi;
+                const compactLabel = lang === 'en' ? cat.shortEn : cat.shortVi;
                 return (
                   <button
                     key={cat.key}
                     type="button"
+                    title={fullLabel}
                     onClick={() => {
                       if (gameSearch) setGameSearch('');
                       handleSelectCategory(cat.key);
                     }}
-                    className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors border ${
+                    className={`h-8 px-2.5 xl:px-3 rounded-lg text-[11px] xl:text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 lg:flex-1 whitespace-nowrap cursor-pointer transition-colors border ${
                       isCatActive
-                        ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A]'
-                        : 'bg-black/25 text-white/85 border-white/10 hover:bg-white/10 hover:text-white'
+                        ? 'bg-[#C6A667] text-[#111111] border-[#FDE68A] shadow-sm'
+                        : 'bg-black/25 text-white/90 border-white/10 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <span className="sm:hidden">{lang === 'en' ? cat.shortEn : cat.shortVi}</span>
-                    <span className="hidden sm:inline">{lang === 'en' ? cat.labelEn : cat.labelVi}</span>
+                    <span>{compactLabel}</span>
                     <span className={`font-mono text-[10px] tabular-nums ${isCatActive ? 'text-[#111111]/75' : 'text-[#C6A667]'}`}>
                       {categoryCounts[cat.key]}
                     </span>
@@ -1557,7 +1579,7 @@ export const PlayGamesPage: React.FC = () => {
                     onClick={() => setGameSearch('')}
                     className="px-3 py-1.5 rounded-lg bg-[#C6A667] text-[#111111] text-xs font-bold cursor-pointer"
                   >
-                    {t('Xem tất cả 59 trò chơi', 'Show all 59 games')}
+                    {t(`Xem tất cả ${gameMetaList.length} trò chơi`, `Show all ${gameMetaList.length} games`)}
                   </button>
                 </div>
               ) : (
@@ -3826,6 +3848,116 @@ export const PlayGamesPage: React.FC = () => {
                   savedProgress={gameProgressMap.roarstackjump}
                   onSaveProgress={saveProgressHandlers.roarstackjump}
                   onPlayReal={(useExtra, score) => handlePlayReal('roarstackjump', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roardrift' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#05140E] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Cao Tốc Neon 3D...', 'Opening ROAR Neon Drift 3D...')}
+                  </div>
+                }
+              >
+                <RoarNeonDriftGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roardrift ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roardrift}
+                  onSaveProgress={saveProgressHandlers.roardrift}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roardrift', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roargolf' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#071912] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Golf Hoàng Gia...', 'Opening ROAR Highland Mini-Golf...')}
+                  </div>
+                }
+              >
+                <RoarHighlandGolfGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roargolf ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roargolf}
+                  onSaveProgress={saveProgressHandlers.roargolf}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roargolf', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarpiano' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#040F0B] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Piano Hoàng Gia...', 'Opening ROAR Royal Piano...')}
+                  </div>
+                }
+              >
+                <RoarPianoConcertGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarpiano ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarpiano}
+                  onSaveProgress={saveProgressHandlers.roarpiano}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarpiano', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarbowling' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#040D0A] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Bowling Hoàng Gia 3D...', 'Opening ROAR Royal Bowling 3D...')}
+                  </div>
+                }
+              >
+                <RoarNeonBowlingGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarbowling ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarbowling}
+                  onSaveProgress={saveProgressHandlers.roarbowling}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarbowling', useExtra, score)}
+                  onRequireLogin={() => navigate(localePath('/account'))}
+                  onDemoResult={handleDemoResult}
+                />
+              </React.Suspense>
+            ) : activeGame === 'roarmaze' ? (
+              <React.Suspense
+                fallback={
+                  <div className="h-[460px] rounded-2xl bg-[#040E0A] text-white flex items-center justify-center text-sm font-bold">
+                    {t('Đang mở ROAR Mê Cung Neon...', 'Opening ROAR Neon Maze...')}
+                  </div>
+                }
+              >
+                <RoarNeonMazeGame
+                  lang={lang}
+                  config={currentConfig}
+                  rewards={currentRewards}
+                  remainingFreeToday={remainingFreeToday.roarmaze ?? 0}
+                  isSignedIn={Boolean(user)}
+                  userPoints={userAvailablePts}
+                  savedProgress={gameProgressMap.roarmaze}
+                  onSaveProgress={saveProgressHandlers.roarmaze}
+                  onPlayReal={(useExtra, score) => handlePlayReal('roarmaze', useExtra, score)}
                   onRequireLogin={() => navigate(localePath('/account'))}
                   onDemoResult={handleDemoResult}
                 />

@@ -79,7 +79,7 @@ export function initDatabase(): void {
       slug TEXT NOT NULL UNIQUE,
       sku TEXT NOT NULL UNIQUE,
       barcode TEXT NOT NULL DEFAULT '',
-      category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'drip_bag', 'green_bean', 'instant', 'pepper')),
+      category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'drip_bag', 'green_bean', 'instant', 'pepper', 'gift_voucher')),
       sub_category TEXT DEFAULT '',
       name_vi TEXT NOT NULL,
       name_en TEXT NOT NULL,
@@ -947,11 +947,19 @@ export function initDatabase(): void {
 
 function ensureProductsSchemaUpgraded(): void {
   const tbl = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='products'").get() as { sql: string } | undefined;
-  if (tbl && (!tbl.sql.includes("'roasted_beans'") || !tbl.sql.includes("'pepper'") || !tbl.sql.includes("'drip_bag'"))) {
+  if (
+    tbl &&
+    (!tbl.sql.includes("'roasted_beans'") ||
+      !tbl.sql.includes("'pepper'") ||
+      !tbl.sql.includes("'drip_bag'") ||
+      !tbl.sql.includes("'gift_voucher'"))
+  ) {
     const existingCols = (db.prepare('PRAGMA table_info(products)').all() as Array<{ name: string }>).map((c) => c.name);
     const hasBarcode = existingCols.includes('barcode');
     const hasPricingTiers = existingCols.includes('pricing_tiers_json');
     const hasGallery = existingCols.includes('gallery_images_json');
+    const hasRichDossier = existingCols.includes('rich_dossier_json');
+    const hasLowStock = existingCols.includes('low_stock_threshold');
 
     db.pragma('foreign_keys = OFF');
     const migrateTx = db.transaction(() => {
@@ -961,7 +969,7 @@ function ensureProductsSchemaUpgraded(): void {
           slug TEXT NOT NULL UNIQUE,
           sku TEXT NOT NULL UNIQUE,
           barcode TEXT NOT NULL DEFAULT '',
-          category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'drip_bag', 'green_bean', 'instant', 'pepper')),
+          category TEXT NOT NULL CHECK(category IN ('roasted', 'roasted_beans', 'drip_bag', 'green_bean', 'instant', 'pepper', 'gift_voucher')),
           sub_category TEXT DEFAULT '',
           name_vi TEXT NOT NULL,
           name_en TEXT NOT NULL,
@@ -984,6 +992,7 @@ function ensureProductsSchemaUpgraded(): void {
           price_vnd INTEGER NOT NULL DEFAULT 0,
           price_usd REAL NOT NULL DEFAULT 0,
           inventory INTEGER NOT NULL DEFAULT 0,
+          low_stock_threshold INTEGER NOT NULL DEFAULT 15,
           moq TEXT DEFAULT '1',
           status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'configurable_on_request', 'out_of_stock', 'draft')),
           is_demo_data INTEGER NOT NULL DEFAULT 1,
@@ -998,6 +1007,7 @@ function ensureProductsSchemaUpgraded(): void {
           grading_spec TEXT DEFAULT 'TCVN / Export grade configurable',
           image_key TEXT NOT NULL DEFAULT 'product_robusta_house',
           gallery_images_json TEXT NOT NULL DEFAULT '[]',
+          rich_dossier_json TEXT NOT NULL DEFAULT '',
           featured INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
@@ -1007,10 +1017,10 @@ function ensureProductsSchemaUpgraded(): void {
           description_vi, description_en, coffee_type, blend_summary_vi, blend_summary_en, blend_public,
           roast_profile_vi, roast_profile_en, tasting_notes_vi, tasting_notes_en,
           brewing_methods_json, variants_json, pricing_tiers_json, packaging_options_json,
-          price_vnd, price_usd, inventory, moq, status, is_demo_data,
+          price_vnd, price_usd, inventory, low_stock_threshold, moq, status, is_demo_data,
           mascot_slug, screen_size, processing_method, origin_region,
           harvest_year, moisture_content, density, defect_info, grading_spec,
-          image_key, gallery_images_json, featured, created_at
+          image_key, gallery_images_json, rich_dossier_json, featured, created_at
         )
         SELECT
           id, slug, sku, ${hasBarcode ? "COALESCE(barcode, '')" : "''"}, category, COALESCE(sub_category, ''),
@@ -1022,13 +1032,16 @@ function ensureProductsSchemaUpgraded(): void {
           COALESCE(brewing_methods_json, '[]'), COALESCE(variants_json, '[]'),
           ${hasPricingTiers ? "COALESCE(pricing_tiers_json, '[]')" : "'[]'"},
           COALESCE(packaging_options_json, '[]'),
-          COALESCE(price_vnd, 0), COALESCE(price_usd, 0), COALESCE(inventory, 0), COALESCE(moq, '1'),
+          COALESCE(price_vnd, 0), COALESCE(price_usd, 0), COALESCE(inventory, 0),
+          ${hasLowStock ? 'COALESCE(low_stock_threshold, 15)' : '15'},
+          COALESCE(moq, '1'),
           COALESCE(status, 'active'), COALESCE(is_demo_data, 1),
           COALESCE(mascot_slug, ''), COALESCE(screen_size, ''), COALESCE(processing_method, ''), COALESCE(origin_region, ''),
           COALESCE(harvest_year, 'Pending verified lot'), COALESCE(moisture_content, 'Pending verified COA'),
           COALESCE(density, 'Pending verified COA'), COALESCE(defect_info, 'Pending verified COA'),
           COALESCE(grading_spec, ''), COALESCE(image_key, 'product_robusta_house'),
           ${hasGallery ? "COALESCE(gallery_images_json, '[]')" : "'[]'"},
+          ${hasRichDossier ? "COALESCE(rich_dossier_json, '')" : "''"},
           COALESCE(featured, 0), COALESCE(created_at, datetime('now'))
         FROM products;
 
@@ -1053,6 +1066,20 @@ function ensureProductsSchemaUpgraded(): void {
     if (!cols.includes('rich_dossier_json')) {
       db.exec("ALTER TABLE products ADD COLUMN rich_dossier_json TEXT NOT NULL DEFAULT ''");
     }
+  }
+
+  // Idempotent migration: move Gift Voucher & ROAR Merchandise products from legacy 'roasted' to 'gift_voucher'
+  if (tbl) {
+    db.exec(`
+      UPDATE products
+      SET category = 'gift_voucher'
+      WHERE category = 'roasted'
+        AND (
+          sub_category IN ('Gift Voucher', 'Quà Tặng Merchandise')
+          OR slug LIKE 'gift-voucher-%'
+          OR slug LIKE 'merch-%'
+        )
+    `);
   }
 }
 
@@ -2231,7 +2258,7 @@ function seedInitialData(): void {
       roast_profile_vi, roast_profile_en, tasting_notes_vi, tasting_notes_en,
       brewing_methods_json, variants_json, price_vnd, price_usd, inventory, image_key,
       featured, status
-    ) VALUES (?, ?, ?, 'roasted', 'Gift Voucher', ?, ?, ?, ?, ?, ?, 'Gift Voucher', ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 999, ?, 1, 'active')
+    ) VALUES (?, ?, ?, 'gift_voucher', 'Gift Voucher', ?, ?, ?, ?, ?, ?, 'Gift Voucher', ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 999, ?, 1, 'active')
   `);
   for (const g of giftVouchers) {
     if (!checkProd.get(g.slug)) {
@@ -2427,7 +2454,7 @@ function seedInitialData(): void {
       roast_profile_vi, roast_profile_en, tasting_notes_vi, tasting_notes_en,
       brewing_methods_json, variants_json, price_vnd, price_usd, inventory, image_key,
       featured, status
-    ) VALUES (?, ?, ?, 'roasted', 'Quà Tặng Merchandise', ?, ?, ?, ?, ?, ?, 'ROAR Merchandise', ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 180, ?, 1, 'active')
+    ) VALUES (?, ?, ?, 'gift_voucher', 'Quà Tặng Merchandise', ?, ?, ?, ?, ?, ?, 'ROAR Merchandise', ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, 180, ?, 1, 'active')
   `);
   for (const m of merchItems) {
     if (!checkProd.get(m.slug)) {

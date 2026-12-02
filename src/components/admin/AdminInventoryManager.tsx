@@ -60,6 +60,7 @@ const CATEGORY_VI_MAP: Record<string, string> = {
   green_bean: 'Cà phê Nhân xanh B2B',
   instant: 'Cà phê Hòa tan',
   pepper: 'Tiêu Tây Nguyên',
+  gift_voucher: 'Gift Voucher & Quà tặng',
 };
 
 const REASON_VI_MAP: Record<string, string> = {

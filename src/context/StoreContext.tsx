@@ -23,7 +23,7 @@ export interface Product {
   slug: string;
   sku: string;
   barcode?: string;
-  category: 'roasted' | 'roasted_beans' | 'drip_bag' | 'green_bean' | 'instant' | 'pepper';
+  category: 'roasted' | 'roasted_beans' | 'drip_bag' | 'green_bean' | 'instant' | 'pepper' | 'gift_voucher';
   sub_category: string;
   name_vi: string;
   name_en: string;

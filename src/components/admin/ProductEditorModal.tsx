@@ -135,7 +135,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
   const [subCategory, setSubCategory] = useState('');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
-  const [category, setCategory] = useState<'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean'>('roasted');
+  const [category, setCategory] = useState<'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean' | 'gift_voucher'>('roasted');
   const [nameVi, setNameVi] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [subtitleVi, setSubtitleVi] = useState('');
@@ -1080,7 +1080,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                   <select
                     value={category}
                     onChange={(e) => {
-                      const nextCat = e.target.value as 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean';
+                      const nextCat = e.target.value as 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean' | 'gift_voucher';
                       setCategory(nextCat);
                       if (nextCat === 'roasted_beans' && pricingTiers.length === 0 && !product) {
                         const baseSeed = priceVnd >= 100000 ? priceVnd : 240000;
@@ -1097,6 +1097,9 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                           )
                         );
                       }
+                      if (nextCat === 'gift_voucher' && !subCategory.trim()) {
+                        setSubCategory('Quà Tặng Merchandise');
+                      }
                     }}
                     className="w-full border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2"
                   >
@@ -1106,6 +1109,7 @@ export const ProductEditorModal: React.FC<ProductEditorModalProps> = ({
                     <option value="instant">{t('Cà phê Hòa tan', 'Instant Coffee')}</option>
                     <option value="pepper">{t('Tiêu Tây Nguyên', 'Highland Pepper')}</option>
                     <option value="green_bean">{t('Cà phê Nhân xanh B2B', 'Green Coffee Beans')}</option>
+                    <option value="gift_voucher">{t('Gift Voucher & Quà tặng Merchandise', 'Gift Voucher & Merchandise')}</option>
                   </select>
                 </div>
                 <div>

@@ -20,8 +20,14 @@ import { buildCanonicalShareUrl } from '../lib/socialShare';
 import { SocialShareBar } from '../components/SocialShareBar';
 import { ProductRichDetailSection } from '../components/ProductRichDetailSection';
 import { RoastedGuidelineTastingCard } from '../components/RoastedGuidelineTastingCard';
+import {
+  isGiftOrVoucherOrMerchProduct,
+  isGiftVoucherProduct,
+  isMerchandiseProduct,
+} from '../lib/dossiers/merchandiseDossiers';
 import { getProductRichDossier } from '../lib/productRichDetails';
 import { matchVariantIndexByTasteDna, readTasteDna } from '../lib/memberPreferences';
+import { createWaxSealGiftCard } from '../lib/growthCloudService';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -48,6 +54,7 @@ export const ProductDetailPage: React.FC = () => {
   const [reviews, setReviews] = useState<any[]>([]);
   const [related, setRelated] = useState<Product[]>([]);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [sendingWaxGift, setSendingWaxGift] = useState(false);
   const [autoMatchedGrind, setAutoMatchedGrind] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -171,17 +178,19 @@ export const ProductDetailPage: React.FC = () => {
   useEffect(() => {
     if (!product) return;
     const catNode =
-      product.category === 'green_bean'
-        ? { labelVi: 'Cà phê Nhân xanh B2B', labelEn: 'Green Coffee Matrix', to: '/coffee/green-beans' }
-        : product.category === 'roasted_beans'
-          ? { labelVi: 'Cà phê Hạt rang', labelEn: 'Roasted Coffee Beans', to: '/coffee/roasted-beans' }
-          : product.category === 'drip_bag'
-            ? { labelVi: 'Cà phê phin giấy', labelEn: 'Drip Bag Coffee', to: '/coffee/ca-phe-phin-giay' }
-            : product.category === 'instant'
-              ? { labelVi: 'Cà phê Hòa tan', labelEn: 'Instant Coffee', to: '/coffee/instant' }
-              : product.category === 'pepper'
-                ? { labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', to: '/coffee/pepper' }
-                : { labelVi: 'Cà phê Rang xay', labelEn: 'Roasted Coffee', to: '/coffee/roasted' };
+      isGiftVoucherProduct(product) || isMerchandiseProduct(product)
+        ? { labelVi: 'Quà Tặng & Merchandise', labelEn: 'Gifts & Merchandise', to: '/shop?category=gift_voucher' }
+        : product.category === 'green_bean'
+          ? { labelVi: 'Cà phê Nhân xanh B2B', labelEn: 'Green Coffee Matrix', to: '/coffee/green-beans' }
+          : product.category === 'roasted_beans'
+            ? { labelVi: 'Cà phê Hạt rang', labelEn: 'Roasted Coffee Beans', to: '/coffee/roasted-beans' }
+            : product.category === 'drip_bag'
+              ? { labelVi: 'Cà phê phin giấy', labelEn: 'Drip Bag Coffee', to: '/coffee/ca-phe-phin-giay' }
+              : product.category === 'instant'
+                ? { labelVi: 'Cà phê Hòa tan', labelEn: 'Instant Coffee', to: '/coffee/instant' }
+                : product.category === 'pepper'
+                  ? { labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper', to: '/coffee/pepper' }
+                  : { labelVi: 'Cà phê Rang xay', labelEn: 'Roasted Coffee', to: '/coffee/roasted' };
     setCustomBreadcrumb([
       { labelVi: 'Cửa hàng', labelEn: 'Shop', to: '/shop' },
       catNode,
@@ -388,7 +397,9 @@ export const ProductDetailPage: React.FC = () => {
   const effectiveUnitUsd = activeTier ? activeTier.priceUsd : activeVariant.priceUsd;
   const wished = wishlist.includes(product.slug);
   const isGreen = product.category === 'green_bean';
-  const isGiftVoucher = product.sub_category === 'Gift Voucher' || product.slug.startsWith('gift-voucher-');
+  const isGiftVoucher = isGiftVoucherProduct(product);
+  const isMerchandise = isMerchandiseProduct(product);
+  const isGiftOrMerch = isGiftOrVoucherOrMerchProduct(product);
 
   const handleAdd = (goCheckout = false) => {
     addToCart({
@@ -518,33 +529,37 @@ export const ProductDetailPage: React.FC = () => {
     <div className="max-w-[1280px] mx-auto px-3 sm:px-6 pt-3 sm:pt-6 pb-16 sm:pb-20 space-y-4 sm:space-y-6">
       <Link
         to={localePath(
-          isGreen
-            ? '/coffee/green-beans'
-            : product.category === 'roasted_beans'
-              ? '/coffee/roasted-beans'
-              : product.category === 'drip_bag'
-                ? '/coffee/ca-phe-phin-giay'
-                : product.category === 'instant'
-                  ? '/coffee/instant'
-                  : product.category === 'pepper'
-                    ? '/coffee/pepper'
-                    : '/shop'
+          isGiftVoucher || isMerchandise
+            ? '/shop?category=gift_voucher'
+            : isGreen
+              ? '/coffee/green-beans'
+              : product.category === 'roasted_beans'
+                ? '/coffee/roasted-beans'
+                : product.category === 'drip_bag'
+                  ? '/coffee/ca-phe-phin-giay'
+                  : product.category === 'instant'
+                    ? '/coffee/instant'
+                    : product.category === 'pepper'
+                      ? '/coffee/pepper'
+                      : '/shop'
         )}
         className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667]"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>
-          {isGreen
-            ? t('Quay lại Ma trận Nhân xanh', 'Back to Green Coffee Matrix')
-            : product.category === 'roasted_beans'
-              ? t('Quay lại Cà phê Hạt rang', 'Back to Roasted Coffee Beans')
-              : product.category === 'drip_bag'
-                ? t('Quay lại Cà phê phin giấy', 'Back to Drip Bag Coffee')
-                : product.category === 'instant'
-                  ? t('Quay lại Cà phê Hòa tan', 'Back to Instant Coffee')
-                  : product.category === 'pepper'
-                    ? t('Quay lại Tiêu Tây Nguyên', 'Back to Highland Pepper')
-                    : t('Quay lại danh mục', 'Back to Shop')}
+          {isGiftVoucher || isMerchandise
+            ? t('Quay lại Quà Tặng & Merchandise', 'Back to Gifts & Merchandise')
+            : isGreen
+              ? t('Quay lại Ma trận Nhân xanh', 'Back to Green Coffee Matrix')
+              : product.category === 'roasted_beans'
+                ? t('Quay lại Cà phê Hạt rang', 'Back to Roasted Coffee Beans')
+                : product.category === 'drip_bag'
+                  ? t('Quay lại Cà phê phin giấy', 'Back to Drip Bag Coffee')
+                  : product.category === 'instant'
+                    ? t('Quay lại Cà phê Hòa tan', 'Back to Instant Coffee')
+                    : product.category === 'pepper'
+                      ? t('Quay lại Tiêu Tây Nguyên', 'Back to Highland Pepper')
+                      : t('Quay lại danh mục', 'Back to Shop')}
         </span>
       </Link>
 
@@ -731,7 +746,7 @@ export const ProductDetailPage: React.FC = () => {
                   {t('Mức áp dụng:', 'Active Tier:')} {lang === 'vi' ? activeTier.labelVi : activeTier.labelEn}
                 </div>
               )}
-              {!isGreen && !isGiftVoucher && product.category !== 'pepper' && (() => {
+              {!isGreen && !isGiftOrMerch && product.category !== 'pepper' && (() => {
                 let estCups = 0;
                 if (hasVolumeTiers) {
                   estCups = 50; // 1kg / 20g
@@ -1056,6 +1071,57 @@ export const ProductDetailPage: React.FC = () => {
                 </button>
               </div>
 
+              {/* 1-Tap Wax-Seal Digital Coffee Invite */}
+              {!isGreen && (
+                <button
+                  type="button"
+                  disabled={sendingWaxGift}
+                  onClick={async () => {
+                    if (!product) return;
+                    setSendingWaxGift(true);
+                    try {
+                      const prodTitle = lang === 'vi' ? product.name_vi : product.name_en;
+                      const created = await createWaxSealGiftCard({
+                        senderName: user?.fullName || t('Người bạn ROAR', 'ROAR Friend'),
+                        recipientName: t('Người bạn thân mến', 'Dear Friend'),
+                        message: t(
+                          `Mời bạn thưởng thức ${prodTitle} từ ROAR COFFEE® — kèm mã ưu đãi để trải nghiệm hương vị chuẩn gu Tây Nguyên nhé!`,
+                          `Treating you to ${prodTitle} by ROAR COFFEE® — unwrap this golden wax seal for your personal tasting code!`
+                        ),
+                        cardTheme: 'gold',
+                        voucherCode: 'ROARWELCOME',
+                        giftSummaryVi: `Thiệp mời thưởng thức ${product.name_vi} · Mã ROARWELCOME`,
+                        giftSummaryEn: `Tasting invite for ${product.name_en} · Code ROARWELCOME`,
+                        productSlugs: [product.slug],
+                        audioMood: 'highland',
+                      });
+                      const giftPath = localePath(`/gift/${created.card.giftToken}`);
+                      const fullUrl =
+                        typeof window !== 'undefined'
+                          ? `${window.location.origin}${giftPath}`
+                          : `https://roarcoffee.vn${giftPath}`;
+                      try {
+                        await navigator.clipboard.writeText(fullUrl);
+                        showToast(t('Đã tạo & chép link Thiệp Sáp Vàng mời bạn 1 ly này!', 'Golden Wax-Seal gift link copied!'));
+                      } catch {
+                        showToast(t('Đã tạo Thiệp Sáp Vàng — đang mở thiệp...', 'Wax-Seal gift card created!'));
+                      }
+                      navigate(giftPath);
+                    } finally {
+                      setSendingWaxGift(false);
+                    }
+                  }}
+                  className="w-full py-2.5 px-3.5 rounded-lg border border-[#C6A667]/50 bg-[#C6A667]/12 hover:bg-[#C6A667]/22 text-[#6E5118] dark:text-[#E5C989] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Gift className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {sendingWaxGift
+                      ? t('Đang niêm phong Thiệp Sáp Vàng...', 'Sealing Golden Wax Card...')
+                      : t('Mời bạn 1 ly này (Tạo Thiệp Sáp Vàng 1 chạm)', 'Treat a Friend to This Cup (1-Tap Wax Seal)')}
+                  </span>
+                </button>
+              )}
+
               {/* Subscription & Live Roast Batch Traceability Cards */}
               {!isGreen && !isGiftVoucher && (
                 <div className="space-y-2.5">
@@ -1191,32 +1257,61 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             )}
             <div className="flex justify-between gap-4">
-              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Thông tin phối trộn', 'Blend Information')}</span>
+              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                {isMerchandise
+                  ? t('Chất liệu & Hoàn thiện', 'Material & Finish')
+                  : isGiftVoucher
+                    ? t('Phạm vi áp dụng', 'Redemption Scope')
+                    : t('Thông tin phối trộn', 'Blend Information')}
+              </span>
               <span className="font-medium text-right">{lang === 'vi' ? product.blend_summary_vi : product.blend_summary_en}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Hồ sơ rang / Chế biến', 'Roast / Process')}</span>
+              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                {isMerchandise
+                  ? t('Thông số & Quy cách', 'Specs & Sizing')
+                  : isGiftVoucher
+                    ? t('Hình thức phát hành', 'Delivery Format')
+                    : t('Hồ sơ rang / Chế biến', 'Roast / Process')}
+              </span>
               <span className="font-medium text-right">{lang === 'vi' ? product.roast_profile_vi : product.roast_profile_en}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Ghi chú thử nếm', 'Tasting Notes')}</span>
+              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                {isMerchandise
+                  ? t('Điểm nổi bật & Ứng dụng', 'Highlights & Use')
+                  : isGiftVoucher
+                    ? t('Ưu điểm quà tặng', 'Gifting Highlights')
+                    : t('Ghi chú thử nếm', 'Tasting Notes')}
+              </span>
               <span className="font-medium text-right">{lang === 'vi' ? product.tasting_notes_vi : product.tasting_notes_en}</span>
             </div>
-            <div className="flex justify-between gap-4 items-center">
-              <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Phương pháp pha gợi ý', 'Recommended Brewing')}</span>
-              <span className="font-medium text-right flex flex-wrap items-center justify-end gap-2">
-                <span>{product.brewing_methods.map((m) => localizeBrewingMethod(m, lang)).join(' · ')}</span>
-                {!isGreen && !isGiftVoucher && product.category !== 'pepper' && (
-                  <Link
-                    to={localePath('/brewing-handbook')}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
-                  >
-                    <Clock className="w-3 h-3" />
-                    <span>{t('Mở đồng hồ pha', 'Brew Timer →')}</span>
-                  </Link>
-                )}
-              </span>
-            </div>
+            {isMerchandise ? (
+              <div className="flex justify-between gap-4 items-center">
+                <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                  {t('Thương hiệu & Bảo hành', 'Brand & Warranty')}
+                </span>
+                <span className="font-medium text-right text-[#00552B] dark:text-[#C6A667]">
+                  {t('ROAR COFFEE® Chính Hãng · Đổi mới 7 ngày lỗi NSX', 'Official ROAR COFFEE® · 7-Day Replacement')}
+                </span>
+              </div>
+            ) : !isGiftVoucher ? (
+              <div className="flex justify-between gap-4 items-center">
+                <span className="text-[#202020]/60 dark:text-[#F1EFEA]/60">{t('Phương pháp pha gợi ý', 'Recommended Brewing')}</span>
+                <span className="font-medium text-right flex flex-wrap items-center justify-end gap-2">
+                  <span>{product.brewing_methods.map((m) => localizeBrewingMethod(m, lang)).join(' · ')}</span>
+                  {!isGreen && product.category !== 'pepper' && (
+                    <Link
+                      to={localePath('/brewing-handbook')}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline"
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>{t('Mở đồng hồ pha', 'Brew Timer →')}</span>
+                    </Link>
+                  )}
+                </span>
+              </div>
+            ) : null}
             {(isGreen || hasVolumeTiers) && (
               <>
                 {product.screen_size && (
@@ -1255,13 +1350,14 @@ export const ProductDetailPage: React.FC = () => {
         );
       })()}
 
-      {(product.category === 'roasted_beans' ||
-        product.category === 'roasted' ||
-        String(product.category) === 'signature_reserve' ||
-        product.slug.includes('espresso') ||
-        hasVolumeTiers) && (
-        <CafeMarginCalculator product={product} />
-      )}
+      {!isGiftOrMerch &&
+        (product.category === 'roasted_beans' ||
+          product.category === 'roasted' ||
+          String(product.category) === 'signature_reserve' ||
+          product.slug.includes('espresso') ||
+          hasVolumeTiers) && (
+          <CafeMarginCalculator product={product} />
+        )}
 
       {/* Dedicated Brewing Guideline & Tasting Notes for Roasted Coffee Lines */}
       <RoastedGuidelineTastingCard product={product} />

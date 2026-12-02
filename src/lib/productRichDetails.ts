@@ -14,6 +14,7 @@ import { ROASTED_500G_DOSSIERS } from './dossiers/roasted500gDossiers';
 import { ROASTED_BEANS_DOSSIERS } from './dossiers/roastedBeansDossiers';
 import { PEPPER_DOSSIERS } from './dossiers/pepperDossiers';
 import { buildGiftVoucherDossier, buildGreenBeanDossier } from './dossiers/greenAndVoucherDossiers';
+import { buildMerchandiseDossier, isMerchandiseProduct } from './dossiers/merchandiseDossiers';
 
 export type {
   NutritionRow,
@@ -736,6 +737,11 @@ export function getDefaultProductRichDossier(product: Product | null | undefined
   // Gift vouchers (note: stored under category 'roasted' in DB, matched by slug/sku prefix)
   if (product.slug.startsWith('gift-voucher') || (product.sku && product.sku.toUpperCase().startsWith('RC-GIFT'))) {
     return buildGiftVoucherDossier(product);
+  }
+
+  // ROAR Branded Merchandise (stored under category 'roasted' with sub_category 'Quà Tặng Merchandise')
+  if (isMerchandiseProduct(product)) {
+    return buildMerchandiseDossier(product);
   }
 
   // Green Coffee 27-SKU Matrix

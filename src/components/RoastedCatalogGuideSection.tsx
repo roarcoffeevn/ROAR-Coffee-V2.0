@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, ChevronUp, Clock, Flame, SlidersHorizontal, Thermometer } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Flame, SlidersHorizontal, Thermometer } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import {
   ROASTED_GUIDELINE_PROFILES,
@@ -105,7 +105,7 @@ export const RoastedCatalogGuideSection: React.FC<RoastedCatalogGuideSectionProp
               · {ROASTED_GUIDELINE_PROFILES.length} {t('dòng rang xay ROAR', 'ROAR roasted lines')}
             </span>
           </div>
-          <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/70 mt-0.5 truncate">
+          <p className="text-xs text-[#202020]/65 dark:text-[#F1EFEA]/70 mt-0.5">
             {t(
               'So sánh tầng hương, mức rang và mở công thức pha chuẩn (tỷ lệ, micron, nhiệt độ) theo từng dòng.',
               'Compare aroma notes, roast level & exact brew recipes (ratio, micron grind, water temp) per line.'
@@ -149,7 +149,7 @@ export const RoastedCatalogGuideSection: React.FC<RoastedCatalogGuideSectionProp
       </div>
 
       {/* Compact Flavor Family Filter Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="flex flex-wrap items-center gap-1.5">
         {familyTabs.map((tab) => {
           const active = familyFilter === tab.id;
           return (
@@ -297,25 +297,64 @@ export const RoastedCatalogGuideSection: React.FC<RoastedCatalogGuideSectionProp
       {/* VIEW 2: COMPACT INTERACTIVE GUIDELINE INSPECTOR BY PRODUCT */}
       {viewMode === 'guideline' && (
         <div className="space-y-3.5">
-          {/* Compact Horizontal Product Line Selector */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 border-b border-[#202020]/10 dark:border-white/10">
-            {filteredProfiles.map((item) => {
-              const active = item.slug === activeProfile.slug;
-              return (
-                <button
-                  key={item.slug}
-                  type="button"
-                  onClick={() => handleSwitchProfile(item)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00552B] ${
-                    active
-                      ? 'bg-[#00552B] text-white'
-                      : 'bg-[#FAF7F0] dark:bg-[#0E1512] text-[#202020]/80 dark:text-[#F1EFEA]/80 hover:text-[#00552B] dark:hover:text-[#C6A667]'
-                  }`}
-                >
-                  {isVi ? item.nameVi : item.nameEn}
-                </button>
-              );
-            })}
+          {/* Full-Visibility Wrapped Product Line Selector + Quick Prev/Next Controls */}
+          <div className="pb-3 border-b border-[#202020]/10 dark:border-white/10 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#202020]/60 dark:text-[#F1EFEA]/65">
+                {t(
+                  `Chọn dòng sản phẩm (${filteredProfiles.findIndex((p) => p.slug === activeProfile.slug) + 1}/${filteredProfiles.length}):`,
+                  `Select coffee line (${filteredProfiles.findIndex((p) => p.slug === activeProfile.slug) + 1}/${filteredProfiles.length}):`
+                )}
+              </span>
+              {filteredProfiles.length > 1 && (
+                <div className="inline-flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label={t('Sản phẩm trước', 'Previous line')}
+                    onClick={() => {
+                      const idx = filteredProfiles.findIndex((p) => p.slug === activeProfile.slug);
+                      const prevIdx = (idx - 1 + filteredProfiles.length) % filteredProfiles.length;
+                      handleSwitchProfile(filteredProfiles[prevIdx]);
+                    }}
+                    className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-[#202020]/15 dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E1512] text-[#202020]/80 dark:text-[#F1EFEA]/85 hover:border-[#00552B] hover:text-[#00552B] dark:hover:border-[#C6A667] dark:hover:text-[#C6A667] transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('Sản phẩm tiếp theo', 'Next line')}
+                    onClick={() => {
+                      const idx = filteredProfiles.findIndex((p) => p.slug === activeProfile.slug);
+                      const nextIdx = (idx + 1) % filteredProfiles.length;
+                      handleSwitchProfile(filteredProfiles[nextIdx]);
+                    }}
+                    className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-[#202020]/15 dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E1512] text-[#202020]/80 dark:text-[#F1EFEA]/85 hover:border-[#00552B] hover:text-[#00552B] dark:hover:border-[#C6A667] dark:hover:text-[#C6A667] transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {filteredProfiles.map((item) => {
+                const active = item.slug === activeProfile.slug;
+                return (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    onClick={() => handleSwitchProfile(item)}
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00552B] ${
+                      active
+                        ? 'bg-[#00552B] text-white border-[#00552B] shadow-xs'
+                        : 'bg-[#FAF7F0] dark:bg-[#0E1512] text-[#202020]/80 dark:text-[#F1EFEA]/80 border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]/50 hover:text-[#00552B] dark:hover:text-[#C6A667]'
+                    }`}
+                  >
+                    {isVi ? item.nameVi : item.nameEn}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Selected Line Split Panel */}

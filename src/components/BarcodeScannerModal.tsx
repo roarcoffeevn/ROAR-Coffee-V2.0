@@ -15,6 +15,26 @@ import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { MediaImage } from './MediaImage';
+import { loadLocalPassport, saveLocalPassport } from '../lib/growthCloudService';
+
+const REGION_STAMP_IDS = ['dak-lak', 'cau-dat', 'dak-ha', 'son-la', 'di-linh', 'pleiku', 'signature-reserve'];
+
+function resolveRegionStampFromProduct(p: Product): { id: string; labelVi: string; labelEn: string; recipeVi: string; recipeEn: string } {
+  const hay = `${p.slug} ${p.name_vi} ${p.origin_region || ''}`.toLowerCase();
+  if (hay.includes('signature') || hay.includes('reserve')) {
+    return { id: 'signature-reserve', labelVi: 'ROAR Signature Reserve', labelEn: 'ROAR Signature Reserve', recipeVi: 'Phin/Espresso · 20g / 90ml · 92°C · 4 phút', recipeEn: 'Phin/Espresso · 20g / 90ml · 92°C · 4 min' };
+  }
+  if (hay.includes('arabica') || hay.includes('cầu đất') || hay.includes('cau-dat')) {
+    return { id: 'cau-dat', labelVi: 'Lâm Đồng · Cầu Đất', labelEn: 'Lam Dong · Cau Dat', recipeVi: 'Pour-Over V60 · 15g / 240ml · 91°C · 2:45', recipeEn: 'V60 Pour-Over · 15g / 240ml · 91°C · 2:45' };
+  }
+  if (hay.includes('culi') || hay.includes('di-linh')) {
+    return { id: 'di-linh', labelVi: 'Lâm Đồng · Di Linh', labelEn: 'Lam Dong · Di Linh', recipeVi: 'Phin Đậm · 25g / 80ml · 93°C · 5 phút', recipeEn: 'Bold Phin · 25g / 80ml · 93°C · 5 min' };
+  }
+  if (hay.includes('son-la') || hay.includes('sơn la')) {
+    return { id: 'son-la', labelVi: 'Sơn La · Tây Bắc', labelEn: 'Son La · Northwest', recipeVi: 'Pour-Over / Cold Brew · 16g / 250ml · 90°C', recipeEn: 'Pour-Over / Cold Brew · 16g / 250ml · 90°C' };
+  }
+  return { id: 'dak-lak', labelVi: 'Đắk Lắk · Buôn Ma Thuột', labelEn: 'Dak Lak · Buon Ma Thuot', recipeVi: 'Phin Việt Nam · 22g / 85ml · 92°C · 4:30', recipeEn: 'Vietnamese Phin · 22g / 85ml · 92°C · 4:30' };
+}
 
 interface BarcodeScannerModalProps {
   open: boolean;
@@ -29,6 +49,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ open, 
   const [catalog, setCatalog] = useState<Product[]>([]);
   const [codeInput, setCodeInput] = useState('');
   const [matchedProduct, setMatchedProduct] = useState<Product | null>(null);
+  const [matchedStampInfo, setMatchedStampInfo] = useState<{ labelVi: string; labelEn: string; recipeVi: string; recipeEn: string; newlyStamped: boolean; totalStamps: number } | null>(null);
   const [matchedBatchCode, setMatchedBatchCode] = useState<string>('');
   const [notFoundMsg, setNotFoundMsg] = useState('');
   const [cameraActive, setCameraActive] = useState(false);
@@ -103,6 +124,40 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ open, 
 
     if (found) {
       setMatchedProduct(found);
+      const stampInfo = resolveRegionStampFromProduct(found);
+      const passport = loadLocalPassport();
+      const alreadyHas = passport.stampedRegions.includes(stampInfo.id);
+      const nextRegions = alreadyHas
+        ? passport.stampedRegions
+        : [...passport.stampedRegions, stampInfo.id];
+      if (!alreadyHas) {
+        saveLocalPassport({
+          ...passport,
+          stampedRegions: nextRegions,
+          tastingNotes: {
+            ...passport.tastingNotes,
+            [stampInfo.id]: {
+              rating: 5,
+              note: `Quét bao bì chính hãng ${found.name_vi} (${found.sku})`,
+              stampedAt: new Date().toISOString(),
+            },
+          },
+        });
+        showToast(
+          t(
+            `Đã đóng dấu Hộ Chiếu Cà Phê "${stampInfo.labelVi}" (${nextRegions.length}/${REGION_STAMP_IDS.length})!`,
+            `Stamped Tasting Passport "${stampInfo.labelEn}" (${nextRegions.length}/${REGION_STAMP_IDS.length})!`
+          )
+        );
+      }
+      setMatchedStampInfo({
+        labelVi: stampInfo.labelVi,
+        labelEn: stampInfo.labelEn,
+        recipeVi: stampInfo.recipeVi,
+        recipeEn: stampInfo.recipeEn,
+        newlyStamped: !alreadyHas,
+        totalStamps: nextRegions.length,
+      });
       stopCamera();
     } else {
       setNotFoundMsg(
@@ -336,6 +391,30 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ open, 
                   </p>
                 </div>
               </div>
+              {matchedStampInfo && (
+                <div className="rounded-lg bg-[#00552B]/8 dark:bg-[#C6A667]/12 border border-[#00552B]/20 dark:border-[#C6A667]/30 px-3 py-2 space-y-1 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#00552B] dark:text-[#C6A667]">
+                      {matchedStampInfo.newlyStamped
+                        ? t(`✓ Đã đóng dấu mới: ${matchedStampInfo.labelVi}`, `✓ New Passport Stamp: ${matchedStampInfo.labelEn}`)
+                        : t(`✓ Dấu Hộ Chiếu: ${matchedStampInfo.labelVi}`, `✓ Passport Stamp: ${matchedStampInfo.labelEn}`)}
+                    </span>
+                    <Link
+                      to={localePath('/ho-chieu-ca-phe')}
+                      onClick={onClose}
+                      className="font-mono font-bold underline text-[#00552B] dark:text-[#C6A667] shrink-0"
+                    >
+                      {matchedStampInfo.totalStamps}/{REGION_STAMP_IDS.length} →
+                    </Link>
+                  </div>
+                  <p className="text-[#202020]/75 dark:text-[#F1EFEA]/75">
+                    {t('Công thức pha gợi ý:', 'Recommended brew:')}{' '}
+                    <strong className="font-mono text-[#202020] dark:text-white">
+                      {lang === 'vi' ? matchedStampInfo.recipeVi : matchedStampInfo.recipeEn}
+                    </strong>
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"

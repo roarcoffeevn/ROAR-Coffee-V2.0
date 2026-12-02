@@ -102,6 +102,7 @@ const CATEGORY_LABELS_VI: Record<string, string> = {
   instant: 'Cà phê Hòa tan',
   pepper: 'Tiêu Tây Nguyên',
   green_bean: 'Nhân xanh B2B',
+  gift_voucher: 'Gift Voucher & Quà tặng',
 };
 
 const PRODUCT_STATUS_VI: Record<string, string> = {
@@ -172,7 +173,7 @@ export const AdminCmsPage: React.FC = () => {
   const [teamAuditLogs, setTeamAuditLogs] = useState<any[]>([]);
 
   // Products filters & modals
-  const [prodCatFilter, setProdCatFilter] = useState<'all' | 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean'>('all');
+  const [prodCatFilter, setProdCatFilter] = useState<'all' | 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean' | 'gift_voucher'>('all');
   const [prodSearch, setProdSearch] = useState('');
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
@@ -1331,6 +1332,7 @@ export const AdminCmsPage: React.FC = () => {
                     { id: 'instant', label: `${t('Hòa tan', 'Instant')} (${products.filter((p) => p.category === 'instant').length})` },
                     { id: 'pepper', label: `${t('Tiêu Tây Nguyên', 'Pepper')} (${products.filter((p) => p.category === 'pepper').length})` },
                     { id: 'green_bean', label: `${t('Nhân xanh', 'Green')} (${products.filter((p) => p.category === 'green_bean').length})` },
+                    { id: 'gift_voucher', label: `${t('Gift Voucher & Quà tặng', 'Gift Voucher & Merch')} (${products.filter((p) => p.category === 'gift_voucher').length})` },
                   ].map((tb) => (
                     <button
                       key={tb.id}
@@ -2048,7 +2050,7 @@ export const AdminCmsPage: React.FC = () => {
                 </form>
               )}
 
-              <AdminWalletPointsPanel onGoProducts={() => selectSection('products')} />
+              <AdminWalletPointsPanel onGoProducts={() => { setProdCatFilter('gift_voucher'); selectSection('products'); }} />
 
               {/* Search, Filter & Refresh Customer List */}
               {(() => {
@@ -2348,7 +2350,7 @@ export const AdminCmsPage: React.FC = () => {
           {/* 7. PROMOTIONS, VOUCHERS, WALLET & POINTS */}
           {resolvedSection === 'promotions' && hasAdminPermission(user, 'promotions') && (
             <div className="space-y-3.5 sm:space-y-5">
-              <AdminWalletPointsPanel onGoProducts={() => selectSection('products')} />
+              <AdminWalletPointsPanel onGoProducts={() => { setProdCatFilter('gift_voucher'); selectSection('products'); }} />
               <form
                 onSubmit={createPromo}
                 className="bg-white dark:bg-[#16221D] p-3.5 sm:p-5 rounded-xl border border-slate-200 dark:border-[#2C4238] grid grid-cols-1 sm:grid-cols-6 gap-2.5 sm:gap-3 text-xs items-end"

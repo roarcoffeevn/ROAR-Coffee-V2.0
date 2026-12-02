@@ -68,6 +68,9 @@ import {
 } from './src/lib/membershipTiers.ts';
 import {
   DEFAULT_CHECKIN_SCHEDULE,
+  DEFAULT_GAME_CONFIGS,
+  DEFAULT_GAME_REWARDS,
+  GAME_CATEGORY_MAP,
   type CheckinScheduleDay,
   type GameKey,
 } from './src/lib/gamesCatalog.ts';
@@ -1720,7 +1723,7 @@ app.get('/api/products', (req, res) => {
 
   if (normalizedCategory && normalizedCategory !== 'all') {
     if (normalizedCategory === 'gift_voucher') {
-      sql += " AND (sub_category IN ('Gift Voucher', 'Quà Tặng Merchandise') OR slug LIKE 'gift-voucher-%' OR slug LIKE 'merch-%')";
+      sql += " AND (category = 'gift_voucher' OR sub_category IN ('Gift Voucher', 'Quà Tặng Merchandise') OR slug LIKE 'gift-voucher-%' OR slug LIKE 'merch-%')";
     } else if (normalizedCategory === 'roasted') {
       sql += " AND category = 'roasted' AND COALESCE(sub_category, '') NOT IN ('Gift Voucher', 'Quà Tặng Merchandise') AND slug NOT LIKE 'merch-%'";
     } else {
@@ -4918,73 +4921,35 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
   const gameKey = String(req.body?.gameKey || '').trim() as GameKey;
   const useExtraPoints = Boolean(req.body?.useExtraPoints);
   const score = Math.max(0, Math.floor(Number(req.body?.score || 0)));
-  const validKeys: GameKey[] = [
-    'wheel',
-    'latteart',
-    'roaster',
-    'phinstack',
-    'pinball',
-    'beandash',
-    'wordbrew',
-    'blockblast',
-    'cubeaway',
-    'candysaga',
-    'fruitninja',
-    'mergecup',
-    'tripletile',
-    'layersort',
-    'baristarush',
-    'woodbolts',
-    'quiz',
-    'memory',
-    'harvest',
-    'mystery',
-    'shake',
-    'fortune',
-    'roar2048',
-    'coffeeconnect',
-    'roarfarm',
-    'phindrip',
-    'plinko',
-    'clawmachine',
-    'coffeejam',
-    'scratchcard',
-    'beattap',
-    'bubblepop',
-    'brickbreaker',
-    'flappyeagle',
-    'slitherbean',
-    'knifehit',
-    'cutbean',
-    'roarzuma',
-    'roarsurvivor',
-    'roarhelix',
-    'roarminer',
-    'roararcher',
-    'roarmahjong',
-    'roarmotor',
-    'roarchess',
-    'roarfish',
-    'roartower',
-    'roarbilliards',
-    'roarangry',
-    'roarsolitaire',
-    'roarchessmaster',
-    'roartetris',
-    'roardragonrun',
-    'roartienlen',
-    'roarxiangqi',
-    'roarsudoku',
-    'roarmines',
-    'roarairhockey',
-    'roarstackjump',
-  ];
+  const validKeys = Object.keys(GAME_CATEGORY_MAP) as GameKey[];
   if (!validKeys.includes(gameKey)) {
     res.status(400).json({ error: 'Mini-game không hợp lệ.' });
     return;
   }
 
-  const cfg = db.prepare('SELECT * FROM game_configs WHERE game_key = ?').get(gameKey) as any;
+  let cfg = db.prepare('SELECT * FROM game_configs WHERE game_key = ?').get(gameKey) as any;
+  if (!cfg) {
+    const fallbackCfg = DEFAULT_GAME_CONFIGS.find((c) => c.game_key === gameKey);
+    if (fallbackCfg) {
+      db.prepare(`
+        INSERT OR IGNORE INTO game_configs (
+          game_key, title_vi, title_en, subtitle_vi, subtitle_en,
+          daily_free_plays, extra_play_cost_points, min_score_to_win, active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        fallbackCfg.game_key,
+        fallbackCfg.title_vi,
+        fallbackCfg.title_en,
+        fallbackCfg.subtitle_vi,
+        fallbackCfg.subtitle_en,
+        fallbackCfg.daily_free_plays,
+        fallbackCfg.extra_play_cost_points,
+        fallbackCfg.min_score_to_win,
+        fallbackCfg.active ? 1 : 0
+      );
+      cfg = db.prepare('SELECT * FROM game_configs WHERE game_key = ?').get(gameKey) as any;
+    }
+  }
   if (!cfg || !cfg.active) {
     res.status(400).json({ error: 'Mini-game này hiện đang tạm bảo trì.' });
     return;
@@ -5029,61 +4994,8 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
         );
       }
 
-      const scoreGatedKeys: GameKey[] = [
-        'harvest',
-        'latteart',
-        'roaster',
-        'phinstack',
-        'pinball',
-        'beandash',
-        'wordbrew',
-        'blockblast',
-        'cubeaway',
-        'candysaga',
-        'fruitninja',
-        'mergecup',
-        'tripletile',
-        'layersort',
-        'baristarush',
-        'woodbolts',
-        'roar2048',
-        'coffeeconnect',
-        'roarfarm',
-        'phindrip',
-        'plinko',
-        'clawmachine',
-        'coffeejam',
-        'beattap',
-        'bubblepop',
-        'brickbreaker',
-        'flappyeagle',
-        'slitherbean',
-        'knifehit',
-        'cutbean',
-        'roarzuma',
-        'roarsurvivor',
-        'roarhelix',
-        'roarminer',
-        'roararcher',
-        'roarmahjong',
-        'roarmotor',
-        'roarchess',
-        'roarfish',
-        'roartower',
-        'roarbilliards',
-        'roarangry',
-        'roarsolitaire',
-        'roarchessmaster',
-        'roartetris',
-        'roardragonrun',
-        'roartienlen',
-        'roarxiangqi',
-        'roarsudoku',
-        'roarmines',
-        'roarairhockey',
-        'roarstackjump',
-      ];
-      if (scoreGatedKeys.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
+      const minScoreReq = Number(cfg.min_score_to_win || 0);
+      if (minScoreReq > 0 && score < minScoreReq) {
         db.prepare(`
           INSERT INTO game_plays (user_id, game_key, play_date, used_points, score, reward_id, claim_id)
           VALUES (?, ?, ?, ?, ?, NULL, NULL)
@@ -5091,7 +5003,7 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
         return {
           won: false,
           score,
-          minScoreRequired: Number(cfg.min_score_to_win || 0),
+          minScoreRequired: minScoreReq,
           usedPoints,
           reward: null,
           claim: null,
@@ -5099,13 +5011,62 @@ app.post('/api/games/play', requireAuth, (req: AuthedRequest, res) => {
         };
       }
 
-      const eligible = db
+      let eligible = db
         .prepare(
           `SELECT * FROM game_rewards
            WHERE game_key = ? AND active = 1 AND (stock_total < 0 OR stock_remaining > 0)
            ORDER BY slot_order ASC, id ASC`
         )
         .all(gameKey) as any[];
+
+      if (eligible.length === 0) {
+        const defaultRewards = DEFAULT_GAME_REWARDS.filter((r) => r.game_key === gameKey);
+        if (defaultRewards.length > 0) {
+          const insReward = db.prepare(`
+            INSERT INTO game_rewards (
+              game_key, slot_order, label_vi, label_en, description_vi, description_en,
+              reward_type, reward_value, min_order_value, max_discount,
+              gift_product_id, gift_product_slug, gift_product_name_vi, gift_product_name_en,
+              gift_product_variant, gift_image_key,
+              weight, stock_total, stock_remaining, color_hex, badge_vi, badge_en, active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          for (const r of defaultRewards) {
+            insReward.run(
+              r.game_key,
+              r.slot_order,
+              r.label_vi,
+              r.label_en,
+              r.description_vi || '',
+              r.description_en || '',
+              r.reward_type,
+              r.reward_value,
+              r.min_order_value || 0,
+              r.max_discount || 0,
+              r.gift_product_id ?? null,
+              r.gift_product_slug || '',
+              r.gift_product_name_vi || '',
+              r.gift_product_name_en || '',
+              r.gift_product_variant || '',
+              r.gift_image_key || 'product_robusta_house',
+              r.weight,
+              r.stock_total,
+              r.stock_remaining,
+              r.color_hex,
+              r.badge_vi || '',
+              r.badge_en || '',
+              r.active ? 1 : 0
+            );
+          }
+          eligible = db
+            .prepare(
+              `SELECT * FROM game_rewards
+               WHERE game_key = ? AND active = 1 AND (stock_total < 0 OR stock_remaining > 0)
+               ORDER BY slot_order ASC, id ASC`
+            )
+            .all(gameKey) as any[];
+        }
+      }
 
       if (eligible.length === 0) {
         throw Object.assign(new Error('Kho phần thưởng của trò chơi này đang được cập nhật thêm. Vui lòng thử lại sau!'), {
@@ -6538,7 +6499,29 @@ app.get('/api/admin/media', requirePermission('media', 'posts', 'products', 'pag
 });
 
 app.post('/api/admin/media', requirePermission('media'), (req: AuthedRequest, res) => {
-  const { filename, dataUrl, title = '', altText = '' } = req.body || {};
+  const { filename, dataUrl, externalUrl, title = '', altText = '' } = req.body || {};
+  if (typeof externalUrl === 'string' && externalUrl.trim()) {
+    const cleanUrl = externalUrl.trim();
+    if (!/^https?:\/\//i.test(cleanUrl)) {
+      res.status(400).json({ error: 'Đường dẫn ảnh phải bắt đầu bằng https:// hoặc http://' });
+      return;
+    }
+    const cleanTitle = String(title || filename || 'ROAR External Media').trim();
+    const cleanAlt = String(altText || cleanTitle).trim();
+    const storedName = String(filename || 'external-image.webp').trim().slice(0, 120);
+    const info = db
+      .prepare(`
+        INSERT INTO media_assets (filename, url, title, alt_text, mime_type, size_bytes, source_type)
+        VALUES (?, ?, ?, ?, 'image/webp', ?, 'external_url')
+      `)
+      .run(storedName, cleanUrl, cleanTitle, cleanAlt, cleanUrl.length);
+    const asset = db.prepare('SELECT * FROM media_assets WHERE id = ?').get(Number(info.lastInsertRowid));
+    logAudit(req.authUser!.userId, req.authUser!.email, 'UPLOAD_MEDIA', 'media_asset', Number(info.lastInsertRowid), { url: cleanUrl });
+    scheduleSnapshotSync(db);
+    res.status(201).json({ ok: true, asset });
+    return;
+  }
+
   if (!filename || !dataUrl || typeof dataUrl !== 'string') {
     res.status(400).json({ error: 'Thiếu tệp hình ảnh hợp lệ.' });
     return;
@@ -6557,9 +6540,9 @@ app.post('/api/admin/media', requirePermission('media'), (req: AuthedRequest, re
   };
   const ext = extMap[mimeType] || 'png';
   const buffer = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
-  const maxBytes = 6 * 1024 * 1024;
+  const maxBytes = 10 * 1024 * 1024;
   if (buffer.length === 0 || buffer.length > maxBytes) {
-    res.status(400).json({ error: 'Dung lượng ảnh phải lớn hơn 0 và không vượt quá 6MB.' });
+    res.status(400).json({ error: 'Dung lượng ảnh phải lớn hơn 0 và không vượt quá 10MB.' });
     return;
   }
 

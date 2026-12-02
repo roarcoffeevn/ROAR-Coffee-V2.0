@@ -304,10 +304,10 @@ export const AboutBrandContent: React.FC = () => {
 
   return (
     <div className="bg-[#F8F5EF] dark:bg-[#0E1512] text-[#202020] dark:text-[#F1EFEA] overflow-x-hidden">
-      {/* SECTION 1 — WHO WE ARE & BRAND HERO */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-10 pb-14 lg:pt-14 lg:pb-20 space-y-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-7 space-y-5">
+      {/* SECTION 1 — WHO WE ARE & BRAND HERO (Compact Editorial) */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 pb-7 lg:pt-7 lg:pb-9 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+          <div className="lg:col-span-7 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
                 {cmsEyebrow ||
@@ -398,10 +398,10 @@ export const AboutBrandContent: React.FC = () => {
       </section>
 
       {/* SECTION 2 — OUR STORY | TWO COFFEE VARIETIES. ONE DISTINCTIVE SPIRIT. */}
-      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-14 lg:py-20">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div className="col-span-2 aspect-[16/9] rounded-xl overflow-hidden border border-[#202020]/10 dark:border-white/10">
+      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-7 lg:py-9">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-6 grid grid-cols-2 gap-3">
+            <div className="col-span-2 aspect-[21/9] rounded-xl overflow-hidden border border-[#202020]/10 dark:border-white/10">
               <MediaImage
                 imageKey="product_roasting_drum_clean"
                 alt={t(
@@ -411,20 +411,20 @@ export const AboutBrandContent: React.FC = () => {
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="p-5 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 space-y-1.5">
-              <span className="font-mono text-xl sm:text-2xl font-bold text-[#00552B] dark:text-[#C6A667]">RO</span>
-              <p className="text-sm font-bold">{t('Robusta Việt Nam', 'Vietnamese Robusta')}</p>
-              <p className="text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 space-y-1">
+              <span className="font-mono text-lg sm:text-xl font-bold text-[#00552B] dark:text-[#C6A667]">RO</span>
+              <p className="text-xs sm:text-sm font-bold">{t('Robusta Việt Nam', 'Vietnamese Robusta')}</p>
+              <p className="text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-snug">
                 {t(
                   'Sức mạnh nội lực, thể chất đậm đà và mối gắn kết sâu sắc với di sản cà phê Việt Nam.',
                   'Strength, bold body, structure, and deep roots in Vietnamese coffee heritage.'
                 )}
               </p>
             </div>
-            <div className="p-5 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 space-y-1.5">
-              <span className="font-mono text-xl sm:text-2xl font-bold text-[#00552B] dark:text-[#C6A667]">AR</span>
-              <p className="text-sm font-bold">{t('Arabica Tuyển chọn', 'Highland Arabica')}</p>
-              <p className="text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-[#F8F5EF] dark:bg-[#0E1512] border border-[#202020]/10 dark:border-white/10 space-y-1">
+              <span className="font-mono text-lg sm:text-xl font-bold text-[#00552B] dark:text-[#C6A667]">AR</span>
+              <p className="text-xs sm:text-sm font-bold">{t('Arabica Tuyển chọn', 'Highland Arabica')}</p>
+              <p className="text-xs text-[#202020]/75 dark:text-[#F1EFEA]/75 leading-snug">
                 {t(
                   'Chiều sâu hương thơm phong phú, nét thanh tao và sự đa dạng trong trải nghiệm cảm quan.',
                   'Rich aromatic complexity, refined acidity, and expressive sensory nuance.'
@@ -433,14 +433,14 @@ export const AboutBrandContent: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-6 space-y-5">
+          <div className="lg:col-span-6 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
               {t('02 · CÂU CHUYỆN THƯƠNG HIỆU', '02 · OUR STORY')}
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
+            <h2 className="text-xl sm:text-2xl font-bold leading-tight">
               {t('HAI GIỐNG CÀ PHÊ. MỘT TINH THẦN BẢN LĨNH.', 'TWO COFFEE VARIETIES. ONE DISTINCTIVE SPIRIT.')}
             </h2>
-            <div className="space-y-3.5 text-sm sm:text-base text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
+            <div className="space-y-2.5 text-sm text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed">
               <p>
                 {t(
                   'ROAR bắt đầu từ cảm hứng về hai giống cà phê quan trọng làm nên diện mạo ngành cà phê: Robusta và Arabica.',
@@ -470,13 +470,13 @@ export const AboutBrandContent: React.FC = () => {
         </div>
       </section>
 
-      {/* BRAND DNA — R – O – A – R (FOUR LETTERS. FOUR VALUES. ONE CHARACTER.) */}
+      {/* BRAND DNA — R – O – A – R (Compact 2x2 Grid) */}
       <section
         id="brand-dna"
-        className="max-w-[1280px] mx-auto px-4 sm:px-6 py-14 lg:py-20 space-y-10 scroll-mt-24"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 lg:py-9 space-y-5 scroll-mt-24"
       >
         {/* Header & Dual Meaning */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
           <div className="lg:col-span-7 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#00552B] dark:text-[#C6A667]">
               {t('BRAND DNA · R – O – A – R', 'BRAND DNA · R – O – A – R')}
@@ -575,8 +575,8 @@ export const AboutBrandContent: React.FC = () => {
           ))}
         </div>
 
-        {/* Four Editorial Brand DNA Pillars — Alternating Image & Copy on Desktop, Vertical on Mobile */}
-        <div className="space-y-6 lg:space-y-8">
+        {/* Four Editorial Brand DNA Pillars — Compact 2x2 Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[
             {
               id: 'dna-roots',
@@ -680,123 +680,74 @@ export const AboutBrandContent: React.FC = () => {
                 'Every roast is a step forward. Every cup is an opportunity to improve.',
               ],
             },
-          ].map((pillar, idx) => {
-            const isReversed = idx % 2 === 1;
+          ].map((pillar) => {
             const paragraphs = lang === 'vi' ? pillar.paragraphsVi : pillar.paragraphsEn;
             return (
               <article
                 key={pillar.id}
                 id={pillar.id}
-                className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 overflow-hidden scroll-mt-24"
+                className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 overflow-hidden scroll-mt-24 flex flex-col"
               >
-                <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                  <div
-                    className={`lg:col-span-5 relative min-h-[240px] sm:min-h-[300px] bg-[#003D25] ${
-                      isReversed ? 'lg:order-2' : 'lg:order-1'
-                    }`}
-                  >
-                    <MediaImage
-                      imageKey={pillar.imageKey}
-                      alt={t(pillar.altVi, pillar.altEn)}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-                    <div className="absolute top-4 left-4 w-12 h-12 rounded-xl bg-[#003D25]/92 border border-[#C6A667]/60 flex items-center justify-center shadow-lg">
-                      <span className="font-mono text-2xl font-black text-[#C6A667]">{pillar.letter}</span>
-                    </div>
-                    <div className="absolute bottom-4 left-4 right-4">
-                      <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#C6A667]">
-                        {pillar.code}
-                      </p>
-                      <p className="text-xs text-white/90 mt-0.5 leading-snug">
-                        {t(pillar.captionVi, pillar.captionEn)}
-                      </p>
-                    </div>
+                <div className="relative h-44 sm:h-48 bg-[#003D25] overflow-hidden shrink-0">
+                  <MediaImage
+                    imageKey={pillar.imageKey}
+                    alt={t(pillar.altVi, pillar.altEn)}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                  <div className="absolute top-3 left-3 w-10 h-10 rounded-lg bg-[#003D25]/92 border border-[#C6A667]/60 flex items-center justify-center shadow">
+                    <span className="font-mono text-xl font-black text-[#C6A667]">{pillar.letter}</span>
                   </div>
-
-                  <div
-                    className={`lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center space-y-4 ${
-                      isReversed ? 'lg:order-1' : 'lg:order-2'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-                        {pillar.code}
-                      </span>
-                      <span className="h-px flex-1 min-w-[32px] bg-[#202020]/10 dark:bg-white/10" />
-                    </div>
-                    <h3 className="text-xl sm:text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] leading-snug">
+                  <div className="absolute bottom-3 left-3 right-3">
+                    <p className="text-[10.5px] font-mono uppercase tracking-[0.14em] text-[#C6A667]">{pillar.code}</p>
+                    <h3 className="text-base sm:text-lg font-bold text-white leading-snug">
                       {t(pillar.titleVi, pillar.titleEn)}
                     </h3>
-                    <div className="space-y-3 text-sm sm:text-[15px] text-[#202020]/82 dark:text-[#F1EFEA]/82 leading-relaxed">
-                      {paragraphs.map((line, lineIdx) => (
-                        <p
-                          key={lineIdx}
-                          className={
-                            lineIdx === paragraphs.length - 1
-                              ? 'font-semibold text-[#00552B] dark:text-[#C6A667] pt-1'
-                              : undefined
-                          }
-                        >
-                          {line}
-                        </p>
-                      ))}
-                    </div>
                   </div>
+                </div>
+                <div className="p-4 sm:p-5 space-y-2 text-xs sm:text-[13px] text-[#202020]/80 dark:text-[#F1EFEA]/80 leading-relaxed flex-1 flex flex-col justify-between">
+                  <div className="space-y-1.5">
+                    {paragraphs.slice(0, -1).map((line, lineIdx) => (
+                      <p key={lineIdx}>{line}</p>
+                    ))}
+                  </div>
+                  <p className="font-semibold text-[#00552B] dark:text-[#C6A667] pt-1.5 border-t border-[#202020]/8 dark:border-white/8">
+                    {paragraphs[paragraphs.length - 1]}
+                  </p>
                 </div>
               </article>
             );
           })}
         </div>
 
-        {/* Brand DNA Summary & Official Tagline */}
-        <div className="bg-[#003D25] text-white rounded-2xl border border-[#C6A667]/30 p-6 sm:p-8 lg:p-10 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/12 pb-5">
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C6A667]">
-                {t('TÓM TẮT BRAND DNA · R – O – A – R', 'BRAND DNA SUMMARY · R – O – A – R')}
-              </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-white">
-                {t('Bốn ký tự. Bốn giá trị. Một bản sắc.', 'Four Letters. Four Values. One Character.')}
-              </h3>
-            </div>
-            <p className="text-xs sm:text-sm font-bold tracking-[0.14em] uppercase text-[#C6A667]">
-              {t('Khơi bản lĩnh. Đậm chất riêng.', 'Igniting Courage. Defining Character.')}
-            </p>
+        {/* Brand DNA Compact Summary Strip */}
+        <div className="bg-[#003D25] text-white rounded-xl border border-[#C6A667]/30 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
+            <span className="font-mono font-bold text-[#C6A667]">R – O – A – R:</span>
+            <span><strong>R</strong> · {t('Rễ từ đất Việt', 'Roots')}</span>
+            <span><strong>O</strong> · {t('Oai phong riêng', 'Originality')}</span>
+            <span><strong>A</strong> · {t('Am hiểu phối vị', 'Artistry')}</span>
+            <span><strong>R</strong> · {t('Rèn giũa từng mẻ', 'Refinement')}</span>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { letter: 'R', vi: 'R – Rễ từ đất Việt.', en: 'R – Roots.' },
-              { letter: 'O', vi: 'O – Oai phong theo cách riêng.', en: 'O – Originality.' },
-              { letter: 'A', vi: 'A – Am hiểu để phối vị.', en: 'A – Artistry.' },
-              { letter: 'R', vi: 'R – Rèn giũa qua từng mẻ.', en: 'R – Refinement.' },
-            ].map((sum, idx) => (
-              <div
-                key={`${sum.letter}-${idx}`}
-                className="rounded-xl bg-white/[0.06] border border-white/10 p-4 space-y-1.5"
-              >
-                <span className="font-mono text-2xl font-black text-[#C6A667]">{sum.letter}</span>
-                <p className="text-sm font-semibold text-[#F8F5EF] leading-snug">{t(sum.vi, sum.en)}</p>
-              </div>
-            ))}
-          </div>
+          <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#C6A667]">
+            {t('Khơi bản lĩnh. Đậm chất riêng.', 'Igniting Courage. Defining Character.')}
+          </span>
         </div>
       </section>
 
       {/* SECTION 3 — MISSION & VISION */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-14 lg:py-20 space-y-8">
-        <div className="max-w-3xl space-y-2">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 lg:py-9 space-y-5">
+        <div className="max-w-3xl space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
             {t('03 · SỨ MỆNH & TẦM NHÌN', '03 · MISSION & VISION')}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-bold">
+          <h2 className="text-xl sm:text-2xl font-bold">
             {t('Định Hướng Phát Triển Bền Vững & Bản Sắc Rõ Nét', 'Clear Purpose. Long-Horizon Ambition.')}
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/10 dark:border-white/10 p-5 space-y-2.5">
             <div className="flex items-center gap-2.5 text-[#00552B] dark:text-[#C6A667]">
               <Flame className="w-5 h-5" />
               <span className="text-xs font-semibold uppercase tracking-[0.16em]">
@@ -853,9 +804,9 @@ export const AboutBrandContent: React.FC = () => {
       </section>
 
       {/* SECTION 4 — THE VIETNAMESE COFFEE IDENTITY */}
-      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-14 lg:py-20">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-7 lg:py-9">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
             <div className="lg:col-span-7 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
                 {t('04 · BẢN SẮC CÀ PHÊ VIỆT', '04 · THE VIETNAMESE COFFEE IDENTITY')}
@@ -956,7 +907,7 @@ export const AboutBrandContent: React.FC = () => {
       </section>
 
       {/* SECTION 5 — FROM HIGHLAND FARMS TO EVERY CUP */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-14 lg:py-20 space-y-8">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 lg:py-9 space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-3xl space-y-2">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
@@ -1014,8 +965,8 @@ export const AboutBrandContent: React.FC = () => {
       </section>
 
       {/* SECTION 6 — OUR PRODUCT ECOSYSTEM (REAL CATALOG BACKED — NO FABRICATED PRICES OR MOCKS) */}
-      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-14 lg:py-20">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-8">
+      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-7 lg:py-9">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-3xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
@@ -1133,8 +1084,8 @@ export const AboutBrandContent: React.FC = () => {
       </section>
 
       {/* SECTION 7 — THE ROASTING & TASTING PHILOSOPHY */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-14 lg:py-20 space-y-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 lg:py-9 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-6 space-y-5">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
               {t('07 · TRIẾT LÝ RANG XAY & THƯỞNG THỨC', '07 · THE ROASTING & TASTING PHILOSOPHY')}
@@ -1219,9 +1170,9 @@ export const AboutBrandContent: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 8 — THE 7 ROAR COFFEE PERSONALITIES */}
-      <section className="bg-[#003D25] text-white py-14 lg:py-20">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-8">
+      {/* SECTION 8 — THE 8 ROAR COFFEE PERSONALITIES */}
+      <section className="bg-[#003D25] text-white py-7 lg:py-9">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-3xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6A667]">
@@ -1278,7 +1229,7 @@ export const AboutBrandContent: React.FC = () => {
       </section>
 
       {/* SECTION 9 — WHO WE SERVE */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-14 lg:py-20 space-y-8">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 lg:py-9 space-y-5">
         <div className="max-w-3xl space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
             {t('09 · KHÁCH HÀNG & ĐỐI TÁC CỦA CHÚNG TÔI', '09 · WHO WE SERVE')}
@@ -1365,8 +1316,8 @@ export const AboutBrandContent: React.FC = () => {
       </section>
 
       {/* SECTION 10 — OUR COMMITMENT (STRICTLY GROUNDED, ZERO UNVERIFIED CLAIMS) */}
-      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-14 lg:py-20">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-8">
+      <section className="bg-white dark:bg-[#16221C] border-y border-[#202020]/10 dark:border-white/10 py-7 lg:py-9">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 space-y-5">
           <div className="max-w-3xl space-y-2">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
               {t('10 · CAM KẾT CỦA ROAR COFFEE', '10 · OUR COMMITMENT')}
@@ -1397,79 +1348,60 @@ export const AboutBrandContent: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 11 — CALL TO ACTION */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-14 lg:pt-20 pb-8">
-        <div className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-10 space-y-6">
+      {/* SECTION 11 — COMPACT CLOSING BRAND MESSAGE & CTA */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 lg:py-9">
+        <div className="bg-[#003D25] text-white rounded-2xl border border-[#C6A667]/30 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-              {t('11 · KHÁM PHÁ CÙNG ROAR COFFEE', '11 · EXPLORE WITH ROAR COFFEE')}
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C6A667]">
+              {t('ROAR COFFEE — KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.', 'ROAR COFFEE — IGNITING COURAGE. DEFINING CHARACTER.')}
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold">
+            <h2 className="text-lg sm:text-xl font-bold text-white leading-snug">
               {t('Chọn Lựa Trải Nghiệm Phù Hợp Với Gu Của Bạn', 'Step Inside the ROAR COFFEE Ecosystem')}
             </h2>
-            <p className="text-sm text-[#202020]/75 dark:text-[#F1EFEA]/75">
+            <p className="text-xs sm:text-sm text-[#F8F5EF]/80 leading-relaxed">
               {t(
-                'Bắt đầu từ sản phẩm thưởng thức hàng ngày, bộ sưu tập 8 linh vật bản sắc, cẩm nang pha chế hoặc kết nối hợp tác B2B trực tiếp.',
-                'Discover daily coffee collections, explore the eight brand personalities, refine your brew with our handbook, or start a B2B conversation.'
+                'ROAR COFFEE không chỉ mang đến một tách cà phê đậm đà — chúng tôi mang đến cảm hứng sống bản lĩnh, sự trân trọng dành cho hạt cà phê Việt Nam và trải nghiệm mang dấu ấn riêng của bạn.',
+                'ROAR COFFEE delivers more than a bold cup — we share quiet courage, deep respect for Vietnamese coffee beans, and a personal ritual shaped by your character.'
               )}
             </p>
           </div>
-
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2 shrink-0">
             <Link
               to={localePath('/shop')}
-              className="px-5 py-3 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px]"
+              className="px-4 py-2.5 rounded-lg bg-[#C6A667] hover:bg-[#d4b67a] text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <span>{t('Khám phá sản phẩm', 'Explore Products')}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link
               to={localePath('/personalities')}
-              className="px-5 py-3 rounded-lg bg-[#C6A667] hover:bg-[#d4b67a] text-[#111111] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px]"
+              className="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>{t('Xem 8 linh vật cà phê', 'View 8 Personalities')}</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#C6A667]" />
+              <span>{t('8 Linh vật', '8 Personalities')}</span>
             </Link>
             <Link
               to={localePath('/brewing-handbook')}
-              className="px-5 py-3 rounded-lg border border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px]"
+              className="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <Layers className="w-4 h-4" />
-              <span>{t('Cẩm nang pha chế', 'Brewing Handbook')}</span>
+              <Layers className="w-3.5 h-3.5 text-[#C6A667]" />
+              <span>{t('Cẩm nang pha', 'Brewing Guide')}</span>
             </Link>
             <Link
-              to={localePath('/partners')}
-              className="px-5 py-3 rounded-lg border border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px]"
+              to={localePath('/dai-ly')}
+              className="px-4 py-2.5 rounded-lg border border-[#C6A667]/45 hover:bg-white/10 text-[#C6A667] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <Award className="w-4 h-4" />
-              <span>{t('Liên hệ hợp tác B2B', 'B2B Partnership')}</span>
+              <Award className="w-3.5 h-3.5" />
+              <span>{t('Hợp tác Đại lý / B2B', 'Distributor / B2B')}</span>
             </Link>
             <Link
               to={localePath('/contact')}
-              className="px-5 py-3 rounded-lg border border-[#202020]/15 dark:border-white/15 hover:border-[#00552B] dark:hover:border-[#C6A667] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px]"
+              className="px-4 py-2.5 rounded-lg border border-white/20 hover:bg-white/10 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <MapPin className="w-4 h-4" />
-              <span>{t('Liên hệ ROAR COFFEE', 'Contact ROAR COFFEE')}</span>
+              <MapPin className="w-3.5 h-3.5" />
+              <span>{t('Liên hệ', 'Contact')}</span>
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* SECTION 12 — CLOSING BRAND MESSAGE */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pb-16 pt-4">
-        <div className="bg-[#003D25] text-white rounded-2xl border border-[#C6A667]/30 px-6 py-10 sm:px-12 sm:py-14 text-center space-y-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#C6A667]">
-            {t('12 · THÔNG ĐIỆP THƯƠNG HIỆU', '12 · CLOSING BRAND MESSAGE')}
-          </p>
-          <p className="max-w-3xl mx-auto text-base sm:text-xl font-medium text-[#F8F5EF]/95 leading-relaxed">
-            {t(
-              'ROAR COFFEE không chỉ mang đến một tách cà phê đậm đà. Chúng tôi mang đến cảm hứng sống bản lĩnh, sự trân trọng dành cho hạt cà phê Việt Nam và trải nghiệm thưởng thức mang dấu ấn riêng của chính bạn.',
-              'ROAR COFFEE delivers more than a bold cup of coffee. We share a spirit of quiet courage, deep respect for Vietnamese coffee beans, and a personal ritual shaped by your own character.'
-            )}
-          </p>
-          <p className="text-sm sm:text-base font-bold tracking-[0.14em] uppercase text-[#C6A667]">
-            {t('ROAR COFFEE — KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.', 'ROAR COFFEE — IGNITING COURAGE. DEFINING CHARACTER.')}
-          </p>
         </div>
       </section>
     </div>

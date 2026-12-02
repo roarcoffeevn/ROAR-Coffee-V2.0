@@ -1,5 +1,11 @@
 import { loadStaticSnapshot, ROAR_MERCHANDISE_FALLBACK_PRODUCTS } from './staticFallback';
 import { getFirebaseAuth, isFirebaseAdminUser } from './firebaseClient';
+import {
+  deleteUploadedMediaAsset,
+  loadUploadedMediaLibrary,
+  saveUploadedMediaAsset,
+  updateUploadedMediaAsset,
+} from './mediaStorage';
 import { calculateShippingFee, resolveVolumeTier } from './pricing';
 import { ALL_ADMIN_PERMISSIONS } from './rbac';
 import { buildLiveShippingTracking } from './shippingTracking';
@@ -616,6 +622,7 @@ function readState(): StaticRuntimeState {
         roastBatches: Array.isArray(parsed.roastBatches) ? parsed.roastBatches : undefined,
         giftUnboxings: Array.isArray(parsed.giftUnboxings) ? parsed.giftUnboxings : [],
         userNotifications: Array.isArray(parsed.userNotifications) ? parsed.userNotifications : [],
+        uploadedMedia: Array.isArray(parsed.uploadedMedia) ? parsed.uploadedMedia : [],
       };
     }
   } catch {
@@ -2977,13 +2984,22 @@ export async function handleStaticApiFallback(
       for (const m of ROAR_MERCHANDISE_FALLBACK_PRODUCTS) {
         if (!existingSlugs.has(m.slug)) baseList.push(m);
       }
-      const list = baseList.map((p: any) => ({
-        ...p,
-        ...(state.productsOverlay[p.id] || {}),
-        variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
-        pricing_tiers: Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]'),
-        gallery_images: Array.isArray(p.gallery_images) ? p.gallery_images : JSON.parse(p.gallery_images_json || '[]'),
-      }));
+      const list = baseList.map((p: any) => {
+        const isLegacyGiftOrMerch =
+          p.category === 'roasted' &&
+          (p.sub_category === 'Gift Voucher' ||
+            p.sub_category === 'Quà Tặng Merchandise' ||
+            String(p.slug || '').startsWith('gift-voucher-') ||
+            String(p.slug || '').startsWith('merch-'));
+        return {
+          ...p,
+          ...(isLegacyGiftOrMerch ? { category: 'gift_voucher' } : {}),
+          ...(state.productsOverlay[p.id] || {}),
+          variants: Array.isArray(p.variants) ? p.variants : JSON.parse(p.variants_json || '[]'),
+          pricing_tiers: Array.isArray(p.pricing_tiers) ? p.pricing_tiers : JSON.parse(p.pricing_tiers_json || '[]'),
+          gallery_images: Array.isArray(p.gallery_images) ? p.gallery_images : JSON.parse(p.gallery_images_json || '[]'),
+        };
+      });
       return jsonResponse({ products: list });
     }
     if (pathname.startsWith('/api/admin/products/') && method === 'PATCH') {
@@ -2998,10 +3014,19 @@ export async function handleStaticApiFallback(
       for (const m of ROAR_MERCHANDISE_FALLBACK_PRODUCTS) {
         if (!invSlugs.has(m.slug)) baseProducts.push(m);
       }
-      const mergedProducts = baseProducts.map((p: any) => ({
-        ...p,
-        ...(state.productsOverlay[p.id] || {}),
-      }));
+      const mergedProducts = baseProducts.map((p: any) => {
+        const isLegacyGiftOrMerch =
+          p.category === 'roasted' &&
+          (p.sub_category === 'Gift Voucher' ||
+            p.sub_category === 'Quà Tặng Merchandise' ||
+            String(p.slug || '').startsWith('gift-voucher-') ||
+            String(p.slug || '').startsWith('merch-'));
+        return {
+          ...p,
+          ...(isLegacyGiftOrMerch ? { category: 'gift_voucher' } : {}),
+          ...(state.productsOverlay[p.id] || {}),
+        };
+      });
       const soldMap = new Map<number, number>();
       for (const o of state.orders) {
         if (o.order_status === 'Cancelled') continue;
@@ -3453,14 +3478,42 @@ export async function handleStaticApiFallback(
       return jsonResponse({ articles: snap?.tables?.journal_articles || [] });
     }
     if (pathname === '/api/admin/media' && method === 'GET') {
-      const uploaded = Array.isArray(state.uploadedMedia) ? state.uploadedMedia : [];
+      const legacyUploaded = Array.isArray(state.uploadedMedia) ? state.uploadedMedia : [];
+      const uploaded = await loadUploadedMediaLibrary(legacyUploaded);
+      // Migrate legacy localStorage blobs out of STATIC_STATE_KEY so localStorage never overflows
+      if (legacyUploaded.length > 0 && uploaded.length > 0) {
+        state.uploadedMedia = [];
+        writeState(state);
+      }
       const baseAssets = Array.isArray(snap?.tables?.media_assets) ? snap.tables.media_assets : [];
-      const seenIds = new Set(uploaded.map((a) => a.id));
+      const seenIds = new Set(uploaded.map((a) => Number(a.id)));
       const merged = [...uploaded, ...baseAssets.filter((a: any) => !seenIds.has(Number(a.id)))];
       return jsonResponse({ assets: merged });
     }
     if (pathname === '/api/admin/media' && method === 'POST') {
-      const filename = String(body.filename || 'roar-upload.jpg').trim();
+      const externalUrl = String(body.externalUrl || '').trim();
+      const filename = String(body.filename || 'roar-upload.webp').trim();
+      const cleanTitle = String(body.title || filename.replace(/\.[^.]+$/, '') || 'ROAR Media').trim();
+      const cleanAlt = String(body.altText || cleanTitle).trim();
+
+      if (externalUrl) {
+        if (!/^https?:\/\//i.test(externalUrl)) {
+          return jsonResponse({ error: 'Đường dẫn ảnh phải bắt đầu bằng https:// hoặc http://' }, 400);
+        }
+        const saved = await saveUploadedMediaAsset({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          filename: filename || 'external-image.jpg',
+          url: externalUrl,
+          title: cleanTitle,
+          alt_text: cleanAlt,
+          mime_type: 'image/webp',
+          size_bytes: externalUrl.length,
+          source_type: 'external_url',
+          created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+        });
+        return jsonResponse({ ok: true, asset: saved }, 201);
+      }
+
       const dataUrl = String(body.dataUrl || '').trim();
       const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
       if (!match) {
@@ -3468,12 +3521,10 @@ export async function handleStaticApiFallback(
       }
       const mimeType = match[1].toLowerCase().replace('image/jpg', 'image/jpeg');
       const approxBytes = Math.round((match[2].replace(/\s+/g, '').length * 3) / 4);
-      if (approxBytes <= 0 || approxBytes > 6 * 1024 * 1024) {
-        return jsonResponse({ error: 'Dung lượng ảnh không hợp lệ (tối đa 6MB).' }, 400);
+      if (approxBytes <= 0 || approxBytes > 10 * 1024 * 1024) {
+        return jsonResponse({ error: 'Dung lượng ảnh không hợp lệ (tối đa 10MB).' }, 400);
       }
-      const cleanTitle = String(body.title || filename.replace(/\.[^.]+$/, '') || 'ROAR Media').trim();
-      const cleanAlt = String(body.altText || cleanTitle).trim();
-      const asset = {
+      const saved = await saveUploadedMediaAsset({
         id: Date.now() + Math.floor(Math.random() * 1000),
         filename,
         url: dataUrl,
@@ -3483,36 +3534,20 @@ export async function handleStaticApiFallback(
         size_bytes: approxBytes,
         source_type: 'uploaded',
         created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
-      };
-      if (!Array.isArray(state.uploadedMedia)) state.uploadedMedia = [];
-      state.uploadedMedia.unshift(asset);
-      // Keep storage bounded to prevent localStorage overflow while preserving recent uploads
-      if (state.uploadedMedia.length > 40) {
-        state.uploadedMedia = state.uploadedMedia.slice(0, 40);
-      }
-      writeState(state);
-      return jsonResponse({ ok: true, asset }, 201);
+      });
+      return jsonResponse({ ok: true, asset: saved }, 201);
     }
     if (/^\/api\/admin\/media\/\d+$/.test(pathname) && method === 'PATCH') {
       const id = Number(pathname.split('/').pop());
-      if (!Array.isArray(state.uploadedMedia)) state.uploadedMedia = [];
-      state.uploadedMedia = state.uploadedMedia.map((a) =>
-        a.id === id
-          ? {
-              ...a,
-              title: body.title !== undefined ? String(body.title) : a.title,
-              alt_text: body.altText !== undefined ? String(body.altText) : a.alt_text,
-            }
-          : a
-      );
-      writeState(state);
+      await updateUploadedMediaAsset(id, {
+        title: body.title !== undefined ? String(body.title) : undefined,
+        alt_text: body.altText !== undefined ? String(body.altText) : undefined,
+      });
       return jsonResponse({ ok: true });
     }
     if (/^\/api\/admin\/media\/\d+$/.test(pathname) && method === 'DELETE') {
       const id = Number(pathname.split('/').pop());
-      if (!Array.isArray(state.uploadedMedia)) state.uploadedMedia = [];
-      state.uploadedMedia = state.uploadedMedia.filter((a) => a.id !== id);
-      writeState(state);
+      await deleteUploadedMediaAsset(id);
       return jsonResponse({ ok: true });
     }
     if (pathname === '/api/admin/team' && method === 'GET') {
@@ -4623,61 +4658,8 @@ export async function handleStaticApiFallback(
     }
 
     const score = Math.max(0, Math.floor(Number(body.score || 0)));
-    const scoreGated: GameKey[] = [
-      'harvest',
-      'blockblast',
-      'cubeaway',
-      'candysaga',
-      'fruitninja',
-      'mergecup',
-      'tripletile',
-      'layersort',
-      'baristarush',
-      'woodbolts',
-      'latteart',
-      'roaster',
-      'phinstack',
-      'pinball',
-      'beandash',
-      'wordbrew',
-      'roar2048',
-      'coffeeconnect',
-      'roarfarm',
-      'phindrip',
-      'plinko',
-      'clawmachine',
-      'coffeejam',
-      'beattap',
-      'bubblepop',
-      'brickbreaker',
-      'flappyeagle',
-      'slitherbean',
-      'knifehit',
-      'cutbean',
-      'roarzuma',
-      'roarsurvivor',
-      'roarhelix',
-      'roarminer',
-      'roararcher',
-      'roarmahjong',
-      'roarmotor',
-      'roarchess',
-      'roarfish',
-      'roartower',
-      'roarbilliards',
-      'roarangry',
-      'roarsolitaire',
-      'roarchessmaster',
-      'roartetris',
-      'roardragonrun',
-      'roartienlen',
-      'roarxiangqi',
-      'roarsudoku',
-      'roarmines',
-      'roarairhockey',
-      'roarstackjump',
-    ];
-    if (scoreGated.includes(gameKey) && score < Number(cfg.min_score_to_win || 0)) {
+    const minScoreReq = Number(cfg.min_score_to_win || 0);
+    if (minScoreReq > 0 && score < minScoreReq) {
       state.gamePlays!.unshift({ id: Date.now(), user_id: me.id, game_key: gameKey, play_date: today, used_points: usedPoints, score });
       writeState(state);
       return jsonResponse({

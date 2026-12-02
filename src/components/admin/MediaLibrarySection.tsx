@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Image as ImageIcon, Search, Trash2, Upload } from 'lucide-react';
+import { Cloud, Copy, Image as ImageIcon, Link2, Search, Trash2, Upload } from 'lucide-react';
 import { BUILTIN_MEDIA_ITEMS, resolveMediaUrl } from '../../lib/media';
 import { readAndOptimizeImageFile } from '../../lib/imageUploadHelper';
+import { syncLocalMediaToCloud } from '../../lib/mediaStorage';
+import { getFirebaseAuth, isFirebaseAdminUser, signInWithGoogleSmart } from '../../lib/firebaseClient';
 import { useStore } from '../../context/StoreContext';
 import { useI18n } from '../../i18n/I18nContext';
 import type { MediaAssetRecord } from './MediaPickerModal';
@@ -30,6 +32,15 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
   const [editAlt, setEditAlt] = useState('');
   const [savingMeta, setSavingMeta] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [urlInput, setUrlInput] = useState('');
+  const [urlTitle, setUrlTitle] = useState('');
+  const [showUrlBar, setShowUrlBar] = useState(false);
+  const [syncingCloud, setSyncingCloud] = useState(false);
+
+  const localUnsyncedCount = useMemo(
+    () => mediaAssets.filter((a) => (a as MediaAssetRecord & { cloud_synced?: boolean }).cloud_synced === false).length,
+    [mediaAssets]
+  );
 
   const items = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -79,8 +90,8 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           setErrorMsg(t('Một số tệp không phải hình ảnh và đã bị bỏ qua.', 'Some non-image files were skipped.'));
           continue;
         }
-        if (file.size > 6 * 1024 * 1024) {
-          setErrorMsg(t(`Tệp "${file.name}" vượt quá giới hạn 6MB.`, `File "${file.name}" exceeds 6MB.`));
+        if (file.size > 10 * 1024 * 1024) {
+          setErrorMsg(t(`Tệp "${file.name}" vượt quá giới hạn 10MB.`, `File "${file.name}" exceeds 10MB.`));
           continue;
         }
         const { dataUrl } = await readAndOptimizeImageFile(file);
@@ -104,12 +115,73 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
       }
       if (successCount > 0) {
         await onRefresh();
-        showToast(t(`Đã tải lên ${successCount} hình ảnh mới`, `Uploaded ${successCount} image(s)`));
+        showToast(t(`Đã lưu ${successCount} hình ảnh mới vào Thư viện`, `Saved ${successCount} new image(s) to Library`));
       }
     } catch {
       setErrorMsg(t('Lỗi đọc hoặc nén tệp hình ảnh.', 'Failed to read or process image file.'));
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleAddExternalUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanUrl = urlInput.trim();
+    if (!/^https?:\/\//i.test(cleanUrl)) {
+      setErrorMsg(t('Đường dẫn ảnh phải bắt đầu bằng https:// hoặc http://', 'Image URL must start with https:// or http://'));
+      return;
+    }
+    setErrorMsg('');
+    setUploading(true);
+    try {
+      const cleanTitle = urlTitle.trim() || cleanUrl.split('/').pop()?.split('?')[0] || 'ROAR Media URL';
+      const res = await apiFetch('/api/admin/media', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          externalUrl: cleanUrl,
+          filename: cleanTitle,
+          title: cleanTitle,
+          altText: cleanTitle,
+        }),
+      });
+      if (res.ok) {
+        setUrlInput('');
+        setUrlTitle('');
+        setShowUrlBar(false);
+        await onRefresh();
+        showToast(t('Đã lưu liên kết ảnh vào Thư viện', 'Saved external image URL to Library'));
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setErrorMsg(d.error || t('Không thể lưu liên kết ảnh.', 'Failed to save image URL.'));
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSyncToCloud = async () => {
+    setSyncingCloud(true);
+    setErrorMsg('');
+    try {
+      const auth = getFirebaseAuth();
+      if (!auth.currentUser || !isFirebaseAdminUser(auth.currentUser)) {
+        const signInRes = await signInWithGoogleSmart();
+        if (signInRes.redirected) return;
+        if (!signInRes.user || !isFirebaseAdminUser(signInRes.user)) {
+          showToast(t('Vui lòng đăng nhập tài khoản Google Admin (roarcoffee.vn@gmail.com) để đồng bộ Cloud.', 'Please sign in with Google Admin (roarcoffee.vn@gmail.com) to sync Cloud.'));
+          return;
+        }
+      }
+      const result = await syncLocalMediaToCloud();
+      await onRefresh();
+      showToast(
+        result.synced > 0
+          ? t(`Đã đồng bộ ${result.synced} ảnh lên Cloud roarcoffee.vn`, `Synced ${result.synced} image(s) to Cloud`)
+          : t('Tất cả hình ảnh đã được đồng bộ Cloud', 'All images are synced to Cloud')
+      );
+    } finally {
+      setSyncingCloud(false);
     }
   };
 
@@ -204,13 +276,15 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
                 : t('Tải ảnh mới lên Thư viện', 'Upload New Images')}
             </p>
             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate sm:whitespace-normal">
-              {t('Hỗ trợ PNG, JPG, WEBP, GIF (tối đa 6MB · Tự động tối ưu dung lượng)', 'PNG, JPG, WEBP, GIF up to 6MB · Auto-optimized')}
+              {t('Hỗ trợ PNG, JPG, WEBP, GIF (tối đa 10MB · Tự động tối ưu & lưu bền vững IndexedDB + Cloud)', 'PNG, JPG, WEBP, GIF up to 10MB · Auto-optimized & saved to IndexedDB + Cloud')}
             </p>
           </div>
         </div>
-        <span className="text-center px-3.5 py-2 rounded-lg bg-[#00552B] text-white text-xs font-semibold whitespace-nowrap shrink-0">
-          {t('+ Chọn tệp tải lên', '+ Select Files')}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-center px-3.5 py-2 rounded-lg bg-[#00552B] text-white text-xs font-semibold whitespace-nowrap">
+            {t('+ Chọn tệp tải lên', '+ Select Files')}
+          </span>
+        </div>
         <input
           type="file"
           multiple
@@ -224,6 +298,60 @@ export const MediaLibrarySection: React.FC<MediaLibrarySectionProps> = ({ mediaA
           className="hidden"
         />
       </label>
+
+      {/* Quick Utility Strip: External URL & Cloud Sync */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowUrlBar((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#2C4238] bg-white dark:bg-[#16221D] text-slate-700 dark:text-slate-200 hover:border-[#00552B] font-semibold cursor-pointer"
+          >
+            <Link2 className="w-3.5 h-3.5 text-[#00552B] dark:text-[#6EE7A8]" />
+            {t('Thêm ảnh từ đường dẫn URL', 'Add Image by URL')}
+          </button>
+          {localUnsyncedCount > 0 && (
+            <button
+              type="button"
+              onClick={handleSyncToCloud}
+              disabled={syncingCloud}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 font-semibold hover:bg-amber-100 cursor-pointer disabled:opacity-60"
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              {syncingCloud
+                ? t('Đang đồng bộ Cloud...', 'Syncing Cloud...')
+                : t(`Đồng bộ ${localUnsyncedCount} ảnh lên Cloud roarcoffee.vn`, `Sync ${localUnsyncedCount} image(s) to Cloud`)}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {showUrlBar && (
+        <form onSubmit={handleAddExternalUrl} className="flex flex-col sm:flex-row gap-2 p-3 rounded-xl bg-white dark:bg-[#16221D] border border-slate-200 dark:border-[#2C4238] text-xs">
+          <input
+            type="url"
+            required
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder="https://.../roar-image.jpg"
+            className="flex-1 border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
+          />
+          <input
+            type="text"
+            value={urlTitle}
+            onChange={(e) => setUrlTitle(e.target.value)}
+            placeholder={t('Tiêu đề ảnh (tùy chọn)', 'Title (optional)')}
+            className="sm:w-48 border border-slate-200 dark:border-[#2C4238] rounded-lg px-3 py-2 dark:bg-[#23362E] dark:text-slate-50"
+          />
+          <button
+            type="submit"
+            disabled={uploading}
+            className="px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] text-white font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+          >
+            {t('Lưu vào thư viện', 'Save to Library')}
+          </button>
+        </form>
+      )}
 
       {errorMsg && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-700/60 text-xs text-red-700 dark:text-red-300">{errorMsg}</div>

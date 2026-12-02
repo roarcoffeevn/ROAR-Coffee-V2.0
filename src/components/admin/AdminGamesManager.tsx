@@ -95,6 +95,11 @@ const GAME_LABELS: Record<GameKey, string> = {
   roarmines: 'ROAR Dò Mìn Cao Nguyên · Highland Minesweeper Pro',
   roarairhockey: 'ROAR Khúc Côn Cầu Bàn Neon · Air Hockey Arena',
   roarstackjump: 'ROAR Nhảy Bậc Đỉnh Cao · Highland Sky Jump',
+  roardrift: 'ROAR Cao Tốc Neon 3D · Highland Turbo Drift',
+  roargolf: 'ROAR Golf Hoàng Gia · Highland Mini-Golf Pro',
+  roarpiano: 'ROAR Piano Hoàng Gia · Magic Tiles Concert',
+  roarbowling: 'ROAR Bowling Hoàng Gia 3D · Neon Strike',
+  roarmaze: 'ROAR Mê Cung Săn Hạt Neon · Golden Bean Chaser',
 };
 
 const REWARD_TYPE_LABELS: Record<GameRewardType, string> = {

@@ -57,7 +57,12 @@ export type GameKey =
   | 'roarsudoku'
   | 'roarmines'
   | 'roarairhockey'
-  | 'roarstackjump';
+  | 'roarstackjump'
+  | 'roardrift'
+  | 'roargolf'
+  | 'roarpiano'
+  | 'roarbowling'
+  | 'roarmaze';
 
 export type GameCategoryKey =
   | 'all'
@@ -70,7 +75,9 @@ export type GameCategoryKey =
   | 'lucky';
 
 export const GAME_CATEGORY_MAP: Record<GameKey, Exclude<GameCategoryKey, 'all'>> = {
-  // Hành động & Bắn súng (10)
+  // Hành động & Bắn súng (12)
+  roardrift: 'action',
+  roarmaze: 'action',
   roarstackjump: 'action',
   roardragonrun: 'action',
   roarsurvivor: 'action',
@@ -82,7 +89,10 @@ export const GAME_CATEGORY_MAP: Record<GameKey, Exclude<GameCategoryKey, 'all'>>
   flappyeagle: 'action',
   slitherbean: 'action',
 
-  // Arcade & Thể thao (10)
+  // Arcade & Thể thao (13)
+  roargolf: 'arcade',
+  roarpiano: 'arcade',
+  roarbowling: 'arcade',
   roarairhockey: 'arcade',
   roarbilliards: 'arcade',
   roarmotor: 'arcade',
@@ -204,6 +214,11 @@ export const GAME_URL_SLUGS: Record<GameKey, string> = {
   roarmines: 'roar-minesweeper',
   roarairhockey: 'roar-air-hockey',
   roarstackjump: 'roar-sky-jump',
+  roardrift: 'roar-neon-drift',
+  roargolf: 'roar-highland-golf',
+  roarpiano: 'roar-piano-concert',
+  roarbowling: 'roar-neon-bowling',
+  roarmaze: 'roar-neon-maze',
 };
 
 export function resolveGameKeyFromParam(raw?: string | null): GameKey | null {
@@ -237,8 +252,8 @@ export const GAME_CATEGORIES: Array<{
     labelEn: 'All Games',
     shortVi: 'Tất cả',
     shortEn: 'All',
-    descVi: 'Toàn bộ 53 mini-game săn quà & trang bị ROAR',
-    descEn: 'All 53 ROAR reward & armory mini-games',
+    descVi: 'Toàn bộ 64 mini-game săn quà & trang bị ROAR',
+    descEn: 'All 64 ROAR reward & armory mini-games',
   },
   {
     key: 'action',
@@ -1046,6 +1061,61 @@ export const DEFAULT_GAME_CONFIGS: GameConfigRecord[] = [
     daily_free_plays: 2,
     extra_play_cost_points: 20,
     min_score_to_win: 350,
+    active: 1,
+  },
+  {
+    game_key: 'roardrift',
+    title_vi: 'ROAR Cao Tốc Neon 3D · Highland Turbo Drift',
+    title_en: 'ROAR Highland Neon Drift 3D · Turbo Racer',
+    subtitle_vi: 'Lái siêu xe Emerald GT xuyên đèo Tây Nguyên 3D Neon, vượt sát xe nhận NEAR MISS combo & bật NITRO Espresso phá tốc độ!',
+    subtitle_en: 'Pilot the Emerald GT down 3D neon highland highways, chain Near Miss combos & fire Espresso Nitro boosts!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 650,
+    active: 1,
+  },
+  {
+    game_key: 'roargolf',
+    title_vi: 'ROAR Golf Hoàng Gia · Highland Mini-Golf Pro',
+    title_en: 'ROAR Royal Highland Mini-Golf · 5-Hole Tour',
+    subtitle_vi: 'Chinh phục 5 hố golf sân cỏ cao nguyên với tường bật gỗ gụ, bẫy cát, bệ tăng tốc & cối xay di động để ghi Hole-in-One!',
+    subtitle_en: 'Master 5 scenic highland estate holes with bank walls, boost pads & moving bumpers for Hole-in-One glory!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 500,
+    active: 1,
+  },
+  {
+    game_key: 'roarpiano',
+    title_vi: 'ROAR Piano Hoàng Gia · Magic Tiles Concert',
+    title_en: 'ROAR Royal Piano · Magic Tiles Concert',
+    subtitle_vi: 'Chạm 4 làn phím pha lê (D·F·J·K) tự tay trình diễn 3 bản nhạc Piano du dương, kích hoạt Fever Gold 2X săn quà khủng!',
+    subtitle_en: 'Tap 4 crystal glass lanes (D·F·J·K) to play real polyphonic piano concerts and ignite 2X Fever Gold mode!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 700,
+    active: 1,
+  },
+  {
+    game_key: 'roarbowling',
+    title_vi: 'ROAR Bowling Hoàng Gia 3D · Neon Strike',
+    title_en: 'ROAR Royal Lanes 3D · Hook-Spin Bowling',
+    subtitle_vi: 'Vuốt ném bóng xoáy Hook 3D trên đường băng gỗ gụ viền Neon, tạo hiệu ứng đổ chuỗi 10 pin STRIKE & TURKEY mãn nhãn!',
+    subtitle_en: 'Swipe and hook-spin down glowing walnut 3D lanes with realistic 10-pin chain knockdowns & STRIKE fireworks!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 450,
+    active: 1,
+  },
+  {
+    game_key: 'roarmaze',
+    title_vi: 'ROAR Mê Cung Săn Hạt Neon · Golden Bean Chaser',
+    title_en: 'ROAR Neon Bean Maze · Cyber Arcade Chaser',
+    subtitle_vi: 'Lướt xuyên mê cung ánh sáng thu thập Hạt Vàng, ăn Ngọc Espresso phản công nuốt gọn 4 Thợ Săn Linh Vật!',
+    subtitle_en: 'Dash through glowing neon mazes eating Golden Beans, grab Espresso Orbs to turn the tables on 4 smart hunters!',
+    daily_free_plays: 2,
+    extra_play_cost_points: 20,
+    min_score_to_win: 550,
     active: 1,
   },
 ];
@@ -4931,6 +5001,11 @@ export const DEFAULT_GAME_REWARDS: Omit<GameRewardRecord, 'id'>[] = [
     'roarmines',
     'roarairhockey',
     'roarstackjump',
+    'roardrift',
+    'roargolf',
+    'roarpiano',
+    'roarbowling',
+    'roarmaze',
   ] as const).flatMap((gk) => [
     {
       game_key: gk,

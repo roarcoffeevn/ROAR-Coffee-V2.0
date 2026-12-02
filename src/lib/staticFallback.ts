@@ -427,7 +427,7 @@ export const ROAR_MERCHANDISE_FALLBACK_PRODUCTS: any[] = [
     slug: 'merch-ly-su-roar',
     sku: 'RC-MERCH-MUG-350',
     barcode: '8936192094014',
-    category: 'roasted',
+    category: 'gift_voucher',
     sub_category: 'Quà Tặng Merchandise',
     name_vi: 'Ly Sứ ROAR Heritage 350ml (Viền Vàng Kim)',
     name_en: 'ROAR Heritage Matte Ceramic Mug 350ml',
@@ -469,7 +469,7 @@ export const ROAR_MERCHANDISE_FALLBACK_PRODUCTS: any[] = [
     slug: 'merch-phin-ca-phe-roar',
     sku: 'RC-MERCH-PHIN-01',
     barcode: '8936192094021',
-    category: 'roasted',
+    category: 'gift_voucher',
     sub_category: 'Quà Tặng Merchandise',
     name_vi: 'Phin Cà Phê Nhôm Anodized Cao Cấp ROAR',
     name_en: 'ROAR Anodized Aluminum Vietnamese Phin Filter',
@@ -511,7 +511,7 @@ export const ROAR_MERCHANDISE_FALLBACK_PRODUCTS: any[] = [
     slug: 'merch-binh-giu-nhiet-roar',
     sku: 'RC-MERCH-TRM-500',
     barcode: '8936192094038',
-    category: 'roasted',
+    category: 'gift_voucher',
     sub_category: 'Quà Tặng Merchandise',
     name_vi: 'Bình Giữ Nhiệt ROAR Inox 304 Cao Cấp 500ml',
     name_en: 'ROAR 304 Stainless Insulated Vacuum Bottle 500ml',
@@ -553,7 +553,7 @@ export const ROAR_MERCHANDISE_FALLBACK_PRODUCTS: any[] = [
     slug: 'merch-non-luoi-trai-roar',
     sku: 'RC-MERCH-CAP-01',
     barcode: '8936192094045',
-    category: 'roasted',
+    category: 'gift_voucher',
     sub_category: 'Quà Tặng Merchandise',
     name_vi: 'Nón Lưỡi Trai ROAR COFFEE® Cotton Thêu Nổi',
     name_en: 'ROAR COFFEE® Embroidered Cotton Twill Cap',
@@ -594,7 +594,7 @@ export const ROAR_MERCHANDISE_FALLBACK_PRODUCTS: any[] = [
     slug: 'merch-du-gap-tu-dong-roar',
     sku: 'RC-MERCH-UMB-UV',
     barcode: '8936192094052',
-    category: 'roasted',
+    category: 'gift_voucher',
     sub_category: 'Quà Tặng Merchandise',
     name_vi: 'Dù Gập Tự Động 2 Chiều ROAR Chống Tia UV 50+',
     name_en: 'ROAR Auto-Open/Close UV50+ Folding Umbrella',
@@ -635,7 +635,7 @@ export const ROAR_MERCHANDISE_FALLBACK_PRODUCTS: any[] = [
     slug: 'merch-tui-tote-canvas-roar',
     sku: 'RC-MERCH-TOTE-SET',
     barcode: '8936192094069',
-    category: 'roasted',
+    category: 'gift_voucher',
     sub_category: 'Quà Tặng Merchandise',
     name_vi: 'Túi Tote Canvas ROAR & Bộ Sổ Tay Thưởng Vị',
     name_en: 'ROAR Heavyweight Canvas Tote & Tasting Notebook Set',
@@ -708,11 +708,21 @@ export async function fetchProductsWithFallback(queryParams?: URLSearchParams): 
   };
 
   return mergedRawProducts
+    .map((p) => {
+      const isLegacyGiftOrMerch =
+        p.category === 'roasted' &&
+        (p.sub_category === 'Gift Voucher' ||
+          p.sub_category === 'Quà Tặng Merchandise' ||
+          String(p.slug || '').startsWith('gift-voucher-') ||
+          String(p.slug || '').startsWith('merch-'));
+      return isLegacyGiftOrMerch ? { ...p, category: 'gift_voucher' } : p;
+    })
     .filter((p) => p.status !== 'draft')
     .filter((p) => {
       if (!normalizedCategory || normalizedCategory === 'all') return true;
       if (normalizedCategory === 'gift_voucher') {
         return (
+          p.category === 'gift_voucher' ||
           p.sub_category === 'Gift Voucher' ||
           p.sub_category === 'Quà Tặng Merchandise' ||
           String(p.slug || '').startsWith('gift-voucher-') ||

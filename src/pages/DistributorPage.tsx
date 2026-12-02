@@ -178,6 +178,29 @@ export const DistributorPage: React.FC = () => {
       }
       const refCode = `DL-${String(d.inquiryId || d.id || Date.now()).slice(-6)}`;
       setSubmittedRef(refCode);
+      try {
+        const cacheKey = 'roar_distributor_portal_cache_v1';
+        const prev = JSON.parse(window.localStorage.getItem(cacheKey) || '[]');
+        const list = Array.isArray(prev) ? prev : [];
+        list.unshift({
+          refCode,
+          fullName: fullName.trim(),
+          companyName: companyName.trim() || fullName.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          province: province.trim(),
+          tierKey: selectedTier,
+          tierNameVi: tierObj.nameVi,
+          tierNameEn: tierObj.nameEn,
+          monthlyKg: Number(monthlyKg) || 50,
+          salesChannel,
+          status: 'new',
+          createdAt: new Date().toISOString(),
+        });
+        window.localStorage.setItem(cacheKey, JSON.stringify(list.slice(0, 30)));
+      } catch {
+        // ignore storage quota errors
+      }
       fireAdminNotify({
         eventType: 'inquiry',
         reference: refCode,
@@ -222,6 +245,13 @@ export const DistributorPage: React.FC = () => {
                 <Send className="w-4 h-4" />
                 <span>{t('Đăng ký mở Đại lý ngay', 'Apply as Distributor')}</span>
               </a>
+              <Link
+                to={localePath('/cong-dai-ly')}
+                className="px-4 py-2.5 rounded-lg bg-white/12 hover:bg-white/22 border border-[#C6A667]/45 text-[#F8F5EF] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <Store className="w-4 h-4 text-[#C6A667]" />
+                <span>{t('Cổng Đại Lý & Tra Cứu Hồ Sơ', 'Distributor Portal & Lookup')}</span>
+              </Link>
               <Link
                 to={localePath('/du-toan-quan-cafe')}
                 className="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[#F8F5EF] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"

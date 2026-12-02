@@ -901,6 +901,35 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCmsMediaAsset(data, assetId) {
+      return data.keys().hasAll([
+          'assetId', 'numericId', 'filename', 'url', 'title', 'altText',
+          'mimeType', 'sizeBytes', 'sourceType', 'isPublic', 'uploadedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'assetId', 'numericId', 'filename', 'url', 'title', 'altText',
+          'mimeType', 'sizeBytes', 'sourceType', 'isPublic', 'uploadedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.assetId) &&
+        data.assetId == assetId &&
+        data.assetId.size() >= 6 &&
+        data.assetId.size() <= 64 &&
+        isValidInt(data.numericId, 1, 9999999999999) &&
+        isValidString(data.filename, 1, 120) &&
+        isValidString(data.url, 10, 480000) &&
+        isValidString(data.title, 1, 140) &&
+        isValidString(data.altText, 0, 200) &&
+        data.mimeType in ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] &&
+        isValidInt(data.sizeBytes, 1, 6291456) &&
+        data.sourceType in ['uploaded', 'external_url'] &&
+        data.isPublic is bool &&
+        isValidId(data.uploadedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // --- Collection: /users/{userId} (Owner-Isolated & Admin-Managed) ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -1839,6 +1868,33 @@ service cloud.firestore {
         ]);
 
       allow delete: if isVerified() && isValidHex64(vaultKey) && isAdmin();
+    }
+
+    // --- Collection: /cms_media_assets/{assetId} (Admin-Managed CMS Media Library) ---
+    match /cms_media_assets/{assetId} {
+      allow get: if isValidId(assetId) && ((resource != null && existing().isPublic == true) || isAdmin());
+      allow list: if (resource.data.isPublic == true && request.query.limit <= 60) || (isAdmin() && request.query.limit <= 100);
+
+      allow create: if isVerified() &&
+        isValidId(assetId) &&
+        isValidCmsMediaAsset(incoming(), assetId) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerified() &&
+        isValidId(assetId) &&
+        isValidCmsMediaAsset(incoming(), assetId) &&
+        incoming().assetId == existing().assetId &&
+        incoming().numericId == existing().numericId &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'altText', 'isPublic', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(assetId) && isAdmin();
     }
   }
 }

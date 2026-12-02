@@ -1,4 +1,5 @@
 import type { Product } from '../../context/StoreContext';
+import { isGiftOrVoucherOrMerchProduct } from './merchandiseDossiers';
 
 export type FlavorFamilyKey = 'bold' | 'balanced' | 'aromatic' | 'espresso';
 export type BrewMethodKey = 'phin' | 'espresso' | 'v60' | 'moka' | 'coldbrew';
@@ -1597,7 +1598,7 @@ export function getRoastedGuidelineForProduct(
   product: Product | null | undefined
 ): RoastedGuidelineProfile | null {
   if (!product) return null;
-  if (product.sub_category === 'Gift Voucher' || product.slug.startsWith('gift-voucher-')) {
+  if (isGiftOrVoucherOrMerchProduct(product)) {
     return null;
   }
 

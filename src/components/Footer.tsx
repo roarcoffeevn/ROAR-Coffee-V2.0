@@ -267,6 +267,11 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
+              <Link to={localePath('/promotions')} className="hover:text-white text-[#C6A667] font-medium">
+                {t('Ưu đãi & Khuyến mãi (Promotions)', 'Promotions & Vouchers')}
+              </Link>
+            </li>
+            <li>
               <Link to={localePath('/play')} className="hover:text-white text-[#C6A667] font-medium">
                 {t('ROAR Play & Win (Nhận Quà)', 'ROAR Play & Win (Gifts)')}
               </Link>
@@ -283,6 +288,11 @@ export const Footer: React.FC = () => {
             <li>
               <Link to={localePath('/dai-ly')} className="hover:text-white text-[#C6A667] font-medium">
                 {t('Đăng ký Đại lý Phân phối', 'Become a Distributor')}
+              </Link>
+            </li>
+            <li>
+              <Link to={localePath('/cong-dai-ly')} className="hover:text-white">
+                {t('Cổng Đại Lý & Tra Cứu Hồ Sơ', 'Distributor Self-Service Portal')}
               </Link>
             </li>
             <li>

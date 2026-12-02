@@ -60,6 +60,7 @@ const AffiliateMiniShopPage = lazyNamedWithRetry(() => import('./pages/Affiliate
 const QuickOrderPage = lazyNamedWithRetry(() => import('./pages/QuickOrderPage'), 'QuickOrderPage');
 const CafeCalculatorPage = lazyNamedWithRetry(() => import('./pages/CafeCalculatorPage'), 'CafeCalculatorPage');
 const DistributorPage = lazyNamedWithRetry(() => import('./pages/DistributorPage'), 'DistributorPage');
+const DistributorPortalPage = lazyNamedWithRetry(() => import('./pages/DistributorPortalPage'), 'DistributorPortalPage');
 
 function RouteLoadingFallback() {
   return (
@@ -283,6 +284,8 @@ function renderPublicRoutes() {
     <Route path="partners" element={<PartnersPage />} />
     <Route path="dai-ly" element={<DistributorPage />} />
     <Route path="distributor" element={<DistributorPage />} />
+    <Route path="cong-dai-ly" element={<DistributorPortalPage />} />
+    <Route path="distributor-portal" element={<DistributorPortalPage />} />
     <Route path="oem-export" element={<OemExportPage />} />
     <Route path="gia-thi-truong" element={<MarketPricesPage />} />
     <Route path="market-prices" element={<MarketPricesPage />} />

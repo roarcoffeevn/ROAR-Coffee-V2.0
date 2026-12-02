@@ -76,6 +76,11 @@ const SHORT_GAME_LABELS: Record<GameKey, string> = {
   roarmines: 'ROAR Dò Mìn Cao Nguyên',
   roarairhockey: 'ROAR Khúc Côn Cầu Neon',
   roarstackjump: 'ROAR Nhảy Bậc Đỉnh Cao',
+  roardrift: 'ROAR Cao Tốc Neon 3D',
+  roargolf: 'ROAR Golf Hoàng Gia',
+  roarpiano: 'ROAR Piano Hoàng Gia',
+  roarbowling: 'ROAR Bowling 3D',
+  roarmaze: 'ROAR Mê Cung Neon',
 };
 
 const REWARD_BAR_COLORS = ['#00552B', '#C6A667', '#16A34A', '#0284C7', '#9333EA'];

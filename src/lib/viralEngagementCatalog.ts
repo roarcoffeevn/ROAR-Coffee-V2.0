@@ -56,10 +56,11 @@ export const WEEKLY_FEATURED_GAMES: Array<{
   titleEn: string;
   bonusMultiplier: number;
 }> = [
-  { gameKey: 'roartienlen', titleVi: 'ROAR Tiến Lên Miền Nam', titleEn: 'ROAR Thirteen Cards', bonusMultiplier: 1.5 },
-  { gameKey: 'roarairhockey', titleVi: 'ROAR Khúc Côn Cầu Neon', titleEn: 'ROAR Neon Air Hockey', bonusMultiplier: 1.5 },
-  { gameKey: 'roarstackjump', titleVi: 'ROAR Nhảy Bậc Đỉnh Cao', titleEn: 'ROAR Highland Sky Jump', bonusMultiplier: 1.5 },
-  { gameKey: 'roarxiangqi', titleVi: 'ROAR Cờ Tướng Hoàng Kim', titleEn: 'ROAR Imperial Xiangqi', bonusMultiplier: 1.3 },
+  { gameKey: 'roardrift', titleVi: 'ROAR Cao Tốc Neon 3D', titleEn: 'ROAR Neon Drift 3D', bonusMultiplier: 2.0 },
+  { gameKey: 'roarpiano', titleVi: 'ROAR Piano Hoàng Gia', titleEn: 'ROAR Royal Piano', bonusMultiplier: 1.8 },
+  { gameKey: 'roargolf', titleVi: 'ROAR Golf Hoàng Gia', titleEn: 'ROAR Mini-Golf Pro', bonusMultiplier: 1.6 },
+  { gameKey: 'roarbowling', titleVi: 'ROAR Bowling 3D', titleEn: 'ROAR Royal Bowling 3D', bonusMultiplier: 1.6 },
+  { gameKey: 'roarmaze', titleVi: 'ROAR Mê Cung Neon', titleEn: 'ROAR Neon Maze', bonusMultiplier: 1.5 },
 ];
 
 export const WEEKLY_TOURNAMENT_PRIZES = [
