@@ -230,6 +230,9 @@ export const CafeChillPlayer: React.FC = () => {
   const focusSs = String(focusSecLeft % 60).padStart(2, '0');
   const activeMood = MOOD_DRINK_CARDS[moodIdx % MOOD_DRINK_CARDS.length];
 
+  // Keep bottom-left clean unless expanded, playing audio, or running Pomodoro timer
+  if (!expanded && !playing && !focusRunning) return null;
+
   return (
     <div
       className={`fixed ${
@@ -238,7 +241,7 @@ export const CafeChillPlayer: React.FC = () => {
           : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))]'
       } lg:bottom-6 left-4 sm:left-5 ${
         expanded ? 'z-[55]' : 'z-[42]'
-      } ${isGameRoute ? 'hidden lg:block' : expanded ? 'block' : 'hidden lg:block'}`}
+      }`}
     >
       {expanded && (
         <div

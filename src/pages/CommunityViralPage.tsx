@@ -286,7 +286,7 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
             </button>
 
             {/* Desktop: 4 Quick Featured Tabs (+ active tab if outside featured) */}
-            <div className="hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="hidden md:flex flex-wrap items-center gap-1">
               {quickTabs.map((tab) => (
                 <button
                   key={tab.id}

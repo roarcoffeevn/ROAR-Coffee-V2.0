@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Gamepad2, Gift, Minus, Plus, Share2, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Gamepad2, Gift, Minus, Plus, Share2, ShoppingBag, Sparkles, Tag, Trash2, Truck, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
 import { localizeVariantLabel } from '../lib/i18nHelpers';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { buildShareCartUrl } from '../lib/memberPreferences';
+import { DAILY_QUEST_REWARD_CODE, getDailyQuestState } from '../lib/dailyQuestEngine';
 
 const TIER1_FREESHIP_VND = 350000;
 const TIER2_PHIN_VND = 650000;
@@ -45,6 +46,13 @@ export const CartDrawer: React.FC = () => {
   });
   const [giftCardNote, setGiftCardNote] = useState('');
   const [giftNoteEditorOpen, setGiftNoteEditorOpen] = useState(false);
+  const upsellStripRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollUpsell = (dir: -1 | 1) => {
+    const el = upsellStripRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 210, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     if (!cartOpen) return;
@@ -123,22 +131,36 @@ export const CartDrawer: React.FC = () => {
 
   const quickVoucherOptions = useMemo(() => {
     const items: Array<{ code: string; label: string; isGame: boolean }> = [];
+    const seen = new Set<string>();
+    const pushUnique = (item: { code: string; label: string; isGame: boolean }) => {
+      if (seen.has(item.code)) return;
+      seen.add(item.code);
+      items.push(item);
+    };
+    const quest = getDailyQuestState();
+    if (quest.claimed) {
+      pushUnique({
+        code: DAILY_QUEST_REWARD_CODE,
+        label: t(`${DAILY_QUEST_REWARD_CODE} · Quà Nhiệm vụ -10%`, `${DAILY_QUEST_REWARD_CODE} · Quest -10%`),
+        isGame: true,
+      });
+    }
     for (const c of activeGameClaims) {
       if (!c.promo_code) continue;
-      items.push({
+      pushUnique({
         code: c.promo_code,
         label: `${c.promo_code} · ${lang === 'en' ? c.reward_label_en : c.reward_label_vi}`,
         isGame: true,
       });
     }
     if (cartSubtotalVnd >= 400000) {
-      items.push({ code: 'ROARCOMBO12', label: 'ROARCOMBO12 · -12%', isGame: false });
+      pushUnique({ code: 'ROARCOMBO12', label: 'ROARCOMBO12 · -12%', isGame: false });
     }
     if (cartSubtotalVnd >= 300000) {
-      items.push({ code: 'ROARWELCOME10', label: 'ROARWELCOME10 · -10%', isGame: false });
+      pushUnique({ code: 'ROARWELCOME10', label: 'ROARWELCOME10 · -10%', isGame: false });
     }
-    return items.slice(0, 4);
-  }, [activeGameClaims, cartSubtotalVnd, lang]);
+    return items.slice(0, 5);
+  }, [activeGameClaims, cartSubtotalVnd, lang, t]);
 
   const availablePoints = user?.points?.available || 0;
   const maxRedeemPts = user && availablePoints > 0 && cartSubtotalVnd > 0
@@ -349,18 +371,43 @@ export const CartDrawer: React.FC = () => {
           {upsellPicks.length > 0 && (
             <div className="pt-2 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA]">
-                  {freeShipRemaining > 0
-                    ? t('Bù đơn nhanh để đạt Freeship', 'Add-ons to unlock Free Shipping')
-                    : t('Thường được mua kèm', 'Frequently Paired With')}
+                <p className="text-xs font-bold text-[#202020] dark:text-[#F1EFEA] inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#C6A667] shrink-0" />
+                  <span>
+                    {freeShipRemaining > 0
+                      ? t('Bù đơn nhanh để đạt Freeship', 'Add-ons to unlock Free Shipping')
+                      : t('Thường được mua kèm', 'Frequently Paired With')}
+                  </span>
                 </p>
-                <Link
-                  to={localePath('/shop')}
-                  onClick={() => setCartOpen(false)}
-                  className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
-                >
-                  {t('Xem thêm', 'More')}
-                </Link>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {upsellPicks.length > 1 && (
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => scrollUpsell(-1)}
+                        aria-label={t('Xem sản phẩm trước', 'Previous add-ons')}
+                        className="w-6 h-6 rounded-md border border-[#202020]/12 dark:border-white/15 bg-white dark:bg-[#16221C] flex items-center justify-center text-[#202020]/70 dark:text-[#F1EFEA]/75 hover:border-[#00552B] hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollUpsell(1)}
+                        aria-label={t('Xem sản phẩm tiếp', 'Next add-ons')}
+                        className="w-6 h-6 rounded-md border border-[#202020]/12 dark:border-white/15 bg-white dark:bg-[#16221C] flex items-center justify-center text-[#202020]/70 dark:text-[#F1EFEA]/75 hover:border-[#00552B] hover:text-[#00552B] dark:hover:text-[#C6A667] transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <Link
+                    to={localePath('/shop')}
+                    onClick={() => setCartOpen(false)}
+                    className="text-[11px] font-semibold text-[#00552B] dark:text-[#C6A667] hover:underline whitespace-nowrap"
+                  >
+                    {t('Xem thêm', 'More')}
+                  </Link>
+                </div>
               </div>
               {phinTierRemaining === 0 && cart.length > 0 && (
                 <div className="space-y-1.5">
@@ -391,7 +438,15 @@ export const CartDrawer: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+              <div
+                ref={upsellStripRef}
+                onWheel={(e) => {
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && upsellStripRef.current) {
+                    upsellStripRef.current.scrollLeft += e.deltaY;
+                  }
+                }}
+                className="flex items-stretch gap-2.5 overflow-x-auto pb-1 no-scrollbar scroll-smooth"
+              >
                 {upsellPicks.map((p) => {
                   const firstVar = p.variants?.[0];
                   const priceVnd = firstVar?.priceVnd || p.price_vnd;
@@ -482,7 +537,7 @@ export const CartDrawer: React.FC = () => {
               </div>
 
               {quickVoucherOptions.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {quickVoucherOptions.map((opt) => {
                     const active = pendingVoucherCode === opt.code;
                     return (

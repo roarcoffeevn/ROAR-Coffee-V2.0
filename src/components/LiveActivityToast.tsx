@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Gamepad2, ShoppingBag, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
+import { roarCafeAudio } from './RoarCafeAudioEngine';
 
 interface ActivityEvent {
   id: string;
@@ -61,6 +62,12 @@ export const LiveActivityToast: React.FC = () => {
   const [events, setEvents] = useState<ActivityEvent[]>(CURATED_STORE_ACTIVITY);
   const [visible, setVisible] = useState(false);
   const [index, setIndex] = useState(0);
+  const [chillActive, setChillActive] = useState(false);
+
+  useEffect(() => {
+    const unsub = roarCafeAudio.subscribe((st) => setChillActive(st.playing));
+    return unsub;
+  }, []);
 
   useEffect(() => {
     fetch('/api/games')
@@ -141,7 +148,9 @@ export const LiveActivityToast: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="hidden sm:flex fixed bottom-[12rem] lg:bottom-[8.75rem] left-4 sm:left-5 z-30 max-w-[315px] bg-white/95 dark:bg-[#16221C]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 rounded-xl shadow-lg p-3 items-start gap-2.5 transition-all duration-200"
+      className={`hidden sm:flex fixed left-4 sm:left-5 z-30 max-w-[315px] bg-white/95 dark:bg-[#16221C]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 rounded-xl shadow-lg p-3 items-start gap-2.5 transition-all duration-200 ${
+        chillActive ? 'bottom-32 lg:bottom-20' : 'bottom-20 lg:bottom-5'
+      }`}
     >
       <div className="w-8 h-8 rounded-lg bg-[#00552B]/10 dark:bg-[#C6A667]/15 text-[#00552B] dark:text-[#C6A667] flex items-center justify-center shrink-0 mt-0.5">
         {current.kind === 'game' ? <Gamepad2 className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}

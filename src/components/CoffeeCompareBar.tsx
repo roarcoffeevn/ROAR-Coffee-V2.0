@@ -1,14 +1,23 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Scale, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Award, Scale, ShoppingBag, Sparkles, Trash2, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { useCompareProducts } from '../lib/compareStore';
 import { MediaImage } from './MediaImage';
+import { isGiftOrVoucherOrMerchProduct } from '../lib/dossiers/merchandiseDossiers';
+import { completeQuestStep } from '../lib/dailyQuestEngine';
+
+const COMPARE_SERIES_COLORS = [
+  { stroke: '#00552B', fill: 'rgba(0, 85, 43, 0.24)', dot: '#00552B', badge: 'bg-[#00552B]' },
+  { stroke: '#C6A667', fill: 'rgba(198, 166, 103, 0.26)', dot: '#C6A667', badge: 'bg-[#C6A667]' },
+  { stroke: '#D97706', fill: 'rgba(217, 119, 6, 0.22)', dot: '#D97706', badge: 'bg-[#D97706]' },
+];
 
 function deriveSensoryScores(p: Product) {
   const text = `${p.name_vi} ${p.coffee_type} ${p.roast_profile_vi} ${p.tasting_notes_vi} ${p.processing_method}`.toLowerCase();
   const isRobusta = text.includes('robusta') || text.includes('culi') || text.includes('phin') || text.includes('đậm');
+  const isCuli = text.includes('culi');
   const isArabica = text.includes('arabica') || text.includes('cầu đất') || text.includes('sơn la') || text.includes('hoa');
   const isHoney = text.includes('honey') || text.includes('mật ong') || text.includes('natural');
   const isDark = text.includes('dark') || text.includes('đậm');
@@ -18,11 +27,12 @@ function deriveSensoryScores(p: Product) {
     aroma: isArabica ? 92 : isHoney ? 86 : 80,
     acidity: isArabica ? 82 : isRobusta ? 32 : 54,
     sweetness: isHoney ? 90 : isArabica ? 84 : 74,
+    caffeine: isCuli ? 96 : isRobusta ? 90 : isArabica ? 56 : 74,
   };
 }
 
 function estimateCostPerCupVnd(p: Product): number | null {
-  if (p.category === 'pepper' || p.sub_category === 'Gift Voucher') return null;
+  if (p.category === 'pepper' || isGiftOrVoucherOrMerchProduct(p)) return null;
   if (p.category === 'roasted_beans' || (p.pricing_tiers && p.pricing_tiers.length > 0)) {
     return Math.round((p.price_vnd / 1000) * 20);
   }
@@ -35,6 +45,153 @@ function estimateCostPerCupVnd(p: Product): number | null {
   if (p.category === 'instant') return Math.round(basePrice / 16);
   return Math.round((basePrice / 250) * 20);
 }
+
+const CompareRadarChart: React.FC<{
+  items: Product[];
+  hoveredSlug: string | null;
+  onHover: (slug: string | null) => void;
+}> = ({ items, hoveredSlug, onHover }) => {
+  const { lang, t } = useI18n();
+  const axes = [
+    { key: 'body' as const, label: t('Độ đậm', 'Body') },
+    { key: 'aroma' as const, label: t('Hương thơm', 'Aroma') },
+    { key: 'sweetness' as const, label: t('Hậu ngọt', 'Sweet') },
+    { key: 'acidity' as const, label: t('Chua thanh', 'Acidity') },
+    { key: 'caffeine' as const, label: 'Caffeine' },
+  ];
+
+  const cx = 140;
+  const cy = 114;
+  const maxR = 76;
+
+  const pointFor = (axisIdx: number, pct: number) => {
+    const angle = -Math.PI / 2 + (axisIdx * 2 * Math.PI) / axes.length;
+    const r = (pct / 100) * maxR;
+    return {
+      x: cx + Math.cos(angle) * r,
+      y: cy + Math.sin(angle) * r,
+    };
+  };
+
+  const rings = [25, 50, 75, 100];
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <svg
+        viewBox="0 0 280 228"
+        className="w-full max-w-[270px] h-auto select-none"
+        role="img"
+        aria-label={t('Biểu đồ Radar đối chiếu 5 chỉ số hương vị', '5-axis Flavor Comparison Radar Chart')}
+      >
+        {rings.map((ring) => {
+          const pts = axes.map((_, i) => {
+            const pt = pointFor(i, ring);
+            return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+          });
+          return (
+            <polygon
+              key={ring}
+              points={pts.join(' ')}
+              fill="none"
+              stroke="currentColor"
+              className="text-[#202020]/12 dark:text-white/15"
+              strokeWidth={ring === 100 ? 1.2 : 0.8}
+              strokeDasharray={ring === 100 ? undefined : '2 2'}
+            />
+          );
+        })}
+
+        {axes.map((ax, i) => {
+          const edge = pointFor(i, 100);
+          const lbl = pointFor(i, 122);
+          return (
+            <g key={ax.key}>
+              <line
+                x1={cx}
+                y1={cy}
+                x2={edge.x}
+                y2={edge.y}
+                stroke="currentColor"
+                className="text-[#202020]/12 dark:text-white/15"
+                strokeWidth="0.9"
+              />
+              <text
+                x={lbl.x}
+                y={lbl.y}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                className="fill-[#202020]/75 dark:fill-[#F1EFEA]/80 text-[10px] font-semibold"
+              >
+                {ax.label}
+              </text>
+            </g>
+          );
+        })}
+
+        {items.map((p, idx) => {
+          const scores = deriveSensoryScores(p);
+          const color = COMPARE_SERIES_COLORS[idx % COMPARE_SERIES_COLORS.length];
+          const isDimmed = hoveredSlug !== null && hoveredSlug !== p.slug;
+          const pts = axes.map((ax, i) => pointFor(i, scores[ax.key]));
+          const polyStr = pts.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+          return (
+            <g
+              key={p.slug}
+              className="transition-opacity duration-200 cursor-pointer"
+              style={{ opacity: isDimmed ? 0.22 : 1 }}
+              onMouseEnter={() => onHover(p.slug)}
+              onMouseLeave={() => onHover(null)}
+            >
+              <polygon
+                points={polyStr}
+                fill={color.fill}
+                stroke={color.stroke}
+                strokeWidth={hoveredSlug === p.slug ? 2.6 : 1.9}
+                strokeLinejoin="round"
+              />
+              {pts.map((pt, ptIdx) => (
+                <circle
+                  key={`${p.slug}-${ptIdx}`}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={hoveredSlug === p.slug ? 3.5 : 2.6}
+                  fill={color.dot}
+                  stroke="#FFFFFF"
+                  strokeWidth="1"
+                />
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Interactive Hover Legend */}
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        {items.map((p, idx) => {
+          const color = COMPARE_SERIES_COLORS[idx % COMPARE_SERIES_COLORS.length];
+          const active = hoveredSlug === p.slug;
+          return (
+            <button
+              key={p.slug}
+              type="button"
+              onMouseEnter={() => onHover(p.slug)}
+              onMouseLeave={() => onHover(null)}
+              onClick={() => onHover(active ? null : p.slug)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                active
+                  ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B]/10 dark:bg-[#C6A667]/20 text-[#202020] dark:text-white'
+                  : 'border-[#202020]/10 dark:border-white/12 bg-white dark:bg-[#16221C] text-[#202020]/75 dark:text-[#F1EFEA]/80'
+              }`}
+            >
+              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${color.badge}`} />
+              <span className="max-w-[140px] truncate">{lang === 'vi' ? p.name_vi : p.name_en}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 export const CoffeeCompareButton: React.FC<{ product: Product; compact?: boolean }> = ({ product, compact = false }) => {
   const { t } = useI18n();
@@ -78,6 +235,21 @@ export const CoffeeCompareDock: React.FC = () => {
   const { addToCart, formatPrice, showToast } = useStore();
   const { items, maxItems, remove, clear } = useCompareProducts();
   const [modalOpen, setModalOpen] = useState(false);
+  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+
+  const verdict = useMemo(() => {
+    if (items.length < 2) return null;
+    const scored = items.map((p) => ({
+      p,
+      s: deriveSensoryScores(p),
+      cost: estimateCostPerCupVnd(p),
+    }));
+    const boldest = [...scored].sort((a, b) => b.s.body + b.s.caffeine - (a.s.body + a.s.caffeine))[0];
+    const sweetestAroma = [...scored].sort((a, b) => b.s.aroma + b.s.sweetness - (a.s.aroma + a.s.sweetness))[0];
+    const withCost = scored.filter((x) => x.cost !== null);
+    const bestValue = withCost.length >= 2 ? [...withCost].sort((a, b) => (a.cost || 0) - (b.cost || 0))[0] : null;
+    return { boldest, sweetestAroma, bestValue };
+  }, [items]);
 
   if (items.length === 0) return null;
 
@@ -146,10 +318,13 @@ export const CoffeeCompareDock: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setModalOpen(true);
+              completeQuestStep('compare_or_community');
+            }}
             className="px-3.5 py-1.5 rounded-lg bg-[#C6A667] hover:bg-[#d7b97b] text-[#111111] text-xs font-bold cursor-pointer whitespace-nowrap"
           >
-            {t('So sánh ngay', 'Compare Now')}
+            {t('So sánh Radar', 'Compare Radar')}
           </button>
         </div>
       </div>
@@ -182,22 +357,101 @@ export const CoffeeCompareDock: React.FC = () => {
               </button>
             </div>
 
-            <div className="overflow-auto p-5">
+            <div className="overflow-auto p-5 space-y-5">
+              {/* Interactive 5-Axis Overlay Radar + Auto Taste Verdict */}
+              {items.length >= 2 && (
+                <div className="rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                  <div className="lg:col-span-5">
+                    <CompareRadarChart items={items} hoveredSlug={hoveredSlug} onHover={setHoveredSlug} />
+                  </div>
+                  <div className="lg:col-span-7 space-y-3">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#00552B] dark:text-[#C6A667]">
+                      <Sparkles className="w-4 h-4" />
+                      <span>{t('Gợi ý chọn nhanh theo gu từ biểu đồ Radar', 'Smart Radar Recommendation')}</span>
+                    </div>
+                    {verdict && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/8 dark:border-white/10 p-3 space-y-1">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#00552B] dark:text-[#C6A667] font-bold inline-flex items-center gap-1">
+                            <Award className="w-3 h-3" />
+                            {t('Đậm đà & Tỉnh táo nhất', 'Boldest & Highest Caffeine')}
+                          </span>
+                          <p className="font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                            {lang === 'vi' ? verdict.boldest.p.name_vi : verdict.boldest.p.name_en}
+                          </p>
+                          <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                            {t(
+                              `Body ${verdict.boldest.s.body}/100 · Caffeine ${verdict.boldest.s.caffeine}/100`,
+                              `Body ${verdict.boldest.s.body}/100 · Caffeine ${verdict.boldest.s.caffeine}/100`
+                            )}
+                          </p>
+                        </div>
+
+                        <div className="rounded-lg bg-white dark:bg-[#16221C] border border-[#202020]/8 dark:border-white/10 p-3 space-y-1">
+                          <span className="text-[10px] font-mono uppercase tracking-wider text-[#C6A667] font-bold inline-flex items-center gap-1">
+                            <Sparkles className="w-3 h-3" />
+                            {t('Thơm thanh & Hậu ngọt nhất', 'Most Aromatic & Sweet')}
+                          </span>
+                          <p className="font-bold text-[#202020] dark:text-[#F1EFEA] truncate">
+                            {lang === 'vi' ? verdict.sweetestAroma.p.name_vi : verdict.sweetestAroma.p.name_en}
+                          </p>
+                          <p className="text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                            {t(
+                              `Hương ${verdict.sweetestAroma.s.aroma}/100 · Ngọt ${verdict.sweetestAroma.s.sweetness}/100`,
+                              `Aroma ${verdict.sweetestAroma.s.aroma}/100 · Sweet ${verdict.sweetestAroma.s.sweetness}/100`
+                            )}
+                          </p>
+                        </div>
+
+                        {verdict.bestValue && verdict.bestValue.cost !== null && (
+                          <div className="sm:col-span-2 rounded-lg bg-[#00552B]/8 dark:bg-[#00552B]/25 border border-[#00552B]/20 dark:border-[#C6A667]/30 px-3 py-2 flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-[#003D25] dark:text-[#F3D79B]">
+                              {t('Tối ưu chi phí mỗi ly (20g):', 'Best Value per Cup (20g):')}{' '}
+                              <strong className="font-bold">
+                                {lang === 'vi' ? verdict.bestValue.p.name_vi : verdict.bestValue.p.name_en}
+                              </strong>
+                            </span>
+                            <span className="font-mono text-xs font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums shrink-0">
+                              ≈ {formatPrice(verdict.bestValue.cost)}/{t('ly', 'cup')}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <p className="text-[11px] text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                      {t(
+                        'Rê chuột hoặc chạm vào tên sản phẩm bên biểu đồ để làm nổi bật từng lớp hương vị.',
+                        'Hover or tap a product badge below the radar to isolate its flavor polygon.'
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <div
                 className="grid gap-4"
                 style={{ gridTemplateColumns: `repeat(${items.length}, minmax(230px, 1fr))` }}
               >
-                {items.map((p) => {
+                {items.map((p, idx) => {
                   const sensory = deriveSensoryScores(p);
                   const costCup = estimateCostPerCupVnd(p);
+                  const seriesColor = COMPARE_SERIES_COLORS[idx % COMPARE_SERIES_COLORS.length];
+                  const isHighlighted = hoveredSlug === p.slug;
                   return (
                     <div
                       key={p.slug}
-                      className="rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512] p-4 flex flex-col justify-between gap-4"
+                      onMouseEnter={() => setHoveredSlug(p.slug)}
+                      onMouseLeave={() => setHoveredSlug(null)}
+                      className={`rounded-xl border p-4 flex flex-col justify-between gap-4 transition-all ${
+                        isHighlighted
+                          ? 'border-[#00552B] dark:border-[#C6A667] ring-1 ring-[#00552B]/25 dark:ring-[#C6A667]/30 bg-white dark:bg-[#16221C]'
+                          : 'border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF] dark:bg-[#0E1512]'
+                      }`}
                     >
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-mono text-[10px] font-bold text-[#00552B] dark:text-[#C6A667]">
+                          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#00552B] dark:text-[#C6A667]">
+                            <span className={`w-2 h-2 rounded-full ${seriesColor.badge}`} />
                             {p.sku}
                           </span>
                           <button
@@ -249,8 +503,9 @@ export const CoffeeCompareDock: React.FC = () => {
                           {[
                             { label: t('Độ đậm (Body)', 'Body'), val: sensory.body },
                             { label: t('Hương thơm', 'Aroma'), val: sensory.aroma },
-                            { label: t('Độ chua thanh', 'Acidity'), val: sensory.acidity },
                             { label: t('Hậu vị ngọt', 'Sweetness'), val: sensory.sweetness },
+                            { label: t('Độ chua thanh', 'Acidity'), val: sensory.acidity },
+                            { label: 'Caffeine', val: sensory.caffeine },
                           ].map((m) => (
                             <div key={m.label} className="space-y-0.5">
                               <div className="flex justify-between text-[11px]">
@@ -259,8 +514,8 @@ export const CoffeeCompareDock: React.FC = () => {
                               </div>
                               <div className="h-1.5 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
                                 <div
-                                  className="h-full rounded-full bg-[#00552B] dark:bg-[#C6A667]"
-                                  style={{ width: `${m.val}%` }}
+                                  className="h-full rounded-full transition-all duration-300"
+                                  style={{ width: `${m.val}%`, backgroundColor: seriesColor.stroke }}
                                 />
                               </div>
                             </div>

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, BellOff, CheckCircle2, Flame, Pause, Play, RotateCcw, Timer } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { AnimatedBrewVessel } from './AnimatedBrewVessel';
+import { completeQuestStep } from '../lib/dailyQuestEngine';
 
 type BrewPresetKey = 'phin' | 'v60' | 'espresso' | 'coldbrew';
 
@@ -258,6 +260,13 @@ export const LiveBrewTimer: React.FC<{ defaultPreset?: BrewPresetKey }> = ({ def
 
   const remainingInStep = Math.max(0, currentStep.durationSec - stepElapsed);
   const stepPct = Math.min(100, (stepElapsed / Math.max(1, currentStep.durationSec)) * 100);
+  let elapsedBeforeStep = 0;
+  for (let i = 0; i < stepIdx; i++) {
+    elapsedBeforeStep += preset.steps[i].durationSec;
+  }
+  const overallProgressPct = finished
+    ? 100
+    : Math.min(100, Math.round(((elapsedBeforeStep + stepElapsed) / Math.max(1, totalDurationSec)) * 100));
 
   let cumulativeWaterBefore = 0;
   for (let i = 0; i < stepIdx; i++) {
@@ -350,57 +359,80 @@ export const LiveBrewTimer: React.FC<{ defaultPreset?: BrewPresetKey }> = ({ def
         </div>
       </div>
 
-      {/* Live Countdown & Steps */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        <div className="md:col-span-5 rounded-xl bg-[#003D25] text-[#F8F5EF] p-5 text-center space-y-3">
-          <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#C6A667]">
-            {finished
-              ? t('HOÀN TẤT CHIẾT XUẤT', 'EXTRACTION COMPLETE')
-              : `${t('BƯỚC', 'STEP')} ${stepIdx + 1}/${preset.steps.length}`}
-          </p>
-          <div className="font-mono text-5xl font-bold tracking-tight tabular-nums">
-            {finished ? '00:00' : formatClock(remainingInStep)}
-          </div>
-          <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
-            <div
-              className="h-full bg-[#C6A667] transition-all duration-500"
-              style={{ width: `${finished ? 100 : stepPct}%` }}
+      {/* Live Countdown, Animated Extraction Vessel & Steps */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+        <div className="md:col-span-6 rounded-xl bg-[#003D25] text-[#F8F5EF] p-5 flex flex-col sm:flex-row items-center gap-4">
+          <div className="shrink-0">
+            <AnimatedBrewVessel
+              method={presetKey}
+              progressPct={overallProgressPct}
+              running={running}
+              finished={finished}
+              targetWaterMl={cumulativeTargetMl}
+              stepLabel={
+                finished
+                  ? t('Chiết xuất hoàn tất!', 'Brew complete!')
+                  : lang === 'vi'
+                    ? currentStep.labelVi
+                    : currentStep.labelEn
+              }
+              compact
             />
           </div>
-          <p className="text-xs font-semibold">
-            {finished
-              ? t('Thưởng thức ly cà phê ROAR thơm nóng!', 'Enjoy your freshly brewed ROAR Coffee!')
-              : `${lang === 'vi' ? currentStep.labelVi : currentStep.labelEn} · +${currentStepWaterMl}ml (${t('Tổng', 'Cum.')} ${cumulativeTargetMl}ml)`}
-          </p>
 
-          <div className="flex items-center justify-center gap-2 pt-1">
-            {!finished ? (
+          <div className="flex-1 text-center sm:text-left space-y-3 min-w-0 w-full">
+            <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#C6A667]">
+              {finished
+                ? t('HOÀN TẤT CHIẾT XUẤT', 'EXTRACTION COMPLETE')
+                : `${t('BƯỚC', 'STEP')} ${stepIdx + 1}/${preset.steps.length}`}
+            </p>
+            <div className="font-mono text-4xl sm:text-5xl font-bold tracking-tight tabular-nums leading-none">
+              {finished ? '00:00' : formatClock(remainingInStep)}
+            </div>
+            <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+              <div
+                className="h-full bg-[#C6A667] transition-all duration-500"
+                style={{ width: `${finished ? 100 : stepPct}%` }}
+              />
+            </div>
+            <p className="text-xs font-semibold leading-snug">
+              {finished
+                ? t('Thưởng thức ly cà phê ROAR thơm nóng!', 'Enjoy your freshly brewed ROAR Coffee!')
+                : `${lang === 'vi' ? currentStep.labelVi : currentStep.labelEn} · +${currentStepWaterMl}ml (${t('Tổng', 'Cum.')} ${cumulativeTargetMl}ml)`}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+              {!finished ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!running) completeQuestStep('brew_or_read');
+                    setRunning((r) => !r);
+                  }}
+                  className="px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d7b97b] text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{running ? t('Tạm dừng', 'Pause') : stepElapsed > 0 ? t('Tiếp tục', 'Resume') : t('Bắt đầu pha', 'Start Brew')}</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7CE0A8]">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{t('Sẵn sàng thưởng thức!', 'Ready to serve!')}</span>
+                </span>
+              )}
               <button
                 type="button"
-                onClick={() => setRunning((r) => !r)}
-                className="px-4 py-2 rounded-lg bg-[#C6A667] hover:bg-[#d7b97b] text-[#111111] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                onClick={handleReset}
+                className="px-3 py-2 rounded-lg border border-white/25 hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
-                {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>{running ? t('Tạm dừng', 'Pause') : stepElapsed > 0 ? t('Tiếp tục', 'Resume') : t('Bắt đầu pha', 'Start Brew')}</span>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t('Làm lại', 'Reset')}</span>
               </button>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7CE0A8]">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{t('Sẵn sàng thưởng thức!', 'Ready to serve!')}</span>
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={handleReset}
-              className="px-3 py-2 rounded-lg border border-white/25 hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t('Làm lại', 'Reset')}</span>
-            </button>
+            </div>
           </div>
         </div>
 
-        <div className="md:col-span-7 space-y-2.5">
+        <div className="md:col-span-6 space-y-2.5 flex flex-col justify-center">
           {preset.steps.map((s, idx) => {
             const isActive = idx === stepIdx && !finished;
             const isDone = idx < stepIdx || finished;

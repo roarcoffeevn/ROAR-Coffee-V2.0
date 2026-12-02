@@ -151,8 +151,24 @@ const BREW_AND_FEATURE_SHORTCUTS: SearchShortcut[] = [
   },
 ];
 
-const TRENDING_TERMS_VI = ['Robusta', 'Phin giấy', 'Espresso', 'Pha phin', 'Cầu Đất', 'Bida', 'Tra cứu đơn', 'Dự toán quán'];
-const TRENDING_TERMS_EN = ['Robusta', 'Drip Bag', 'Espresso', 'Phin Guide', 'Cau Dat', 'Billiards', 'Track Order', 'Cafe Cost'];
+const TRENDING_TERMS_VI = [
+  'Đậm vị ít chua',
+  'Quà tặng 300k',
+  'Pha máy Espresso',
+  'Phin giấy',
+  'Thơm thanh Arabica',
+  'Bida',
+  'Tra cứu đơn',
+];
+const TRENDING_TERMS_EN = [
+  'Bold low acid',
+  'Gift under 300k',
+  'Espresso machine',
+  'Drip Bag',
+  'Floral Arabica',
+  'Billiards',
+  'Track Order',
+];
 
 function foldText(str: string): string {
   return String(str || '')
@@ -161,6 +177,124 @@ function foldText(str: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .trim();
+}
+
+interface ParsedSearchIntent {
+  hasIntent: boolean;
+  maxVnd: number | null;
+  lowAcidity: boolean;
+  bold: boolean;
+  floral: boolean;
+  sweet: boolean;
+  espresso: boolean;
+  phin: boolean;
+  drip: boolean;
+  coldbrew: boolean;
+  gift: boolean;
+  summaryVi: string;
+  summaryEn: string;
+}
+
+function parseSearchIntent(q: string): ParsedSearchIntent {
+  const empty: ParsedSearchIntent = {
+    hasIntent: false,
+    maxVnd: null,
+    lowAcidity: false,
+    bold: false,
+    floral: false,
+    sweet: false,
+    espresso: false,
+    phin: false,
+    drip: false,
+    coldbrew: false,
+    gift: false,
+    summaryVi: '',
+    summaryEn: '',
+  };
+  if (!q) return empty;
+
+  let maxVnd: number | null = null;
+  const kMatch = q.match(/(?:duoi|under|<=|tam|khoang|\s|^)(\d{2,4})\s*k\b/);
+  if (kMatch) {
+    const val = Number(kMatch[1]);
+    if (val >= 30 && val <= 5000) maxVnd = val * 1000;
+  } else {
+    const vndMatch = q.match(/(?:duoi|under|<=)\s*(\d{5,7})\b/);
+    if (vndMatch) {
+      const val = Number(vndMatch[1]);
+      if (val >= 30000 && val <= 5000000) maxVnd = val;
+    }
+  }
+
+  const lowAcidity = /(it chua|khong chua|ko chua|bot chua|low acid)/.test(q);
+  const bold = /(dam|dang|manh|bold|tinh tao|robusta|culi)/.test(q);
+  const floral = /(thom|chua thanh|hoa qua|floral|fruity|arabica|cau dat|nhe nhang)/.test(q);
+  const sweet = /(ngot|sua|caramel|honey|mat ong|hoa tan|instant)/.test(q);
+  const espresso = /(pha may|espresso|latte|cappuccino|crema)/.test(q);
+  const phin = /(pha phin|\bphin\b)/.test(q) && !/(phin giay)/.test(q);
+  const drip = /(phin giay|drip|tui loc)/.test(q);
+  const coldbrew = /(cold brew|coldbrew|u lanh|pour over|v60)/.test(q);
+  const gift = /(qua tang|voucher|gift|tang qua|ly su|binh giu nhiet|non|du |tote|merch)/.test(q);
+
+  const labelsVi: string[] = [];
+  const labelsEn: string[] = [];
+  if (gift) {
+    labelsVi.push('Quà tặng & Voucher');
+    labelsEn.push('Gifts & Vouchers');
+  }
+  if (bold) {
+    labelsVi.push('Gu đậm đà');
+    labelsEn.push('Bold body');
+  }
+  if (lowAcidity) {
+    labelsVi.push('Ít chua');
+    labelsEn.push('Low acidity');
+  }
+  if (floral) {
+    labelsVi.push('Thơm thanh hoa quả');
+    labelsEn.push('Floral & bright');
+  }
+  if (sweet) {
+    labelsVi.push('Hậu ngọt dịu');
+    labelsEn.push('Sweet finish');
+  }
+  if (espresso) {
+    labelsVi.push('Pha máy Espresso');
+    labelsEn.push('Espresso');
+  }
+  if (phin) {
+    labelsVi.push('Pha Phin');
+    labelsEn.push('Phin brew');
+  }
+  if (drip) {
+    labelsVi.push('Phin giấy tiện lợi');
+    labelsEn.push('Drip bag');
+  }
+  if (coldbrew) {
+    labelsVi.push('Pour-Over / Cold Brew');
+    labelsEn.push('Pour-Over / Cold Brew');
+  }
+  if (maxVnd !== null) {
+    labelsVi.push(`Ngân sách ≤ ${maxVnd.toLocaleString('vi-VN')}₫`);
+    labelsEn.push(`Budget ≤ ${maxVnd.toLocaleString('en-US')}₫`);
+  }
+
+  const hasIntent = labelsVi.length > 0;
+  return {
+    hasIntent,
+    maxVnd,
+    lowAcidity,
+    bold,
+    floral,
+    sweet,
+    espresso,
+    phin,
+    drip,
+    coldbrew,
+    gift,
+    summaryVi: labelsVi.join(' · '),
+    summaryEn: labelsEn.join(' · '),
+  };
 }
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onClose }) => {
@@ -194,18 +328,80 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
   }, [query, open]);
 
   const normalizedQ = foldText(query);
+  const searchIntent = useMemo(() => parseSearchIntent(normalizedQ), [normalizedQ]);
+  const totalGamesCount = DEFAULT_GAME_CONFIGS.length;
 
   const matchedProducts = useMemo(() => {
     if (!normalizedQ) return products.filter((p) => p.category !== 'green_bean').slice(0, 4);
-    return products
-      .filter((p) => {
+
+    const scored = products
+      .map((p) => {
         const hay = foldText(
-          `${p.name_vi} ${p.name_en} ${p.sku} ${p.category} ${p.sub_category || ''} ${p.tasting_notes_vi || ''} ${p.subtitle_vi || ''}`
+          `${p.name_vi} ${p.name_en} ${p.sku} ${p.category} ${p.sub_category || ''} ${p.coffee_type || ''} ${p.roast_profile_vi || ''} ${p.tasting_notes_vi || ''} ${p.subtitle_vi || ''} ${(p.brewing_methods || []).join(' ')}`
         );
-        return hay.includes(normalizedQ);
+        const effPrice = p.variants?.[0]?.priceVnd || p.price_vnd;
+        let score = 0;
+
+        if (hay.includes(normalizedQ)) score += 100;
+        const tokens = normalizedQ.split(/\s+/).filter((tok) => tok.length >= 2);
+        let tokenHits = 0;
+        for (const tok of tokens) {
+          if (hay.includes(tok)) tokenHits += 1;
+        }
+        if (tokenHits > 0) score += tokenHits * 14;
+
+        if (searchIntent.hasIntent) {
+          const isGiftItem =
+            p.category === 'gift_voucher' ||
+            /(voucher|qua tang|gift|ly su|binh|phin nhom|non|tote|du )/.test(hay);
+          const isRobustaLike = /(robusta|culi|bold|dam|phin)/.test(hay);
+          const isArabicaLike = /(arabica|cau dat|hoa qua|floral|signature|reserve|chua thanh)/.test(hay);
+
+          if (searchIntent.gift) {
+            if (isGiftItem) score += 55;
+            else score -= 12;
+          }
+          if (searchIntent.lowAcidity) {
+            if (isRobustaLike && !isGiftItem && p.category !== 'pepper' && p.category !== 'green_bean') score += 45;
+            if (isArabicaLike && !isRobustaLike) score -= 25;
+          }
+          if (searchIntent.bold) {
+            if (isRobustaLike && p.category !== 'green_bean') score += 40;
+          }
+          if (searchIntent.floral) {
+            if (isArabicaLike && p.category !== 'green_bean') score += 45;
+          }
+          if (searchIntent.sweet) {
+            if (/(honey|mat ong|caramel|sua|instant|hoa tan|milk)/.test(hay)) score += 42;
+          }
+          if (searchIntent.espresso) {
+            if (/(espresso|pha may|crema|latte)/.test(hay)) score += 45;
+          }
+          if (searchIntent.phin) {
+            if (/(phin|robusta|bold|heritage)/.test(hay) && p.category !== 'drip_bag') score += 40;
+          }
+          if (searchIntent.drip) {
+            if (p.category === 'drip_bag' || /(phin giay|drip)/.test(hay)) score += 55;
+          }
+          if (searchIntent.coldbrew) {
+            if (/(cold brew|pour over|v60|arabica|cau dat)/.test(hay)) score += 45;
+          }
+          if (searchIntent.maxVnd !== null) {
+            if (effPrice > 0 && effPrice <= searchIntent.maxVnd && p.category !== 'green_bean') {
+              score += 36;
+            } else {
+              score -= 60;
+            }
+          }
+        }
+
+        return { p, score };
       })
-      .slice(0, 5);
-  }, [products, normalizedQ]);
+      .filter((x) => x.score > 18)
+      .sort((a, b) => b.score - a.score);
+
+    return scored.slice(0, 6).map((x) => x.p);
+  }, [products, normalizedQ, searchIntent]);
 
   const matchedArticles = useMemo(() => {
     if (articles.length === 0) return [];
@@ -308,8 +504,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t(
-              'Tìm sản phẩm, bài viết Tạp chí, cách pha, 59 trò chơi, tra cứu đơn...',
-              'Search coffees, journal articles, brew guides, 59 games, tracking...'
+              `Thử gõ "đậm vị ít chua", "quà tặng 300k", bài viết, ${totalGamesCount} game...`,
+              `Try "bold low acid", "gift under 300k", guides, ${totalGamesCount} games...`
             )}
             className="flex-1 bg-transparent text-sm text-[#202020] dark:text-[#F1EFEA] placeholder:text-[#202020]/45 dark:placeholder:text-white/40 focus:outline-none"
           />
@@ -336,8 +532,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
           </button>
         </div>
 
-        {/* Trending Quick Keyword Suggestions */}
-        <div className="px-4 py-2 border-b border-[#202020]/8 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white dark:bg-[#131F19]">
+        {/* Trending & Smart Intent Chips (Wrapped, Never Clipped) */}
+        <div className="px-4 py-2 border-b border-[#202020]/8 dark:border-white/10 flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#131F19]">
           <TrendingUp className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
           {(lang === 'vi' ? TRENDING_TERMS_VI : TRENDING_TERMS_EN).map((term) => (
             <button
@@ -350,6 +546,21 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
             </button>
           ))}
         </div>
+
+        {searchIntent.hasIntent && (
+          <div className="px-4 py-2 bg-[#00552B]/8 dark:bg-[#C6A667]/12 border-b border-[#00552B]/15 dark:border-[#C6A667]/25 flex items-center justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#003D25] dark:text-[#F3D79B] min-w-0">
+              <Sparkles className="w-3.5 h-3.5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+              <span className="truncate">
+                {t('Bộ lọc thông minh:', 'Smart intent:')}{' '}
+                <span className="font-bold">{lang === 'vi' ? searchIntent.summaryVi : searchIntent.summaryEn}</span>
+              </span>
+            </span>
+            <span className="font-mono text-[10px] text-[#00552B] dark:text-[#C6A667] shrink-0">
+              {matchedProducts.length} {t('gợi ý', 'matches')}
+            </span>
+          </div>
+        )}
 
         {/* Results Body */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
@@ -514,20 +725,20 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ open, onCl
                 </section>
               )}
 
-              {/* 3. 59 Games */}
+              {/* 3. Games */}
               {matchedGames.length > 0 && (
                 <section className="space-y-1.5">
                   <div className="flex items-center justify-between px-2">
                     <span className="text-[11px] font-bold text-[#00552B] dark:text-[#C6A667] inline-flex items-center gap-1.5">
                       <Gamepad2 className="w-3.5 h-3.5" />
-                      <span>{t('59 Trò chơi Săn Voucher ROAR Play', '59 ROAR Play Games')}</span>
+                      <span>{t(`${totalGamesCount} Trò chơi Săn Voucher ROAR Play`, `${totalGamesCount} ROAR Play Games`)}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => go('/play')}
                       className="text-[11px] text-[#202020]/60 dark:text-white/60 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer"
                     >
-                      {t('Sảnh 59 game →', 'All 59 games →')}
+                      {t(`Sảnh ${totalGamesCount} game →`, `All ${totalGamesCount} games →`)}
                     </button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">

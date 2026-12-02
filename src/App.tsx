@@ -1,6 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { AdaptiveLogo } from './components/AdaptiveLogo';
 import { Breadcrumb } from './components/Breadcrumb';
 import { CafeChillPlayer } from './components/CafeChillPlayer';
 import { CartDrawer } from './components/CartDrawer';
@@ -17,8 +16,9 @@ import { StoreProvider } from './context/StoreContext';
 import { I18nProvider, stripLocalePrefix, useI18n } from './i18n/I18nContext';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { FloatingGameLauncher } from './components/roarcube/FloatingGameLauncher';
 import { captureReferralFromUrl } from './lib/roarCubeEngine';
+import { prefetchPrimaryRoutesIdle } from './lib/routePrefetch';
+import { trackRouteForDailyQuest } from './lib/dailyQuestEngine';
 import {
   isDynamicImportError,
   lazyNamedWithRetry,
@@ -64,11 +64,27 @@ const DistributorPortalPage = lazyNamedWithRetry(() => import('./pages/Distribut
 
 function RouteLoadingFallback() {
   return (
-    <div className="min-h-[52vh] flex flex-col items-center justify-center px-6 py-16 text-center space-y-3">
-      <div className="w-8 h-8 rounded-full border-2 border-[#00552B]/25 border-t-[#00552B] dark:border-[#C6A667]/25 dark:border-t-[#C6A667] animate-spin" />
-      <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#00552B] dark:text-[#C6A667]">
-        ROAR COFFEE® · Loading
-      </p>
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6 animate-pulse">
+      <div className="space-y-3 max-w-xl">
+        <div className="h-3 w-28 rounded bg-[#00552B]/15 dark:bg-[#C6A667]/20" />
+        <div className="h-8 w-3/4 rounded-lg bg-[#202020]/10 dark:bg-white/10" />
+        <div className="h-4 w-full rounded bg-[#202020]/8 dark:bg-white/8" />
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map((k) => (
+          <div
+            key={k}
+            className="rounded-xl border border-[#202020]/8 dark:border-white/10 bg-white/70 dark:bg-[#16221C]/70 overflow-hidden"
+          >
+            <div className="aspect-[4/5] bg-[#202020]/8 dark:bg-white/8" />
+            <div className="p-3.5 space-y-2">
+              <div className="h-3 w-1/2 rounded bg-[#202020]/10 dark:bg-white/10" />
+              <div className="h-4 w-4/5 rounded bg-[#202020]/12 dark:bg-white/12" />
+              <div className="h-8 w-full rounded-lg bg-[#00552B]/15 dark:bg-[#C6A667]/15" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -131,19 +147,43 @@ class AppErrorBoundary extends React.Component<
   }
 }
 
+const shopScrollMemory = new Map<string, number>();
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   const prevRouteRef = useRef(stripLocalePrefix(pathname));
 
   useEffect(() => {
     const nextRoute = stripLocalePrefix(pathname);
-    if (prevRouteRef.current !== nextRoute) {
+    const prevRoute = prevRouteRef.current;
+
+    if (prevRoute !== nextRoute) {
+      // Save catalog scroll position when entering a product page
+      if (
+        (prevRoute === '/shop' || prevRoute.startsWith('/coffee/') || prevRoute.startsWith('/category/')) &&
+        nextRoute.startsWith('/product/')
+      ) {
+        shopScrollMemory.set(prevRoute, window.scrollY);
+      }
+
       const isSwitchingGame =
-        (prevRouteRef.current.startsWith('/play') || prevRouteRef.current.startsWith('/games') || prevRouteRef.current.startsWith('/roar-play')) &&
+        (prevRoute.startsWith('/play') || prevRoute.startsWith('/games') || prevRoute.startsWith('/roar-play')) &&
         (nextRoute.startsWith('/play') || nextRoute.startsWith('/games') || nextRoute.startsWith('/roar-play'));
       prevRouteRef.current = nextRoute;
+
       if (!isSwitchingGame) {
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        const savedY =
+          prevRoute.startsWith('/product/') && shopScrollMemory.has(nextRoute)
+            ? shopScrollMemory.get(nextRoute)
+            : undefined;
+        if (typeof savedY === 'number' && savedY > 0) {
+          shopScrollMemory.delete(nextRoute);
+          window.requestAnimationFrame(() => {
+            window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
+          });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
       }
     }
   }, [pathname]);
@@ -177,47 +217,43 @@ function RouteSeoSync() {
   return null;
 }
 
-function RoarPreloader() {
-  const { t } = useI18n();
-  const [fading, setFading] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+function RouteProgressBar() {
+  const { pathname } = useLocation();
+  const [progress, setProgress] = useState(0);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
-      setDismissed(true);
-      return;
-    }
-    const fadeTimer = window.setTimeout(() => setFading(true), 680);
-    const removeTimer = window.setTimeout(() => setDismissed(true), 1080);
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(removeTimer);
-    };
+    prefetchPrimaryRoutesIdle();
   }, []);
 
-  if (dismissed) return null;
+  useEffect(() => {
+    trackRouteForDailyQuest(stripLocalePrefix(pathname));
+    setVisible(true);
+    setProgress(35);
+    const t1 = window.setTimeout(() => setProgress(82), 90);
+    const t2 = window.setTimeout(() => setProgress(100), 220);
+    const t3 = window.setTimeout(() => {
+      setVisible(false);
+      setProgress(0);
+    }, 420);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [pathname]);
+
+  if (!visible) return null;
 
   return (
     <div
-      aria-live="polite"
-      aria-label={t('Đang khởi tạo không gian ROAR COFFEE', 'Loading ROAR COFFEE experience')}
-      className={`fixed inset-0 z-[100] bg-[#002D1B] text-[#F8F5EF] flex flex-col items-center justify-center px-6 transition-opacity duration-400 ${
-        fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
-      }`}
+      aria-hidden="true"
+      className="fixed top-0 left-0 right-0 h-[2.5px] z-[120] pointer-events-none bg-transparent"
     >
-      <div className="flex flex-col items-center space-y-6 max-w-xs w-full text-center">
-        <AdaptiveLogo variant="horizontal" surface="dark" size="lg" />
-        <div className="w-full h-0.5 bg-white/15 rounded-full overflow-hidden">
-          <div className="h-full w-2/3 bg-gradient-to-r from-transparent via-[#C6A667] to-transparent animate-loader-sweep" />
-        </div>
-        <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#C6A667]">
-          {t('Khơi Bản Lĩnh · Đậm Chất Riêng', 'Igniting Courage · Defining Character')}
-        </p>
-      </div>
+      <div
+        className="h-full bg-gradient-to-r from-[#00552B] via-[#C6A667] to-[#E6C98B] transition-all duration-200 ease-out shadow-[0_0_8px_rgba(198,166,103,0.7)]"
+        style={{ width: `${progress}%` }}
+      />
     </div>
   );
 }
@@ -407,7 +443,7 @@ function AppLayout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F5EF] text-[#202020] dark:bg-[#0E1512] dark:text-[#F1EFEA] transition-colors duration-200">
-      <RoarPreloader />
+      <RouteProgressBar />
       <Header />
       <Breadcrumb />
       <main className="flex-1 min-w-0 w-full">
@@ -425,7 +461,6 @@ function AppLayout() {
       <CafeChillPlayer />
       <LiveActivityToast />
       <MemberPushListener />
-      <FloatingGameLauncher />
       <FloatingAssistDock />
       <PWAInstallBanner />
       <UnfinishedOrderReminder />

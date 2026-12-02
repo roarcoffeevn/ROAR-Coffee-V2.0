@@ -23,6 +23,7 @@ import {
 import { AdaptiveLogo } from './AdaptiveLogo';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { GlobalSearchModal } from './GlobalSearchModal';
+import { prefetchRoute } from '../lib/routePrefetch';
 import { MediaImage } from './MediaImage';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { stripLocalePrefix, useI18n } from '../i18n/I18nContext';
@@ -302,8 +303,13 @@ export const Header: React.FC = () => {
         setSearchOpen((prev) => !prev);
       }
     };
+    const onOpenSearch = () => setSearchOpen(true);
     window.addEventListener('keydown', onShortcut);
-    return () => window.removeEventListener('keydown', onShortcut);
+    window.addEventListener('roar-open-search', onOpenSearch);
+    return () => {
+      window.removeEventListener('keydown', onShortcut);
+      window.removeEventListener('roar-open-search', onOpenSearch);
+    };
   }, []);
 
   const allMenus = useMemo(() => parseCmsMenus(settings.cms_menus_json), [settings.cms_menus_json]);
@@ -368,7 +374,17 @@ export const Header: React.FC = () => {
       );
     }
     return (
-      <Link to={localePath(item.path)} onClick={closeAll} onMouseEnter={onMouseEnter} tabIndex={tabIndex} className={className}>
+      <Link
+        to={localePath(item.path)}
+        onClick={closeAll}
+        onMouseEnter={() => {
+          prefetchRoute(item.path);
+          onMouseEnter?.();
+        }}
+        onFocus={() => prefetchRoute(item.path)}
+        tabIndex={tabIndex}
+        className={className}
+      >
         {label}
       </Link>
     );

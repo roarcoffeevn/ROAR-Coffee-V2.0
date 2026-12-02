@@ -1,26 +1,42 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  ArrowRight,
   ArrowUp,
   Bot,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Circle,
   ExternalLink,
   Gamepad2,
+  Gift,
   Headphones,
   LayoutGrid,
   MessageCircle,
   PackageSearch,
   PhoneCall,
+  Search,
   Send,
   ShoppingBag,
   Sparkles,
+  Trophy,
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useStore } from '../context/StoreContext';
 import { resolveMediaUrl } from '../lib/media';
 import { getTierPriceRange, type VolumePriceTier } from '../lib/pricing';
+import {
+  claimDailyQuestReward,
+  DAILY_QUEST_REWARD_CODE,
+  DAILY_QUEST_STEPS,
+  DAILY_QUEST_TARGET,
+  getDailyQuestState,
+  subscribeDailyQuest,
+  type DailyQuestState,
+} from '../lib/dailyQuestEngine';
+import { prefetchRoute } from '../lib/routePrefetch';
 
 interface RecommendedProductCard {
   id: number;
@@ -147,13 +163,15 @@ const RecommendedProductStrip: React.FC<{
 
 export const FloatingAssistDock: React.FC = () => {
   const { lang, t, localePath } = useI18n();
-  const { apiFetch, settings, formatPrice, addToCart, showToast } = useStore();
+  const { apiFetch, settings, formatPrice, addToCart, showToast, setPendingVoucherCode } = useStore();
   const { pathname } = useLocation();
 
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [mobileHubOpen, setMobileHubOpen] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
+  const [hubTab, setHubTab] = useState<'tools' | 'quest'>('tools');
   const [scrollingDown, setScrollingDown] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [quest, setQuest] = useState<DailyQuestState>(() => getDailyQuestState());
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -171,12 +189,17 @@ export const FloatingAssistDock: React.FC = () => {
   const lastScrollYRef = useRef(0);
 
   useEffect(() => {
+    const unsub = subscribeDailyQuest((st) => setQuest(st));
+    return unsub;
+  }, []);
+
+  useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       setShowScrollTop(y > 260);
       if (y > lastScrollYRef.current + 18 && y > 120) {
         setScrollingDown(true);
-        setMobileHubOpen(false);
+        setHubOpen(false);
       } else if (y < lastScrollYRef.current - 12 || y <= 80) {
         setScrollingDown(false);
       }
@@ -413,194 +436,309 @@ export const FloatingAssistDock: React.FC = () => {
         </div>
       )}
 
-      {/* Mobile Unified Anti-Clutter Smart Hub FAB (< lg) */}
-      {!(pathname.includes('/play') || pathname.includes('/games') || pathname.includes('/roar-play')) && (
-        <div
-          className={`lg:hidden fixed ${
-            pathname.includes('/product/')
-              ? 'bottom-[calc(134px+env(safe-area-inset-bottom,0px))]'
-              : 'bottom-[calc(74px+env(safe-area-inset-bottom,0px))]'
-          } right-3.5 z-40 flex flex-col items-end gap-2 transition-all duration-200 ${
-            scrollingDown && !mobileHubOpen && !chatOpen ? 'opacity-55 scale-90' : 'opacity-100 scale-100'
-          }`}
-        >
-          {mobileHubOpen && (
-            <div
-              role="menu"
-              aria-label={t('Menu tiện ích nhanh ROAR', 'ROAR Quick Utility Hub')}
-              className="mb-1 w-[216px] rounded-2xl bg-white/95 dark:bg-[#131F19]/95 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/30 shadow-2xl p-2 space-y-1 text-xs"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileHubOpen(false);
-                  setChatOpen(true);
-                }}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#00552B] text-white font-semibold flex items-center gap-2.5 cursor-pointer"
+      {/* Unified ROAR Utility Dock (Desktop + Mobile — Zero Clutter) */}
+      {!(pathname.includes('/play') || pathname.includes('/games') || pathname.includes('/roar-play')) && (() => {
+        const completedCount = quest.completed.length;
+        const cappedCount = Math.min(DAILY_QUEST_TARGET, completedCount);
+        const readyToClaim = completedCount >= DAILY_QUEST_TARGET && !quest.claimed;
+        const pct = Math.min(100, Math.round((cappedCount / DAILY_QUEST_TARGET) * 100));
+
+        const handleClaimQuest = () => {
+          const updated = claimDailyQuestReward();
+          setQuest(updated);
+          setPendingVoucherCode(DAILY_QUEST_REWARD_CODE);
+          navigator.clipboard?.writeText(DAILY_QUEST_REWARD_CODE).catch(() => {});
+          showToast(
+            t(
+              `🎉 Đã mở khóa & áp sẵn mã ${DAILY_QUEST_REWARD_CODE} (-10%) vào Giỏ hàng!`,
+              `🎉 Unlocked & pre-applied ${DAILY_QUEST_REWARD_CODE} (-10%) in your Cart!`
+            )
+          );
+        };
+
+        return (
+          <div
+            className={`fixed ${
+              pathname.includes('/product/')
+                ? 'bottom-[calc(134px+env(safe-area-inset-bottom,0px))]'
+                : 'bottom-[calc(74px+env(safe-area-inset-bottom,0px))]'
+            } lg:bottom-6 right-3.5 lg:right-5 z-40 flex flex-col items-end gap-2 transition-all duration-200 ${
+              scrollingDown && !hubOpen && !chatOpen ? 'opacity-70 lg:opacity-90' : 'opacity-100'
+            }`}
+          >
+            {/* Unified Command Hub Popover */}
+            {hubOpen && (
+              <div
+                role="dialog"
+                aria-label={t('Trung tâm Tiện ích & Nhiệm vụ ROAR', 'ROAR Utility & Daily Quest Hub')}
+                className="mb-1 w-[286px] sm:w-[310px] rounded-2xl bg-white/98 dark:bg-[#131F19]/98 backdrop-blur-md border border-[#202020]/12 dark:border-[#C6A667]/35 shadow-2xl overflow-hidden text-xs"
               >
-                <MessageCircle className="w-4 h-4 text-[#C6A667] shrink-0" />
-                <span>{t('Chat AI Barista 24/7', 'AI Barista Chat')}</span>
-              </button>
-              <div className="grid grid-cols-2 gap-1">
-                <a
-                  href={`https://zalo.me/${zaloPhone}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setMobileHubOpen(false)}
-                  className="px-2.5 py-2 rounded-xl bg-[#0068FF]/10 text-[#0068FF] dark:text-[#66A8FF] font-semibold flex items-center justify-center gap-1.5"
-                >
-                  <span>Zalo</span>
-                </a>
-                <a
-                  href={`tel:${hotlineRaw}`}
-                  onClick={() => setMobileHubOpen(false)}
-                  className="px-2.5 py-2 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 font-semibold flex items-center justify-center gap-1.5"
-                >
-                  <PhoneCall className="w-3.5 h-3.5" />
-                  <span>{t('Gọi ngay', 'Call')}</span>
-                </a>
+                {/* Segmented Header Tabs */}
+                <div className="p-2 bg-[#003D25] text-white flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setHubTab('tools')}
+                    className={`flex-1 py-1.5 px-2.5 rounded-lg font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      hubTab === 'tools'
+                        ? 'bg-[#C6A667] text-[#111111]'
+                        : 'text-white/80 hover:bg-white/10'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>{t('Tiện ích', 'Utilities')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHubTab('quest')}
+                    className={`flex-1 py-1.5 px-2.5 rounded-lg font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      hubTab === 'quest'
+                        ? 'bg-[#C6A667] text-[#111111]'
+                        : 'text-white/80 hover:bg-white/10'
+                    }`}
+                  >
+                    <Trophy className="w-3.5 h-3.5" />
+                    <span>
+                      {t('Nhiệm vụ', 'Quest')} ({cappedCount}/{DAILY_QUEST_TARGET})
+                    </span>
+                    {readyToClaim && (
+                      <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                    )}
+                  </button>
+                </div>
+
+                {hubTab === 'tools' ? (
+                  <div className="p-2.5 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHubOpen(false);
+                        setChatOpen(true);
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#00552B] hover:bg-[#003D25] text-white font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <MessageCircle className="w-4 h-4 text-[#C6A667] shrink-0" />
+                        <span>{t('Chat AI Barista 24/7', 'AI Barista Chat 24/7')}</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-[#C6A667] text-[#111111] text-[9px] font-extrabold">
+                        AI
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHubOpen(false);
+                        window.dispatchEvent(new CustomEvent('roar-open-search'));
+                      }}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <Search className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                        <span>{t('Tìm kiếm thông minh', 'Smart Instant Search')}</span>
+                      </span>
+                      <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#202020]/15 dark:border-white/15 opacity-60">
+                        Ctrl+K
+                      </kbd>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHubOpen(false);
+                        window.dispatchEvent(new CustomEvent('roar-open-chill-player'));
+                      }}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5 cursor-pointer transition-colors"
+                    >
+                      <Headphones className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                      <span>{t('Nhạc Quán ROAR Chill (14 bản)', 'ROAR Chill Audio (14 tracks)')}</span>
+                    </button>
+
+                    <Link
+                      to={localePath('/play')}
+                      onMouseEnter={() => prefetchRoute('/play')}
+                      onClick={() => setHubOpen(false)}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <Gamepad2 className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                        <span>{t('Sảnh 64 Mini-Game Săn Quà', '64 Mini-Games Arena')}</span>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 opacity-45" />
+                    </Link>
+
+                    <Link
+                      to={localePath('/tra-cuu-don-hang')}
+                      onMouseEnter={() => prefetchRoute('/tra-cuu-don-hang')}
+                      onClick={() => setHubOpen(false)}
+                      className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <PackageSearch className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+                        <span>{t('Tra cứu đơn hàng nhanh', 'Track Your Order')}</span>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 opacity-45" />
+                    </Link>
+
+                    <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#202020]/8 dark:border-white/10">
+                      <a
+                        href={`https://zalo.me/${zaloPhone}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setHubOpen(false)}
+                        className="px-2.5 py-2 rounded-xl bg-[#0068FF]/10 hover:bg-[#0068FF]/18 text-[#0068FF] dark:text-[#66A8FF] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <span>Chat Zalo</span>
+                      </a>
+                      <a
+                        href={`tel:${hotlineRaw}`}
+                        onClick={() => setHubOpen(false)}
+                        className="px-2.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/18 text-red-600 dark:text-red-400 font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5" />
+                        <span>{t('Gọi ngay', 'Hotline')}</span>
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 space-y-2.5">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-bold">
+                        <span className="text-[#003D25] dark:text-[#C6A667]">
+                          {t('Hoàn thành 3 bước nhận Voucher -10%', 'Complete 3 steps for 10% Voucher')}
+                        </span>
+                        <span className="font-mono tabular-nums text-[#00552B] dark:text-[#C6A667]">
+                          {cappedCount}/{DAILY_QUEST_TARGET}
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#00552B] to-[#C6A667] transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      {DAILY_QUEST_STEPS.map((st) => {
+                        const done = quest.completed.includes(st.id);
+                        return (
+                          <Link
+                            key={st.id}
+                            to={localePath(st.path)}
+                            onMouseEnter={() => prefetchRoute(st.path)}
+                            onClick={() => setHubOpen(false)}
+                            className={`flex items-start gap-2 p-2 rounded-xl border transition-colors ${
+                              done
+                                ? 'bg-[#00552B]/8 dark:bg-[#00552B]/25 border-[#00552B]/25 dark:border-[#C6A667]/35'
+                                : 'bg-[#F8F5EF] dark:bg-[#0E1512] border-[#202020]/10 dark:border-white/10 hover:border-[#00552B]'
+                            }`}
+                          >
+                            {done ? (
+                              <CheckCircle2 className="w-4 h-4 text-[#00552B] dark:text-[#6EE7A8] shrink-0 mt-0.5" />
+                            ) : (
+                              <Circle className="w-4 h-4 text-[#202020]/30 dark:text-white/30 shrink-0 mt-0.5" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={`font-semibold leading-tight ${
+                                  done
+                                    ? 'text-[#003D25] dark:text-[#C6A667] line-through opacity-80'
+                                    : 'text-[#202020] dark:text-[#F1EFEA]'
+                                }`}
+                              >
+                                {lang === 'vi' ? st.titleVi : st.titleEn}
+                              </p>
+                              <p className="text-[10px] text-[#202020]/60 dark:text-[#F1EFEA]/60 mt-0.5 leading-snug">
+                                {lang === 'vi' ? st.hintVi : st.hintEn}
+                              </p>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    {readyToClaim ? (
+                      <button
+                        type="button"
+                        onClick={handleClaimQuest}
+                        className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#00552B] to-[#003D25] hover:opacity-95 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                      >
+                        <Gift className="w-4 h-4 text-[#C6A667]" />
+                        <span>{t('Nhận mã giảm 10% ngay!', 'Claim 10% Voucher Now!')}</span>
+                      </button>
+                    ) : quest.claimed ? (
+                      <div className="px-3 py-2 rounded-xl bg-[#C6A667]/15 border border-[#C6A667]/40 text-center font-semibold text-[#003D25] dark:text-[#F3D79B]">
+                        ✓ {t(`Đã nhận mã ${DAILY_QUEST_REWARD_CODE} (Áp sẵn trong Giỏ)`, `Claimed ${DAILY_QUEST_REWARD_CODE} (Ready in Cart)`)}
+                      </div>
+                    ) : (
+                      <p className="text-[10px] text-center text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                        {t(
+                          `Còn ${DAILY_QUEST_TARGET - cappedCount} bước nữa để mở khóa mã giảm 10% hôm nay.`,
+                          `${DAILY_QUEST_TARGET - cappedCount} more step(s) to unlock today's 10% reward.`
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
-              <Link
-                to={localePath('/play')}
-                onClick={() => setMobileHubOpen(false)}
-                className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5"
-              >
-                <Gamepad2 className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
-                <span>{t('ROAR Play & Win · Kho Game', 'ROAR Play & Win · Games Hub')}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileHubOpen(false);
-                  window.dispatchEvent(new CustomEvent('roar-open-chill-player'));
-                }}
-                className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5 cursor-pointer"
-              >
-                <Headphones className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
-                <span>{t('Nhạc Quán ROAR Chill', 'ROAR Chill Audio')}</span>
-              </button>
-              <Link
-                to={localePath('/tra-cuu-don-hang')}
-                onClick={() => setMobileHubOpen(false)}
-                className="w-full px-3 py-2 rounded-xl hover:bg-[#F8F5EF] dark:hover:bg-white/10 text-[#202020] dark:text-[#F1EFEA] font-medium flex items-center gap-2.5"
-              >
-                <PackageSearch className="w-4 h-4 text-[#00552B] dark:text-[#C6A667] shrink-0" />
-                <span>{t('Tra cứu đơn hàng', 'Track Order')}</span>
-              </Link>
-              {showScrollTop && (
+            )}
+
+            {/* Minimal Bottom-Right Action Row: Subtle ScrollTop + Single ROAR Hub Pill */}
+            <div className="flex items-center gap-2">
+              {showScrollTop && !hubOpen && !chatOpen && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setMobileHubOpen(false);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border-t border-[#202020]/10 dark:border-white/10 text-[#00552B] dark:text-[#C6A667] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  aria-label={t('Lên đầu trang', 'Scroll back to top')}
+                  title={t('Lên đầu trang', 'Scroll to top')}
+                  className="w-10 h-10 rounded-full bg-white/92 dark:bg-[#16221C]/92 backdrop-blur-sm text-[#00552B] dark:text-[#C6A667] border border-[#00552B]/25 dark:border-[#C6A667]/35 shadow-md hover:bg-[#00552B] hover:text-white transition-all flex items-center justify-center cursor-pointer"
                 >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                  <span>{t('Lên đầu trang', 'Back to Top')}</span>
+                  <ArrowUp className="w-4 h-4" />
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (chatOpen) {
+                    setChatOpen(false);
+                  } else {
+                    setHubOpen((o) => !o);
+                  }
+                }}
+                aria-expanded={hubOpen}
+                aria-label={t('Mở Trung tâm Tiện ích & Nhiệm vụ ROAR', 'Open ROAR Utility & Quest Hub')}
+                className="relative h-11 px-3.5 rounded-full bg-[#003D25] hover:bg-[#00552B] text-[#F8F5EF] border border-[#C6A667]/70 shadow-xl inline-flex items-center gap-2 cursor-pointer transition-all active:scale-95"
+              >
+                {hubOpen || chatOpen ? (
+                  <X className="w-4 h-4 text-[#C6A667]" />
+                ) : (
+                  <LayoutGrid className="w-4 h-4 text-[#C6A667]" />
+                )}
+                <span className="hidden sm:inline text-xs font-bold tracking-tight whitespace-nowrap">
+                  {hubOpen || chatOpen
+                    ? t('Đóng', 'Close')
+                    : readyToClaim
+                    ? t('Nhận Quà Quest!', 'Claim Quest!')
+                    : t('ROAR Hub', 'ROAR Hub')}
+                </span>
+                {!hubOpen && !chatOpen && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold leading-none ${
+                      readyToClaim
+                        ? 'bg-red-500 text-white animate-pulse'
+                        : 'bg-[#C6A667] text-[#111111]'
+                    }`}
+                  >
+                    {readyToClaim ? '🎁' : `${cappedCount}/${DAILY_QUEST_TARGET}`}
+                  </span>
+                )}
+              </button>
             </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              if (chatOpen) {
-                setChatOpen(false);
-              } else {
-                setMobileHubOpen((o) => !o);
-              }
-            }}
-            aria-expanded={mobileHubOpen}
-            aria-label={t('Mở tiện ích nhanh ROAR (AI, Zalo, Cube, Nhạc)', 'Open ROAR Quick Utilities')}
-            className="w-11 h-11 rounded-full bg-[#00552B] hover:bg-[#003D25] text-[#C6A667] border border-[#C6A667]/70 shadow-lg flex items-center justify-center cursor-pointer transition-transform active:scale-95"
-          >
-            {mobileHubOpen || chatOpen ? (
-              <X className="w-5 h-5 text-white" />
-            ) : (
-              <LayoutGrid className="w-5 h-5" />
-            )}
-          </button>
-        </div>
-      )}
-
-      {/* Desktop Floating Right Dock (lg+) */}
-      <div
-        className={`group/dock hidden lg:flex fixed bottom-6 right-5 z-40 flex-col items-end gap-2.5 transition-all duration-300 ${
-          chatOpen
-            ? 'opacity-100 grayscale-0'
-            : 'opacity-45 grayscale-[35%] hover:opacity-100 hover:grayscale-0 focus-within:opacity-100 focus-within:grayscale-0'
-        }`}
-      >
-        {/* Scroll Back to Top */}
-        {showScrollTop && (
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-label={t('Lên đầu trang', 'Scroll back to top')}
-            title={t('Lên đầu trang', 'Scroll to top')}
-            className="w-11 h-11 rounded-full bg-white/85 dark:bg-[#16221C]/85 backdrop-blur-sm text-[#00552B] dark:text-[#C6A667] border border-[#00552B]/25 dark:border-[#C6A667]/35 shadow-sm group-hover/dock:shadow-lg hover:bg-[#00552B] hover:text-white transition-all flex items-center justify-center cursor-pointer"
-          >
-            <ArrowUp className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* Zalo Floating Button */}
-        <a
-          href={`https://zalo.me/${zaloPhone}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat Zalo ROAR COFFEE"
-          title={`Zalo: ${zaloPhone}`}
-          className="group relative flex items-center"
-        >
-          <span className="inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#0068FF] text-white text-[11px] font-semibold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-            Chat Zalo
-          </span>
-          <span className="relative w-12 h-12 rounded-full bg-[#0068FF]/90 group-hover:bg-[#0068FF] text-white shadow-sm group-hover/dock:shadow-lg flex items-center justify-center group-hover:scale-105 transition-all duration-200">
-            <span className="hidden group-hover:block absolute inset-0 rounded-full bg-[#0068FF]/35 animate-ping" />
-            <span className="relative font-extrabold text-[12px] tracking-tight">Zalo</span>
-          </span>
-        </a>
-
-        {/* Hotline Call Floating Button */}
-        <a
-          href={`tel:${hotlineRaw}`}
-          aria-label={`Hotline ${hotlineRaw}`}
-          title={`Gọi ngay: ${hotlineRaw}`}
-          className="group relative flex items-center"
-        >
-          <span className="inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#D92D20] text-white text-[11px] font-mono font-bold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-            {hotlineRaw}
-          </span>
-          <span className="relative w-12 h-12 rounded-full bg-[#D92D20]/90 group-hover:bg-[#D92D20] text-white shadow-sm group-hover/dock:shadow-lg flex items-center justify-center group-hover:scale-105 transition-all duration-200">
-            <span className="hidden group-hover:block absolute inset-0 rounded-full bg-[#D92D20]/35 animate-ping" />
-            <PhoneCall className="relative w-5 h-5" />
-          </span>
-        </a>
-
-        {/* AI Chat Toggle Button */}
-        <button
-          type="button"
-          onClick={() => setChatOpen((o) => !o)}
-          aria-label={t('Mở trợ lý AI ROAR COFFEE', 'Open ROAR AI Chat')}
-          title={t('Chat với Trợ lý AI ROAR', 'Chat with ROAR AI Barista')}
-          className="group relative flex items-center cursor-pointer"
-        >
-          <span className="inline-block mr-2 px-2.5 py-1 rounded-lg bg-[#003D25] text-[#C6A667] border border-[#C6A667]/30 text-[11px] font-semibold shadow opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-            {t('Chat AI Barista', 'AI Barista Chat')}
-          </span>
-          <span className="relative w-12 h-12 rounded-full bg-[#00552B] text-[#C6A667] border-2 border-[#C6A667]/70 shadow-sm group-hover/dock:shadow-xl flex items-center justify-center hover:bg-[#003D25] group-hover:scale-105 transition-all duration-200">
-            {chatOpen ? <X className="w-5 h-5 text-white" /> : <MessageCircle className="w-5 h-5" />}
-            {!chatOpen && (
-              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#C6A667] text-[#111111] text-[9px] font-extrabold leading-none">
-                AI
-              </span>
-            )}
-          </span>
-        </button>
-      </div>
+          </div>
+        );
+      })()}
     </>
   );
 };

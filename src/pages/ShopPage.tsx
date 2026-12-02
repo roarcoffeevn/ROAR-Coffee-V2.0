@@ -19,6 +19,20 @@ import { getTierPriceRange, resolveVolumeTier } from '../lib/pricing';
 import { printB2BQuoteSheet, printBrandCatalogue } from '../lib/printDocuments';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { TOTAL_GAMES_COUNT } from '../lib/gamesCatalog';
+import { prefetchRoute } from '../lib/routePrefetch';
+import { isGiftOrVoucherOrMerchProduct } from '../lib/dossiers/merchandiseDossiers';
+
+function deriveMiniSensory(p: Product): { body: number; aroma: number; sweet: number } {
+  const txt = `${p.name_vi} ${p.coffee_type} ${p.roast_profile_vi} ${p.tasting_notes_vi} ${p.processing_method}`.toLowerCase();
+  const isRobusta = txt.includes('robusta') || txt.includes('culi') || txt.includes('phin') || txt.includes('đậm');
+  const isArabica = txt.includes('arabica') || txt.includes('cầu đất') || txt.includes('hoa');
+  const isHoney = txt.includes('honey') || txt.includes('mật ong') || txt.includes('sữa') || txt.includes('caramel');
+  return {
+    body: isRobusta ? 92 : isArabica ? 62 : 78,
+    aroma: isArabica ? 92 : isHoney ? 86 : 80,
+    sweet: isHoney ? 90 : isArabica ? 84 : 74,
+  };
+}
 
 interface ShopPageProps {
   defaultCategory?: 'all' | 'roasted' | 'roasted_beans' | 'drip_bag' | 'instant' | 'pepper' | 'green_bean' | 'gift_voucher';
@@ -286,7 +300,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
 
       {/* Filters Bar */}
       <div className="flex flex-col xl:flex-row gap-2 items-stretch xl:items-center justify-between">
-        <div className="flex items-center flex-nowrap gap-0.5 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg overflow-x-auto no-scrollbar min-w-0">
+        <div className="flex items-center flex-wrap gap-1 p-1 bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 rounded-lg min-w-0">
           {[
             { id: 'all', vi: 'Tất cả', en: 'All', to: '/shop' },
             { id: 'roasted', vi: 'Cà phê Rang Xay', en: 'Roasted Coffee', to: '/coffee/roasted' },
@@ -304,8 +318,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 setCategory(tab.id);
                 navigate(localePath(tab.to));
               }}
-              className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                category === tab.id ? 'bg-[#00552B] text-white' : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:text-[#202020] dark:hover:text-white'
+              className={`px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                category === tab.id
+                  ? 'bg-[#00552B] text-white shadow-xs'
+                  : 'text-[#202020]/75 dark:text-[#F1EFEA]/75 hover:bg-[#F8F5EF] dark:hover:bg-white/5 hover:text-[#202020] dark:hover:text-white'
               }`}
             >
               {t(tab.vi, tab.en)}
@@ -659,15 +675,25 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
             {displayedProducts.map((p, idx) => {
               const wished = wishlist.includes(p.slug);
               const tasteMatched = isProductTasteMatch(p, tasteDna);
-              const isDripBag = p.category === 'drip_bag' && Array.isArray(p.variants) && p.variants.length > 0;
-              const selectedDripIdx = isDripBag ? Math.min(variantByProduct[p.id] ?? 0, p.variants.length - 1) : 0;
-              const activeDripVar = isDripBag ? p.variants[selectedDripIdx] : null;
-              const cardImageKey = activeDripVar?.imageKey || p.image_key;
-              const cardSku = activeDripVar?.sku || p.sku;
+              const hasVariants = Array.isArray(p.variants) && p.variants.length > 0;
+              const isDripBag = p.category === 'drip_bag' && hasVariants;
+              const selectedVarIdx = hasVariants ? Math.min(variantByProduct[p.id] ?? 0, p.variants.length - 1) : 0;
+              const selectedDripIdx = isDripBag ? selectedVarIdx : 0;
+              const activeVar = hasVariants ? p.variants[selectedVarIdx] : null;
+              const activeDripVar = isDripBag ? activeVar : null;
+              const cardImageKey = activeVar?.imageKey || p.image_key;
+              const cardSku = activeVar?.sku || p.sku;
+              const showSensoryMini =
+                !isAllGrid &&
+                p.category !== 'green_bean' &&
+                p.category !== 'pepper' &&
+                !isGiftOrVoucherOrMerchProduct(p);
+              const miniSensory = showSensoryMini ? deriveMiniSensory(p) : null;
               return (
                 <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={isAllGrid ? 5 : 3} className="h-full">
                 <div
-                  className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform"
+                  onMouseEnter={() => prefetchRoute(`/product/${p.slug}`)}
+                  className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-lg hover:border-[#00552B]/25 dark:hover:border-[#C6A667]/30 transition-all duration-200"
                 >
                   <div>
                     <div className="relative aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512] overflow-hidden">
@@ -753,6 +779,28 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                         <p className="text-[10px] font-mono text-[#202020]/45 dark:text-[#F1EFEA]/45 truncate">
                           EAN-13: {p.barcode}
                         </p>
+                      )}
+                      {miniSensory && (
+                        <div className="pt-1.5 grid grid-cols-3 gap-2">
+                          {[
+                            { label: t('Đậm', 'Body'), val: miniSensory.body },
+                            { label: t('Hương', 'Aroma'), val: miniSensory.aroma },
+                            { label: t('Ngọt', 'Sweet'), val: miniSensory.sweet },
+                          ].map((bar) => (
+                            <div key={bar.label} className="space-y-0.5">
+                              <div className="flex items-center justify-between text-[9px] font-mono text-[#202020]/55 dark:text-[#F1EFEA]/55">
+                                <span>{bar.label}</span>
+                                <span className="tabular-nums">{Math.round(bar.val / 10)}</span>
+                              </div>
+                              <div className="h-1 rounded-full bg-[#202020]/10 dark:bg-white/10 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-[#00552B] to-[#C6A667]"
+                                  style={{ width: `${bar.val}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -1073,42 +1121,73 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                       );
                     })()
                   ) : (
-                    <div className={`${isAllGrid ? 'px-3.5 pb-3.5 pt-2.5' : 'px-5 pb-5 pt-3'} border-t border-[#202020]/8 dark:border-white/10 flex items-center justify-between gap-2`}>
-                      <div className="min-w-0">
-                        <span className={`${isAllGrid ? 'text-sm' : 'text-base'} font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums block`}>
-                          {formatPrice(p.price_vnd, p.price_usd)}
-                        </span>
-                        {!isAllGrid && p.is_demo_data === 1 && (
-                          <span className="text-[10px] text-[#202020]/50 dark:text-[#F1EFEA]/50">
-                            {t('Giá tham khảo phát triển', 'Reference Demo Price')}
-                          </span>
-                        )}
-                      </div>
+                    <div className={`${isAllGrid ? 'px-3.5 pb-3.5 pt-2.5 space-y-2' : 'px-5 pb-5 pt-3 space-y-2.5'} border-t border-[#202020]/8 dark:border-white/10`}>
+                      {p.variants && p.variants.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('Chọn quy cách nhanh', 'Quick select size')}>
+                          {p.variants.slice(0, 4).map((v, vIdx) => {
+                            const isSelected = vIdx === selectedVarIdx;
+                            const shortLabel = lang === 'en' && v.labelEn ? v.labelEn : localizeVariantLabel(v.label, lang);
+                            return (
+                              <button
+                                key={v.sku || `${p.id}-v-${vIdx}`}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                onClick={() => setVariantByProduct((prev) => ({ ...prev, [p.id]: vIdx }))}
+                                className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                  isSelected
+                                    ? 'border-[#00552B] dark:border-[#C6A667] bg-[#00552B]/10 dark:bg-[#C6A667]/20 text-[#003D25] dark:text-[#F3D79B]'
+                                    : 'border-[#202020]/12 dark:border-white/12 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:border-[#00552B]/40'
+                                }`}
+                              >
+                                {shortLabel}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const firstVar = p.variants[0];
-                          addToCart({
-                            productId: p.id,
-                            slug: p.slug,
-                            sku: firstVar?.sku || p.sku,
-                            nameVi: p.name_vi,
-                            nameEn: p.name_en,
-                            variantLabel: firstVar ? firstVar.label : 'Standard',
-                            unitPriceVnd: firstVar ? firstVar.priceVnd : p.price_vnd,
-                            unitPriceUsd: firstVar ? firstVar.priceUsd : p.price_usd,
-                            quantity: 1,
-                            imageKey: firstVar?.imageKey || p.image_key,
-                          });
-                          showToast(t('Đã thêm vào giỏ hàng', 'Added to cart'));
-                        }}
-                        className={`bg-[#00552B] text-white font-medium rounded hover:bg-[#003D25] cursor-pointer shrink-0 ${
-                          isAllGrid ? 'px-2.5 py-1.5 text-[11px]' : 'px-3.5 py-2 text-xs'
-                        }`}
-                      >
-                        {isAllGrid ? t('Mua', 'Add') : t('Thêm vào giỏ', 'Add to Cart')}
-                      </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className={`${isAllGrid ? 'text-sm' : 'text-base'} font-bold text-[#202020] dark:text-[#F1EFEA] tabular-nums block`}>
+                            {formatPrice(activeVar ? activeVar.priceVnd : p.price_vnd, activeVar ? activeVar.priceUsd : p.price_usd)}
+                          </span>
+                          {!isAllGrid && p.is_demo_data === 1 && (
+                            <span className="text-[10px] text-[#202020]/50 dark:text-[#F1EFEA]/50">
+                              {t('Giá tham khảo phát triển', 'Reference Demo Price')}
+                            </span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const chosenVar = activeVar || p.variants[0];
+                            addToCart({
+                              productId: p.id,
+                              slug: p.slug,
+                              sku: chosenVar?.sku || p.sku,
+                              nameVi: p.name_vi,
+                              nameEn: p.name_en,
+                              variantLabel: chosenVar ? chosenVar.label : 'Standard',
+                              unitPriceVnd: chosenVar ? chosenVar.priceVnd : p.price_vnd,
+                              unitPriceUsd: chosenVar ? chosenVar.priceUsd : p.price_usd,
+                              quantity: 1,
+                              imageKey: chosenVar?.imageKey || p.image_key,
+                            });
+                            showToast(
+                              chosenVar
+                                ? t(`Đã thêm ${p.name_vi} (${chosenVar.label})`, `Added ${p.name_en} (${localizeVariantLabel(chosenVar.label, 'en')})`)
+                                : t('Đã thêm vào giỏ hàng', 'Added to cart')
+                            );
+                          }}
+                          className={`bg-[#00552B] text-white font-medium rounded-lg hover:bg-[#003D25] cursor-pointer shrink-0 transition-colors ${
+                            isAllGrid ? 'px-2.5 py-1.5 text-[11px]' : 'px-3.5 py-2 text-xs'
+                          }`}
+                        >
+                          {isAllGrid ? t('Mua', 'Add') : t('Thêm vào giỏ', 'Add to Cart')}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

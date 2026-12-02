@@ -5,6 +5,8 @@ import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { MediaImage } from './MediaImage';
 import { roarCafeAudio } from './RoarCafeAudioEngine';
+import { AnimatedBrewVessel, type BrewVesselMethod } from './AnimatedBrewVessel';
+import { completeQuestStep } from '../lib/dailyQuestEngine';
 
 export type BrewMethodKey = 'phin_small' | 'phin_large' | 'v60' | 'espresso' | 'cold_brew';
 
@@ -215,8 +217,9 @@ export const BrewTimerCalculator: React.FC<{
       setElapsedSec(0);
       prevStepIdxRef.current = 0;
     }
-    if (!running && chillWithMusic) {
-      roarCafeAudio.start();
+    if (!running) {
+      completeQuestStep('brew_or_read');
+      if (chillWithMusic) roarCafeAudio.start();
     }
     setRunning((r) => !r);
   };
@@ -413,38 +416,66 @@ export const BrewTimerCalculator: React.FC<{
             )}
           </div>
 
-          {/* Right: Live Step-by-Step Stopwatch */}
+          {/* Right: Live Step-by-Step Stopwatch + Animated Brew Vessel */}
           <div className="lg:col-span-6 rounded-2xl bg-[#0D1A13] text-[#F8F5EF] p-5 space-y-4 border border-[#C6A667]/25">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-[#C6A667] block">
-                  {elapsedSec >= totalSec
-                    ? t('Hoàn tất chiết xuất!', 'Brew Complete!')
-                    : t(`Bước ${stepInfo.idx + 1}/${preset.steps.length}`, `Step ${stepInfo.idx + 1}/${preset.steps.length}`)}
-                </span>
-                <h3 className="text-base font-bold text-white">
-                  {elapsedSec >= totalSec
-                    ? t('Thưởng thức ly cà phê chuẩn ROAR!', 'Enjoy your freshly brewed ROAR cup!')
-                    : lang === 'vi'
-                    ? stepInfo.step.labelVi
-                    : stepInfo.step.labelEn}
-                </h3>
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <div className="shrink-0">
+                <AnimatedBrewVessel
+                  method={
+                    (methodId === 'cold_brew'
+                      ? 'coldbrew'
+                      : methodId === 'phin_small' || methodId === 'phin_large'
+                        ? 'phin'
+                        : methodId) as BrewVesselMethod
+                  }
+                  progressPct={progressPct}
+                  running={running}
+                  finished={elapsedSec >= totalSec}
+                  targetWaterMl={stepInfo.targetWaterMl}
+                  stepLabel={
+                    elapsedSec >= totalSec
+                      ? t('Hoàn tất chiết xuất!', 'Brew Complete!')
+                      : lang === 'vi'
+                        ? stepInfo.step.labelVi
+                        : stepInfo.step.labelEn
+                  }
+                  compact
+                />
               </div>
-              <div className="text-right font-mono tabular-nums">
-                <span className="text-2xl sm:text-3xl font-bold text-[#C6A667] block leading-none">
-                  {formatMmSs(elapsedSec)}
-                </span>
-                <span className="text-[10px] text-white/60">
-                  / {formatMmSs(totalSec)} · {t('Chuông báo bước', 'Audio Chime')} <Bell className="w-2.5 h-2.5 inline" />
-                </span>
-              </div>
-            </div>
 
-            <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-[#00552B] to-[#C6A667] transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
+              <div className="flex-1 min-w-0 w-full space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-[#C6A667] block">
+                      {elapsedSec >= totalSec
+                        ? t('Hoàn tất chiết xuất!', 'Brew Complete!')
+                        : t(`Bước ${stepInfo.idx + 1}/${preset.steps.length}`, `Step ${stepInfo.idx + 1}/${preset.steps.length}`)}
+                    </span>
+                    <h3 className="text-base font-bold text-white leading-snug">
+                      {elapsedSec >= totalSec
+                        ? t('Thưởng thức ly cà phê chuẩn ROAR!', 'Enjoy your freshly brewed ROAR cup!')
+                        : lang === 'vi'
+                        ? stepInfo.step.labelVi
+                        : stepInfo.step.labelEn}
+                    </h3>
+                  </div>
+                  <div className="text-right font-mono tabular-nums shrink-0">
+                    <span className="text-2xl sm:text-3xl font-bold text-[#C6A667] block leading-none">
+                      {formatMmSs(elapsedSec)}
+                    </span>
+                    <span className="text-[10px] text-white/60">
+                      / {formatMmSs(totalSec)} · <Bell className="w-2.5 h-2.5 inline" />
+                    </span>
+                  </div>
+                </div>
+
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#00552B] to-[#C6A667] transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="space-y-1.5">
