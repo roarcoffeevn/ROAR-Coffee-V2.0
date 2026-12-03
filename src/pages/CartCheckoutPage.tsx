@@ -33,6 +33,7 @@ import {
 import { MediaImage } from '../components/MediaImage';
 import { RecentlyViewedStrip } from '../components/RecentlyViewedStrip';
 import { clearUnfinishedOrderReminder, saveUnfinishedOrderReminder } from '../components/UnfinishedOrderReminder';
+import { PostSaleNpsWidget } from '../components/PostSaleNpsWidget';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { localizeOrderStatus, localizePaymentStatus, localizeVariantLabel } from '../lib/i18nHelpers';
@@ -3253,6 +3254,13 @@ export const OrderTrackPage: React.FC = () => {
                     initialPaymentStatus={order.payment_status}
                   />
                 )}
+
+                <PostSaleNpsWidget
+                  compact
+                  orderNumber={order.order_number}
+                  customerName={order.customer_name}
+                  customerEmail={order.customer_email}
+                />
               </div>
             );
           })}

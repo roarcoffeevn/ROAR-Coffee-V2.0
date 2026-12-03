@@ -165,7 +165,7 @@ export const InteractiveRoastLab: React.FC = () => {
 
   useEffect(() => {
     fetchProductsWithFallback()
-      .then((list) => setProducts((list || []).filter((p) => p.status === 'active')))
+      .then((list) => setProducts((Array.isArray(list) ? list : []).filter((p) => p && p.status !== 'draft')))
       .catch(() => {});
   }, []);
 
@@ -448,13 +448,13 @@ export const InteractiveRoastLab: React.FC = () => {
                     <line x1="24" y1="26" x2="340" y2="26" stroke="white" strokeOpacity="0.08" strokeDasharray="3 3" />
 
                     {/* 1st Crack & 2nd Crack vertical guides */}
-                    <line x1="131" y1="16" x2="131" y2="118" stroke="#C6A667" strokeOpacity="0.35" strokeDasharray="2 3" />
-                    <text x="131" y="12" textAnchor="middle" className="fill-[#C6A667] text-[9px] font-mono">
+                    <line x1="131" y1="16" x2="131" y2="118" stroke="#C6A667" strokeOpacity="0.45" strokeDasharray="2 3" />
+                    <text x="131" y="12" textAnchor="middle" fill="#C6A667" fontSize="9" fontFamily="monospace">
                       1st Crack (196°C)
                     </text>
 
-                    <line x1="276" y1="16" x2="276" y2="118" stroke="#F59E0B" strokeOpacity="0.4" strokeDasharray="2 3" />
-                    <text x="276" y="12" textAnchor="middle" className="fill-[#F59E0B] text-[9px] font-mono">
+                    <line x1="276" y1="16" x2="276" y2="118" stroke="#F59E0B" strokeOpacity="0.5" strokeDasharray="2 3" />
+                    <text x="276" y="12" textAnchor="middle" fill="#F59E0B" fontSize="9" fontFamily="monospace">
                       2nd Crack (224°C)
                     </text>
 

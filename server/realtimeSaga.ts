@@ -331,6 +331,9 @@ function finalizePvpRoom(roomCode: string) {
 
 export function attachRealtimeWebSocketServer(httpServer: http.Server) {
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  wss.on('error', (err) => {
+    console.error('[Realtime WS error]', err.message);
+  });
 
   wss.on('connection', (ws, req) => {
     const cookies = parseCookies(req.headers.cookie);

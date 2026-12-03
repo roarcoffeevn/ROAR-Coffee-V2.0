@@ -24,6 +24,7 @@ import {
   ImagePlus,
   KeyRound,
   LayoutDashboard,
+  Link2,
   Lock,
   LogOut,
   Megaphone,
@@ -32,6 +33,7 @@ import {
   Package,
   PackageCheck,
   Plus,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
@@ -44,6 +46,7 @@ import {
   Sun,
   Tag,
   Trash2,
+  TrendingUp,
   Truck,
   Upload,
   Users,
@@ -84,6 +87,22 @@ import { AdminGrowthToolsManager } from '../components/admin/AdminGrowthToolsMan
 import { ResetPasswordModal, type ResetPasswordTarget } from '../components/admin/ResetPasswordModal';
 import { AdminOverviewDashboard } from '../components/admin/AdminOverviewDashboard';
 import { AdminDistributorsManager, isDistributorInquiry } from '../components/admin/AdminDistributorsManager';
+import { AdminNpsDashboard } from '../components/admin/AdminNpsDashboard';
+import { AdminSuppliersPoManager } from '../components/admin/AdminSuppliersPoManager';
+import { AdminBatchLabelPrinter } from '../components/admin/AdminBatchLabelPrinter';
+import { AdminRoasteryPnlForecast } from '../components/admin/AdminRoasteryPnlForecast';
+import { AdminAuditLogPanel } from '../components/admin/AdminAuditLogPanel';
+import { AdminRmaBookingsManager } from '../components/admin/AdminRmaBookingsManager';
+import { DigitalCoaCenter } from '../components/DigitalCoaCenter';
+import { B2BCreditVatPortal } from '../components/B2BCreditVatPortal';
+import { ScaCuppingRoastLab } from '../components/ScaCuppingRoastLab';
+import { AdminFefoWarehouseBoard } from '../components/admin/AdminFefoWarehouseBoard';
+import { B2BSampleKitHub } from '../components/B2BSampleKitHub';
+import { B2BSupplyContractHub } from '../components/B2BSupplyContractHub';
+import { DeliveryPodDispatchHub } from '../components/DeliveryPodDispatchHub';
+import { PartnerMediaKitVault } from '../components/PartnerMediaKitVault';
+import { EsgImpactCertificateHub } from '../components/EsgImpactCertificateHub';
+import { ShortUrlTool } from '../components/ShortUrlTool';
 import { RoarCubeAdminPanel } from '../components/roarcube/RoarCubeAdminPanel';
 import { loginWithBiometricPasskey } from '../lib/webauthn';
 import {
@@ -93,7 +112,7 @@ import {
   subscribeFirebaseAuth,
 } from '../lib/firebaseClient';
 
-type CmsSection = AdminPermission | 'distributors' | 'menus' | 'hero' | 'games' | 'roar_cube' | 'combos' | 'notifications' | 'inventory' | 'crm' | 'growth';
+type CmsSection = AdminPermission | 'distributors' | 'menus' | 'hero' | 'games' | 'roar_cube' | 'combos' | 'notifications' | 'inventory' | 'crm' | 'growth' | 'nps' | 'suppliers_po' | 'short_links' | 'batch_labels' | 'roastery_pnl' | 'audit_log' | 'rma_support' | 'b2b_credit' | 'coa_center' | 'roast_qc' | 'fefo_board' | 'sample_pipeline' | 'supply_contracts' | 'delivery_pod' | 'partner_kit' | 'esg_impact';
 
 const CATEGORY_LABELS_VI: Record<string, string> = {
   roasted: 'Cà phê Rang xay',
@@ -408,13 +427,21 @@ export const AdminCmsPage: React.FC = () => {
             ? hasAdminPermission(user, 'promotions')
             : requestedSectionParam === 'combos'
               ? hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'products')
-              : requestedSectionParam === 'inventory'
-                ? hasAdminPermission(user, 'products')
-                : requestedSectionParam === 'notifications' || requestedSectionParam === 'crm'
-                  ? hasAdminPermission(user, 'customers')
-                  : requestedSectionParam === 'growth'
-                    ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
-                    : hasAdminPermission(user, requestedSectionParam))
+                : requestedSectionParam === 'inventory' || requestedSectionParam === 'suppliers_po' || requestedSectionParam === 'batch_labels' || requestedSectionParam === 'coa_center' || requestedSectionParam === 'roast_qc' || requestedSectionParam === 'fefo_board'
+                  ? hasAdminPermission(user, 'products')
+                  : requestedSectionParam === 'notifications' || requestedSectionParam === 'crm' || requestedSectionParam === 'nps' || requestedSectionParam === 'rma_support'
+                    ? hasAdminPermission(user, 'customers')
+                    : requestedSectionParam === 'b2b_credit' || requestedSectionParam === 'sample_pipeline' || requestedSectionParam === 'supply_contracts' || requestedSectionParam === 'partner_kit' || requestedSectionParam === 'esg_impact'
+                      ? hasAdminPermission(user, 'b2b')
+                      : requestedSectionParam === 'delivery_pod'
+                        ? hasAdminPermission(user, 'orders')
+                        : requestedSectionParam === 'roastery_pnl' || requestedSectionParam === 'audit_log'
+                          ? hasAdminPermission(user, 'overview')
+                        : requestedSectionParam === 'short_links'
+                          ? hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'settings')
+                          : requestedSectionParam === 'growth'
+                            ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
+                            : hasAdminPermission(user, requestedSectionParam))
     ) {
       setSection(requestedSectionParam);
     }
@@ -1015,6 +1042,86 @@ export const AdminCmsPage: React.FC = () => {
           icon: <Briefcase className="w-4 h-4" />,
           count: inquiries.length + newsletterSubscribers.length,
         },
+        {
+          id: 'nps',
+          label: t('Khảo sát Hài lòng & NPS', 'NPS & Satisfaction'),
+          icon: <HeartHandshake className="w-4 h-4" />,
+        },
+        {
+          id: 'suppliers_po',
+          label: t('Nhà Cung Cấp & Phiếu Nhập Kho', 'Suppliers & Purchase Orders'),
+          icon: <PackageCheck className="w-4 h-4" />,
+        },
+        {
+          id: 'roastery_pnl',
+          label: t('Lãi/Lỗ Rang & Dự Báo Kho', 'Roastery P&L & Forecast'),
+          icon: <TrendingUp className="w-4 h-4" />,
+        },
+        {
+          id: 'batch_labels',
+          label: t('In Tem Mẻ Rang & Mã QR', 'Batch Label & QR Printer'),
+          icon: <Printer className="w-4 h-4" />,
+        },
+        {
+          id: 'coa_center',
+          label: t('Chứng Thư Chất Lượng COA', 'Digital COA Certificates'),
+          icon: <FileText className="w-4 h-4" />,
+        },
+        {
+          id: 'roast_qc',
+          label: t('SCA Cupping & Đường Cong Rang', 'SCA Cupping & Roast Curve QC'),
+          icon: <TrendingUp className="w-4 h-4" />,
+        },
+        {
+          id: 'fefo_board',
+          label: t('Độ Tươi Kho & Xuất FEFO', 'Roast Freshness & FEFO Board'),
+          icon: <Clock className="w-4 h-4" />,
+        },
+        {
+          id: 'sample_pipeline',
+          label: t('Bộ Mẫu Thử Quán (CRM)', 'B2B Sample Kit Pipeline'),
+          icon: <Package className="w-4 h-4" />,
+        },
+        {
+          id: 'supply_contracts',
+          label: t('Hợp Đồng Khóa Giá Hạt B2B', 'Supply Contracts & Price Lock'),
+          icon: <Lock className="w-4 h-4" />,
+        },
+        {
+          id: 'delivery_pod',
+          label: t('Điều Phối Giao & Ký Nhận POD', 'Delivery Dispatch & POD'),
+          icon: <Truck className="w-4 h-4" />,
+        },
+        {
+          id: 'partner_kit',
+          label: t('Kho Tài Liệu & Media Kit Đối Tác', 'Partner Media Kit Vault'),
+          icon: <Archive className="w-4 h-4" />,
+        },
+        {
+          id: 'esg_impact',
+          label: t('Chứng Nhận Bền Vững ESG', 'ESG Impact Certificates'),
+          icon: <Shield className="w-4 h-4" />,
+        },
+        {
+          id: 'b2b_credit',
+          label: t('Công Nợ & Hóa Đơn VAT B2B', 'B2B Credit & VAT Invoices'),
+          icon: <Briefcase className="w-4 h-4" />,
+        },
+        {
+          id: 'rma_support',
+          label: t('Hỗ Trợ RMA & Lịch Cupping', 'RMA Tickets & Cupping'),
+          icon: <HeartHandshake className="w-4 h-4" />,
+        },
+        {
+          id: 'short_links',
+          label: t('Rút gọn Link roarcoffee.vn/s/', 'Short URL Tool (/s/)'),
+          icon: <Link2 className="w-4 h-4" />,
+        },
+        {
+          id: 'audit_log',
+          label: t('Nhật Ký Kiểm Toán (Audit Log)', 'Admin Audit Log'),
+          icon: <ShieldAlert className="w-4 h-4" />,
+        },
         { id: 'brand', label: t('Linh vật & Vùng trồng', 'Mascots & Origins'), icon: <Compass className="w-4 h-4" /> },
         { id: 'hero', label: t('Banner Danh mục & Hero', 'Category Banners & Hero'), icon: <ImageIcon className="w-4 h-4" /> },
         { id: 'menus', label: t('Menu & Danh mục', 'Menus & Categories'), icon: <Menu className="w-4 h-4" /> },
@@ -1033,21 +1140,25 @@ export const AdminCmsPage: React.FC = () => {
     .map((grp) => ({
       ...grp,
       items: grp.items.filter((item) =>
-        item.id === 'menus' || item.id === 'hero'
+        item.id === 'menus' || item.id === 'hero' || item.id === 'short_links'
           ? hasAdminPermission(user, 'settings')
-          : item.id === 'distributors'
+          : item.id === 'distributors' || item.id === 'b2b_credit' || item.id === 'sample_pipeline' || item.id === 'supply_contracts' || item.id === 'partner_kit' || item.id === 'esg_impact'
             ? hasAdminPermission(user, 'b2b')
             : item.id === 'games' || item.id === 'roar_cube'
               ? hasAdminPermission(user, 'promotions')
               : item.id === 'combos'
                 ? hasAdminPermission(user, 'promotions') || hasAdminPermission(user, 'products')
-                : item.id === 'inventory'
+                : item.id === 'inventory' || item.id === 'suppliers_po' || item.id === 'batch_labels' || item.id === 'coa_center' || item.id === 'roast_qc' || item.id === 'fefo_board'
                   ? hasAdminPermission(user, 'products')
-                  : item.id === 'notifications' || item.id === 'crm'
+                  : item.id === 'notifications' || item.id === 'crm' || item.id === 'rma_support'
                     ? hasAdminPermission(user, 'customers')
-                    : item.id === 'growth'
-                      ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
-                      : hasAdminPermission(user, item.id)
+                    : item.id === 'nps' || item.id === 'delivery_pod'
+                      ? hasAdminPermission(user, 'orders')
+                      : item.id === 'roastery_pnl' || item.id === 'audit_log'
+                        ? hasAdminPermission(user, 'overview')
+                        : item.id === 'growth'
+                          ? hasAdminPermission(user, 'orders') || hasAdminPermission(user, 'products') || hasAdminPermission(user, 'customers')
+                          : hasAdminPermission(user, item.id)
       ),
     }))
     .filter((grp) => grp.items.length > 0);
@@ -3329,6 +3440,86 @@ export const AdminCmsPage: React.FC = () => {
               auditLogs={teamAuditLogs}
               onRefresh={loadAll}
             />
+          )}
+
+          {/* 12. POST-SALE NPS & SATISFACTION */}
+          {resolvedSection === 'nps' && hasAdminPermission(user, 'orders') && (
+            <AdminNpsDashboard />
+          )}
+
+          {/* 13. SUPPLIERS & PURCHASE ORDERS */}
+          {resolvedSection === 'suppliers_po' && hasAdminPermission(user, 'products') && (
+            <AdminSuppliersPoManager />
+          )}
+
+          {/* 14. BRANDED SHORT URL STUDIO */}
+          {resolvedSection === 'short_links' && hasAdminPermission(user, 'settings') && (
+            <ShortUrlTool />
+          )}
+
+          {/* 15. BATCH LABEL & BRANDED QR PRINTER */}
+          {resolvedSection === 'batch_labels' && hasAdminPermission(user, 'products') && (
+            <AdminBatchLabelPrinter />
+          )}
+
+          {/* 16. ROASTERY P&L & INVENTORY FORECAST */}
+          {resolvedSection === 'roastery_pnl' && hasAdminPermission(user, 'overview') && (
+            <AdminRoasteryPnlForecast orders={orders} />
+          )}
+
+          {/* 17. DIGITAL COA CERTIFICATES */}
+          {resolvedSection === 'coa_center' && hasAdminPermission(user, 'products') && (
+            <DigitalCoaCenter />
+          )}
+
+          {/* 18. B2B CREDIT & VAT PORTAL */}
+          {resolvedSection === 'b2b_credit' && hasAdminPermission(user, 'b2b') && (
+            <B2BCreditVatPortal />
+          )}
+
+          {/* 19. RMA TICKETS & CUPPING BOOKINGS */}
+          {resolvedSection === 'rma_support' && hasAdminPermission(user, 'customers') && (
+            <AdminRmaBookingsManager />
+          )}
+
+          {/* 20. ADMIN AUDIT LOG */}
+          {resolvedSection === 'audit_log' && hasAdminPermission(user, 'overview') && (
+            <AdminAuditLogPanel />
+          )}
+
+          {/* 21. SCA CUPPING & ROAST CURVE QC */}
+          {resolvedSection === 'roast_qc' && hasAdminPermission(user, 'products') && (
+            <ScaCuppingRoastLab adminMode />
+          )}
+
+          {/* 22. ROAST FRESHNESS & FEFO WAREHOUSE BOARD */}
+          {resolvedSection === 'fefo_board' && hasAdminPermission(user, 'products') && (
+            <AdminFefoWarehouseBoard />
+          )}
+
+          {/* 23. B2B SAMPLE KIT CRM PIPELINE */}
+          {resolvedSection === 'sample_pipeline' && hasAdminPermission(user, 'b2b') && (
+            <B2BSampleKitHub adminMode />
+          )}
+
+          {/* 24. B2B SUPPLY CONTRACTS & PRICE LOCK */}
+          {resolvedSection === 'supply_contracts' && hasAdminPermission(user, 'b2b') && (
+            <B2BSupplyContractHub adminMode />
+          )}
+
+          {/* 25. DELIVERY DISPATCH & DIGITAL POD */}
+          {resolvedSection === 'delivery_pod' && hasAdminPermission(user, 'orders') && (
+            <DeliveryPodDispatchHub adminMode />
+          )}
+
+          {/* 26. PARTNER MEDIA KIT VAULT */}
+          {resolvedSection === 'partner_kit' && hasAdminPermission(user, 'b2b') && (
+            <PartnerMediaKitVault adminMode />
+          )}
+
+          {/* 27. ESG SUSTAINABILITY & CARBON IMPACT */}
+          {resolvedSection === 'esg_impact' && hasAdminPermission(user, 'b2b') && (
+            <EsgImpactCertificateHub adminMode />
           )}
         </main>
       </div>

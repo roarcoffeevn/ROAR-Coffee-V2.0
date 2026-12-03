@@ -143,22 +143,24 @@ function triggerHiddenIframePrint(htmlDocument: string, isVi = true, filenameBas
   const existing = document.getElementById('roar-print-overlay');
   if (existing) existing.remove();
 
-  // Inject @media print helper once so direct fallback printing hides app chrome cleanly
+  // Inject @media print helper scoped strictly to body.roar-direct-print-active
+  // so closing the preview NEVER breaks regular window.print() on other pages.
   let printStyle = document.getElementById('roar-print-media-style') as HTMLStyleElement | null;
   if (!printStyle) {
     printStyle = document.createElement('style');
     printStyle.id = 'roar-print-media-style';
-    printStyle.textContent = `
-      @media print {
-        body > *:not(#roar-print-direct-sheet) { display: none !important; }
-        #roar-print-direct-sheet { display: block !important; position: static !important; width: 100% !important; background: #fff !important; color: #111 !important; padding: 0 !important; margin: 0 !important; }
-      }
-      #roar-print-direct-sheet { display: none; }
-    `;
     document.head.appendChild(printStyle);
   }
+  printStyle.textContent = `
+    @media print {
+      body.roar-direct-print-active > *:not(#roar-print-direct-sheet) { display: none !important; }
+      body.roar-direct-print-active > #roar-print-direct-sheet { display: block !important; position: static !important; width: 100% !important; background: #fff !important; color: #111 !important; padding: 0 !important; margin: 0 !important; }
+    }
+    #roar-print-direct-sheet { display: none; }
+  `;
+  document.body.classList.add('roar-direct-print-active');
 
-  // Prepare sanitized direct-DOM print sheet fallback (strip head/style into isolated container)
+  // Prepare direct-DOM print sheet (styles scoped strictly inside @media print so screen layout is untouched)
   const existingDirect = document.getElementById('roar-print-direct-sheet');
   if (existingDirect) existingDirect.remove();
   const directSheet = document.createElement('div');
@@ -167,6 +169,7 @@ function triggerHiddenIframePrint(htmlDocument: string, isVi = true, filenameBas
   const styleMatch = htmlDocument.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
   if (styleMatch?.[1]) {
     const scoped = document.createElement('style');
+    scoped.media = 'print';
     scoped.textContent = styleMatch[1];
     directSheet.appendChild(scoped);
   }
@@ -220,18 +223,20 @@ function triggerHiddenIframePrint(htmlDocument: string, isVi = true, filenameBas
   printBtn.style.cssText =
     'padding:8px 14px;border-radius:8px;border:0;background:#C6A667;color:#111111;font-weight:800;font-size:12px;cursor:pointer;';
   printBtn.onclick = () => {
+    // Use direct-DOM print sheet via window.print() (avoids Chrome blank-page srcdoc iframe print bug)
+    try {
+      document.body.classList.add('roar-direct-print-active');
+      window.focus();
+      window.print();
+      return;
+    } catch {
+      // fallback to iframe print
+    }
     try {
       if (iframe.contentWindow) {
         iframe.contentWindow.focus();
         iframe.contentWindow.print();
-        return;
       }
-    } catch {
-      // fallback to top-level print sheet
-    }
-    try {
-      window.focus();
-      window.print();
     } catch {
       // ignore
     }
@@ -262,6 +267,7 @@ function triggerHiddenIframePrint(htmlDocument: string, isVi = true, filenameBas
 
   const cleanup = () => {
     window.removeEventListener('keydown', onKeyDown);
+    document.body.classList.remove('roar-direct-print-active');
     overlay.remove();
     directSheet.remove();
   };
@@ -1142,3 +1148,111 @@ export function printBrandCatalogue(opts: {
 
   return triggerHiddenIframePrint(html, isVi, `ROAR-COFFEE-Catalogue-${today}`);
 }
+
+export interface DistributorPriceSheetRow {
+  sku: string;
+  nameVi: string;
+  nameEn: string;
+  unit: string;
+  retailVnd: number;
+  wholesaleVnd: number;
+}
+
+export function printDistributorPriceSheet(opts: {
+  lang: Lang;
+  agencyBrand: string;
+  agencyHotline: string;
+  agencyArea: string;
+  tierLabel: string;
+  discountPct: number;
+  monthlyKg: number;
+  rows: DistributorPriceSheetRow[];
+}): boolean {
+  const isVi = opts.lang === 'vi';
+  const today = new Date().toISOString().slice(0, 10);
+  const letterheadHtml = renderBrandLogoHeaderHtml({
+    docBadge: isVi ? 'BẢNG GIÁ PHÂN PHỐI ĐẠI LÝ' : 'WHOLESALE PRICE SHEET',
+    subtitle: opts.agencyBrand || (isVi ? 'Đại Lý Ủy Quyền ROAR COFFEE®' : 'Authorized ROAR COFFEE® Distributor'),
+    contactLine: `${isVi ? 'Hotline Đại Lý' : 'Agency Hotline'}: ${opts.agencyHotline || '0901 234 567'} · ${opts.agencyArea || (isVi ? 'Phân phối toàn quốc' : 'Nationwide')}`,
+    rightMetaLines: [
+      `${isVi ? 'Hạng chiết khấu' : 'Tier'}: <strong>${escapeHtml(opts.tierLabel)} (-${opts.discountPct}%)</strong>`,
+      `${isVi ? 'Sản lượng áp dụng' : 'Monthly Volume'}: <strong>${opts.monthlyKg} kg/tháng</strong>`,
+      `${isVi ? 'Ngày phát hành' : 'Issued'}: ${today}`,
+    ],
+    isVi,
+  });
+
+  const rowsHtml = opts.rows
+    .map(
+      (r) => `
+      <tr>
+        <td style="font-family:monospace;color:#52525b;">${escapeHtml(r.sku)}</td>
+        <td style="font-weight:700;color:#111111;">${escapeHtml(isVi ? r.nameVi : r.nameEn)}</td>
+        <td style="color:#3f3f46;">${escapeHtml(r.unit)}</td>
+        <td style="text-align:right;font-family:monospace;color:#52525b;">${formatVndNumber(r.retailVnd)}₫</td>
+        <td style="text-align:right;font-family:monospace;font-weight:800;color:#00552B;">${formatVndNumber(r.wholesaleVnd)}₫</td>
+      </tr>`
+    )
+    .join('');
+
+  const html = `<!doctype html>
+<html lang="${isVi ? 'vi' : 'en'}">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(opts.agencyBrand || 'ROAR COFFEE')} — ${isVi ? 'Bảng Giá Đại Lý' : 'Wholesale Price Sheet'}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 18px; font-family: "Be Vietnam Pro", "Plus Jakarta Sans", -apple-system, sans-serif; color: #111111; background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    ${SHARED_LETTERHEAD_CSS}
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th { text-align: left; padding: 9px 8px; background: #F8F5EF; border-bottom: 1.5px solid #00552B; color: #003D25; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { padding: 9px 8px; border-bottom: 1px solid #e5e7eb; }
+    .note-box { margin-top: 18px; padding: 12px 14px; border-radius: 8px; background: #F8F5EF; border: 1px solid #C6A667; font-size: 11px; color: #27272a; line-height: 1.55; }
+    .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 26px; text-align: center; font-size: 11px; }
+    .sign-box { padding-top: 8px; }
+    .sign-line { margin-top: 52px; border-top: 1px dashed #a1a1aa; padding-top: 6px; color: #52525b; }
+  </style>
+</head>
+<body>
+  ${letterheadHtml}
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>${isVi ? 'Sản phẩm ROAR COFFEE®' : 'ROAR COFFEE® Product'}</th>
+        <th>${isVi ? 'Quy cách' : 'Unit'}</th>
+        <th style="text-align:right;">${isVi ? 'Giá niêm yết' : 'Retail'}</th>
+        <th style="text-align:right;">${isVi ? `Giá Đại Lý (-${opts.discountPct}%)` : `Wholesale (-${opts.discountPct}%)`}</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+
+  <div class="note-box">
+    <strong>${isVi ? 'Chính sách áp dụng cho Đại Lý & Nhà Phân Phối:' : 'Distributor Terms & Conditions:'}</strong><br />
+    ${
+      isVi
+        ? '• 100% cà phê rang mộc nguyên chất trong vòng 24 giờ tại xưởng rang ROAR Coffee · Hỗ trợ xuất hóa đơn VAT, chứng thư COA lô rang và hồ sơ công bố ATVSTP.<br />• Hỗ trợ thiết kế bao bì Private Label / OEM và mẫu thử miễn phí cho đối tác ký hợp đồng định kỳ.'
+        : '• 100% pure roasted fresh within 24 hours at ROAR Coffee Roastery · Full VAT invoicing, Digital COA per roast lot, and food-safety certificates included.<br />• Private Label / OEM pouch customization and sample kits available for recurring partners.'
+    }
+  </div>
+
+  <div class="sign-grid">
+    <div class="sign-box">
+      <strong>${isVi ? 'ĐẠI DIỆN ĐẠI LÝ / NHÀ PHÂN PHỐI' : 'DISTRIBUTOR REPRESENTATIVE'}</strong>
+      <div class="sign-line">${escapeHtml(opts.agencyBrand || (isVi ? 'Ký & ghi rõ họ tên' : 'Signature & Full Name'))}</div>
+    </div>
+    <div class="sign-box">
+      <strong>ROAR COFFEE® VIETNAM</strong>
+      <div class="sign-line">${isVi ? 'Phòng Kinh Doanh B2B · roarcoffee.vn' : 'B2B Commercial Desk · roarcoffee.vn'}</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return triggerHiddenIframePrint(html, isVi, `ROAR-Bang-Gia-Dai-Ly-${today}`);
+}
+

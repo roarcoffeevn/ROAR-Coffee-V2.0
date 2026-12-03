@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -291,6 +291,14 @@ export const Header: React.FC = () => {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickbarPaused, setQuickbarPaused] = useState(false);
+  const quickbarScrollRef = useRef<HTMLDivElement | null>(null);
+  const quickbarDragRef = useRef<{ active: boolean; startX: number; startScrollLeft: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
+  const quickbarResumeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setActiveLevel2GroupKey(null);
@@ -323,6 +331,39 @@ export const Header: React.FC = () => {
     () => allMenus.filter((m) => m.location === 'header_quickbar' && m.visible),
     [allMenus]
   );
+
+  useEffect(() => {
+    const el = quickbarScrollRef.current;
+    if (!el || quickBarMenus.length === 0) return;
+    let rafId = 0;
+    let lastTs = 0;
+    const speedPxPerSec = 32;
+
+    const tick = (ts: number) => {
+      if (lastTs && !quickbarPaused && !quickbarDragRef.current.active) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        const halfWidth = el.scrollWidth / 2;
+        if (halfWidth > 0) {
+          el.scrollLeft += speedPxPerSec * dt;
+          if (el.scrollLeft >= halfWidth) {
+            el.scrollLeft -= halfWidth;
+          } else if (el.scrollLeft < 0) {
+            el.scrollLeft += halfWidth;
+          }
+        }
+      }
+      lastTs = ts;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (quickbarResumeTimerRef.current !== null) {
+        window.clearTimeout(quickbarResumeTimerRef.current);
+      }
+    };
+  }, [quickbarPaused, quickBarMenus.length]);
 
   const activeMegaItem: CmsMenuItem | null = useMemo(() => {
     if (!openMegaId) return null;
@@ -701,13 +742,15 @@ export const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Always-Visible Product Category Quick-Access Slow Carousel Bar (Managed via Admin CMS) */}
+        {/* Always-Visible Product Category Quick-Access Interactive Auto-Scrolling Bar */}
         {quickBarMenus.length > 0 && (
           <div
             className="bg-[#003D25] text-[#F8F5EF] border-t border-white/10"
-            onTouchStart={() => setQuickbarPaused(true)}
-            onTouchEnd={() => setQuickbarPaused(false)}
-            onTouchCancel={() => setQuickbarPaused(false)}
+            onMouseEnter={() => setQuickbarPaused(true)}
+            onMouseLeave={() => {
+              quickbarDragRef.current.active = false;
+              setQuickbarPaused(false);
+            }}
           >
             <nav
               aria-label={t('Danh mục sản phẩm nhanh', 'Quick product categories')}
@@ -715,15 +758,84 @@ export const Header: React.FC = () => {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-12 z-10 bg-gradient-to-r from-[#003D25] to-transparent"
+                className="pointer-events-none absolute inset-y-0 left-0 w-7 sm:w-10 z-10 bg-gradient-to-r from-[#003D25] to-transparent"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-12 z-10 bg-gradient-to-l from-[#003D25] to-transparent"
+                className="pointer-events-none absolute inset-y-0 right-0 w-7 sm:w-10 z-10 bg-gradient-to-l from-[#003D25] to-transparent"
               />
               <div
-                className="animate-quickbar-carousel items-center"
-                data-paused={quickbarPaused ? 'true' : 'false'}
+                ref={quickbarScrollRef}
+                onMouseDown={(e) => {
+                  const el = quickbarScrollRef.current;
+                  if (!el) return;
+                  quickbarDragRef.current = {
+                    active: true,
+                    startX: e.clientX,
+                    startScrollLeft: el.scrollLeft,
+                    moved: false,
+                  };
+                  setQuickbarPaused(true);
+                }}
+                onMouseMove={(e) => {
+                  const el = quickbarScrollRef.current;
+                  const drag = quickbarDragRef.current;
+                  if (!el || !drag.active) return;
+                  const delta = e.clientX - drag.startX;
+                  if (Math.abs(delta) > 5) drag.moved = true;
+                  if (drag.moved) {
+                    e.preventDefault();
+                    let next = drag.startScrollLeft - delta;
+                    const half = el.scrollWidth / 2;
+                    if (half > 0) {
+                      if (next < 0) next += half;
+                      if (next >= half) next -= half;
+                    }
+                    el.scrollLeft = next;
+                  }
+                }}
+                onMouseUp={() => {
+                  quickbarDragRef.current.active = false;
+                }}
+                onClickCapture={(e) => {
+                  if (quickbarDragRef.current.moved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    quickbarDragRef.current.moved = false;
+                  }
+                }}
+                onWheel={(e) => {
+                  const el = quickbarScrollRef.current;
+                  if (!el) return;
+                  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                  if (delta !== 0) {
+                    e.preventDefault();
+                    let next = el.scrollLeft + delta;
+                    const half = el.scrollWidth / 2;
+                    if (half > 0) {
+                      if (next < 0) next += half;
+                      if (next >= half) next -= half;
+                    }
+                    el.scrollLeft = next;
+                    setQuickbarPaused(true);
+                    if (quickbarResumeTimerRef.current !== null) {
+                      window.clearTimeout(quickbarResumeTimerRef.current);
+                    }
+                    quickbarResumeTimerRef.current = window.setTimeout(() => setQuickbarPaused(false), 1800);
+                  }
+                }}
+                onTouchStart={() => {
+                  setQuickbarPaused(true);
+                  if (quickbarResumeTimerRef.current !== null) {
+                    window.clearTimeout(quickbarResumeTimerRef.current);
+                  }
+                }}
+                onTouchEnd={() => {
+                  quickbarResumeTimerRef.current = window.setTimeout(() => setQuickbarPaused(false), 1800);
+                }}
+                onTouchCancel={() => setQuickbarPaused(false)}
+                className="flex items-center overflow-x-auto no-scrollbar select-none cursor-grab active:cursor-grabbing px-3"
+                style={{ scrollbarWidth: 'none' }}
               >
                 {[0, 1].map((loopIdx) => (
                   <div

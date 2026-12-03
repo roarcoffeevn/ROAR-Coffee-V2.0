@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "exportedAt": "2026-12-02T10:25:23.775Z",
+  "exportedAt": "2026-12-03T10:33:33.725Z",
   "tables": {
     "products": [
       {
@@ -31,6 +31,7 @@
         "price_vnd": 185000,
         "price_usd": 7.5,
         "inventory": 119,
+        "low_stock_threshold": 15,
         "moq": "1 bag (Demo)",
         "status": "active",
         "is_demo_data": 1,
@@ -45,10 +46,9 @@
         "grading_spec": "ROAR Roasted Standard",
         "image_key": "/assets/roasted-ground/robusta-house-blend.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 2,
@@ -78,6 +78,7 @@
         "price_vnd": 265000,
         "price_usd": 10.8,
         "inventory": 85,
+        "low_stock_threshold": 15,
         "moq": "1 bag (Demo)",
         "status": "active",
         "is_demo_data": 1,
@@ -92,10 +93,9 @@
         "grading_spec": "ROAR Roasted Standard",
         "image_key": "/assets/roasted-ground/arabica-selection.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 3,
@@ -125,6 +125,7 @@
         "price_vnd": 490000,
         "price_usd": 20,
         "inventory": 48,
+        "low_stock_threshold": 15,
         "moq": "1 tin (Demo)",
         "status": "active",
         "is_demo_data": 1,
@@ -139,10 +140,9 @@
         "grading_spec": "Signature Reserve Standard",
         "image_key": "/assets/roasted-ground/signature-reserve.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 4,
@@ -172,6 +172,7 @@
         "price_vnd": 195000,
         "price_usd": 7.9,
         "inventory": 90,
+        "low_stock_threshold": 15,
         "moq": "1 bag (Demo)",
         "status": "active",
         "is_demo_data": 1,
@@ -186,10 +187,9 @@
         "grading_spec": "ROAR Roasted Standard",
         "image_key": "/assets/roasted-ground/roar-dam-bold.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 5,
@@ -219,6 +219,7 @@
         "price_vnd": 210000,
         "price_usd": 8.5,
         "inventory": 75,
+        "low_stock_threshold": 15,
         "moq": "1 bag (Demo)",
         "status": "active",
         "is_demo_data": 1,
@@ -233,10 +234,9 @@
         "grading_spec": "ROAR Roasted Standard",
         "image_key": "/assets/roasted-ground/roar-phin-heritage.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 6,
@@ -266,6 +266,7 @@
         "price_vnd": 195000,
         "price_usd": 7.9,
         "inventory": 88,
+        "low_stock_threshold": 15,
         "moq": "1 bag (Demo)",
         "status": "active",
         "is_demo_data": 1,
@@ -280,10 +281,9 @@
         "grading_spec": "ROAR Espresso Standard",
         "image_key": "/assets/roasted-ground/roar-espresso.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 7,
@@ -313,6 +313,7 @@
         "price_vnd": 235000,
         "price_usd": 9.5,
         "inventory": 64,
+        "low_stock_threshold": 15,
         "moq": "1 bag (Demo)",
         "status": "active",
         "is_demo_data": 1,
@@ -327,10 +328,9 @@
         "grading_spec": "ROAR Espresso Gold Standard",
         "image_key": "/assets/roasted-ground/roar-espresso-gold.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 8,
@@ -360,6 +360,7 @@
         "price_vnd": 95000,
         "price_usd": 3.9,
         "inventory": 140,
+        "low_stock_threshold": 15,
         "moq": "1 hộp",
         "status": "active",
         "is_demo_data": 0,
@@ -374,10 +375,9 @@
         "grading_spec": "Hộp ngang ép bạc 10/20 gói stick màng nhôm × 18g · 74 kcal & ~70 mg Caffeine/gói",
         "image_key": "instant_silver_chill",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 9,
@@ -407,6 +407,7 @@
         "price_vnd": 135000,
         "price_usd": 5.5,
         "inventory": 110,
+        "low_stock_threshold": 15,
         "moq": "1 hộp",
         "status": "active",
         "is_demo_data": 0,
@@ -421,10 +422,9 @@
         "grading_spec": "Hộp ngang ép kim Gold 10/20 gói stick màng nhôm × 20g · 84 kcal & ~80 mg Caffeine/gói",
         "image_key": "instant_gold_chill",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 10,
@@ -454,6 +454,7 @@
         "price_vnd": 115000,
         "price_usd": 4.6,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -468,10 +469,9 @@
         "grading_spec": "Screen S14 · Natural Process",
         "image_key": "/assets/green-beans/robusta-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 11,
@@ -501,6 +501,7 @@
         "price_vnd": 123000,
         "price_usd": 4.92,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -515,10 +516,9 @@
         "grading_spec": "Screen S14 · Honey Process",
         "image_key": "/assets/green-beans/robusta-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 12,
@@ -548,6 +548,7 @@
         "price_vnd": 127000,
         "price_usd": 5.08,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -562,10 +563,9 @@
         "grading_spec": "Screen S14 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/robusta-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 13,
@@ -595,6 +595,7 @@
         "price_vnd": 123000,
         "price_usd": 4.92,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -609,10 +610,9 @@
         "grading_spec": "Screen S16 · Natural Process",
         "image_key": "/assets/green-beans/robusta-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 14,
@@ -642,6 +642,7 @@
         "price_vnd": 131000,
         "price_usd": 5.24,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -656,10 +657,9 @@
         "grading_spec": "Screen S16 · Honey Process",
         "image_key": "/assets/green-beans/robusta-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 15,
@@ -689,6 +689,7 @@
         "price_vnd": 135000,
         "price_usd": 5.4,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -703,10 +704,9 @@
         "grading_spec": "Screen S16 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/robusta-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 16,
@@ -736,6 +736,7 @@
         "price_vnd": 130000,
         "price_usd": 5.2,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -750,10 +751,9 @@
         "grading_spec": "Screen S18 · Natural Process",
         "image_key": "/assets/green-beans/robusta-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 17,
@@ -783,6 +783,7 @@
         "price_vnd": 138000,
         "price_usd": 5.52,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -797,10 +798,9 @@
         "grading_spec": "Screen S18 · Honey Process",
         "image_key": "/assets/green-beans/robusta-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 18,
@@ -830,6 +830,7 @@
         "price_vnd": 142000,
         "price_usd": 5.68,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -844,10 +845,9 @@
         "grading_spec": "Screen S18 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/robusta-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 19,
@@ -877,6 +877,7 @@
         "price_vnd": 185000,
         "price_usd": 7.4,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -891,10 +892,9 @@
         "grading_spec": "Screen S14 · Natural Process",
         "image_key": "/assets/green-beans/arabica-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 20,
@@ -924,6 +924,7 @@
         "price_vnd": 193000,
         "price_usd": 7.72,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -938,10 +939,9 @@
         "grading_spec": "Screen S14 · Honey Process",
         "image_key": "/assets/green-beans/arabica-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 21,
@@ -971,6 +971,7 @@
         "price_vnd": 197000,
         "price_usd": 7.88,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -985,10 +986,9 @@
         "grading_spec": "Screen S14 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/arabica-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 22,
@@ -1018,6 +1018,7 @@
         "price_vnd": 193000,
         "price_usd": 7.72,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1032,10 +1033,9 @@
         "grading_spec": "Screen S16 · Natural Process",
         "image_key": "/assets/green-beans/arabica-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 23,
@@ -1065,6 +1065,7 @@
         "price_vnd": 201000,
         "price_usd": 8.04,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1079,10 +1080,9 @@
         "grading_spec": "Screen S16 · Honey Process",
         "image_key": "/assets/green-beans/arabica-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 24,
@@ -1112,6 +1112,7 @@
         "price_vnd": 205000,
         "price_usd": 8.2,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1126,10 +1127,9 @@
         "grading_spec": "Screen S16 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/arabica-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 25,
@@ -1159,6 +1159,7 @@
         "price_vnd": 200000,
         "price_usd": 8,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1173,10 +1174,9 @@
         "grading_spec": "Screen S18 · Natural Process",
         "image_key": "/assets/green-beans/arabica-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 26,
@@ -1206,6 +1206,7 @@
         "price_vnd": 208000,
         "price_usd": 8.32,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1220,10 +1221,9 @@
         "grading_spec": "Screen S18 · Honey Process",
         "image_key": "/assets/green-beans/arabica-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 27,
@@ -1253,6 +1253,7 @@
         "price_vnd": 212000,
         "price_usd": 8.48,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1267,10 +1268,9 @@
         "grading_spec": "Screen S18 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/arabica-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 28,
@@ -1300,6 +1300,7 @@
         "price_vnd": 145000,
         "price_usd": 5.8,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -1314,10 +1315,9 @@
         "grading_spec": "Screen S14 · Natural Process",
         "image_key": "/assets/green-beans/culi-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 29,
@@ -1347,6 +1347,7 @@
         "price_vnd": 153000,
         "price_usd": 6.12,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -1361,10 +1362,9 @@
         "grading_spec": "Screen S14 · Honey Process",
         "image_key": "/assets/green-beans/culi-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 30,
@@ -1394,6 +1394,7 @@
         "price_vnd": 157000,
         "price_usd": 6.28,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -1408,10 +1409,9 @@
         "grading_spec": "Screen S14 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/culi-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 31,
@@ -1441,6 +1441,7 @@
         "price_vnd": 153000,
         "price_usd": 6.12,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -1455,10 +1456,9 @@
         "grading_spec": "Screen S16 · Natural Process",
         "image_key": "/assets/green-beans/culi-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 32,
@@ -1488,6 +1488,7 @@
         "price_vnd": 161000,
         "price_usd": 6.44,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -1502,10 +1503,9 @@
         "grading_spec": "Screen S16 · Honey Process",
         "image_key": "/assets/green-beans/culi-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 33,
@@ -1535,6 +1535,7 @@
         "price_vnd": 165000,
         "price_usd": 6.6,
         "inventory": 0,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "configurable_on_request",
         "is_demo_data": 1,
@@ -1549,10 +1550,9 @@
         "grading_spec": "Screen S16 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/culi-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 34,
@@ -1582,6 +1582,7 @@
         "price_vnd": 160000,
         "price_usd": 6.4,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1596,10 +1597,9 @@
         "grading_spec": "Screen S18 · Natural Process",
         "image_key": "/assets/green-beans/culi-natural.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 35,
@@ -1629,6 +1629,7 @@
         "price_vnd": 168000,
         "price_usd": 6.72,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1643,10 +1644,9 @@
         "grading_spec": "Screen S18 · Honey Process",
         "image_key": "/assets/green-beans/culi-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 36,
@@ -1676,6 +1676,7 @@
         "price_vnd": 172000,
         "price_usd": 6.88,
         "inventory": 2500,
+        "low_stock_threshold": 15,
         "moq": "30kg / Sample 1kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1690,10 +1691,9 @@
         "grading_spec": "Screen S18 · CBU Washed Commercial Designation",
         "image_key": "/assets/green-beans/culi-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-17 08:14:49",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 08:14:49"
       },
       {
         "id": 37,
@@ -1723,6 +1723,7 @@
         "price_vnd": 240000,
         "price_usd": 9.26,
         "inventory": 1534,
+        "low_stock_threshold": 15,
         "moq": "1 kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1737,10 +1738,9 @@
         "grading_spec": "RO-S18 · Sàng 18 sạch tạp chất · Rang mới 100%",
         "image_key": "/assets/roasted-beans/robusta-s18.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 10:56:10",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 10:56:10"
       },
       {
         "id": 38,
@@ -1770,6 +1770,7 @@
         "price_vnd": 275000,
         "price_usd": 10.61,
         "inventory": 1200,
+        "low_stock_threshold": 15,
         "moq": "1 kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1784,10 +1785,9 @@
         "grading_spec": "CU-S18 · Culi sàng 18 tuyển chọn · Không độn bơ bắp",
         "image_key": "/assets/roasted-beans/culi-s18.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 10:56:10",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 10:56:10"
       },
       {
         "id": 39,
@@ -1817,6 +1817,7 @@
         "price_vnd": 360000,
         "price_usd": 13.88,
         "inventory": 950,
+        "low_stock_threshold": 15,
         "moq": "1 kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1831,10 +1832,9 @@
         "grading_spec": "AR-S18 · Arabica sàng 18 tuyển chọn cao nguyên",
         "image_key": "/assets/roasted-beans/arabica-s18.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 10:56:10",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 10:56:10"
       },
       {
         "id": 40,
@@ -1864,6 +1864,7 @@
         "price_vnd": 390000,
         "price_usd": 15.04,
         "inventory": 720,
+        "low_stock_threshold": 15,
         "moq": "1 kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1878,10 +1879,9 @@
         "grading_spec": "AR-S18-CBU · Chế biến ướt sạch tiêu chuẩn HORECA & Specialty",
         "image_key": "/assets/roasted-beans/arabica-s18-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 10:56:10",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 10:56:10"
       },
       {
         "id": 41,
@@ -1911,6 +1911,7 @@
         "price_vnd": 265000,
         "price_usd": 10.22,
         "inventory": 1500,
+        "low_stock_threshold": 15,
         "moq": "1 kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1925,10 +1926,9 @@
         "grading_spec": "RO-S18-CBU · Fine Robusta chế biến ướt chuẩn pha máy",
         "image_key": "/assets/roasted-beans/robusta-s18-cbu.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 10:56:10",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 10:56:10"
       },
       {
         "id": 42,
@@ -1958,6 +1958,7 @@
         "price_vnd": 285000,
         "price_usd": 10.99,
         "inventory": 1350,
+        "low_stock_threshold": 15,
         "moq": "1 kg",
         "status": "active",
         "is_demo_data": 1,
@@ -1972,10 +1973,9 @@
         "grading_spec": "RO-S18-HONEY · Chế biến mật ong 100% quả chín đỏ",
         "image_key": "/assets/roasted-beans/robusta-s18-honey.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-17 10:56:10",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-17 10:56:10"
       },
       {
         "id": 49,
@@ -2005,6 +2005,7 @@
         "price_vnd": 50000,
         "price_usd": 2,
         "inventory": 999,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -2019,10 +2020,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "/assets/vouchers/gift-voucher-50k.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-19 18:16:28",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-19 18:16:28"
       },
       {
         "id": 50,
@@ -2052,6 +2052,7 @@
         "price_vnd": 100000,
         "price_usd": 4,
         "inventory": 999,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -2066,10 +2067,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "/assets/vouchers/gift-voucher-100k.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-19 18:16:28",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-19 18:16:28"
       },
       {
         "id": 51,
@@ -2099,6 +2099,7 @@
         "price_vnd": 500000,
         "price_usd": 20,
         "inventory": 999,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -2113,10 +2114,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "/assets/vouchers/gift-voucher-500k.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-19 18:16:28",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-19 18:16:28"
       },
       {
         "id": 52,
@@ -2146,6 +2146,7 @@
         "price_vnd": 1000000,
         "price_usd": 40,
         "inventory": 999,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -2160,10 +2161,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "/assets/vouchers/gift-voucher-1m.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-19 18:16:28",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-19 18:16:28"
       },
       {
         "id": 59,
@@ -2193,6 +2193,7 @@
         "price_vnd": 139000,
         "price_usd": 5.35,
         "inventory": 160,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -2207,10 +2208,9 @@
         "grading_spec": "Gói 500g van 1 chiều bảo quản hương",
         "image_key": "/assets/roasted-ground/roar-dam-bold.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 60,
@@ -2240,6 +2240,7 @@
         "price_vnd": 149000,
         "price_usd": 5.74,
         "inventory": 150,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -2254,10 +2255,9 @@
         "grading_spec": "Gói 500g van 1 chiều bảo quản hương",
         "image_key": "/assets/roasted-ground/robusta-house-blend.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 61,
@@ -2287,6 +2287,7 @@
         "price_vnd": 159000,
         "price_usd": 6.12,
         "inventory": 140,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -2301,10 +2302,9 @@
         "grading_spec": "Gói 500g van 1 chiều bảo quản hương",
         "image_key": "/assets/roasted-ground/arabica-selection.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 62,
@@ -2334,6 +2334,7 @@
         "price_vnd": 199000,
         "price_usd": 7.66,
         "inventory": 130,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -2348,10 +2349,9 @@
         "grading_spec": "Gói 500g xay chuẩn Espresso áp suất 9 bar",
         "image_key": "/assets/roasted-ground/roar-espresso.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 63,
@@ -2381,6 +2381,7 @@
         "price_vnd": 119000,
         "price_usd": 4.58,
         "inventory": 180,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -2395,10 +2396,9 @@
         "grading_spec": "Túi 200g nguyên hạt giữ hương tươi mới",
         "image_key": "/assets/roasted-beans/arabica-s18.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 64,
@@ -2428,6 +2428,7 @@
         "price_vnd": 109000,
         "price_usd": 4.2,
         "inventory": 200,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -2442,10 +2443,9 @@
         "grading_spec": "Túi 200g nguyên hạt không tẩm ướp",
         "image_key": "/assets/roasted-beans/robusta-s18.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 65,
@@ -2475,6 +2475,7 @@
         "price_vnd": 99000,
         "price_usd": 3.81,
         "inventory": 190,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -2489,10 +2490,9 @@
         "grading_spec": "Gói 200g hạt tròn Culi tuyển chọn",
         "image_key": "/assets/roasted-beans/culi-s18.jpg",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 66,
@@ -2522,6 +2522,7 @@
         "price_vnd": 59000,
         "price_usd": 2.27,
         "inventory": 240,
+        "low_stock_threshold": 15,
         "moq": "1 hộp",
         "status": "active",
         "is_demo_data": 0,
@@ -2536,10 +2537,9 @@
         "grading_spec": "Hộp 10 gói stick màng nhôm × 17g (170g) · Đạt chuẩn VSATTP & ISO 22000",
         "image_key": "instant_3in1_box_chill",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 67,
@@ -2569,6 +2569,7 @@
         "price_vnd": 239000,
         "price_usd": 9.2,
         "inventory": 150,
+        "low_stock_threshold": 15,
         "moq": "1 túi",
         "status": "active",
         "is_demo_data": 0,
@@ -2583,10 +2584,9 @@
         "grading_spec": "Túi 45 gói stick màng nhôm × 17g (765g) · Hỗ trợ thùng sỉ 12 túi & hóa đơn VAT",
         "image_key": "instant_3in1_pouch_45_chill",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 68,
@@ -2616,6 +2616,7 @@
         "price_vnd": 59000,
         "price_usd": 2.27,
         "inventory": 220,
+        "low_stock_threshold": 15,
         "moq": "1 hộp",
         "status": "active",
         "is_demo_data": 0,
@@ -2630,10 +2631,9 @@
         "grading_spec": "Hộp 10 gói stick màng nhôm × 18g (180g) · Đạt chuẩn VSATTP & ISO 22000",
         "image_key": "instant_salted_coffee_chill",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 69,
@@ -2663,6 +2663,7 @@
         "price_vnd": 29000,
         "price_usd": 1.12,
         "inventory": 300,
+        "low_stock_threshold": 15,
         "moq": "1 hũ",
         "status": "active",
         "is_demo_data": 0,
@@ -2677,10 +2678,9 @@
         "grading_spec": "Hũ nắp vặn kín hương 45g",
         "image_key": "pepper_ground_black_jar",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 70,
@@ -2710,6 +2710,7 @@
         "price_vnd": 58000,
         "price_usd": 2.23,
         "inventory": 240,
+        "low_stock_threshold": 15,
         "moq": "1 hũ",
         "status": "active",
         "is_demo_data": 0,
@@ -2724,10 +2725,9 @@
         "grading_spec": "Hũ lớn 90g nắp kín bảo quản lâu dài",
         "image_key": "pepper_ground_black_jar",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 71,
@@ -2757,6 +2757,7 @@
         "price_vnd": 35000,
         "price_usd": 1.35,
         "inventory": 220,
+        "low_stock_threshold": 15,
         "moq": "1 hũ",
         "status": "active",
         "is_demo_data": 0,
@@ -2771,10 +2772,9 @@
         "grading_spec": "Hũ 45g tiêu sọ sạch cao cấp",
         "image_key": "pepper_hulled_white_jar",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 72,
@@ -2804,6 +2804,7 @@
         "price_vnd": 69000,
         "price_usd": 2.66,
         "inventory": 190,
+        "low_stock_threshold": 15,
         "moq": "1 hũ",
         "status": "active",
         "is_demo_data": 0,
@@ -2818,10 +2819,9 @@
         "grading_spec": "Hũ 90g nắp kín giữ hương tiêu sọ",
         "image_key": "pepper_hulled_white_jar",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 0,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 73,
@@ -2851,6 +2851,7 @@
         "price_vnd": 79000,
         "price_usd": 3.04,
         "inventory": 170,
+        "low_stock_threshold": 15,
         "moq": "1 hũ",
         "status": "active",
         "is_demo_data": 0,
@@ -2865,10 +2866,9 @@
         "grading_spec": "Hũ thủy tinh kèm đầu cối xay 70g",
         "image_key": "pepper_black_grinder_jar",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 74,
@@ -2898,6 +2898,7 @@
         "price_vnd": 89000,
         "price_usd": 3.43,
         "inventory": 160,
+        "low_stock_threshold": 15,
         "moq": "1 hũ",
         "status": "active",
         "is_demo_data": 0,
@@ -2912,10 +2913,9 @@
         "grading_spec": "Hũ thủy tinh kèm đầu cối xay 70g",
         "image_key": "pepper_white_grinder_jar",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-24 09:33:56",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-24 09:33:56"
       },
       {
         "id": 97,
@@ -2945,6 +2945,7 @@
         "price_vnd": 119000,
         "price_usd": 4.58,
         "inventory": 200,
+        "low_stock_threshold": 15,
         "moq": "1 hộp",
         "status": "active",
         "is_demo_data": 0,
@@ -2959,10 +2960,9 @@
         "grading_spec": "Phin giấy có quai gài miệng ly · 10 g/phin",
         "image_key": "drip_dam_vi_box10",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-28 13:12:38",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-28 13:12:38"
       },
       {
         "id": 98,
@@ -2992,6 +2992,7 @@
         "price_vnd": 139000,
         "price_usd": 5.35,
         "inventory": 200,
+        "low_stock_threshold": 15,
         "moq": "1 hộp",
         "status": "active",
         "is_demo_data": 0,
@@ -3006,10 +3007,9 @@
         "grading_spec": "Phin giấy có quai gài miệng ly · 10 g/phin",
         "image_key": "drip_gu_viet_box10",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-28 13:12:38",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-28 13:12:38"
       },
       {
         "id": 99,
@@ -3039,6 +3039,7 @@
         "price_vnd": 159000,
         "price_usd": 6.12,
         "inventory": 200,
+        "low_stock_threshold": 15,
         "moq": "1 hộp",
         "status": "active",
         "is_demo_data": 0,
@@ -3053,10 +3054,9 @@
         "grading_spec": "Phin giấy có quai gài miệng ly · 10 g/phin",
         "image_key": "drip_vi_thanh_box10",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-28 13:12:38",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-28 13:12:38"
       },
       {
         "id": 557,
@@ -3086,6 +3086,7 @@
         "price_vnd": 169000,
         "price_usd": 6.49,
         "inventory": 150,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -3100,10 +3101,9 @@
         "grading_spec": "Gói 500g van 1 chiều · Bản Linh Vật Sói",
         "image_key": "product_wolf_roast",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-30 10:14:04",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-30 10:14:04"
       },
       {
         "id": 558,
@@ -3133,6 +3133,7 @@
         "price_vnd": 219000,
         "price_usd": 8.41,
         "inventory": 120,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -3147,10 +3148,9 @@
         "grading_spec": "Gói 500g van 1 chiều · Bản Linh Vật Cú Mèo",
         "image_key": "product_owl_roast",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-30 10:14:04",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-30 10:14:04"
       },
       {
         "id": 559,
@@ -3180,6 +3180,7 @@
         "price_vnd": 249000,
         "price_usd": 9.57,
         "inventory": 110,
+        "low_stock_threshold": 15,
         "moq": "1 gói",
         "status": "active",
         "is_demo_data": 0,
@@ -3194,10 +3195,9 @@
         "grading_spec": "Gói 500g van 1 chiều · Phiên bản Linh Vật Rồng Thăng Long",
         "image_key": "product_dragon_roast",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-11-30 10:14:04",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-11-30 10:14:04"
       },
       {
         "id": 575,
@@ -3227,6 +3227,7 @@
         "price_vnd": 185000,
         "price_usd": 7.5,
         "inventory": 180,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -3241,10 +3242,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "merch_roar_mug",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-12-02 09:41:09",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-12-02 09:41:09"
       },
       {
         "id": 576,
@@ -3274,6 +3274,7 @@
         "price_vnd": 149000,
         "price_usd": 6,
         "inventory": 180,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -3288,10 +3289,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "merch_roar_phin",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-12-02 09:41:09",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-12-02 09:41:09"
       },
       {
         "id": 577,
@@ -3321,6 +3321,7 @@
         "price_vnd": 349000,
         "price_usd": 14,
         "inventory": 180,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -3335,10 +3336,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "merch_roar_thermos",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-12-02 09:41:09",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-12-02 09:41:09"
       },
       {
         "id": 578,
@@ -3368,6 +3368,7 @@
         "price_vnd": 229000,
         "price_usd": 9.2,
         "inventory": 180,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -3382,10 +3383,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "merch_roar_cap",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-12-02 09:41:09",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-12-02 09:41:09"
       },
       {
         "id": 579,
@@ -3415,6 +3415,7 @@
         "price_vnd": 289000,
         "price_usd": 11.5,
         "inventory": 180,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -3429,10 +3430,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "merch_roar_umbrella",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-12-02 09:41:09",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-12-02 09:41:09"
       },
       {
         "id": 580,
@@ -3462,6 +3462,7 @@
         "price_vnd": 259000,
         "price_usd": 10.4,
         "inventory": 180,
+        "low_stock_threshold": 15,
         "moq": "1",
         "status": "active",
         "is_demo_data": 1,
@@ -3476,10 +3477,9 @@
         "grading_spec": "TCVN / Export grade configurable",
         "image_key": "merch_roar_tote",
         "gallery_images_json": "[]",
+        "rich_dossier_json": "",
         "featured": 1,
-        "created_at": "2026-12-02 09:41:09",
-        "low_stock_threshold": 15,
-        "rich_dossier_json": ""
+        "created_at": "2026-12-02 09:41:09"
       }
     ],
     "coffee_origins": [
@@ -6445,19 +6445,19 @@
       },
       {
         "key": "vcb_usd_buy",
-        "value": "25960"
+        "value": "26080"
       },
       {
         "key": "vcb_usd_sell",
-        "value": "26370"
+        "value": "26490"
       },
       {
         "key": "vcb_usd_transfer",
-        "value": "25990"
+        "value": "26110"
       },
       {
         "key": "vcb_usd_updated_at",
-        "value": "12/2/2026 4:45:18 PM"
+        "value": "12/3/2026 5:27:14 PM"
       },
       {
         "key": "wallet_approval_mode",
@@ -6993,7 +6993,7 @@
         "extra_play_cost_points": 20,
         "min_score_to_win": 450,
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "game_key": "roarchess",
@@ -7041,7 +7041,7 @@
         "extra_play_cost_points": 20,
         "min_score_to_win": 650,
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "game_key": "roarfarm",
@@ -7077,7 +7077,7 @@
         "extra_play_cost_points": 20,
         "min_score_to_win": 500,
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "game_key": "roarhelix",
@@ -7113,7 +7113,7 @@
         "extra_play_cost_points": 20,
         "min_score_to_win": 550,
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "game_key": "roarminer",
@@ -7161,7 +7161,7 @@
         "extra_play_cost_points": 20,
         "min_score_to_win": 700,
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "game_key": "roarsolitaire",
@@ -10769,7 +10769,7 @@
         "badge_vi": "ĐIỂM THƯỞNG",
         "badge_en": "POINTS",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 251,
@@ -10796,7 +10796,7 @@
         "badge_vi": "VOUCHER 15%",
         "badge_en": "15% OFF",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 252,
@@ -10823,7 +10823,7 @@
         "badge_vi": "FREESHIP",
         "badge_en": "FREESHIP",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 253,
@@ -10850,7 +10850,7 @@
         "badge_vi": "QUÀ TẶNG",
         "badge_en": "GIFT",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 178,
@@ -11201,7 +11201,7 @@
         "badge_vi": "ĐIỂM THƯỞNG",
         "badge_en": "POINTS",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 239,
@@ -11228,7 +11228,7 @@
         "badge_vi": "VOUCHER 15%",
         "badge_en": "15% OFF",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 240,
@@ -11255,7 +11255,7 @@
         "badge_vi": "FREESHIP",
         "badge_en": "FREESHIP",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 241,
@@ -11282,7 +11282,7 @@
         "badge_vi": "QUÀ TẶNG",
         "badge_en": "GIFT",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 98,
@@ -11525,7 +11525,7 @@
         "badge_vi": "ĐIỂM THƯỞNG",
         "badge_en": "POINTS",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 243,
@@ -11552,7 +11552,7 @@
         "badge_vi": "VOUCHER 15%",
         "badge_en": "15% OFF",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 244,
@@ -11579,7 +11579,7 @@
         "badge_vi": "FREESHIP",
         "badge_en": "FREESHIP",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 245,
@@ -11606,7 +11606,7 @@
         "badge_vi": "QUÀ TẶNG",
         "badge_en": "GIFT",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 158,
@@ -11849,7 +11849,7 @@
         "badge_vi": "ĐIỂM THƯỞNG",
         "badge_en": "POINTS",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 255,
@@ -11876,7 +11876,7 @@
         "badge_vi": "VOUCHER 15%",
         "badge_en": "15% OFF",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 256,
@@ -11903,7 +11903,7 @@
         "badge_vi": "FREESHIP",
         "badge_en": "FREESHIP",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 257,
@@ -11930,7 +11930,7 @@
         "badge_vi": "QUÀ TẶNG",
         "badge_en": "GIFT",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 162,
@@ -12281,7 +12281,7 @@
         "badge_vi": "ĐIỂM THƯỞNG",
         "badge_en": "POINTS",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 247,
@@ -12308,7 +12308,7 @@
         "badge_vi": "VOUCHER 15%",
         "badge_en": "15% OFF",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 248,
@@ -12335,7 +12335,7 @@
         "badge_vi": "FREESHIP",
         "badge_en": "FREESHIP",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 249,
@@ -12362,7 +12362,7 @@
         "badge_vi": "QUÀ TẶNG",
         "badge_en": "GIFT",
         "active": 1,
-        "updated_at": "2026-12-02 10:25:23"
+        "updated_at": "2026-12-03 10:28:42"
       },
       {
         "id": 198,

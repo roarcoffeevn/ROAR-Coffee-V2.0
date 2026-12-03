@@ -28,6 +28,9 @@ import {
   recordStaticWeeklyTournamentScore,
 } from './staticViralRuntime';
 import { tryHandleStaticAffiliateApi } from './staticAffiliateRuntime';
+import { tryHandleStaticEnterpriseApi } from './staticEnterpriseRuntime';
+import { appendLocalAuditLog, tryHandleStaticProSuiteApi } from './staticProSuiteRuntime';
+import { tryHandleStaticSpecialtySuiteApi } from './staticSpecialtySuiteRuntime';
 import {
   createWaxSealGiftCard,
   loadLocalGameProgressHub,
@@ -133,10 +136,13 @@ async function hydrateStaticStateFromCloud(state: StaticRuntimeState, force = fa
     if (!code) continue;
     const matched = state.users.find((u) => u.memberCode === code);
     if (matched) {
-      const cloudBal = Number(syncDoc.approvedWalletVnd || 0);
+      const localSpentVnd = (state.walletTransactions || [])
+        .filter((tx) => tx.user_id === matched.id && tx.tx_type === 'spend' && Number(tx.amount_vnd || 0) < 0)
+        .reduce((sum, tx) => sum + Math.abs(Number(tx.amount_vnd || 0)), 0);
+      const effectiveCloudBal = Math.max(0, Number(syncDoc.approvedWalletVnd || 0) - localSpentVnd);
       const cloudPts = Number(syncDoc.approvedPoints || 0);
-      if (cloudBal > (matched.walletBalance ?? 0)) {
-        matched.walletBalance = cloudBal;
+      if (effectiveCloudBal > (matched.walletBalance ?? 0)) {
+        matched.walletBalance = effectiveCloudBal;
         dirty = true;
       }
       if (cloudPts > (matched.points ?? 0)) {
@@ -308,6 +314,7 @@ interface StaticUserRecord {
   b2bVerified?: boolean;
   walletBalance?: number;
   points?: number;
+  addresses?: any[];
   referredByUserId?: number | null;
   referredByCode?: string;
   createdAt: string;
@@ -850,7 +857,7 @@ function toPublicUser(u: StaticUserRecord, state?: StaticRuntimeState) {
     emailVerified: u.emailVerified,
     companyName: u.companyName || '',
     b2bVerified: Boolean(u.b2bVerified),
-    addresses: [],
+    addresses: Array.isArray(u.addresses) ? u.addresses : [],
     walletBalance: u.walletBalance ?? 0,
     walletBalanceVnd: u.walletBalance ?? 0,
     points: { available: u.points ?? 50, pending: 0, redeemed: 0, expired: 0, expiringSoon: 0 },
@@ -1318,7 +1325,11 @@ export async function handleStaticApiFallback(
     if (found.role !== 'admin' && found.memberCode) {
       const liveSync = await fetchCloudMemberSync(found.memberCode);
       if (liveSync) {
-        found.walletBalance = Math.max(Number(found.walletBalance || 0), liveSync.approvedWalletVnd);
+        const localSpentVnd = (state.walletTransactions || [])
+          .filter((tx) => tx.user_id === found!.id && tx.tx_type === 'spend' && Number(tx.amount_vnd || 0) < 0)
+          .reduce((sum, tx) => sum + Math.abs(Number(tx.amount_vnd || 0)), 0);
+        const effectiveCloudBal = Math.max(0, Number(liveSync.approvedWalletVnd || 0) - localSpentVnd);
+        found.walletBalance = Math.max(Number(found.walletBalance || 0), effectiveCloudBal);
         found.points = Math.max(Number(found.points || 0), liveSync.approvedPoints);
         if (liveSync.tier) found.tier = liveSync.tier;
         writeState(state);
@@ -1482,8 +1493,12 @@ export async function handleStaticApiFallback(
     const cloudSync = await fetchCloudMemberSync(u.memberCode);
     if (cloudSync) {
       let changed = false;
-      if (cloudSync.approvedWalletVnd > (u.walletBalance ?? 0)) {
-        u.walletBalance = cloudSync.approvedWalletVnd;
+      const localSpentVnd = (state.walletTransactions || [])
+        .filter((tx) => tx.user_id === u.id && tx.tx_type === 'spend' && Number(tx.amount_vnd || 0) < 0)
+        .reduce((sum, tx) => sum + Math.abs(Number(tx.amount_vnd || 0)), 0);
+      const effectiveCloudBal = Math.max(0, Number(cloudSync.approvedWalletVnd || 0) - localSpentVnd);
+      if (effectiveCloudBal > (u.walletBalance ?? 0)) {
+        u.walletBalance = effectiveCloudBal;
         changed = true;
       }
       if (cloudSync.approvedPoints > (u.points ?? 0)) {
@@ -1530,7 +1545,7 @@ export async function handleStaticApiFallback(
         member_code: u.memberCode,
         tier: normalizeMembershipTierName(u.tier),
         email_verified: 1,
-        addresses: [],
+        addresses: Array.isArray(u.addresses) ? u.addresses : [],
       },
       points: { available: u.points ?? 120, pending: 0, redeemed: redeemedTotal, expired: 0, expiringSoon: 0 },
       pointsBySource,
@@ -1554,6 +1569,30 @@ export async function handleStaticApiFallback(
         .slice(0, 60),
       unreadNotifications: (state.userNotifications || []).filter((n) => n.user_id === u.id && !n.is_read).length,
     });
+  }
+
+  // 4b. Update Member Profile & Shipping Addresses
+  if (pathname === '/api/account/profile' && method === 'PATCH') {
+    const u = resolveTokenUser(headers, state);
+    if (!u) return jsonResponse({ error: 'Unauthorized' }, 401);
+    if (typeof body.fullName === 'string' && body.fullName.trim()) {
+      u.fullName = body.fullName.trim().slice(0, 120);
+    }
+    if (typeof body.phone === 'string') {
+      u.phone = body.phone.trim().slice(0, 32);
+    }
+    if (Array.isArray(body.addresses)) {
+      u.addresses = body.addresses.slice(0, 20).map((a: any, idx: number) => ({
+        id: String(a?.id || `addr-${Date.now()}-${idx}`),
+        label: String(a?.label || 'Địa chỉ').trim().slice(0, 80),
+        recipient: String(a?.recipient || u.fullName || '').trim().slice(0, 120),
+        phone: String(a?.phone || u.phone || '').trim().slice(0, 32),
+        addressLine: String(a?.addressLine || '').trim().slice(0, 300),
+        isDefault: Boolean(a?.isDefault),
+      }));
+    }
+    writeState(state);
+    return jsonResponse({ ok: true, user: toPublicUser(u, state) });
   }
 
   if (pathname === '/api/account/notifications/read' && method === 'POST') {
@@ -2303,9 +2342,90 @@ export async function handleStaticApiFallback(
             : Math.min(subtotal, promo.discount_value || 0);
       }
     }
-    const total = Math.max(0, subtotal - discountAmount);
+    let pointsRedeemed = 0;
+    let pointsDiscount = 0;
+    const requestedPoints = Math.max(0, Math.floor(Number(body.pointsToRedeem || 0)));
+    if (requestedPoints > 0 && authU && finalMethod !== 'points') {
+      const availPts = Math.max(0, Math.floor(Number(authU.points ?? 0)));
+      const maxDiscountVnd = Math.floor((subtotal * 30) / 100);
+      const maxPointsByRule = Math.floor(maxDiscountVnd / 100);
+      pointsRedeemed = Math.min(requestedPoints, availPts, maxPointsByRule);
+      pointsDiscount = pointsRedeemed * 100;
+    }
+
+    const total = Math.max(0, subtotal - discountAmount - pointsDiscount);
     const orderNumber = `RC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const isPaid = finalMethod === 'wallet' || finalMethod === 'points' || total === 0;
+    const nowSql = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    let isPaid = false;
+
+    if (finalMethod === 'wallet') {
+      if (!authU) {
+        return jsonResponse({ error: 'Vui lòng đăng nhập để thanh toán bằng Ví Thành viên ROAR.' }, 401);
+      }
+      const currentBal = Number(authU.walletBalance ?? 0);
+      if (currentBal < total) {
+        return jsonResponse(
+          {
+            error: `Số dư Ví ROAR (${currentBal.toLocaleString('vi-VN')}₫) không đủ để thanh toán (${total.toLocaleString('vi-VN')}₫).`,
+          },
+          400
+        );
+      }
+      authU.walletBalance = Math.max(0, currentBal - total);
+      state.walletTransactions.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        user_id: authU.id,
+        tx_type: 'spend',
+        amount_vnd: -total,
+        bonus_vnd: 0,
+        bonus_pct: 0,
+        points_delta: 0,
+        note: `Mua / Tặng Gift Voucher ${orderNumber}`,
+        reference_code: orderNumber,
+        created_at: nowSql,
+      });
+      isPaid = true;
+    } else if (finalMethod === 'points') {
+      if (!authU) {
+        return jsonResponse({ error: 'Vui lòng đăng nhập để đổi bằng Điểm thưởng ROAR.' }, 401);
+      }
+      const availPts = Math.max(0, Math.floor(Number(authU.points ?? 0)));
+      const pointsNeeded = Math.ceil(total / 100);
+      if (availPts < pointsNeeded) {
+        return jsonResponse(
+          {
+            error: `Bạn cần ${pointsNeeded.toLocaleString('vi-VN')} điểm để thanh toán (hiện có ${availPts.toLocaleString('vi-VN')} điểm).`,
+          },
+          400
+        );
+      }
+      pointsRedeemed += pointsNeeded;
+      pointsDiscount += total;
+      isPaid = true;
+    } else if (total === 0) {
+      isPaid = true;
+    }
+
+    if (pointsRedeemed > 0 && authU) {
+      authU.points = Math.max(0, Number(authU.points ?? 0) - pointsRedeemed);
+      state.pointsLedger = state.pointsLedger || [];
+      state.pointsLedger.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        user_id: authU.id,
+        member_code: authU.memberCode,
+        user_name: authU.fullName,
+        user_email: authU.email,
+        entry_type: 'redeem',
+        source: 'redeem_order',
+        points: -pointsRedeemed,
+        vnd_equivalent: -pointsDiscount,
+        order_number: orderNumber,
+        description_vi: `Quy đổi ${pointsRedeemed} điểm cho đơn Gift Voucher ${orderNumber}`,
+        description_en: `Redeemed ${pointsRedeemed} points on Gift Voucher order ${orderNumber}`,
+        created_at: nowSql,
+      });
+    }
+
     const dispatchStatus = isPaid ? 'active' : 'pending_payment';
     const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
     const resolvedOrderEmail = finalSenderEmail || member.email;
@@ -2339,14 +2459,15 @@ export async function handleStaticApiFallback(
       currency: 'VND',
       subtotal,
       discount_amount: discountAmount,
-      points_discount: 0,
+      points_redeemed: pointsRedeemed,
+      points_discount: pointsDiscount,
       shipping_fee: 0,
       total,
       payment_method: finalMethod,
       payment_status: isPaid ? 'paid' : 'awaiting_payment',
       order_status: isPaid ? 'Completed' : 'Pending',
       notes: String(body.giftMessage || ''),
-      created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      created_at: nowSql,
       items: [
         {
           id: Date.now(),
@@ -2385,9 +2506,10 @@ export async function handleStaticApiFallback(
           orderNumber,
           subtotal,
           discountAmount,
-          pointsDiscount: 0,
+          pointsDiscount,
           shippingFee: 0,
           total,
+          walletBalanceVnd: authU?.walletBalance ?? member.walletBalance ?? 0,
           paymentMethod: finalMethod,
           paymentStatus: newOrder.payment_status,
           orderStatus: newOrder.order_status,
@@ -4267,8 +4389,12 @@ export async function handleStaticApiFallback(
     const cloudSync = await fetchCloudMemberSync(me.memberCode);
     if (cloudSync) {
       let changed = false;
-      if (cloudSync.approvedWalletVnd > (me.walletBalance ?? 0)) {
-        me.walletBalance = cloudSync.approvedWalletVnd;
+      const localSpentVnd = (state.walletTransactions || [])
+        .filter((tx) => tx.user_id === me.id && tx.tx_type === 'spend' && Number(tx.amount_vnd || 0) < 0)
+        .reduce((sum, tx) => sum + Math.abs(Number(tx.amount_vnd || 0)), 0);
+      const effectiveCloudBal = Math.max(0, Number(cloudSync.approvedWalletVnd || 0) - localSpentVnd);
+      if (effectiveCloudBal > (me.walletBalance ?? 0)) {
+        me.walletBalance = effectiveCloudBal;
         changed = true;
       }
       if (cloudSync.approvedPoints > (me.points ?? 0)) {
@@ -5865,6 +5991,87 @@ export async function handleStaticApiFallback(
       : undefined;
     const affRes = await tryHandleStaticAffiliateApi(pathname, method, body, walletBridge);
     if (affRes) return affRes;
+  }
+
+  // Enterprise Suite static fallback: Short URLs, E-Sign Proposals, NPS Surveys, Suppliers & POs
+  if (
+    pathname.startsWith('/api/short-links') ||
+    pathname.startsWith('/api/proposals') ||
+    pathname === '/api/nps' ||
+    pathname === '/api/admin/nps' ||
+    pathname.startsWith('/api/admin/suppliers') ||
+    pathname.startsWith('/api/admin/purchase-orders')
+  ) {
+    const me = resolveTokenUser(headers, state);
+    const entRes = tryHandleStaticEnterpriseApi({
+      pathname,
+      method,
+      body,
+      isAdmin: Boolean(me && me.role === 'admin'),
+      userEmail: me?.email,
+      userFullName: me?.fullName,
+      onReceiveStock: (receivedItems) => {
+        const allProds = [...(snap?.tables?.products || []), ...state.createdProducts];
+        for (const it of receivedItems) {
+          const matched = allProds.find(
+            (p: any) => (it.productId && p.id === it.productId) || (it.sku && p.sku === it.sku)
+          );
+          if (matched) {
+            const prevOverlay = state.productsOverlay[matched.id] || {};
+            const curStock = Number(prevOverlay.stock ?? matched.stock ?? 0);
+            state.productsOverlay[matched.id] = {
+              ...prevOverlay,
+              stock: curStock + Math.max(0, Number(it.qty || 0)),
+            };
+          }
+        }
+        appendLocalAuditLog({
+          actorEmail: me?.email || 'admin@roarcoffee.vn',
+          category: 'inventory',
+          action: 'Xác nhận nhập kho PO',
+          target: `${receivedItems.length} SKU`,
+          detail: receivedItems.map((it) => `${it.name} (+${it.qty})`).join(', ').slice(0, 450),
+        });
+        writeState(state);
+      },
+    });
+    if (entRes) return entRes;
+  }
+
+  // Pro Suite static fallback: COA Certificates, B2B Credit/VAT, RMA Tickets, Cupping Bookings, Admin Audit Logs
+  if (
+    pathname.startsWith('/api/coa-certificates') ||
+    pathname.startsWith('/api/admin/coa-certificates') ||
+    pathname.startsWith('/api/b2b-credit') ||
+    pathname.startsWith('/api/admin/b2b-credit') ||
+    pathname.startsWith('/api/rma-tickets') ||
+    pathname.startsWith('/api/admin/rma-tickets') ||
+    pathname.startsWith('/api/cupping-bookings') ||
+    pathname.startsWith('/api/admin/cupping-bookings') ||
+    pathname.startsWith('/api/admin/audit-logs')
+  ) {
+    const me = resolveTokenUser(headers, state);
+    const proRes = tryHandleStaticProSuiteApi({
+      pathname,
+      search: searchParams.toString(),
+      method,
+      body,
+      isAdmin: Boolean(me && me.role === 'admin'),
+      userEmail: me?.email,
+    });
+    if (proRes) return proRes;
+  }
+
+  // Specialty & B2B Enterprise Suite static fallback
+  if (pathname.startsWith('/api/specialty/')) {
+    const me = resolveTokenUser(headers, state);
+    const specRes = tryHandleStaticSpecialtySuiteApi({
+      pathname,
+      method,
+      body,
+      userEmail: me?.email,
+    });
+    if (specRes) return specRes;
   }
 
   // Fallback for purely static hosts without serverless functions

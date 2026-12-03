@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ALL_ADMIN_PERMISSIONS, ADMIN_ROLE_PRESETS, hashPassword } from './auth.ts';
-import { exportCmsSnapshotToDisk, restoreFromSnapshot } from './snapshot.ts';
+import { restoreFromSnapshot, scheduleSnapshotSync } from './snapshot.ts';
 import { buildFiveTierPrices, generateEan13Barcode } from '../src/lib/pricing.ts';
 import {
   DEFAULT_CHECKIN_SCHEDULE,
@@ -942,7 +942,7 @@ export function initDatabase(): void {
   restoreFromSnapshot(db);
   seedInitialData();
   runIncrementalMigrations();
-  exportCmsSnapshotToDisk(db);
+  scheduleSnapshotSync(db);
 }
 
 function ensureProductsSchemaUpgraded(): void {

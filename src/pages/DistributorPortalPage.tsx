@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
@@ -6,19 +6,25 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  FolderOpen,
   MapPin,
   Package,
   Phone,
+  Plus,
   Printer,
+  RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
   Store,
+  Trash2,
   TrendingUp,
 } from 'lucide-react';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
+import { printDistributorPriceSheet } from '../lib/printDocuments';
+import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { useI18n } from '../i18n/I18nContext';
-import { useStore } from '../context/StoreContext';
+import { type Product, useStore } from '../context/StoreContext';
 
 interface DistributorRecord {
   refCode: string;
@@ -34,6 +40,15 @@ interface DistributorRecord {
   salesChannel: string;
   status: 'new' | 'contacted' | 'quoted' | 'won' | 'closed';
   createdAt: string;
+}
+
+interface EditableWholesaleRow {
+  id: string;
+  sku: string;
+  nameVi: string;
+  nameEn: string;
+  retailVnd: number;
+  unit: string;
 }
 
 const DEMO_DISTRIBUTOR: DistributorRecord = {
@@ -58,14 +73,14 @@ const TIERS = [
   { key: 'regional', minKg: 500, discountPct: 41, labelVi: 'Tổng Đại Lý Vùng', labelEn: 'Regional Master' },
 ] as const;
 
-const WHOLESALE_SKU_TABLE = [
-  { sku: 'RC-RST-RHB', nameVi: 'Robusta House Blend (Rang Mộc Phin)', nameEn: 'Robusta House Blend', retailVnd: 185000, unit: '500g' },
-  { sku: 'RC-RST-ESP', nameVi: 'Espresso Barista Crema (Pha Máy)', nameEn: 'Espresso Barista Crema', retailVnd: 225000, unit: '500g' },
-  { sku: 'RC-RST-ARS', nameVi: 'Arabica Cầu Đất Selection 1500m', nameEn: 'Cau Dat Arabica Selection', retailVnd: 295000, unit: '500g' },
-  { sku: 'RC-DRP-GV10', nameVi: 'Cà Phê Phin Giấy Gu Việt (Hộp 10 gói)', nameEn: 'Gu Viet Drip Bag (10 sachets)', retailVnd: 135000, unit: 'Hộp 10' },
-  { sku: 'RC-INS-3IN1', nameVi: 'Cà Phê Hòa Tan 3in1 Tây Nguyên', nameEn: 'Highland 3in1 Instant Box', retailVnd: 98000, unit: 'Hộp 18' },
-  { sku: 'RC-MRC-PHIN', nameVi: 'Phin Nhôm Khắc Logo ROAR COFFEE®', nameEn: 'ROAR Branded Aluminum Phin', retailVnd: 145000, unit: 'Bộ' },
-  { sku: 'RC-MRC-MUG', nameVi: 'Ly Sứ Hoàng Kim ROAR COFFEE® 350ml', nameEn: 'ROAR Ceramic Mug 350ml', retailVnd: 220000, unit: 'Ly' },
+const DEFAULT_WHOLESALE_ROWS: EditableWholesaleRow[] = [
+  { id: 'def-1', sku: 'RC-RST-RHB', nameVi: 'Robusta House Blend (Rang Mộc Phin)', nameEn: 'Robusta House Blend', retailVnd: 185000, unit: '500g' },
+  { id: 'def-2', sku: 'RC-RST-ESP', nameVi: 'Espresso Barista Crema (Pha Máy)', nameEn: 'Espresso Barista Crema', retailVnd: 225000, unit: '500g' },
+  { id: 'def-3', sku: 'RC-RST-ARS', nameVi: 'Arabica Cầu Đất Selection 1500m', nameEn: 'Cau Dat Arabica Selection', retailVnd: 295000, unit: '500g' },
+  { id: 'def-4', sku: 'RC-DRP-GV10', nameVi: 'Cà Phê Phin Giấy Gu Việt (Hộp 10 gói)', nameEn: 'Gu Viet Drip Bag (10 sachets)', retailVnd: 135000, unit: 'Hộp 10' },
+  { id: 'def-5', sku: 'RC-INS-3IN1', nameVi: 'Cà Phê Hòa Tan 3in1 Tây Nguyên', nameEn: 'Highland 3in1 Instant Box', retailVnd: 98000, unit: 'Hộp 18' },
+  { id: 'def-6', sku: 'RC-MRC-PHIN', nameVi: 'Phin Nhôm Khắc Logo ROAR COFFEE®', nameEn: 'ROAR Branded Aluminum Phin', retailVnd: 145000, unit: 'Bộ' },
+  { id: 'def-7', sku: 'RC-MRC-MUG', nameVi: 'Ly Sứ Hoàng Kim ROAR COFFEE® 350ml', nameEn: 'ROAR Ceramic Mug 350ml', retailVnd: 220000, unit: 'Ly' },
 ];
 
 function normalizePhone(v: string): string {
@@ -97,6 +112,23 @@ export const DistributorPortalPage: React.FC = () => {
   const [agencyBrand, setAgencyBrand] = useState('');
   const [agencyHotline, setAgencyHotline] = useState('');
   const [agencyArea, setAgencyArea] = useState('');
+
+  // Customizable Price Sheet Rows + Full ROAR Catalog picker
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
+  const [sheetRows, setSheetRows] = useState<EditableWholesaleRow[]>(DEFAULT_WHOLESALE_ROWS);
+  const [selectedCatalogId, setSelectedCatalogId] = useState('');
+  const [customSku, setCustomSku] = useState('');
+  const [customName, setCustomName] = useState('');
+  const [customUnit, setCustomUnit] = useState('500g');
+  const [customRetail, setCustomRetail] = useState(220000);
+
+  useEffect(() => {
+    fetchProductsWithFallback()
+      .then((list) => {
+        if (Array.isArray(list)) setCatalogProducts(list);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleLookup = (e?: React.FormEvent, presetQuery?: string) => {
     if (e) e.preventDefault();
@@ -143,10 +175,87 @@ export const DistributorPortalPage: React.FC = () => {
     return 1;
   }, [activeRecord]);
 
-  const handlePrintCatalogue = () => {
-    if (typeof window !== 'undefined') {
-      window.print();
+  const handleAddFromCatalog = () => {
+    const pid = Number(selectedCatalogId);
+    const prod = catalogProducts.find((p) => p.id === pid);
+    if (!prod) return;
+    if (sheetRows.some((r) => r.sku === prod.sku)) {
+      showToast(t(`Sản phẩm ${prod.sku} đã có trong bảng giá.`, `${prod.sku} is already in the price sheet.`));
+      return;
     }
+    const firstVariant = prod.variants?.[0];
+    const resolvedUnit = firstVariant?.label
+      || (firstVariant?.weightGrams ? `${firstVariant.weightGrams}g` : 'Gói / Hộp');
+    const newRow: EditableWholesaleRow = {
+      id: `cat-${prod.id}-${Date.now()}`,
+      sku: prod.sku || `ROAR-${prod.id}`,
+      nameVi: prod.name_vi,
+      nameEn: prod.name_en || prod.name_vi,
+      retailVnd: Math.max(10000, Number(prod.price_vnd) || 195000),
+      unit: resolvedUnit,
+    };
+    setSheetRows((prev) => [...prev, newRow]);
+    setSelectedCatalogId('');
+    showToast(t(`Đã thêm ${prod.name_vi} vào bảng giá sỉ!`, `Added ${prod.name_en || prod.name_vi} to price sheet!`));
+  };
+
+  const handleAddCustomRow = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customName.trim()) {
+      showToast(t('Vui lòng nhập tên sản phẩm cần thêm.', 'Please enter a product name.'));
+      return;
+    }
+    const skuCode = customSku.trim().toUpperCase() || `RC-CUS-${String(sheetRows.length + 1).padStart(2, '0')}`;
+    setSheetRows((prev) => [
+      ...prev,
+      {
+        id: `cus-${Date.now()}`,
+        sku: skuCode,
+        nameVi: customName.trim(),
+        nameEn: customName.trim(),
+        retailVnd: Math.max(1000, Number(customRetail) || 150000),
+        unit: customUnit.trim() || 'Gói',
+      },
+    ]);
+    setCustomSku('');
+    setCustomName('');
+    setCustomUnit('500g');
+    setCustomRetail(220000);
+    showToast(t('Đã thêm sản phẩm tùy chỉnh vào bảng giá!', 'Added custom SKU to price sheet!'));
+  };
+
+  const handleRemoveRow = (id: string) => {
+    setSheetRows((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const handleUpdateRow = (id: string, patch: Partial<EditableWholesaleRow>) => {
+    setSheetRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  };
+
+  const handleResetRows = () => {
+    setSheetRows(DEFAULT_WHOLESALE_ROWS);
+    showToast(t('Đã khôi phục 7 dòng sản phẩm mặc định.', 'Restored default 7 SKUs.'));
+  };
+
+  const handlePrintCatalogue = () => {
+    if (sheetRows.length === 0) {
+      showToast(t('Vui lòng chọn ít nhất 1 sản phẩm trước khi in bảng giá.', 'Please add at least 1 product before printing.'));
+      return;
+    }
+    const rows = sheetRows.map((row) => ({
+      ...row,
+      wholesaleVnd: Math.round((row.retailVnd * (100 - activeTier.discountPct)) / 1000) * 1000,
+    }));
+    printDistributorPriceSheet({
+      lang,
+      agencyBrand: agencyBrand.trim(),
+      agencyHotline: agencyHotline.trim(),
+      agencyArea: agencyArea.trim(),
+      tierLabel: t(activeTier.labelVi, activeTier.labelEn),
+      discountPct: activeTier.discountPct,
+      monthlyKg: simKg,
+      rows,
+    });
   };
 
   return (
@@ -408,6 +517,89 @@ export const DistributorPortalPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Add / Customize Products Toolbar */}
+        <div className="print:hidden rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF]/70 dark:bg-[#0E1612] p-4 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-bold text-[#00552B] dark:text-[#C6A667] uppercase tracking-wider text-[11px]">
+              {t(`Tùy chọn sản phẩm trong bảng giá (${sheetRows.length} dòng)`, `Customize Price Sheet Products (${sheetRows.length} rows)`)}
+            </p>
+            <button
+              type="button"
+              onClick={handleResetRows}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] font-semibold hover:bg-black/5 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>{t('Khôi phục mặc định', 'Reset Default')}</span>
+            </button>
+          </div>
+
+          {/* Add from Full ROAR Catalog */}
+          <div className="flex flex-col sm:flex-row gap-2">
+            <select
+              value={selectedCatalogId}
+              onChange={(e) => setSelectedCatalogId(e.target.value)}
+              className="flex-1 px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] text-[#202020] dark:text-[#F1EFEA]"
+            >
+              <option value="">{t('-- Chọn thêm sản phẩm từ toàn bộ danh mục ROAR COFFEE --', '-- Pick additional product from full ROAR catalog --')}</option>
+              {catalogProducts.map((p) => (
+                <option key={p.id} value={p.id}>
+                  [{p.sku}] {lang === 'vi' ? p.name_vi : p.name_en || p.name_vi} — {Number(p.price_vnd || 0).toLocaleString('vi-VN')}₫
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!selectedCatalogId}
+              onClick={handleAddFromCatalog}
+              className="px-4 py-2 rounded-lg bg-[#00552B] hover:bg-[#003D25] disabled:opacity-45 text-white font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('Thêm từ danh mục', 'Add From Catalog')}</span>
+            </button>
+          </div>
+
+          {/* Add Custom SKU Row */}
+          <form onSubmit={handleAddCustomRow} className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1 border-t border-[#202020]/8 dark:border-white/10">
+            <input
+              type="text"
+              value={customSku}
+              onChange={(e) => setCustomSku(e.target.value)}
+              placeholder={t('Mã SKU (tùy chọn)', 'SKU (optional)')}
+              className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] font-mono"
+            />
+            <input
+              type="text"
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder={t('Tên sản phẩm / Combo riêng của đại lý...', 'Custom product / bundle name...')}
+              className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C]"
+            />
+            <input
+              type="text"
+              value={customUnit}
+              onChange={(e) => setCustomUnit(e.target.value)}
+              placeholder={t('Quy cách (500g, 1kg...)', 'Unit')}
+              className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C]"
+            />
+            <input
+              type="number"
+              min={1000}
+              step={1000}
+              value={customRetail}
+              onChange={(e) => setCustomRetail(Math.max(1000, Number(e.target.value) || 0))}
+              placeholder={t('Giá niêm yết (₫)', 'Retail VND')}
+              className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-white dark:bg-[#16221C] font-mono text-right"
+            />
+            <button
+              type="submit"
+              className="sm:col-span-2 px-3 py-1.5 rounded-lg bg-[#C6A667] hover:bg-[#b89552] text-[#111111] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('Thêm dòng', 'Add Row')}</span>
+            </button>
+          </form>
+        </div>
+
         {/* Printable Sheet Preview */}
         <div className="rounded-xl border border-[#C6A667]/45 bg-[#FCFBF8] dark:bg-[#0E1612] p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#202020]/12 dark:border-white/12 pb-4">
@@ -431,37 +623,70 @@ export const DistributorPortalPage: React.FC = () => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#202020]/15 dark:border-white/15 text-[#202020]/65 dark:text-[#F1EFEA]/65">
-                  <th className="py-2 pr-3 font-semibold">SKU</th>
-                  <th className="py-2 pr-3 font-semibold">{t('Sản phẩm ROAR COFFEE®', 'ROAR COFFEE® Product')}</th>
-                  <th className="py-2 pr-3 font-semibold">{t('Quy cách', 'Unit')}</th>
-                  <th className="py-2 pr-3 font-semibold text-right">{t('Giá niêm yết', 'Retail')}</th>
-                  <th className="py-2 font-semibold text-right text-[#00552B] dark:text-[#C6A667]">
-                    {t(`Giá Đại Lý (-${activeTier.discountPct}%)`, `Wholesale (-${activeTier.discountPct}%)`)}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#202020]/8 dark:divide-white/8">
-                {WHOLESALE_SKU_TABLE.map((row) => {
-                  const wholesaleVnd = Math.round((row.retailVnd * (100 - activeTier.discountPct)) / 1000) * 1000;
-                  return (
-                    <tr key={row.sku}>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">{row.sku}</td>
-                      <td className="py-2.5 pr-3 font-semibold text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? row.nameVi : row.nameEn}</td>
-                      <td className="py-2.5 pr-3 text-[#202020]/70 dark:text-[#F1EFEA]/70">{row.unit}</td>
-                      <td className="py-2.5 pr-3 text-right font-mono tabular-nums text-[#202020]/60 dark:text-[#F1EFEA]/60">
-                        {row.retailVnd.toLocaleString('vi-VN')}₫
-                      </td>
-                      <td className="py-2.5 text-right font-mono font-bold tabular-nums text-[#00552B] dark:text-[#C6A667]">
-                        {wholesaleVnd.toLocaleString('vi-VN')}₫
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {sheetRows.length === 0 ? (
+              <div className="py-8 text-center text-xs text-[#202020]/60 dark:text-[#F1EFEA]/60">
+                {t('Chưa có sản phẩm nào trong bảng giá. Hãy chọn từ danh mục ROAR hoặc bấm "Khôi phục mặc định".', 'No products in price sheet. Pick from catalog or click Reset Default.')}
+              </div>
+            ) : (
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#202020]/15 dark:border-white/15 text-[#202020]/65 dark:text-[#F1EFEA]/65">
+                    <th className="py-2 pr-3 font-semibold">SKU</th>
+                    <th className="py-2 pr-3 font-semibold">{t('Sản phẩm ROAR COFFEE®', 'ROAR COFFEE® Product')}</th>
+                    <th className="py-2 pr-3 font-semibold">{t('Quy cách', 'Unit')}</th>
+                    <th className="py-2 pr-3 font-semibold text-right">{t('Giá niêm yết', 'Retail')}</th>
+                    <th className="py-2 pr-2 font-semibold text-right text-[#00552B] dark:text-[#C6A667]">
+                      {t(`Giá Đại Lý (-${activeTier.discountPct}%)`, `Wholesale (-${activeTier.discountPct}%)`)}
+                    </th>
+                    <th className="print:hidden py-2 text-right font-semibold">{t('Xóa', 'Del')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#202020]/8 dark:divide-white/8">
+                  {sheetRows.map((row) => {
+                    const wholesaleVnd = Math.round((row.retailVnd * (100 - activeTier.discountPct)) / 1000) * 1000;
+                    return (
+                      <tr key={row.id}>
+                        <td className="py-2 pr-3 font-mono text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60 whitespace-nowrap">{row.sku}</td>
+                        <td className="py-2 pr-3 font-semibold text-[#202020] dark:text-[#F1EFEA]">{lang === 'vi' ? row.nameVi : row.nameEn}</td>
+                        <td className="py-2 pr-3">
+                          <input
+                            type="text"
+                            value={row.unit}
+                            onChange={(e) => handleUpdateRow(row.id, { unit: e.target.value })}
+                            aria-label="Unit"
+                            className="w-20 px-1.5 py-0.5 rounded border border-transparent hover:border-[#202020]/15 focus:border-[#00552B] bg-transparent text-[#202020]/80 dark:text-[#F1EFEA]/80"
+                          />
+                        </td>
+                        <td className="py-2 pr-3 text-right font-mono tabular-nums">
+                          <input
+                            type="number"
+                            min={1000}
+                            step={1000}
+                            value={row.retailVnd}
+                            onChange={(e) => handleUpdateRow(row.id, { retailVnd: Math.max(1000, Number(e.target.value) || 0) })}
+                            aria-label="Retail VND"
+                            className="w-24 text-right px-1.5 py-0.5 rounded border border-transparent hover:border-[#202020]/15 focus:border-[#00552B] bg-transparent text-[#202020]/70 dark:text-[#F1EFEA]/70"
+                          />
+                        </td>
+                        <td className="py-2 pr-2 text-right font-mono font-bold tabular-nums text-[#00552B] dark:text-[#C6A667] whitespace-nowrap">
+                          {wholesaleVnd.toLocaleString('vi-VN')}₫
+                        </td>
+                        <td className="print:hidden py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveRow(row.id)}
+                            title={t('Bỏ khỏi bảng giá', 'Remove from price sheet')}
+                            className="p-1 rounded-md text-[#202020]/45 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#202020]/10 dark:border-white/10 text-[11px] text-[#202020]/60 dark:text-[#F1EFEA]/60">
@@ -471,6 +696,40 @@ export const DistributorPortalPage: React.FC = () => {
             </span>
             <span className="font-mono">roarcoffee.vn/cong-dai-ly</span>
           </div>
+        </div>
+
+        {/* Partner Ecosystem Quick Shortcuts */}
+        <div className="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <Link
+            to={localePath('/tai-lieu-doi-tac')}
+            className="p-3.5 rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF]/60 dark:bg-[#0E1612] hover:border-[#00552B]/40 transition-colors flex items-center gap-3"
+          >
+            <FolderOpen className="w-5 h-5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+            <div>
+              <p className="text-xs font-bold">{t('Kho Tài Liệu & Media Kit Đối Tác', 'Partner Media Kit Vault')}</p>
+              <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Spec Sheet, POSM & Kịch bản bán hàng', 'Spec sheets, POSM & playbooks')}</p>
+            </div>
+          </Link>
+          <Link
+            to={localePath('/hop-dong-khoa-gia')}
+            className="p-3.5 rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF]/60 dark:bg-[#0E1612] hover:border-[#00552B]/40 transition-colors flex items-center gap-3"
+          >
+            <ShieldCheck className="w-5 h-5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+            <div>
+              <p className="text-xs font-bold">{t('Hợp Đồng Nguyên Tắc & Khóa Giá', 'Supply Contracts & Price Lock')}</p>
+              <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('Cam kết sản lượng 3–12 tháng', '3–12 month locked bean rates')}</p>
+            </div>
+          </Link>
+          <Link
+            to={localePath('/tao-menu-quan')}
+            className="p-3.5 rounded-xl border border-[#202020]/10 dark:border-white/10 bg-[#F8F5EF]/60 dark:bg-[#0E1612] hover:border-[#00552B]/40 transition-colors flex items-center gap-3"
+          >
+            <Sparkles className="w-5 h-5 text-[#00552B] dark:text-[#C6A667] shrink-0" />
+            <div>
+              <p className="text-xs font-bold">{t('Tạo Menu Quán & QR Đặt Bàn', 'Cafe Menu & Table QR Builder')}</p>
+              <p className="text-[11px] text-[#202020]/65 dark:text-[#F1EFEA]/65">{t('In menu A4/A5 & QR Proudly Serving', 'Printable A4 menu & table QR')}</p>
+            </div>
+          </Link>
         </div>
       </section>
     </div>

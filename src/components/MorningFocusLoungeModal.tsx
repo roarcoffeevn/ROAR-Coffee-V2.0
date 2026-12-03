@@ -155,9 +155,9 @@ export const MorningFocusLoungeModal: React.FC = () => {
     const unsub = roarCafeAudio.subscribe((st) => {
       setPlaying(st.playing);
       setTrackId(st.trackId);
-      setLofi(Math.round(st.lofi * 100));
-      setRain(Math.round(st.rain * 100));
-      setCafe(Math.round(st.cafe * 100));
+      setLofi(Math.max(0, Math.min(100, Math.round(st.lofi))));
+      setRain(Math.max(0, Math.min(100, Math.round(st.rain))));
+      setCafe(Math.max(0, Math.min(100, Math.round(st.cafe))));
     });
 
     return () => {
@@ -258,17 +258,23 @@ export const MorningFocusLoungeModal: React.FC = () => {
   };
 
   const updateMixer = (next: { lofi?: number; rain?: number; cafe?: number }) => {
-    const nextLofi = next.lofi ?? lofi;
-    const nextRain = next.rain ?? rain;
-    const nextCafe = next.cafe ?? cafe;
-    setLofi(nextLofi);
-    setRain(nextRain);
-    setCafe(nextCafe);
-    roarCafeAudio.setLevels({
-      lofi: nextLofi / 100,
-      rain: nextRain / 100,
-      cafe: nextCafe / 100,
-    });
+    const payload: { lofi?: number; rain?: number; cafe?: number } = {};
+    if (next.lofi !== undefined) {
+      const clamped = Math.max(0, Math.min(100, Math.round(next.lofi)));
+      setLofi(clamped);
+      payload.lofi = clamped / 100;
+    }
+    if (next.rain !== undefined) {
+      const clamped = Math.max(0, Math.min(100, Math.round(next.rain)));
+      setRain(clamped);
+      payload.rain = clamped / 100;
+    }
+    if (next.cafe !== undefined) {
+      const clamped = Math.max(0, Math.min(100, Math.round(next.cafe)));
+      setCafe(clamped);
+      payload.cafe = clamped / 100;
+    }
+    roarCafeAudio.setLevels(payload);
   };
 
   const handleSelectTrack = (id: CafeTrackId) => {

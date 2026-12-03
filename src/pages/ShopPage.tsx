@@ -693,10 +693,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                 <ScrollReveal key={p.id} variant="card" staggerIndex={idx} columns={isAllGrid ? 5 : 3} className="h-full">
                 <div
                   onMouseEnter={() => prefetchRoute(`/product/${p.slug}`)}
-                  className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 hover:shadow-lg hover:border-[#00552B]/25 dark:hover:border-[#C6A667]/30 transition-all duration-200"
+                  className="h-full bg-white dark:bg-[#16221C] rounded-xl border border-[#202020]/8 dark:border-white/10 overflow-hidden flex flex-col group hover:-translate-y-0.5 hover:shadow-lg hover:border-[#00552B]/25 dark:hover:border-[#C6A667]/30 transition-all duration-200"
                 >
-                  <div>
-                    <div className="relative aspect-[4/5] bg-[#F8F5EF] dark:bg-[#0E1512] overflow-hidden">
+                  <div className="flex-1 flex flex-col">
+                    <div className="relative aspect-[1/1] bg-[#F8F5EF] dark:bg-[#0E1512] overflow-hidden">
                       <Link to={localePath(`/product/${p.slug}`)} className="block w-full h-full">
                         <MediaImage
                           imageKey={cardImageKey}
@@ -743,7 +743,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                       </button>
                     </div>
 
-                    <div className={isAllGrid ? 'p-3.5 space-y-1.5' : 'p-5 space-y-2'}>
+                    <div className={isAllGrid ? 'p-3 space-y-1 flex-1' : 'p-3.5 sm:p-4 space-y-1 flex-1'}>
                       <div className={`flex flex-wrap items-center gap-1 text-[#202020]/60 dark:text-[#F1EFEA]/60 font-mono ${isAllGrid ? 'text-[10px]' : 'text-[11px]'}`}>
                         <span className="text-[#00552B] dark:text-[#C6A667] font-semibold truncate">
                           {p.category === 'roasted_beans' && p.pricing_tiers && p.pricing_tiers.length > 0 && p.sub_category ? p.sub_category : cardSku}
@@ -764,13 +764,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                       </div>
                       <Link
                         to={localePath(`/product/${p.slug}`)}
-                        className={`block font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] ${
-                          isAllGrid ? 'text-sm leading-snug line-clamp-2' : 'text-base'
+                        className={`block font-bold text-[#202020] dark:text-[#F1EFEA] hover:text-[#00552B] dark:hover:text-[#C6A667] leading-snug ${
+                          isAllGrid ? 'text-sm line-clamp-2' : 'text-[15px] line-clamp-2'
                         }`}
                       >
                         {lang === 'vi' ? p.name_vi : p.name_en}
                       </Link>
-                      <p className={`text-[#202020]/70 dark:text-[#F1EFEA]/70 ${isDripBag ? 'line-clamp-3' : 'line-clamp-2'} ${isAllGrid ? 'text-[11px]' : 'text-xs'}`}>
+                      <p className={`text-[#202020]/70 dark:text-[#F1EFEA]/70 line-clamp-2 leading-snug ${isAllGrid ? 'text-[11px]' : 'text-xs'}`}>
                         {isDripBag
                           ? (lang === 'vi' ? p.description_vi : p.description_en)
                           : (lang === 'vi' ? p.subtitle_vi : p.subtitle_en)}
@@ -781,7 +781,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                         </p>
                       )}
                       {miniSensory && (
-                        <div className="pt-1.5 grid grid-cols-3 gap-2">
+                        <div className="pt-1 grid grid-cols-3 gap-2">
                           {[
                             { label: t('Đậm', 'Body'), val: miniSensory.body },
                             { label: t('Hương', 'Aroma'), val: miniSensory.aroma },
@@ -813,7 +813,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                       const unitVnd = activeTier ? activeTier.priceVnd : p.price_vnd;
                       const unitUsd = activeTier ? activeTier.priceUsd : p.price_usd;
                       return (
-                        <div className={`${isAllGrid ? 'px-3.5 pb-3.5 pt-2.5 space-y-2' : 'px-5 pb-5 pt-3 space-y-3'} border-t border-[#202020]/8 dark:border-white/10`}>
+                        <div className={`${isAllGrid ? 'px-3 pb-3 pt-2 space-y-1.5' : 'px-3.5 sm:px-4 pb-3.5 pt-2.5 space-y-2'} border-t border-[#202020]/8 dark:border-white/10`}>
                           <div className="flex items-baseline justify-between gap-1.5">
                             <div className="min-w-0">
                               <span className={`${isAllGrid ? 'text-sm' : 'text-base'} font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums`}>
@@ -906,7 +906,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                       const unitVnd = p.price_vnd;
                       const unitUsd = p.price_usd;
                       return (
-                        <div className={`${isAllGrid ? 'px-3.5 pb-3.5 pt-2.5 space-y-2' : 'px-5 pb-5 pt-3 space-y-3'} border-t border-[#202020]/8 dark:border-white/10`}>
+                        <div className={`${isAllGrid ? 'px-3 pb-3 pt-2 space-y-1.5' : 'px-3.5 sm:px-4 pb-3.5 pt-2.5 space-y-2'} border-t border-[#202020]/8 dark:border-white/10`}>
                           <div className="flex items-baseline justify-between gap-1.5">
                             <div className="min-w-0">
                               <span className={`${isAllGrid ? 'text-sm' : 'text-base'} font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums`}>
@@ -991,7 +991,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                       );
                     })()
                   ) : p.sub_category === 'Gift Voucher' || p.slug.startsWith('gift-voucher-') ? (
-                    <div className={`${isAllGrid ? 'px-3.5 pb-3.5 pt-2.5 space-y-2' : 'px-5 pb-5 pt-3 space-y-2.5'} border-t border-[#202020]/8 dark:border-white/10`}>
+                    <div className={`${isAllGrid ? 'px-3 pb-3 pt-2 space-y-1.5' : 'px-3.5 sm:px-4 pb-3.5 pt-2.5 space-y-2'} border-t border-[#202020]/8 dark:border-white/10`}>
                       <div className="flex items-baseline justify-between gap-2">
                         <span className={`${isAllGrid ? 'text-sm' : 'text-base'} font-bold text-[#00552B] dark:text-[#C6A667] tabular-nums`}>
                           {formatPrice(p.price_vnd, p.price_usd)}
@@ -1046,7 +1046,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                     (() => {
                       const minVar = p.variants.reduce((min, v) => (v.priceVnd < min.priceVnd ? v : min), p.variants[0]);
                       return (
-                        <div className={`${isAllGrid ? 'px-3.5 pb-3.5 pt-2.5 space-y-2' : 'px-5 pb-5 pt-3.5 space-y-3'} border-t border-[#202020]/8 dark:border-white/10`}>
+                        <div className={`${isAllGrid ? 'px-3 pb-3 pt-2 space-y-1.5' : 'px-3.5 sm:px-4 pb-3.5 pt-2.5 space-y-2'} border-t border-[#202020]/8 dark:border-white/10`}>
                           <div className="flex items-baseline justify-between gap-2">
                             <div className="min-w-0">
                               <span className="text-[10px] sm:text-[11px] font-medium text-[#202020]/60 dark:text-[#F1EFEA]/60 block tabular-nums">
@@ -1121,7 +1121,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ defaultCategory = 'all' }) =
                       );
                     })()
                   ) : (
-                    <div className={`${isAllGrid ? 'px-3.5 pb-3.5 pt-2.5 space-y-2' : 'px-5 pb-5 pt-3 space-y-2.5'} border-t border-[#202020]/8 dark:border-white/10`}>
+                    <div className={`${isAllGrid ? 'px-3 pb-3 pt-2 space-y-1.5' : 'px-3.5 sm:px-4 pb-3.5 pt-2.5 space-y-2'} border-t border-[#202020]/8 dark:border-white/10`}>
                       {p.variants && p.variants.length > 1 && (
                         <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label={t('Chọn quy cách nhanh', 'Quick select size')}>
                           {p.variants.slice(0, 4).map((v, vIdx) => {

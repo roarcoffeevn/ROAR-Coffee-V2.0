@@ -47,6 +47,12 @@ import {
 } from '../lib/memberPreferences';
 import { fetchProductsWithFallback } from '../lib/staticFallback';
 import { MediaImage } from './MediaImage';
+import {
+  ACHIEVEMENTS_SYNC_EVENT,
+  getAvatarFrameById,
+  getMemberTitleById,
+  loadEquippedCosmetics,
+} from '../lib/achievementsEngine';
 
 /* ============================================================================
  * 1. DIGITAL VIP MEMBER PASS (Header Banner + QR Pass Modal + Tier Progress)
@@ -128,6 +134,25 @@ export const MemberVipDigitalPass: React.FC<MemberVipDigitalPassProps> = ({
   const { formatPrice, showToast } = useStore();
   const [qrOpen, setQrOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [cosmetics, setCosmetics] = useState(() => loadEquippedCosmetics());
+
+  useEffect(() => {
+    const syncCosmetics = () => setCosmetics(loadEquippedCosmetics());
+    window.addEventListener(ACHIEVEMENTS_SYNC_EVENT, syncCosmetics);
+    window.addEventListener('storage', syncCosmetics);
+    return () => {
+      window.removeEventListener(ACHIEVEMENTS_SYNC_EVENT, syncCosmetics);
+      window.removeEventListener('storage', syncCosmetics);
+    };
+  }, []);
+
+  const activeFrame = useMemo(() => getAvatarFrameById(cosmetics.frameId), [cosmetics.frameId]);
+  const activeTitle = useMemo(() => getMemberTitleById(cosmetics.titleId), [cosmetics.titleId]);
+  const memberInitials = useMemo(() => {
+    const parts = (user.fullName || 'R').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    return (parts[0] || 'R').slice(0, 2).toUpperCase();
+  }, [user.fullName]);
 
   const tierInfo = useMemo(
     () =>
@@ -186,49 +211,65 @@ export const MemberVipDigitalPass: React.FC<MemberVipDigitalPassProps> = ({
         <div className="relative p-4 sm:p-5 space-y-3.5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {/* Left Identity */}
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="inline-flex items-center gap-1 font-bold uppercase tracking-[0.14em] text-[#E6C987]">
-                  <Crown className="w-3.5 h-3.5 text-[#C6A667]" />
-                  <span>{activeTierDisplay}</span>
-                </span>
-                <span className="text-white/30">·</span>
-                <span className="font-mono text-[#F8F5EF]/85">{tierInfo.tier.multiplierLabel} {t('tích điểm', 'pts')}</span>
-                <span className="text-white/30">·</span>
-                <button
-                  type="button"
-                  onClick={handleCopyMemberCode}
-                  className="inline-flex items-center gap-1 font-mono text-[#E6C987] hover:text-white cursor-pointer"
-                  title={t('Sao chép mã thành viên', 'Copy member code')}
-                >
-                  <span>{user.memberCode}</span>
-                  {copiedCode ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3 opacity-75" />}
-                </button>
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div
+                className={`shrink-0 mt-0.5 w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center font-extrabold text-sm sm:text-base tracking-wide ${activeFrame.badgeBg} ${activeFrame.badgeText} ${activeFrame.ringClass}`}
+                title={lang === 'en' ? activeFrame.nameEn : activeFrame.nameVi}
+              >
+                {memberInitials}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold leading-tight tracking-tight truncate">
-                  {t('Xin chào,', 'Welcome back,')} {user.fullName}
-                </h1>
-                {user.role === 'admin' && (
-                  <span className="px-2 py-0.5 rounded bg-[#C6A667] text-[#101C16] text-[10px] font-extrabold uppercase tracking-wider">
-                    {user.adminRole === 'super_admin' || !user.adminRole ? 'Super Admin' : 'Admin'}
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-bold uppercase tracking-[0.14em] text-[#E6C987]">
+                    <Crown className="w-3.5 h-3.5 text-[#C6A667]" />
+                    <span>{activeTierDisplay}</span>
                   </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#F8F5EF]/75">
-                <span>{user.email}</span>
-                {user.emailVerified ? (
-                  <span className="inline-flex items-center gap-1 text-[#E6C987]">
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span>{t('Đã xác thực', 'Verified')}</span>
-                  </span>
-                ) : (
-                  <button type="button" onClick={onVerifyEmail} className="underline text-[#E6C987] cursor-pointer">
-                    {t('Xác thực email ngay', 'Verify Email Now')}
+                  <span className="text-white/30">·</span>
+                  <span className="font-mono text-[#F8F5EF]/85">{tierInfo.tier.multiplierLabel} {t('tích điểm', 'pts')}</span>
+                  <span className="text-white/30">·</span>
+                  <button
+                    type="button"
+                    onClick={handleCopyMemberCode}
+                    className="inline-flex items-center gap-1 font-mono text-[#E6C987] hover:text-white cursor-pointer"
+                    title={t('Sao chép mã thành viên', 'Copy member code')}
+                  >
+                    <span>{user.memberCode}</span>
+                    {copiedCode ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3 opacity-75" />}
                   </button>
-                )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-bold leading-tight tracking-tight truncate">
+                    {t('Xin chào,', 'Welcome back,')} {user.fullName}
+                  </h1>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide ${activeTitle.pillClass}`}
+                    title={lang === 'en' ? activeTitle.descEn : activeTitle.descVi}
+                  >
+                    <Award className="w-3 h-3 shrink-0" />
+                    <span>{lang === 'en' ? activeTitle.titleEn : activeTitle.titleVi}</span>
+                  </span>
+                  {user.role === 'admin' && (
+                    <span className="px-2 py-0.5 rounded bg-[#C6A667] text-[#101C16] text-[10px] font-extrabold uppercase tracking-wider">
+                      {user.adminRole === 'super_admin' || !user.adminRole ? 'Super Admin' : 'Admin'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#F8F5EF]/75">
+                  <span>{user.email}</span>
+                  {user.emailVerified ? (
+                    <span className="inline-flex items-center gap-1 text-[#E6C987]">
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>{t('Đã xác thực', 'Verified')}</span>
+                    </span>
+                  ) : (
+                    <button type="button" onClick={onVerifyEmail} className="underline text-[#E6C987] cursor-pointer">
+                      {t('Xác thực email ngay', 'Verify Email Now')}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 

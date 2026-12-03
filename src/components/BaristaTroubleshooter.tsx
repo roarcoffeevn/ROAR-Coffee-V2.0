@@ -388,8 +388,8 @@ export const BaristaTroubleshooter: React.FC = () => {
             <div className="rounded-xl bg-white dark:bg-[#16221C] border border-[#202020]/10 dark:border-white/10 p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
               <div className="sm:col-span-5 flex flex-col items-center">
                 <svg
-                  viewBox="0 0 200 200"
-                  className="w-[188px] h-[188px] select-none touch-none cursor-crosshair"
+                  viewBox="0 0 240 240"
+                  className="w-[224px] h-[224px] select-none touch-none cursor-crosshair drop-shadow-sm"
                   role="application"
                   aria-label={t('La bàn chiết xuất 2D tương tác', 'Interactive 2D Extraction Compass')}
                   onPointerDown={(e) => {
@@ -408,63 +408,132 @@ export const BaristaTroubleshooter: React.FC = () => {
                     draggingCompassRef.current = false;
                   }}
                 >
-                  {/* Compass Backdrop */}
-                  <rect
-                    x="12"
-                    y="12"
-                    width="176"
-                    height="176"
-                    rx="14"
-                    className="fill-[#FAF7F0] dark:fill-[#0E1512] stroke-[#202020]/15 dark:stroke-white/15"
-                    strokeWidth="1.2"
-                  />
-                  {/* Axes */}
-                  <line x1="100" y1="20" x2="100" y2="180" stroke="currentColor" className="text-[#202020]/15 dark:text-white/15" strokeDasharray="3 3" />
-                  <line x1="20" y1="100" x2="180" y2="100" stroke="currentColor" className="text-[#202020]/15 dark:text-white/15" strokeDasharray="3 3" />
+                  <defs>
+                    <linearGradient id="compass-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FDFBF6" />
+                      <stop offset="100%" stopColor="#F3ECE0" />
+                    </linearGradient>
+                    <radialGradient id="quad-sour" cx="18%" cy="48%" r="52%">
+                      <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id="quad-bitter" cx="82%" cy="48%" r="52%">
+                      <stop offset="0%" stopColor="#5C2D16" stopOpacity="0.32" />
+                      <stop offset="100%" stopColor="#5C2D16" stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id="quad-weak" cx="50%" cy="88%" r="48%">
+                      <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id="quad-strong" cx="50%" cy="14%" r="48%">
+                      <stop offset="0%" stopColor="#7C2D12" stopOpacity="0.24" />
+                      <stop offset="100%" stopColor="#7C2D12" stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id="sweet-spot-glow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#00552B" stopOpacity="0.30" />
+                      <stop offset="70%" stopColor="#C6A667" stopOpacity="0.16" />
+                      <stop offset="100%" stopColor="#00552B" stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id="crema-cup" cx="42%" cy="38%" r="60%">
+                      <stop offset="0%" stopColor="#D69E52" />
+                      <stop offset="55%" stopColor="#8A4B1E" />
+                      <stop offset="100%" stopColor="#3B1D0B" />
+                    </radialGradient>
+                    <marker id="compass-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+                      <polygon points="0 0, 7 3.5, 0 7" fill="#00552B" />
+                    </marker>
+                  </defs>
 
-                  {/* Sweet Spot Target Ring */}
-                  <circle cx="100" cy="100" r="24" fill="rgba(0,85,43,0.14)" stroke="#00552B" strokeWidth="1.4" />
-                  <circle cx="100" cy="100" r="4" fill="#00552B" />
+                  {/* Warm Parchment Compass Plate */}
+                  <rect x="8" y="8" width="224" height="224" rx="20" fill="url(#compass-bg)" stroke="#C6A667" strokeWidth="1.6" />
 
-                  {/* Axis Labels */}
-                  <text x="100" y="25" textAnchor="middle" className="fill-[#202020]/65 dark:fill-[#F1EFEA]/70 text-[9px] font-bold">
-                    {t('ĐẬM ĐẶC', 'STRONG')}
+                  {/* 4 Sensory Heat Zones */}
+                  <rect x="10" y="10" width="220" height="220" rx="18" fill="url(#quad-sour)" />
+                  <rect x="10" y="10" width="220" height="220" rx="18" fill="url(#quad-bitter)" />
+                  <rect x="10" y="10" width="220" height="220" rx="18" fill="url(#quad-weak)" />
+                  <rect x="10" y="10" width="220" height="220" rx="18" fill="url(#quad-strong)" />
+
+                  {/* Concentric Target Rings */}
+                  <circle cx="120" cy="120" r="82" fill="none" stroke="#202020" strokeOpacity="0.10" strokeWidth="1" strokeDasharray="3 4" />
+                  <circle cx="120" cy="120" r="52" fill="none" stroke="#202020" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="2 3" />
+
+                  {/* Crosshair Axes */}
+                  <line x1="120" y1="30" x2="120" y2="210" stroke="#202020" strokeOpacity="0.22" strokeWidth="1.1" />
+                  <line x1="30" y1="120" x2="210" y2="120" stroke="#202020" strokeOpacity="0.22" strokeWidth="1.1" />
+
+                  {/* Sweet Spot Halo + Realistic Espresso Cup Top-View */}
+                  <circle cx="120" cy="120" r="32" fill="url(#sweet-spot-glow)" stroke="#00552B" strokeWidth="1.5" strokeDasharray="3 2" />
+                  {/* Cup saucer + handle */}
+                  <circle cx="120" cy="120" r="19" fill="#FFFFFF" stroke="#00552B" strokeWidth="1.2" />
+                  <rect x="137" y="117" width="6" height="6" rx="2.5" fill="#FFFFFF" stroke="#00552B" strokeWidth="1.2" />
+                  {/* Coffee crema surface */}
+                  <circle cx="120" cy="120" r="14.5" fill="url(#crema-cup)" />
+                  {/* Latte / Crema highlight swirl */}
+                  <path d="M 113 119 Q 120 112 127 119 Q 120 125 113 119 Z" fill="#F6E3C3" fillOpacity="0.82" />
+                  <circle cx="120" cy="120" r="2.2" fill="#00552B" />
+
+                  {/* Crisp High-Contrast Quadrant Labels */}
+                  <rect x="78" y="14" width="84" height="17" rx="5" fill="#2B150A" fillOpacity="0.88" />
+                  <text x="120" y="25.5" textAnchor="middle" fill="#F8F5EF" fontSize="8.5" fontWeight="700" fontFamily="sans-serif">
+                    {t('ĐẬM ĐẶC (+TDS)', 'STRONG (+TDS)')}
                   </text>
-                  <text x="100" y="182" textAnchor="middle" className="fill-[#202020]/65 dark:fill-[#F1EFEA]/70 text-[9px] font-bold">
-                    {t('LOÃNG / NHẠT', 'WEAK')}
+
+                  <rect x="76" y="209" width="88" height="17" rx="5" fill="#0369A1" fillOpacity="0.88" />
+                  <text x="120" y="220.5" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="700" fontFamily="sans-serif">
+                    {t('LOÃNG / NHẠT', 'WEAK / WATERY')}
                   </text>
-                  <text x="20" y="96" textAnchor="start" className="fill-[#D97706] text-[9px] font-bold">
+
+                  <rect x="14" y="111.5" width="46" height="17" rx="5" fill="#D97706" fillOpacity="0.92" />
+                  <text x="37" y="123" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="700" fontFamily="sans-serif">
                     {t('CHUA', 'SOUR')}
                   </text>
-                  <text x="180" y="96" textAnchor="end" className="fill-[#9A3412] dark:fill-[#F59E0B] text-[9px] font-bold">
+
+                  <rect x="180" y="111.5" width="46" height="17" rx="5" fill="#7C2D12" fillOpacity="0.92" />
+                  <text x="203" y="123" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="700" fontFamily="sans-serif">
                     {t('ĐẮNG', 'BITTER')}
                   </text>
+
+                  {/* Micro Corner Hints */}
+                  <text x="22" y="47" fill="#92400E" fontSize="7.5" fontWeight="600" fontFamily="sans-serif">{t('Chua gắt', 'Sharp')}</text>
+                  <text x="218" y="47" textAnchor="end" fill="#5C2D16" fontSize="7.5" fontWeight="600" fontFamily="sans-serif">{t('Đắng khét', 'Harsh')}</text>
+                  <text x="22" y="198" fill="#B45309" fontSize="7.5" fontWeight="600" fontFamily="sans-serif">{t('Chảy nhanh', 'Fast')}</text>
+                  <text x="218" y="198" textAnchor="end" fill="#7C2D12" fontSize="7.5" fontWeight="600" fontFamily="sans-serif">{t('Chát khô', 'Dry')}</text>
 
                   {/* Guidance Vector Arrow toward Sweet Spot */}
                   {!isSweetSpot && (
                     <line
-                      x1={compassPt.x * 2}
-                      y1={compassPt.y * 2}
-                      x2={100}
-                      y2={100}
-                      stroke="#C6A667"
-                      strokeWidth="2.2"
+                      x1={compassPt.x * 2.4}
+                      y1={compassPt.y * 2.4}
+                      x2={120 + (compassPt.x * 2.4 - 120) * 0.25}
+                      y2={120 + (compassPt.y * 2.4 - 120) * 0.25}
+                      stroke="#00552B"
+                      strokeWidth="2.4"
                       strokeDasharray="4 3"
+                      markerEnd="url(#compass-arrow)"
                     />
                   )}
 
                   {/* User Cup Pin */}
-                  <circle
-                    cx={compassPt.x * 2}
-                    cy={compassPt.y * 2}
-                    r="8"
-                    fill={isSweetSpot ? '#00552B' : '#C6A667'}
-                    stroke="#FFFFFF"
-                    strokeWidth="2"
-                  />
+                  <g>
+                    <circle
+                      cx={compassPt.x * 2.4}
+                      cy={compassPt.y * 2.4}
+                      r="12"
+                      fill={isSweetSpot ? '#00552B' : '#C6A667'}
+                      fillOpacity="0.25"
+                    />
+                    <circle
+                      cx={compassPt.x * 2.4}
+                      cy={compassPt.y * 2.4}
+                      r="7.5"
+                      fill={isSweetSpot ? '#00552B' : '#D97706'}
+                      stroke="#FFFFFF"
+                      strokeWidth="2.5"
+                    />
+                  </g>
                 </svg>
-                <span className="text-[10px] text-[#202020]/55 dark:text-[#F1EFEA]/60 mt-1">
-                  {t('Chạm hoặc kéo chấm vàng theo vị ly bạn pha', 'Click or drag dot to match your cup taste')}
+                <span className="text-[11px] font-medium text-[#202020]/65 dark:text-[#F1EFEA]/70 mt-1.5 text-center">
+                  {t('Chạm hoặc kéo chấm cam theo vị tách cà phê bạn vừa pha', 'Click or drag the orange pin to match your cup taste')}
                 </span>
               </div>
 

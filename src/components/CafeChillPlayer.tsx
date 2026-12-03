@@ -125,6 +125,9 @@ export const CafeChillPlayer: React.FC = () => {
     const unsub = roarCafeAudio.subscribe((st) => {
       setPlaying(st.playing);
       setTrack(st.trackId);
+      setLofi(Math.max(0, Math.min(100, Math.round(st.lofi))));
+      setRain(Math.max(0, Math.min(100, Math.round(st.rain))));
+      setCafe(Math.max(0, Math.min(100, Math.round(st.cafe))));
     });
     const onOpenChill = () => setExpanded((prev) => !prev);
     window.addEventListener('roar-open-chill-player', onOpenChill);
@@ -133,14 +136,6 @@ export const CafeChillPlayer: React.FC = () => {
       window.removeEventListener('roar-open-chill-player', onOpenChill);
     };
   }, []);
-
-  useEffect(() => {
-    roarCafeAudio.setLevels({
-      lofi: lofi / 100,
-      rain: rain / 100,
-      cafe: cafe / 100,
-    });
-  }, [lofi, rain, cafe]);
 
   useEffect(() => {
     if (sleepSecLeft === null) return;
@@ -254,13 +249,13 @@ export const CafeChillPlayer: React.FC = () => {
             <div className="flex items-center gap-2 min-w-0">
               <Headphones className="w-4 h-4 text-[#C6A667] shrink-0" />
               <div className="min-w-0">
-                <p className="text-xs font-bold truncate">ROAR Café Chill · 14 Tracks</p>
+                <p className="text-xs font-bold truncate">ROAR Café Chill · {CAFE_TRACK_LIST.length} Tracks</p>
                 <p className="text-[10px] text-[#C6A667] truncate tabular-nums">
                   {focusRunning
                     ? `${focusMode === 'work' ? 'Focus' : 'Break'} · ${focusMm}:${focusSs}`
                     : playing
                     ? `${lang === 'vi' ? activeTrackMeta.labelVi : activeTrackMeta.labelEn} · ${lang === 'vi' ? activeTrackMeta.moodVi : activeTrackMeta.moodEn}`
-                    : t('Jazz · Pop · Ballad · Lo-Fi · Bossa', 'Jazz · Pop · Ballad · Lo-Fi · Bossa')}
+                    : t('Hit Việt · Jazz · Pop · Ballad · Lo-Fi', 'V-Pop Hits · Jazz · Pop · Ballad · Lo-Fi')}
                 </p>
               </div>
             </div>
@@ -430,7 +425,11 @@ export const CafeChillPlayer: React.FC = () => {
                     min={0}
                     max={100}
                     value={lofi}
-                    onChange={(e) => setLofi(Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = Math.max(0, Math.min(100, Number(e.target.value)));
+                      setLofi(val);
+                      roarCafeAudio.setLevels({ lofi: val / 100 });
+                    }}
                     className="w-full accent-[#00552B] dark:accent-[#C6A667] h-1.5 cursor-pointer"
                   />
                 </label>
@@ -448,7 +447,11 @@ export const CafeChillPlayer: React.FC = () => {
                     min={0}
                     max={100}
                     value={rain}
-                    onChange={(e) => setRain(Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = Math.max(0, Math.min(100, Number(e.target.value)));
+                      setRain(val);
+                      roarCafeAudio.setLevels({ rain: val / 100 });
+                    }}
                     className="w-full accent-[#00552B] dark:accent-[#C6A667] h-1.5 cursor-pointer"
                   />
                 </label>
@@ -466,7 +469,11 @@ export const CafeChillPlayer: React.FC = () => {
                     min={0}
                     max={100}
                     value={cafe}
-                    onChange={(e) => setCafe(Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = Math.max(0, Math.min(100, Number(e.target.value)));
+                      setCafe(val);
+                      roarCafeAudio.setLevels({ cafe: val / 100 });
+                    }}
                     className="w-full accent-[#00552B] dark:accent-[#C6A667] h-1.5 cursor-pointer"
                   />
                 </label>
@@ -639,7 +646,7 @@ export const CafeChillPlayer: React.FC = () => {
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-label={t('Chỉnh âm thanh & Chọn playlist', 'Open sound mixer & playlists')}
-          title={t('14 bản nhạc Jazz · Pop · Ballad · Lo-Fi · Bossa', '14 tracks: Jazz · Pop · Ballad · Lo-Fi · Bossa')}
+          title={t(`${CAFE_TRACK_LIST.length} bản nhạc Hit Việt · Jazz · Pop · Ballad · Lo-Fi · Bossa`, `${CAFE_TRACK_LIST.length} tracks: V-Pop Hits · Jazz · Pop · Ballad · Lo-Fi · Bossa`)}
           className="px-2.5 py-2.5 border-l border-[#202020]/10 dark:border-white/10 text-[#202020]/70 dark:text-[#F1EFEA]/70 hover:text-[#00552B] dark:hover:text-[#C6A667] cursor-pointer transition-colors"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />

@@ -827,33 +827,59 @@ export const SmartVoiceReminderHub: React.FC = () => {
               ))}
             </div>
 
-            {/* System Voice Selector */}
-            {speechSupported && voices.length > 0 && (
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  {t('Chọn giọng đọc hệ thống', 'System Speech Voice')}
-                </label>
-                <select
-                  value={store.voice.voiceUri}
-                  onChange={(e) =>
-                    updateStore({
-                      ...store,
-                      voice: { ...store.voice, voiceUri: e.target.value },
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
-                >
-                  <option value="">
-                    {t('Tự động ưu tiên giọng Tiếng Việt chuẩn nhất', 'Auto-select best Vietnamese / English voice')}
-                  </option>
-                  {voices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {v.name} ({v.lang})
+            {/* System Voice Selector (Strictly filtered by active language) */}
+            {speechSupported && (() => {
+              const langVoices = voices.filter((v) => {
+                const c = (v.lang || '').toLowerCase();
+                const n = (v.name || '').toLowerCase();
+                return isVi
+                  ? c.startsWith('vi') || c.includes('-vn') || n.includes('vietnam') || n.includes('hoaimy') || n.includes('namminh') || n.includes('linh')
+                  : c.startsWith('en');
+              });
+              const activeUri = langVoices.some((v) => v.voiceURI === store.voice.voiceUri)
+                ? store.voice.voiceUri
+                : '';
+              return (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold">
+                      {isVi
+                        ? 'Giọng đọc Tiếng Việt (vi-VN)'
+                        : 'English Speech Voice (en-US/GB)'}
+                    </label>
+                    <span className="text-[10px] font-mono text-[#00552B] dark:text-[#C6A667]">
+                      {isVi ? `${langVoices.length} giọng VI` : `${langVoices.length} EN voices`}
+                    </span>
+                  </div>
+                  <select
+                    value={activeUri}
+                    onChange={(e) =>
+                      updateStore({
+                        ...store,
+                        voice: { ...store.voice, voiceUri: e.target.value },
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-[#202020]/15 dark:border-white/15 bg-[#F8F5EF] dark:bg-[#0E1512] text-xs"
+                  >
+                    <option value="">
+                      {isVi
+                        ? 'Tự động chọn giọng Tiếng Việt chuẩn nhất (vi-VN)'
+                        : 'Auto-select best English voice (en-US)'}
                     </option>
-                  ))}
-                </select>
-              </div>
-            )}
+                    {langVoices.map((v) => (
+                      <option key={v.voiceURI} value={v.voiceURI}>
+                        {v.name} ({v.lang})
+                      </option>
+                    ))}
+                  </select>
+                  {isVi && langVoices.length === 0 && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-snug">
+                      Trình duyệt trên máy hiện chưa cài gói giọng Tiếng Việt (vi-VN). Hệ thống vẫn ép chuẩn đọc vi-VN; khuyên dùng Chrome/Edge hoặc cài gói Tiếng Việt trong OS để giọng tự nhiên nhất.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Speed / Pitch / Volume Sliders */}
             <div className="space-y-3 text-xs">

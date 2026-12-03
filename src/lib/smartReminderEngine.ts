@@ -438,6 +438,50 @@ export function stopSpeakingReminder(): void {
   }
 }
 
+const VIETNAMESE_DIACRITIC_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+export function resolveSpeechLanguage(text: string, fallbackLang: 'vi' | 'en'): 'vi' | 'en' {
+  if (VIETNAMESE_DIACRITIC_RE.test(text)) return 'vi';
+  return fallbackLang;
+}
+
+export function pickVoiceForLanguage(
+  voices: SpeechSynthesisVoice[],
+  targetLang: 'vi' | 'en',
+  preferredVoiceUri?: string
+): SpeechSynthesisVoice | undefined {
+  const isTargetVoice = (v: SpeechSynthesisVoice) => {
+    const code = (v.lang || '').toLowerCase();
+    const name = (v.name || '').toLowerCase();
+    if (targetLang === 'vi') {
+      return code.startsWith('vi') || code.includes('-vn') || name.includes('vietnam') || name.includes('hoaimy') || name.includes('namminh') || name.includes('linh');
+    }
+    return code.startsWith('en');
+  };
+
+  if (preferredVoiceUri) {
+    const preferred = voices.find((v) => v.voiceURI === preferredVoiceUri && isTargetVoice(v));
+    if (preferred) return preferred;
+  }
+
+  const matching = voices.filter(isTargetVoice);
+  if (matching.length === 0) return undefined;
+
+  if (targetLang === 'vi') {
+    return (
+      matching.find((v) => /google|hoaimy|namminh|linh|natural|an\b/i.test(v.name)) ||
+      matching.find((v) => v.lang.toLowerCase() === 'vi-vn') ||
+      matching[0]
+    );
+  }
+
+  return (
+    matching.find((v) => /google us english|samantha|aria|jenny|natural|daniel/i.test(v.name)) ||
+    matching.find((v) => v.lang.toLowerCase() === 'en-us') ||
+    matching[0]
+  );
+}
+
 export function speakReminderText(
   text: string,
   lang: 'vi' | 'en',
@@ -453,50 +497,57 @@ export function speakReminderText(
     return false;
   }
 
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const voices = getAvailableSpeechVoices();
+  const effectiveLang = resolveSpeechLanguage(text, lang);
 
-    let chosen: SpeechSynthesisVoice | undefined;
-    if (settings.voiceUri) {
-      chosen = voices.find((v) => v.voiceURI === settings.voiceUri);
-    }
-    if (!chosen) {
-      const targetPrefix = lang === 'vi' ? 'vi' : 'en';
-      chosen =
-        voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix) && /google|hoaimy|linh|namminh|natural/i.test(v.name)) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix));
-    }
+  const runSpeak = () => {
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = getAvailableSpeechVoices();
+      const chosen = pickVoiceForLanguage(voices, effectiveLang, settings.voiceUri);
 
-    if (chosen) {
-      utter.voice = chosen;
-      utter.lang = chosen.lang;
-    } else {
-      utter.lang = lang === 'vi' ? 'vi-VN' : 'en-US';
-    }
-
-    const toneRateBias =
-      settings.tone === 'bright_morning' ? 0.05 : settings.tone === 'calm_chill' ? -0.07 : 0;
-    const tonePitchBias =
-      settings.tone === 'bright_morning' ? 0.06 : settings.tone === 'calm_chill' ? -0.06 : 0;
-
-    utter.rate = Math.max(0.65, Math.min(1.4, settings.rate + toneRateBias));
-    utter.pitch = Math.max(0.6, Math.min(1.4, settings.pitch + tonePitchBias));
-    utter.volume = Math.max(0.1, Math.min(1, settings.volume));
-
-    utter.onstart = () => callbacks?.onStart?.();
-    utter.onend = () => callbacks?.onEnd?.();
-    utter.onerror = () => callbacks?.onEnd?.();
-
-    const speakDelay = settings.chimeBeforeSpeech ? 380 : 0;
-    window.setTimeout(() => {
-      try {
-        window.speechSynthesis.speak(utter);
-      } catch {
-        callbacks?.onEnd?.();
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang || (effectiveLang === 'vi' ? 'vi-VN' : 'en-US');
+      } else {
+        // Strictly set BCP-47 language tag without binding a mismatched voice
+        utter.lang = effectiveLang === 'vi' ? 'vi-VN' : 'en-US';
       }
-    }, speakDelay);
+
+      const toneRateBias =
+        settings.tone === 'bright_morning' ? 0.05 : settings.tone === 'calm_chill' ? -0.07 : 0;
+      const tonePitchBias =
+        settings.tone === 'bright_morning' ? 0.06 : settings.tone === 'calm_chill' ? -0.06 : 0;
+
+      utter.rate = Math.max(0.65, Math.min(1.4, settings.rate + toneRateBias));
+      utter.pitch = Math.max(0.6, Math.min(1.4, settings.pitch + tonePitchBias));
+      utter.volume = Math.max(0.1, Math.min(1, settings.volume));
+
+      utter.onstart = () => callbacks?.onStart?.();
+      utter.onend = () => callbacks?.onEnd?.();
+      utter.onerror = () => callbacks?.onEnd?.();
+
+      window.speechSynthesis.speak(utter);
+    } catch {
+      callbacks?.onEnd?.();
+    }
+  };
+
+  try {
+    const speakDelay = settings.chimeBeforeSpeech ? 380 : 0;
+    const voicesNow = getAvailableSpeechVoices();
+    if (voicesNow.length === 0) {
+      let triggered = false;
+      const triggerOnce = () => {
+        if (triggered) return;
+        triggered = true;
+        window.setTimeout(runSpeak, speakDelay);
+      };
+      window.speechSynthesis.addEventListener('voiceschanged', triggerOnce, { once: true });
+      window.setTimeout(triggerOnce, 350);
+    } else {
+      window.setTimeout(runSpeak, speakDelay);
+    }
     return true;
   } catch {
     callbacks?.onEnd?.();

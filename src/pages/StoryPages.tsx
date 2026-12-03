@@ -5,6 +5,8 @@ import { AboutBrandContent } from '../components/AboutBrandContent';
 import { AdaptiveLogo } from '../components/AdaptiveLogo';
 import { AdminPageEditLink } from '../components/AdminPageEditBar';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
+import { CorporateGiftBoxesShowcase } from '../components/CorporateGiftBoxesShowcase';
+import { MultiRecipientGiftingPanel } from '../components/MultiRecipientGiftingPanel';
 import { BaristaTroubleshooter } from '../components/BaristaTroubleshooter';
 import { BrewTimerCalculator } from '../components/BrewTimerCalculator';
 import { FarmToCupExperience } from '../components/FarmToCupExperience';
@@ -349,6 +351,7 @@ export const SignatureReservePage: React.FC = () => {
   const { cmsPages } = useStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [bookletPage, setBookletPage] = useState(0);
+  const [selectedCorpBoxId, setSelectedCorpBoxId] = useState<string | undefined>(undefined);
   const page = cmsPages['signature-reserve'];
 
   const fallbackSlides = [
@@ -434,37 +437,51 @@ export const SignatureReservePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Interactive Digital Booklet */}
-      <section id="gifting" className="border-t border-white/10 py-7 sm:py-9">
-        <div className="max-w-[960px] mx-auto px-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-[#C6A667]">
-              <BookOpen className="w-5 h-5" />
-              <span className="text-xs font-semibold uppercase tracking-widest">{t('Sổ Tay Thử Nếm Số', 'Digital Tasting Booklet')}</span>
-            </div>
-            <div className="flex gap-2">
-              {bookletSlides.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setBookletPage(idx)}
-                  className={`w-8 h-8 rounded text-xs font-mono cursor-pointer ${
-                    safeIdx === idx ? 'bg-[#C6A667] text-[#111111] font-bold' : 'bg-white/10 text-white'
-                  }`}
-                >
-                  0{idx + 1}
-                </button>
-              ))}
-            </div>
+      {/* Corporate Gift Boxes + Multi-Address Customizer */}
+      <section id="gifting" className="border-t border-white/10 py-8 sm:py-10">
+        <div className="max-w-[1200px] mx-auto px-6 space-y-8">
+          <CorporateGiftBoxesShowcase
+            darkSurface
+            onSelectForMultiAddress={(boxId) => {
+              setSelectedCorpBoxId(boxId);
+              document.getElementById('qua-tang-nhieu-dia-chi')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          />
+
+          <div className="text-[#202020] dark:text-[#F1EFEA]">
+            <MultiRecipientGiftingPanel selectedBoxId={selectedCorpBoxId} />
           </div>
 
-          <div className="bg-[#141414] border border-[#C6A667]/25 rounded-2xl p-8 space-y-3">
-            <h2 className="text-2xl font-bold text-white">
-              {lang === 'vi' ? bookletSlides[safeIdx].title_vi : bookletSlides[safeIdx].title_en}
-            </h2>
-            <p className="text-base text-[#F8F5EF]/80 leading-relaxed">
-              {lang === 'vi' ? bookletSlides[safeIdx].body_vi : bookletSlides[safeIdx].body_en}
-            </p>
+          <div className="max-w-[960px] mx-auto space-y-5 pt-4 border-t border-white/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[#C6A667]">
+                <BookOpen className="w-5 h-5" />
+                <span className="text-xs font-semibold uppercase tracking-widest">{t('Sổ Tay Thử Nếm Số', 'Digital Tasting Booklet')}</span>
+              </div>
+              <div className="flex gap-2">
+                {bookletSlides.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setBookletPage(idx)}
+                    className={`w-8 h-8 rounded text-xs font-mono cursor-pointer ${
+                      safeIdx === idx ? 'bg-[#C6A667] text-[#111111] font-bold' : 'bg-white/10 text-white'
+                    }`}
+                  >
+                    0{idx + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-[#141414] border border-[#C6A667]/25 rounded-2xl p-8 space-y-3">
+              <h2 className="text-2xl font-bold text-white">
+                {lang === 'vi' ? bookletSlides[safeIdx].title_vi : bookletSlides[safeIdx].title_en}
+              </h2>
+              <p className="text-base text-[#F8F5EF]/80 leading-relaxed">
+                {lang === 'vi' ? bookletSlides[safeIdx].body_vi : bookletSlides[safeIdx].body_en}
+              </p>
+            </div>
           </div>
         </div>
       </section>

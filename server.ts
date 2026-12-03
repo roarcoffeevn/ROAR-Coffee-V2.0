@@ -29,6 +29,9 @@ import {
   creditAffiliateOrderCommission,
   registerAffiliateRoutes,
 } from './serverAffiliateRoutes.ts';
+import { registerRoarEnterpriseRoutes } from './src/server/roarEnterpriseRoutes.ts';
+import { registerRoarProSuiteRoutes } from './src/server/roarProSuiteRoutes.ts';
+import { registerRoarSpecialtySuiteRoutes } from './src/server/roarSpecialtySuiteRoutes.ts';
 import { attachRealtimeWebSocketServer, registerRealtimeSagaRoutes } from './server/realtimeSaga.ts';
 import { hashBackupCode, verifyTotpCode } from './server/totp.ts';
 import { dispatchB2BInquiryEmail, dispatchOrderConfirmationEmail } from './server/mailer.ts';
@@ -3085,7 +3088,12 @@ app.post('/api/gift-vouchers/checkout', (req: AuthedRequest, res) => {
       if (currentBal < total) {
         throw new Error(`Số dư Ví ROAR (${currentBal.toLocaleString('vi-VN')}₫) không đủ để thanh toán (${total.toLocaleString('vi-VN')}₫).`);
       }
-      db.prepare('UPDATE users SET wallet_balance_vnd = wallet_balance_vnd - ? WHERE id = ?').run(total, req.authUser.userId);
+      const debitRes = db
+        .prepare('UPDATE users SET wallet_balance_vnd = wallet_balance_vnd - ? WHERE id = ? AND wallet_balance_vnd >= ?')
+        .run(total, req.authUser.userId, total);
+      if (debitRes.changes === 0) {
+        throw new Error(`Số dư Ví ROAR (${currentBal.toLocaleString('vi-VN')}₫) không đủ để thanh toán (${total.toLocaleString('vi-VN')}₫).`);
+      }
       db.prepare(`
         INSERT INTO wallet_transactions (user_id, tx_type, amount_vnd, bonus_vnd, bonus_pct, points_delta, note, reference_code)
         VALUES (?, 'spend', ?, 0, 0, 0, ?, ?)
@@ -9498,6 +9506,17 @@ registerAffiliateRoutes(app, db, {
   requireAuth,
   createUserNotification,
 });
+registerRoarEnterpriseRoutes(app, db, {
+  requirePermission,
+});
+registerRoarProSuiteRoutes(app, db, {
+  requireAuth,
+  requirePermission,
+});
+registerRoarSpecialtySuiteRoutes(app, db, {
+  requireAuth,
+  requirePermission,
+});
 
 app.post('/api/notify', async (req, res) => {
   try {
@@ -9515,22 +9534,40 @@ app.get('/api/health', (_req, res) => {
 // ---------- VITE / STATIC SERVING ----------
 async function startServer() {
   const httpServer = http.createServer(app);
+  httpServer.on('error', (err) => {
+    console.error('[HTTP server error]', err);
+  });
   attachRealtimeWebSocketServer(httpServer);
   const distDir = path.resolve(process.cwd(), 'dist');
   const useProdStatic = IS_PROD && fs.existsSync(distDir);
   const disableHmr = process.env.DISABLE_HMR === 'true';
 
-  if (!useProdStatic) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        allowedHosts: true,
-        hmr: disableHmr ? false : { server: httpServer },
-        ws: disableHmr ? false : { server: httpServer },
-        watch: disableHmr ? null : {},
-      },
-      appType: 'spa',
+  if (useProdStatic) {
+    app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets')));
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  } else {
+    let viteInstance: Awaited<ReturnType<typeof import('vite')['createServer']>> | null = null;
+    const viteReadyPromise = (async () => {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: {
+          middlewareMode: true,
+          allowedHosts: true,
+          hmr: disableHmr ? false : true,
+          ws: disableHmr ? false : { server: httpServer },
+          watch: disableHmr ? null : {},
+        },
+        appType: 'spa',
+      });
+      viteInstance = vite;
+      return vite;
+    })();
+
+    viteReadyPromise.catch((err) => {
+      console.error('[Vite dev middleware failed to initialize]', err);
     });
 
     if (disableHmr) {
@@ -9539,6 +9576,7 @@ async function startServer() {
       // connected transport so transport.connect succeeds and import.meta.hot.send never throws.
       app.get('/@vite/client', async (_req, res, next) => {
         try {
+          const vite = viteInstance || (await viteReadyPromise);
           const transformed = await vite.transformRequest('/@vite/client');
           if (!transformed) return next();
           const patchedCode = transformed.code.replace(
@@ -9558,12 +9596,13 @@ async function startServer() {
       });
     }
 
-    app.use(vite.middlewares);
-  } else {
-    app.use('/src/assets', express.static(path.resolve(process.cwd(), 'src/assets')));
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use(async (req, res, next) => {
+      try {
+        const vite = viteInstance || (await viteReadyPromise);
+        vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
     });
   }
 
@@ -9572,4 +9611,7 @@ async function startServer() {
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('[Fatal server startup error]', err);
+  process.exit(1);
+});

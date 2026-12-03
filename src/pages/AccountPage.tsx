@@ -41,6 +41,10 @@ import {
   SavedWishlistTab,
   TasteDnaAndGameBadgesCard,
 } from '../components/AccountVipModules';
+import { AchievementsFramesHub } from '../components/AchievementsFramesHub';
+import { PostSaleNpsWidget } from '../components/PostSaleNpsWidget';
+import { BeanDepletionTracker } from '../components/BeanDepletionTracker';
+import { RmaTicketCenter } from '../components/RmaTicketCenter';
 
 export const AccountPage: React.FC = () => {
   const { lang, t, localePath } = useI18n();
@@ -72,8 +76,8 @@ export const AccountPage: React.FC = () => {
   const [demoCodeHint, setDemoCodeHint] = useState('');
 
   const initialTab = (searchParams.get('tab') as any) || 'dashboard';
-  const [tab, setTab] = useState<'dashboard' | 'wallet' | 'affiliate' | 'wishlist' | 'notifications' | 'vouchers' | 'orders' | 'rewards' | 'profile'>(
-    ['dashboard', 'wallet', 'affiliate', 'wishlist', 'notifications', 'vouchers', 'orders', 'rewards', 'profile'].includes(initialTab) ? initialTab : 'dashboard'
+  const [tab, setTab] = useState<'dashboard' | 'wallet' | 'affiliate' | 'achievements' | 'rma' | 'wishlist' | 'notifications' | 'vouchers' | 'orders' | 'rewards' | 'profile'>(
+    ['dashboard', 'wallet', 'affiliate', 'achievements', 'rma', 'wishlist', 'notifications', 'vouchers', 'orders', 'rewards', 'profile'].includes(initialTab) ? initialTab : 'dashboard'
   );
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'order' | 'promo' | 'event' | 'system'>('all');
   const [confirmClearAllNotifs, setConfirmClearAllNotifs] = useState(false);
@@ -699,13 +703,19 @@ export const AccountPage: React.FC = () => {
         isDefault: current.length === 0,
       },
     ];
-    await apiFetch('/api/account/profile', {
+    const res = await apiFetch('/api/account/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ addresses: next }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.error || t('Không thể cập nhật sổ địa chỉ lúc này.', 'Unable to save shipping address.'));
+      return;
+    }
     setNewAddressLabel('');
     setNewAddressLine('');
+    await refreshUser();
     await loadDashboard();
     showToast(t('Đã thêm địa chỉ giao hàng', 'Shipping address saved'));
   };
@@ -713,12 +723,38 @@ export const AccountPage: React.FC = () => {
   const setDefaultAddress = async (id: string) => {
     if (!dash) return;
     const next = (dash.user.addresses || []).map((a: any) => ({ ...a, isDefault: a.id === id }));
-    await apiFetch('/api/account/profile', {
+    const res = await apiFetch('/api/account/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ addresses: next }),
     });
+    if (!res.ok) {
+      showToast(t('Không thể đặt địa chỉ mặc định.', 'Unable to update default address.'));
+      return;
+    }
+    await refreshUser();
     await loadDashboard();
+    showToast(t('Đã cập nhật địa chỉ mặc định', 'Default address updated'));
+  };
+
+  const deleteAddress = async (id: string) => {
+    if (!dash) return;
+    const remaining = (dash.user.addresses || []).filter((a: any) => a.id !== id);
+    if (remaining.length > 0 && !remaining.some((a: any) => a.isDefault)) {
+      remaining[0] = { ...remaining[0], isDefault: true };
+    }
+    const res = await apiFetch('/api/account/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ addresses: remaining }),
+    });
+    if (!res.ok) {
+      showToast(t('Không thể xóa địa chỉ.', 'Unable to delete address.'));
+      return;
+    }
+    await refreshUser();
+    await loadDashboard();
+    showToast(t('Đã xóa địa chỉ khỏi sổ giao hàng', 'Address removed'));
   };
 
   const changePassword = async (e: React.FormEvent) => {
@@ -1064,11 +1100,13 @@ export const AccountPage: React.FC = () => {
         {[
           { id: 'dashboard', vi: 'Tổng quan', en: 'Dashboard' },
           { id: 'wallet', vi: 'Ví ROAR & Nạp tiền', en: 'ROAR Wallet' },
+          { id: 'achievements', vi: 'Thành tựu & Khung', en: 'Achievements & Frames' },
           { id: 'affiliate', vi: 'Đại Sứ 8%', en: 'Ambassador 8%' },
           { id: 'wishlist', vi: 'Đã lưu', en: 'Saved', badge: wishlist.length },
           { id: 'notifications', vi: 'Thông báo', en: 'Notifications', badge: unreadCount },
           { id: 'vouchers', vi: 'Ưu đãi & Voucher', en: 'Offers & Vouchers', badge: dash?.activeVouchers?.length },
           { id: 'orders', vi: 'Đơn hàng', en: 'Orders' },
+          { id: 'rma', vi: 'Hỗ trợ & Đổi trả', en: 'Support & RMA' },
           { id: 'rewards', vi: 'Điểm thưởng ROAR', en: 'ROAR Rewards' },
           { id: 'profile', vi: 'Tài khoản & Địa chỉ', en: 'Profile & Privacy' },
         ].map((tb) => (
@@ -1095,6 +1133,19 @@ export const AccountPage: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {tab === 'achievements' && (
+        <AchievementsFramesHub
+          ordersCount={dash?.orders?.length || 0}
+          pointsAvailable={availablePoints}
+          walletBalanceVnd={walletBalanceVnd}
+          memberName={user.fullName}
+        />
+      )}
+
+      {tab === 'rma' && (
+        <RmaTicketCenter defaultOrderNumber={dash?.orders?.[0]?.order_number || ''} />
+      )}
 
       {tab === 'wishlist' && <SavedWishlistTab />}
 
@@ -1184,6 +1235,9 @@ export const AccountPage: React.FC = () => {
             );
           })()}
 
+          {/* Smart Bean Depletion Tracker & 1-Click Reorder */}
+          <BeanDepletionTracker recentOrders={dash.orders} />
+
           {/* 4. Taste DNA & ROAR Play Achievements */}
           <TasteDnaAndGameBadgesCard
             userId={user.id}
@@ -1191,6 +1245,15 @@ export const AccountPage: React.FC = () => {
             ordersCount={dash.orders.length}
             referralCount={Number(referralHub?.totalF1Invited ?? referralHub?.totalInvited ?? 0)}
           />
+
+          {dash.orders.length > 0 && (
+            <PostSaleNpsWidget
+              compact
+              orderNumber={dash.orders[0].order_number}
+              customerName={user.fullName}
+              customerEmail={user.email}
+            />
+          )}
 
           {/* Referral Program & Coffee Subscriptions Hub */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -2793,11 +2856,16 @@ export const AccountPage: React.FC = () => {
                     <span className="font-bold">{a.label}</span> {a.isDefault && <span className="text-[#00552B] dark:text-[#C6A667] font-semibold">({t('Mặc định', 'Default')})</span>}
                     <p className="text-[#202020]/75 dark:text-[#F1EFEA]/75 mt-0.5">{a.addressLine}</p>
                   </div>
-                  {!a.isDefault && (
-                    <button type="button" onClick={() => setDefaultAddress(a.id)} className="text-[#00552B] dark:text-[#C6A667] underline cursor-pointer shrink-0">
-                      {t('Đặt mặc định', 'Set Default')}
+                  <div className="flex items-center gap-3 shrink-0">
+                    {!a.isDefault && (
+                      <button type="button" onClick={() => setDefaultAddress(a.id)} className="text-[#00552B] dark:text-[#C6A667] underline cursor-pointer">
+                        {t('Đặt mặc định', 'Set Default')}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => deleteAddress(a.id)} className="text-red-600 dark:text-red-400 hover:underline cursor-pointer">
+                      {t('Xóa', 'Delete')}
                     </button>
-                  )}
+                  </div>
                 </div>
               ))}
             </div>

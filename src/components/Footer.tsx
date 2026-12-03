@@ -1,6 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity, BarChart3, CalendarDays, Users } from 'lucide-react';
+import {
+  Activity,
+  BarChart3,
+  CalendarDays,
+  ChevronDown,
+  Lock,
+  Users,
+} from 'lucide-react';
 import { AdaptiveLogo } from './AdaptiveLogo';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { useI18n } from '../i18n/I18nContext';
@@ -11,6 +18,29 @@ interface VisitStatsState {
   onlineNow: number;
   todayVisits: number;
   totalVisits: number;
+}
+
+interface FooterLinkItem {
+  to: string;
+  labelVi: string;
+  labelEn: string;
+  highlight?: boolean;
+  rawPath?: boolean;
+}
+
+interface FooterSubGroup {
+  id: string;
+  titleVi: string;
+  titleEn: string;
+  links: FooterLinkItem[];
+}
+
+interface FooterTopGroup {
+  id: string;
+  titleVi: string;
+  titleEn: string;
+  adminOnly?: boolean;
+  subGroups: FooterSubGroup[];
 }
 
 const VISITOR_SESSION_STORAGE_KEY = 'roar_visitor_session_id';
@@ -30,14 +60,226 @@ function getOrCreateVisitorSessionId(): string {
   }
 }
 
+const FOOTER_DIRECTORY: FooterTopGroup[] = [
+  {
+    id: 'products',
+    titleVi: 'Sản phẩm',
+    titleEn: 'Products',
+    subGroups: [
+      {
+        id: 'products-roasted',
+        titleVi: 'Cà phê rang & Đặc sản',
+        titleEn: 'Roasted & Specialty',
+        links: [
+          { to: '/coffee/roasted', labelVi: 'Cà phê rang xay', labelEn: 'Roasted Coffee' },
+          { to: '/product/robusta-house-blend', labelVi: 'Robusta House Blend', labelEn: 'Robusta House Blend' },
+          { to: '/product/arabica-selection', labelVi: 'Arabica Selection', labelEn: 'Arabica Selection' },
+          { to: '/product/roar-espresso', labelVi: 'ROAR Espresso', labelEn: 'ROAR Espresso' },
+          { to: '/product/roar-espresso-gold', labelVi: 'ROAR Espresso Gold', labelEn: 'ROAR Espresso Gold' },
+          { to: '/signature-reserve', labelVi: 'Signature Reserve', labelEn: 'Signature Reserve' },
+          { to: '/coffee/roasted-beans', labelVi: 'Cà phê Hạt rang (Theo kg)', labelEn: 'Roasted Beans (By kg)', highlight: true },
+        ],
+      },
+      {
+        id: 'products-green-gift',
+        titleVi: 'Nhân xanh, Tiện lợi & Quà tặng',
+        titleEn: 'Green Beans, Instant & Gifts',
+        links: [
+          { to: '/coffee/green-coffee', labelVi: 'Cà phê nhân xanh', labelEn: 'Green Coffee Beans' },
+          { to: '/coffee/green-beans', labelVi: 'Ma trận Nhân xanh (27 SKU)', labelEn: '27-SKU Green Matrix' },
+          { to: '/coffee/ca-phe-phin-giay', labelVi: 'Cà phê phin giấy', labelEn: 'Drip Bag Coffee' },
+          { to: '/coffee/instant', labelVi: 'Cà phê hòa tan', labelEn: 'Instant Coffee' },
+          { to: '/coffee/pepper', labelVi: 'Tiêu Tây Nguyên', labelEn: 'Highland Pepper' },
+          { to: '/coffee/gift-vouchers', labelVi: 'Thẻ Quà Tặng Gift Voucher', labelEn: 'ROAR Gift Vouchers' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'discover',
+    titleVi: 'Khám phá & Lab',
+    titleEn: 'Discover & Lab',
+    subGroups: [
+      {
+        id: 'discover-brand',
+        titleVi: 'Thương hiệu & Vùng nguyên liệu',
+        titleEn: 'Brand & Origins',
+        links: [
+          { to: '/about', labelVi: 'Về ROAR COFFEE', labelEn: 'About ROAR COFFEE' },
+          { to: '/personalities', labelVi: '8 Linh Vật Bản Sắc', labelEn: 'Eight Brand Personalities' },
+          { to: '/origins', labelVi: 'Vùng Nguyên Liệu', labelEn: 'Coffee Origins Map' },
+          { to: '/farm-to-cup', labelVi: 'Từ Nông Trại Đến Tách', labelEn: 'From Farm to Cup' },
+          { to: '/journal', labelVi: 'Tạp chí cà phê', labelEn: 'Coffee Journal' },
+          { to: '/gia-thi-truong', labelVi: 'Giá thị trường', labelEn: 'Market Prices', highlight: true },
+        ],
+      },
+      {
+        id: 'discover-brew-play',
+        titleVi: 'Pha chế, Tương tác & Ưu đãi',
+        titleEn: 'Brewing, Interactive & Perks',
+        links: [
+          { to: '/brewing', labelVi: 'Hướng dẫn pha chế', labelEn: 'Brewing Guide' },
+          { to: '/brewing-handbook', labelVi: 'Cẩm nang pha chế (15 bài)', labelEn: 'Brewing Handbook (15 Guides)', highlight: true },
+          { to: '/coffee-lab', labelVi: 'Coffee Lab · Tìm Gu & Phối Trộn', labelEn: 'Coffee Lab · Taste & Blend', highlight: true },
+          { to: '/dau-gia', labelVi: 'Đấu Giá Live ROAR', labelEn: 'ROAR Live Auction' },
+          { to: '/promotions', labelVi: 'Ưu đãi & Khuyến mãi', labelEn: 'Promotions & Vouchers', highlight: true },
+          { to: '/play', labelVi: 'ROAR Play & Win (Nhận Quà)', labelEn: 'ROAR Play & Win (Gifts)' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'partners',
+    titleVi: 'Đối tác & Tiện ích Quán',
+    titleEn: 'Partners & Cafe Tools',
+    subGroups: [
+      {
+        id: 'partners-b2b',
+        titleVi: 'Đại lý, B2B & Gia công OEM',
+        titleEn: 'Distributors, B2B & OEM',
+        links: [
+          { to: '/dai-ly', labelVi: 'Đăng ký Đại lý Phân phối', labelEn: 'Become a Distributor', highlight: true },
+          { to: '/cong-dai-ly', labelVi: 'Cổng Đại Lý & Bảng Giá Sỉ', labelEn: 'Distributor Self-Service Portal' },
+          { to: '/partners', labelVi: 'Bán sỉ & HORECA', labelEn: 'Wholesale & HORECA' },
+          { to: '/oem-export', labelVi: 'Gia công OEM & Xuất khẩu', labelEn: 'OEM / Private Label / Export' },
+          { to: '/oem-studio', labelVi: 'Studio Thiết Kế Bao Bì OEM', labelEn: 'OEM Bag Mockup Studio', highlight: true },
+          { to: '/dai-su', labelVi: 'Đại Sứ ROAR (Hoa hồng 8%)', labelEn: 'ROAR Ambassador (8% Comm.)' },
+          { to: '/mau-thu-b2b', labelVi: 'Đăng Ký Bộ Mẫu Thử Cho Quán', labelEn: 'Request B2B Roast Sample Kit', highlight: true },
+          { to: '/dat-lich-thu-nem', labelVi: 'Đặt Lịch Cupping & Tham Quan Xưởng', labelEn: 'Book Cupping & Roastery Tour' },
+        ],
+      },
+      {
+        id: 'partners-cafe-tools',
+        titleVi: 'Tiện ích Quán, Chuẩn SCA & ESG',
+        titleEn: 'Cafe Utilities, SCA & ESG',
+        links: [
+          { to: '/sop-barista', labelVi: 'Bộ Công Thức Quán & Tính Cost Ly', labelEn: 'Barista SOP & Cup Costing' },
+          { to: '/cupping-lab', labelVi: 'SCA Cupping & Đường Cong Rang', labelEn: 'SCA Cupping & Roast Curve Lab' },
+          { to: '/nuoc-pha-che', labelVi: 'Phân Tích Nước Pha Chế SCA', labelEn: 'Brew Water Chemistry Lab' },
+          { to: '/bao-tri-may-pha', labelVi: 'Sổ Bảo Trì Máy Pha & Lọc Nước', labelEn: 'Equipment Maintenance Hub' },
+          { to: '/tao-menu-quan', labelVi: 'Tạo Menu Quán & QR Đặt Bàn', labelEn: 'Cafe Menu & Table QR Builder' },
+          { to: '/chung-thu-coa', labelVi: 'Chứng Thư Chất Lượng Số (COA)', labelEn: 'Digital COA & Traceability' },
+          { to: '/chung-nhan-esg', labelVi: 'Chứng Nhận ESG & Dấu Chân Carbon', labelEn: 'ESG & Carbon Impact Ledger' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'support',
+    titleVi: 'Hỗ trợ & Chính sách',
+    titleEn: 'Support & Policies',
+    subGroups: [
+      {
+        id: 'support-account',
+        titleVi: 'Tài khoản & Đơn hàng',
+        titleEn: 'Account & Orders',
+        links: [
+          { to: '/account', labelVi: 'Thành viên ROAR COFFEE', labelEn: 'ROAR COFFEE Members' },
+          { to: '/orders/track', labelVi: 'Tra cứu đơn hàng', labelEn: 'Track Order' },
+          { to: '/ho-tro-don-hang', labelVi: 'Hỗ Trợ Đơn Hàng & Đổi Trả (RMA)', labelEn: 'Order Support & RMA Center' },
+          { to: '/cong-no-b2b', labelVi: 'Công Nợ & Hóa Đơn VAT B2B', labelEn: 'B2B Credit & VAT Portal' },
+        ],
+      },
+      {
+        id: 'support-legal',
+        titleVi: 'Quy định & Bảo mật',
+        titleEn: 'Terms & Privacy',
+        links: [
+          { to: '/shipping', labelVi: 'Giao hàng & Đổi trả', labelEn: 'Shipping & Returns' },
+          { to: '/privacy', labelVi: 'Chính sách bảo mật', labelEn: 'Privacy Policy' },
+          { to: '/terms', labelVi: 'Điều khoản sử dụng', labelEn: 'Terms & Conditions' },
+          { to: '/contact', labelVi: 'Gửi liên hệ trực tiếp', labelEn: 'Contact Form' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'admin-ops',
+    titleVi: 'Quản trị & Nội bộ',
+    titleEn: 'Admin & Internal Ops',
+    adminOnly: true,
+    subGroups: [
+      {
+        id: 'admin-core',
+        titleVi: 'Hệ thống CMS, Kho & Giao nhận',
+        titleEn: 'CMS, Warehouse & Dispatch',
+        links: [
+          { to: '/admin', labelVi: 'Bảng điều khiển Quản trị (CMS)', labelEn: 'Admin CMS Dashboard', highlight: true, rawPath: true },
+          { to: '/hop-dong-khoa-gia', labelVi: 'Hợp Đồng Khóa Giá B2B', labelEn: 'B2B Price-Lock Contracts' },
+          { to: '/giao-nhan-pod', labelVi: 'Điều Phối Giao Nhận & Ký POD', labelEn: 'Delivery Dispatch & Digital POD' },
+          { to: '/cupping-lab', labelVi: 'Ghi Nhận QC Rang & Điểm SCA', labelEn: 'Roast QC & SCA Scoring' },
+        ],
+      },
+      {
+        id: 'admin-sales-tools',
+        titleVi: 'Công cụ Kinh doanh & Truyền thông',
+        titleEn: 'Sales Enablement & Utilities',
+        links: [
+          { to: '/bao-gia-dien-tu', labelVi: 'Tạo Báo Giá Ký Điện Tử (E-Sign)', labelEn: 'E-Sign Proposal Builder', highlight: true },
+          { to: '/rut-gon-link', labelVi: 'Tiện Ích Rút Gọn Link (roarcoffee.vn/s)', labelEn: 'Short URL Manager (/s)' },
+          { to: '/tai-lieu-doi-tac', labelVi: 'Kho Tài Liệu & POSM Đối Tác', labelEn: 'Partner Media Kit Vault' },
+          { to: '/chung-nhan-esg', labelVi: 'Cấp Chứng Nhận ESG Doanh Nghiệp', labelEn: 'Issue Corporate ESG Certificate' },
+        ],
+      },
+    ],
+  },
+];
+
 export const Footer: React.FC = () => {
   const { lang, setLang, t, localePath } = useI18n();
   const { pathname } = useLocation();
-  const { settings, showToast, apiFetch } = useStore();
+  const { settings, showToast, apiFetch, user } = useStore();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [visitStats, setVisitStats] = useState<VisitStatsState | null>(null);
 
+  // Level-1 & Level-2 accordion state (all collapsed by default for a clean, compact footer)
+  const [openLevel1, setOpenLevel1] = useState<Record<string, boolean>>({});
+  const [openLevel2, setOpenLevel2] = useState<Record<string, boolean>>({});
+
+  const isAdmin = user?.role === 'admin';
+
+  const visibleGroups = useMemo(
+    () => FOOTER_DIRECTORY.filter((group) => !group.adminOnly || isAdmin),
+    [isAdmin]
+  );
+
+  // Collapse admin accordion entries automatically if user signs out of admin
+  useEffect(() => {
+    if (!isAdmin) {
+      setOpenLevel1((prev) => {
+        if (!prev['admin-ops']) return prev;
+        const next = { ...prev };
+        delete next['admin-ops'];
+        return next;
+      });
+    }
+  }, [isAdmin]);
+
+  const toggleLevel1 = (groupId: string) => {
+    setOpenLevel1((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  const toggleLevel2 = (subId: string) => {
+    setOpenLevel2((prev) => ({ ...prev, [subId]: !prev[subId] }));
+  };
+
+  const anyExpanded = Object.values(openLevel1).some(Boolean);
+
+  const handleToggleAll = () => {
+    if (anyExpanded) {
+      setOpenLevel1({});
+      setOpenLevel2({});
+    } else {
+      const nextL1: Record<string, boolean> = {};
+      visibleGroups.forEach((g) => {
+        nextL1[g.id] = true;
+      });
+      setOpenLevel1(nextL1);
+    }
+  };
+
+  // Continue sending visitor analytics heartbeat in background so Admin analytics remain accurate
   useEffect(() => {
     let active = true;
     const sessionId = getOrCreateVisitorSessionId();
@@ -95,24 +337,28 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-[#003D25] text-[#F8F5EF] pb-16 lg:pb-0">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7 sm:py-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-x-5 gap-y-6 border-b border-white/10">
-        {/* Brand Column with Adaptive Logo (vertical on desktop, horizontal on mobile) */}
-        <div className="col-span-2 sm:col-span-3 lg:col-span-4 space-y-2.5">
-          <AdaptiveLogo variant="auto" surface="dark" size="sm" />
-          <p className="text-[11px] tracking-[0.14em] uppercase text-[#C6A667] font-medium">
-            {lang === 'vi'
-              ? settings.tagline_vi || 'KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.'
-              : settings.tagline_en || 'IGNITING COURAGE. DEFINING CHARACTER.'}
-          </p>
-          <p className="text-xs text-[#F8F5EF]/75 leading-relaxed max-w-sm">
-            {t(
-              'Thương hiệu cà phê Việt Nam kết nối bản sắc vùng nguyên liệu Tây Nguyên và quy chuẩn rang xay chuyên nghiệp.',
-              'Vietnamese coffee brand uniting authentic highland origins and disciplined craft roasting.'
-            )}
-          </p>
+      {/* Compact Brand + Newsletter + Contact Top Row */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-6 pb-5 border-b border-white/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Brand Summary */}
+          <div className="lg:col-span-4 space-y-2">
+            <AdaptiveLogo variant="auto" surface="dark" size="sm" />
+            <p className="text-[11px] tracking-[0.14em] uppercase text-[#C6A667] font-medium">
+              {lang === 'vi'
+                ? settings.tagline_vi || 'KHƠI BẢN LĨNH. ĐẬM CHẤT RIÊNG.'
+                : settings.tagline_en || 'IGNITING COURAGE. DEFINING CHARACTER.'}
+            </p>
+            <p className="text-xs text-[#F8F5EF]/75 leading-relaxed max-w-sm">
+              {t(
+                'Thương hiệu cà phê Việt Nam kết nối bản sắc vùng nguyên liệu Tây Nguyên và quy chuẩn rang xay chuyên nghiệp.',
+                'Vietnamese coffee brand uniting authentic highland origins and disciplined craft roasting.'
+              )}
+            </p>
+          </div>
 
-          <form onSubmit={handleSubscribe} className="pt-1 space-y-1.5 max-w-sm">
-            <label htmlFor="footer-newsletter" className="block text-[11px] font-medium text-[#F8F5EF]/85">
+          {/* Newsletter */}
+          <form onSubmit={handleSubscribe} className="lg:col-span-4 space-y-1.5">
+            <label htmlFor="footer-newsletter" className="block text-[11px] font-medium text-[#C6A667]">
               {t('Đăng ký nhận bản tin & lô thu hoạch mới', 'Subscribe for Roast Releases & Harvest Notes')}
             </label>
             <div className="flex gap-1.5">
@@ -123,286 +369,207 @@ export const Footer: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="email@domain.com"
-                className="flex-1 bg-white/10 border border-white/20 rounded px-2.5 py-1.5 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-[#C6A667]"
+                className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded px-3 py-2 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-[#C6A667]"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-3.5 py-1.5 bg-[#C6A667] text-[#111111] text-xs font-semibold rounded hover:bg-[#d4b67a] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                className="px-4 py-2 bg-[#C6A667] text-[#111111] text-xs font-semibold rounded hover:bg-[#d4b67a] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 {t('Đăng ký', 'Join')}
               </button>
             </div>
           </form>
-        </div>
 
-        {/* Products */}
-        <div className="col-span-1 lg:col-span-2 space-y-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
-            {t('Sản phẩm', 'Products')}
-          </h3>
-          <ul className="space-y-1 text-xs text-[#F8F5EF]/80 leading-snug">
-            <li>
-              <Link to={localePath('/coffee/roasted')} className="hover:text-white">
-                {t('Cà phê rang xay', 'Roasted Coffee')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/product/robusta-house-blend')} className="hover:text-white">
-                Robusta House Blend
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/product/arabica-selection')} className="hover:text-white">
-                Arabica Selection
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/product/roar-espresso')} className="hover:text-white">
-                ROAR Espresso
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/product/roar-espresso-gold')} className="hover:text-white">
-                ROAR Espresso Gold
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/signature-reserve')} className="hover:text-white">
-                Signature Reserve
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee/roasted-beans')} className="hover:text-white font-medium text-[#C6A667]">
-                {t('Cà phê Hạt rang (Giá theo kg)', 'Roasted Coffee Beans')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee/green-coffee')} className="hover:text-white">
-                {t('Cà phê nhân xanh', 'Green Coffee Beans')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee/green-beans')} className="hover:text-white">
-                {t('Ma trận Nhân xanh (27 SKU)', '27-SKU Green Matrix')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee/ca-phe-phin-giay')} className="hover:text-white">
-                {t('Cà phê phin giấy', 'Drip Bag Coffee')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee/instant')} className="hover:text-white">
-                {t('Cà phê hòa tan', 'Instant Coffee')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee/pepper')} className="hover:text-white">
-                {t('Tiêu Tây Nguyên', 'Highland Pepper')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee/gift-vouchers')} className="hover:text-white">
-                {t('Thẻ Quà Tặng Gift Voucher', 'ROAR Gift Vouchers')}
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        {/* Brand & Discovery */}
-        <div className="col-span-1 lg:col-span-2 space-y-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
-            {t('Khám phá', 'Discover')}
-          </h3>
-          <ul className="space-y-1 text-xs text-[#F8F5EF]/80 leading-snug">
-            <li>
-              <Link to={localePath('/about')} className="hover:text-white">
-                {t('Về ROAR COFFEE', 'About ROAR COFFEE')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/personalities')} className="hover:text-white">
-                {t('8 Linh Vật Bản Sắc', 'Eight Brand Personalities')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/origins')} className="hover:text-white">
-                {t('Vùng Nguyên Liệu', 'Coffee Origins Map')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/farm-to-cup')} className="hover:text-white">
-                {t('Từ Nông Trại Đến Tách', 'From Farm to Cup')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/brewing')} className="hover:text-white">
-                {t('Hướng dẫn pha chế', 'Brewing Guide')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/brewing-handbook')} className="hover:text-white text-[#C6A667]">
-                {t('Cẩm nang pha chế (15 bài)', 'Brewing Handbook (15 Guides)')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/journal')} className="hover:text-white">
-                {t('Tạp chí cà phê', 'Coffee Journal')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/gia-thi-truong')} className="hover:text-white text-[#C6A667]">
-                {t('Giá thị trường', 'Market Prices')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/coffee-lab')} className="hover:text-white text-[#C6A667] font-medium">
-                {t('Coffee Lab · Tìm Gu & Phối Trộn', 'Coffee Lab · Taste & Blend')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/dau-gia')} className="hover:text-white text-[#C6A667]">
-                {t('Đấu Giá Live ROAR', 'ROAR Live Auction')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/promotions')} className="hover:text-white text-[#C6A667] font-medium">
-                {t('Ưu đãi & Khuyến mãi (Promotions)', 'Promotions & Vouchers')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/play')} className="hover:text-white text-[#C6A667] font-medium">
-                {t('ROAR Play & Win (Nhận Quà)', 'ROAR Play & Win (Gifts)')}
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        {/* B2B & Customer Care */}
-        <div className="col-span-1 lg:col-span-2 space-y-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
-            {t('Đối tác & Dịch vụ', 'Partners & Care')}
-          </h3>
-          <ul className="space-y-1 text-xs text-[#F8F5EF]/80 leading-snug">
-            <li>
-              <Link to={localePath('/dai-ly')} className="hover:text-white text-[#C6A667] font-medium">
-                {t('Đăng ký Đại lý Phân phối', 'Become a Distributor')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/cong-dai-ly')} className="hover:text-white">
-                {t('Cổng Đại Lý & Tra Cứu Hồ Sơ', 'Distributor Self-Service Portal')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/partners')} className="hover:text-white">
-                {t('Bán sỉ & HORECA', 'Wholesale & HORECA')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/oem-export')} className="hover:text-white">
-                {t('Gia công OEM, Nhãn riêng & Xuất khẩu', 'OEM / Private Label / Export')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/account')} className="hover:text-white">
-                {t('Thành viên ROAR COFFEE', 'ROAR COFFEE Members')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/dai-su')} className="hover:text-white text-[#C6A667] font-medium">
-                {t('Đại Sứ ROAR (Hoa hồng 8%)', 'ROAR Ambassador (8% Comm.)')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/orders/track')} className="hover:text-white">
-                {t('Tra cứu đơn hàng', 'Track Order')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/shipping')} className="hover:text-white">
-                {t('Giao hàng & Đổi trả', 'Shipping & Returns')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/privacy')} className="hover:text-white">
-                {t('Chính sách bảo mật', 'Privacy Policy')}
-              </Link>
-            </li>
-            <li>
-              <Link to={localePath('/terms')} className="hover:text-white">
-                {t('Điều khoản sử dụng', 'Terms & Conditions')}
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        {/* Contact */}
-        <div className="col-span-1 lg:col-span-2 space-y-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#C6A667]">
-            {t('Liên hệ', 'Contact')}
-          </h3>
-          <div className="space-y-1 text-xs text-[#F8F5EF]/80">
-            <p className="truncate">{settings.contact_email || 'hello@roarcoffee.vn'}</p>
-            <p className="truncate">{settings.b2b_email || 'b2b@roarcoffee.vn'}</p>
+          {/* Compact Contact */}
+          <div className="lg:col-span-4 lg:text-right space-y-1 text-xs text-[#F8F5EF]/80">
+            <p className="text-[11px] font-semibold tracking-wider uppercase text-[#C6A667]">
+              {t('Liên hệ nhanh', 'Direct Contact')}
+            </p>
+            <p className="truncate">
+              {settings.contact_email || 'hello@roarcoffee.vn'}
+              <span className="mx-1.5 text-white/30" aria-hidden="true">·</span>
+              {settings.b2b_email || 'b2b@roarcoffee.vn'}
+            </p>
             <p className="text-[11px] text-[#F8F5EF]/60">
               {lang === 'vi'
                 ? settings.office_address_vi || 'TP. Hồ Chí Minh, Việt Nam'
                 : settings.office_address_en || 'Ho Chi Minh City, Vietnam'}
             </p>
-          </div>
-          <div className="pt-1 flex flex-wrap items-center gap-2.5 text-[11px] text-[#F8F5EF]/75">
-            <Link to={localePath('/contact')} className="underline underline-offset-4 hover:text-white">
-              {t('Gửi liên hệ', 'Contact Form')}
-            </Link>
-            <PWAInstallButton variant="footer" />
-          </div>
-        </div>
-      </div>
-
-      {/* Website Visitor & Live Online Counter Bar */}
-      <div className="border-b border-white/10 bg-[#002D1B]/60">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#F8F5EF]/80">
-          <div className="flex items-center gap-2 font-medium text-[#C6A667]">
-            <BarChart3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('Thống kê truy cập website', 'Website Traffic Statistics')}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 tabular-nums">
-            <div className="inline-flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-              <span className="text-[#F8F5EF]/65">{t('Đang online:', 'Online now:')}</span>
-              <strong className="text-white font-semibold">
-                {visitStats ? formatVisitCount(visitStats.onlineNow) : '1'}
-              </strong>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5">
-              <CalendarDays className="w-3.5 h-3.5 text-[#C6A667]/85 shrink-0" aria-hidden="true" />
-              <span className="text-[#F8F5EF]/65">{t('Hôm nay:', 'Today:')}</span>
-              <strong className="text-white font-semibold">
-                {visitStats ? formatVisitCount(visitStats.todayVisits) : '—'}
-              </strong>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-[#C6A667]/85 shrink-0" aria-hidden="true" />
-              <span className="text-[#F8F5EF]/65">{t('Tổng lượt truy cập:', 'Total visits:')}</span>
-              <strong className="text-white font-semibold">
-                {visitStats ? formatVisitCount(visitStats.totalVisits) : '—'}
-              </strong>
+            <div className="pt-1 flex flex-wrap lg:justify-end items-center gap-3 text-[11px] text-[#F8F5EF]/80">
+              <Link to={localePath('/contact')} className="underline underline-offset-4 hover:text-white">
+                {t('Gửi liên hệ', 'Contact Form')}
+              </Link>
+              <PWAInstallButton variant="footer" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Legal + Social Media Icons + Language + Discreet CMS link */}
+      {/* 2-Level Collapsible Site Directory (Compact by Default) */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between gap-4 mb-2.5">
+          <div className="flex items-center gap-2 text-[11px] text-[#F8F5EF]/70">
+            <span className="font-semibold text-[#C6A667] tracking-wide">
+              {t('Danh mục điều hướng nhanh', 'Quick Site Directory')}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {isAdmin
+                ? t('Chế độ Quản trị viên (bao gồm mục Nội bộ)', 'Administrator view (includes Internal Ops)')
+                : t('Bấm từng mục để mở danh sách 2 cấp', 'Select any category to expand')}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleAll}
+            className="text-[11px] text-[#C6A667] hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {anyExpanded ? t('Thu gọn tất cả', 'Collapse all') : t('Mở nhóm cấp 1', 'Expand groups')}
+          </button>
+        </div>
+
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            visibleGroups.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+          } gap-2.5 items-start`}
+        >
+          {visibleGroups.map((group) => {
+            const isL1Open = Boolean(openLevel1[group.id]);
+            const totalLinks = group.subGroups.reduce((acc, s) => acc + s.links.length, 0);
+
+            return (
+              <div
+                key={group.id}
+                className={`rounded-md border transition-colors ${
+                  group.adminOnly
+                    ? 'border-[#C6A667]/40 bg-[#002D1B]/70'
+                    : 'border-white/12 bg-white/[0.03]'
+                }`}
+              >
+                {/* Level 1 Header */}
+                <button
+                  type="button"
+                  onClick={() => toggleLevel1(group.id)}
+                  aria-expanded={isL1Open}
+                  className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-white/[0.05] transition-colors cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6A667]"
+                >
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    {group.adminOnly && (
+                      <Lock className="w-3.5 h-3.5 text-[#C6A667] shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="text-xs font-semibold text-[#F8F5EF] truncate">
+                      {t(group.titleVi, group.titleEn)}
+                    </span>
+                    <span className="text-[11px] text-[#F8F5EF]/45 tabular-nums shrink-0">
+                      ({totalLinks})
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#C6A667] shrink-0 transition-transform duration-150 ${
+                      isL1Open ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {/* Level 2 Sub-Groups (Hidden until Level 1 opens) */}
+                {isL1Open && (
+                  <div className="px-2 pb-2 pt-1 space-y-1 border-t border-white/10">
+                    {group.subGroups.map((sub) => {
+                      const isL2Open = Boolean(openLevel2[sub.id]);
+                      return (
+                        <div key={sub.id} className="rounded border border-white/8 bg-black/15">
+                          <button
+                            type="button"
+                            onClick={() => toggleLevel2(sub.id)}
+                            aria-expanded={isL2Open}
+                            className="w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-left hover:bg-white/[0.05] transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C6A667]"
+                          >
+                            <span className="text-[11px] font-medium text-[#C6A667] leading-snug">
+                              {t(sub.titleVi, sub.titleEn)}
+                            </span>
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 text-[#F8F5EF]/60 shrink-0 transition-transform duration-150 ${
+                                isL2Open ? 'rotate-180' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {/* Level 2 Links (Hidden until Level 2 opens) */}
+                          {isL2Open && (
+                            <ul className="px-2.5 pb-2 pt-1 space-y-1.5 border-t border-white/10 text-xs text-[#F8F5EF]/80">
+                              {sub.links.map((item) => (
+                                <li key={`${sub.id}-${item.to}`}>
+                                  <Link
+                                    to={item.rawPath ? item.to : localePath(item.to)}
+                                    className={`block py-0.5 leading-snug hover:text-white hover:underline underline-offset-2 transition-colors ${
+                                      item.highlight ? 'text-[#C6A667] font-medium' : ''
+                                    }`}
+                                  >
+                                    {t(item.labelVi, item.labelEn)}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Admin-Only Live Website Traffic Bar (Hidden from standard users & guests) */}
+      {isAdmin && (
+        <div className="border-b border-white/10 bg-[#002D1B]/65">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#F8F5EF]/80">
+            <div className="flex items-center gap-2 font-medium text-[#C6A667]">
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('Thống kê truy cập website (Chỉ Admin)', 'Website Traffic Statistics (Admin Only)')}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 tabular-nums">
+              <div className="inline-flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span className="text-[#F8F5EF]/65">{t('Đang online:', 'Online now:')}</span>
+                <strong className="text-white font-semibold">
+                  {visitStats ? formatVisitCount(visitStats.onlineNow) : '1'}
+                </strong>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5">
+                <CalendarDays className="w-3.5 h-3.5 text-[#C6A667]/85 shrink-0" aria-hidden="true" />
+                <span className="text-[#F8F5EF]/65">{t('Hôm nay:', 'Today:')}</span>
+                <strong className="text-white font-semibold">
+                  {visitStats ? formatVisitCount(visitStats.todayVisits) : '—'}
+                </strong>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-[#C6A667]/85 shrink-0" aria-hidden="true" />
+                <span className="text-[#F8F5EF]/65">{t('Tổng lượt truy cập:', 'Total visits:')}</span>
+                <strong className="text-white font-semibold">
+                  {visitStats ? formatVisitCount(visitStats.totalVisits) : '—'}
+                </strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Legal + Social Media Icons + Language (+ Admin-Only CMS link) */}
       {(() => {
         const safeHttpUrl = (raw: string | undefined, fallback: string) => {
           const v = String(raw || '').trim();
           return /^https?:\/\//i.test(v) ? v : fallback;
         };
-        const zaloDigits = String(settings.zalo_phone || settings.hotline || '0904313192').replace(/\D/g, '') || '0904313192';
+        const zaloDigits =
+          String(settings.zalo_phone || settings.hotline || '0904313192').replace(/\D/g, '') || '0904313192';
         const socialLinks = [
           {
             key: 'facebook',
@@ -421,7 +588,14 @@ export const Footer: React.FC = () => {
             enabled: settings.social_instagram_enabled !== '0',
             href: safeHttpUrl(settings.instagram_url, 'https://www.instagram.com/roarcoffee.vn'),
             icon: (
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                className="w-4 h-4 fill-none stroke-current"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <rect x="3" y="3" width="18" height="18" rx="5" />
                 <circle cx="12" cy="12" r="4" />
                 <circle cx="17.5" cy="6.5" r="0.9" className="fill-current stroke-none" />
@@ -471,7 +645,10 @@ export const Footer: React.FC = () => {
 
             {/* Social Media Icons */}
             {socialLinks.length > 0 && (
-              <div className="flex items-center gap-2.5" aria-label={t('Kênh mạng xã hội ROAR COFFEE', 'ROAR COFFEE Social Channels')}>
+              <div
+                className="flex items-center gap-2.5"
+                aria-label={t('Kênh mạng xã hội ROAR COFFEE', 'ROAR COFFEE Social Channels')}
+              >
                 {socialLinks.map((item) => (
                   <a
                     key={item.key}
@@ -488,7 +665,7 @@ export const Footer: React.FC = () => {
               </div>
             )}
 
-            <div className="flex items-center gap-5">
+            <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -507,14 +684,18 @@ export const Footer: React.FC = () => {
                 </button>
               </div>
 
-              <span className="opacity-30">|</span>
-
-              <Link
-                to="/admin"
-                className="text-[11px] tracking-wide text-[#F8F5EF]/55 hover:text-[#F8F5EF]/90 transition-colors"
-              >
-                {t('Quản trị Website (CMS)', 'CMS Admin')}
-              </Link>
+              {isAdmin && (
+                <>
+                  <span className="opacity-30">|</span>
+                  <Link
+                    to="/admin"
+                    className="inline-flex items-center gap-1 text-[11px] tracking-wide text-[#C6A667] hover:text-white transition-colors"
+                  >
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    {t('Quản trị Website (CMS)', 'CMS Admin')}
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         );

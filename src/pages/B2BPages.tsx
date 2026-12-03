@@ -21,6 +21,8 @@ import { AdminPageEditLink } from '../components/AdminPageEditBar';
 import { B2BInquiryModal } from '../components/B2BInquiryModal';
 import { CafeMarginCalculator } from '../components/CafeMarginCalculator';
 import { MultiRecipientGiftingPanel } from '../components/MultiRecipientGiftingPanel';
+import { CorporateGiftBoxesShowcase } from '../components/CorporateGiftBoxesShowcase';
+import { OemBagMockupStudio } from '../components/OemBagMockupStudio';
 import { useI18n } from '../i18n/I18nContext';
 import { type Product, useStore } from '../context/StoreContext';
 import { printB2BQuoteSheet, printBrandCatalogue } from '../lib/printDocuments';
@@ -35,6 +37,7 @@ export const PartnersPage: React.FC = () => {
   const { cmsPages, formatPrice, settings } = useStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'wholesale_partner' | 'green_quotation' | 'sample_request'>('wholesale_partner');
+  const [selectedCorpBoxId, setSelectedCorpBoxId] = useState<string | undefined>(undefined);
   const [allCatalogProducts, setAllCatalogProducts] = useState<Product[]>([]);
   const [b2bProducts, setB2bProducts] = useState<Product[]>([]);
 
@@ -242,7 +245,14 @@ export const PartnersPage: React.FC = () => {
         <CafeMarginCalculator products={allCatalogProducts.length > 0 ? allCatalogProducts : b2bProducts} />
       )}
 
-      <MultiRecipientGiftingPanel />
+      <CorporateGiftBoxesShowcase
+        onSelectForMultiAddress={(boxId) => {
+          setSelectedCorpBoxId(boxId);
+          document.getElementById('qua-tang-nhieu-dia-chi')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
+      />
+
+      <MultiRecipientGiftingPanel selectedBoxId={selectedCorpBoxId} />
 
       <B2BInquiryModal open={modalOpen} onClose={() => setModalOpen(false)} defaultType={modalType} />
     </div>
@@ -367,6 +377,8 @@ export const OemExportPage: React.FC = () => {
           );
         })}
       </div>
+
+      <OemBagMockupStudio />
 
       <section id="export" className="bg-white dark:bg-[#16221C] rounded-2xl border border-[#202020]/10 dark:border-white/10 p-6 sm:p-8">
         <h2 className="text-2xl font-bold text-[#202020] dark:text-[#F1EFEA] mb-6">{t('Gửi Yêu Cầu Dự Án OEM / Xuất Khẩu', 'Submit Business & Export Inquiry')}</h2>

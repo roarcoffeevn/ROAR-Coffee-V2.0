@@ -38,6 +38,7 @@ import { GroupSlashHub } from '../components/GroupSlashHub';
 import { LiveAuctionSection } from '../components/LiveAuctionSection';
 import { LuckyEnvelopeHub } from '../components/LuckyEnvelopeHub';
 import { MascotBadgeVault } from '../components/MascotBadgeVault';
+import { AchievementsFramesHub } from '../components/AchievementsFramesHub';
 import { MascotBlindBoxAlbum } from '../components/MascotBlindBoxAlbum';
 import { MascotClanWarHub } from '../components/MascotClanWarHub';
 import { RecipeContestHub } from '../components/RecipeContestHub';
@@ -408,7 +409,12 @@ export const CommunityViralPage: React.FC<{ defaultTab?: CommunityHubTab }> = ({
       {activeTab === 'lucky' && <LuckyEnvelopeHub />}
       {activeTab === 'recipes' && <RecipeContestHub />}
       {activeTab === 'map' && <VietnamCheckinMapHub />}
-      {activeTab === 'badges' && <MascotBadgeVault />}
+      {activeTab === 'badges' && (
+        <div className="space-y-6">
+          <AchievementsFramesHub />
+          <MascotBadgeVault />
+        </div>
+      )}
       {activeTab === 'tarot' && <CoffeeTarotOracle />}
       {activeTab === 'group' && <GroupOrderHub />}
       {activeTab === 'passport' && <CoffeePassportStudio />}

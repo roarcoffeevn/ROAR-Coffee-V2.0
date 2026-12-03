@@ -2,9 +2,16 @@
 // Synthesizes diverse cafe playlists across Jazz, Pop, Ballad, Lo-Fi Chill, Bossa Nova & Acoustic,
 // plus Highland rain texture and cozy Phin coffee bar ambiance.
 
-export type CafeGenreId = 'all' | 'jazz' | 'pop' | 'ballad' | 'lofi' | 'bossa';
+export type CafeGenreId = 'all' | 'vpop' | 'jazz' | 'pop' | 'ballad' | 'lofi' | 'bossa';
 
 export type CafeTrackId =
+  | 'vpop_nang_tho'
+  | 'vpop_em_gai_mua'
+  | 'vpop_saigon_dau_long'
+  | 'vpop_thang_tu'
+  | 'vpop_chang_trai'
+  | 'vpop_di_ve_nha'
+  | 'vpop_huong_dem'
   | 'highland_dawn'
   | 'dalat_rain'
   | 'reserve_night'
@@ -50,7 +57,8 @@ interface TrackConfig extends CafeTrackMeta {
 }
 
 export const CAFE_GENRES: Array<{ id: CafeGenreId; labelVi: string; labelEn: string }> = [
-  { id: 'all', labelVi: 'Tất cả (14)', labelEn: 'All (14)' },
+  { id: 'all', labelVi: 'Tất cả (21)', labelEn: 'All (21)' },
+  { id: 'vpop', labelVi: 'Hit Việt Nam (7)', labelEn: 'V-Pop Hits (7)' },
   { id: 'jazz', labelVi: 'Jazz', labelEn: 'Jazz' },
   { id: 'pop', labelVi: 'Pop', labelEn: 'Pop' },
   { id: 'ballad', labelVi: 'Ballad', labelEn: 'Ballad' },
@@ -59,6 +67,141 @@ export const CAFE_GENRES: Array<{ id: CafeGenreId; labelVi: string; labelEn: str
 ];
 
 const TRACKS: Record<CafeTrackId, TrackConfig> = {
+  // --- NHẠC HIT VIỆT NAM (V-POP CAFÉ CHILL) ---
+  vpop_nang_tho: {
+    id: 'vpop_nang_tho',
+    genre: 'vpop',
+    labelVi: 'Nàng Thơ · Acoustic Quán Quen',
+    labelEn: 'Nang Tho · Acoustic Cafe',
+    moodVi: 'Hit Việt · Guitar Mộc · 74 BPM',
+    moodEn: 'V-Pop Hit · Acoustic · 74 BPM',
+    bpm: 74,
+    timbre: 'guitar',
+    rhythm: 'acoustic_folk',
+    chords: [
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [146.83, 185.0, 220.0, 293.66], // Dmaj
+    ],
+    bass: [98.0, 82.41, 65.41, 73.42],
+    melody: [587.33, 659.25, 739.99, 659.25, 587.33, 493.88, 523.25, 493.88],
+  },
+  vpop_em_gai_mua: {
+    id: 'vpop_em_gai_mua',
+    genre: 'vpop',
+    labelVi: 'Em Gái Mưa · Piano Chiều Mưa',
+    labelEn: 'Em Gai Mua · Rainy Piano',
+    moodVi: 'Hit Việt · Ballad Piano · 66 BPM',
+    moodEn: 'V-Pop Hit · Piano Ballad · 66 BPM',
+    bpm: 66,
+    timbre: 'piano',
+    rhythm: 'ballad_soft',
+    chords: [
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [146.83, 174.61, 220.0, 261.63], // Dm7
+      [196.0, 246.94, 293.66, 349.23], // G7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+    ],
+    bass: [110.0, 73.42, 98.0, 65.41],
+    melody: [659.25, 587.33, 523.25, 440.0, 523.25, 587.33, 659.25, 523.25],
+  },
+  vpop_saigon_dau_long: {
+    id: 'vpop_saigon_dau_long',
+    genre: 'vpop',
+    labelVi: 'Sài Gòn Đau Lòng Quá · Lo-Fi Chill',
+    labelEn: 'Saigon Rain · V-Pop Lo-Fi',
+    moodVi: 'Hit Việt · Lo-Fi Rhodes · 78 BPM',
+    moodEn: 'V-Pop Hit · Lo-Fi · 78 BPM',
+    bpm: 78,
+    timbre: 'rhodes',
+    rhythm: 'lofi',
+    chords: [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [196.0, 246.94, 293.66, 329.63], // G6
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [220.0, 261.63, 329.63, 392.0], // Am7
+    ],
+    bass: [87.31, 98.0, 82.41, 110.0],
+    melody: [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 440.0],
+  },
+  vpop_thang_tu: {
+    id: 'vpop_thang_tu',
+    genre: 'vpop',
+    labelVi: 'Tháng Tư Là Lời Nói Dối · Piano',
+    labelEn: 'April Lie · Piano Lounge',
+    moodVi: 'Hit Việt · Piano Êm · 68 BPM',
+    moodEn: 'V-Pop Hit · Warm Piano · 68 BPM',
+    bpm: 68,
+    timbre: 'piano',
+    rhythm: 'ballad_soft',
+    chords: [
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [196.0, 246.94, 293.66, 349.23], // G7
+    ],
+    bass: [65.41, 82.41, 87.31, 98.0],
+    melody: [523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 493.88, 523.25],
+  },
+  vpop_chang_trai: {
+    id: 'vpop_chang_trai',
+    genre: 'vpop',
+    labelVi: 'Có Chàng Trai Viết Lên Cây · Mộc',
+    labelEn: 'Carved On The Tree · Folk',
+    moodVi: 'Hit Việt · Fingerstyle · 72 BPM',
+    moodEn: 'V-Pop Hit · Fingerstyle · 72 BPM',
+    bpm: 72,
+    timbre: 'guitar',
+    rhythm: 'acoustic_folk',
+    chords: [
+      [146.83, 174.61, 220.0, 293.66], // Dm
+      [174.61, 220.0, 261.63, 349.23], // F
+      [130.81, 164.81, 196.0, 261.63], // C
+      [196.0, 246.94, 293.66, 392.0], // G
+    ],
+    bass: [73.42, 87.31, 65.41, 98.0],
+    melody: [587.33, 523.25, 440.0, 523.25, 587.33, 659.25, 523.25, 440.0],
+  },
+  vpop_di_ve_nha: {
+    id: 'vpop_di_ve_nha',
+    genre: 'vpop',
+    labelVi: 'Đi Về Nhà · Cafe Chill Groove',
+    labelEn: 'Going Home · Cafe Chill',
+    moodVi: 'Hit Việt · Chill Pop · 90 BPM',
+    moodEn: 'V-Pop Hit · Chill Pop · 90 BPM',
+    bpm: 90,
+    timbre: 'rhodes',
+    rhythm: 'pop_groove',
+    chords: [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [146.83, 174.61, 220.0, 261.63], // Dm7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+    ],
+    bass: [87.31, 82.41, 73.42, 65.41],
+    melody: [659.25, 659.25, 587.33, 523.25, 440.0, 523.25, 587.33, 523.25],
+  },
+  vpop_huong_dem: {
+    id: 'vpop_huong_dem',
+    genre: 'vpop',
+    labelVi: 'Hương Đêm Bay Xa · Bossa Lounge',
+    labelEn: 'Night Aroma · V-Pop Bossa',
+    moodVi: 'Hit Việt · Bossa Chill · 98 BPM',
+    moodEn: 'V-Pop Hit · Bossa Chill · 98 BPM',
+    bpm: 98,
+    timbre: 'bossa_nylon',
+    rhythm: 'bossa_clave',
+    chords: [
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [146.83, 185.0, 220.0, 261.63], // D7
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+    ],
+    bass: [82.41, 110.0, 73.42, 98.0],
+    melody: [587.33, 659.25, 739.99, 783.99, 659.25, 587.33, 493.88, 587.33],
+  },
+
   // --- LO-FI CHILL ---
   highland_dawn: {
     id: 'highland_dawn',

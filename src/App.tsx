@@ -63,6 +63,24 @@ const QuickOrderPage = lazyNamedWithRetry(() => import('./pages/QuickOrderPage')
 const CafeCalculatorPage = lazyNamedWithRetry(() => import('./pages/CafeCalculatorPage'), 'CafeCalculatorPage');
 const DistributorPage = lazyNamedWithRetry(() => import('./pages/DistributorPage'), 'DistributorPage');
 const DistributorPortalPage = lazyNamedWithRetry(() => import('./pages/DistributorPortalPage'), 'DistributorPortalPage');
+const ShortUrlPage = lazyNamedWithRetry(() => import('./pages/ShortLinkRedirectPage'), 'ShortUrlPage');
+const ShortLinkRedirectPage = lazyNamedWithRetry(() => import('./pages/ShortLinkRedirectPage'), 'ShortLinkRedirectPage');
+const ProposalSignPage = lazyNamedWithRetry(() => import('./pages/ProposalSignPage'), 'ProposalSignPage');
+const OemStudioPage = lazyNamedWithRetry(() => import('./pages/ProSuitePages'), 'OemStudioPage');
+const DigitalCoaPage = lazyNamedWithRetry(() => import('./pages/ProSuitePages'), 'DigitalCoaPage');
+const B2BCreditPortalPage = lazyNamedWithRetry(() => import('./pages/ProSuitePages'), 'B2BCreditPortalPage');
+const CuppingTourPage = lazyNamedWithRetry(() => import('./pages/ProSuitePages'), 'CuppingTourPage');
+const RmaSupportPage = lazyNamedWithRetry(() => import('./pages/ProSuitePages'), 'RmaSupportPage');
+const BaristaSopPage = lazyNamedWithRetry(() => import('./pages/ProSuitePages'), 'BaristaSopPage');
+const ScaCuppingLabPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'ScaCuppingLabPage');
+const BrewWaterLabPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'BrewWaterLabPage');
+const B2BSampleKitPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'B2BSampleKitPage');
+const SupplyContractsPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'SupplyContractsPage');
+const DeliveryPodPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'DeliveryPodPage');
+const EquipmentCarePage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'EquipmentCarePage');
+const CafeMenuQrPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'CafeMenuQrPage');
+const PartnerMediaKitPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'PartnerMediaKitPage');
+const EsgImpactPage = lazyNamedWithRetry(() => import('./pages/SpecialtySuitePages'), 'EsgImpactPage');
 
 function RouteLoadingFallback() {
   return (
@@ -401,6 +419,43 @@ function renderPublicRoutes() {
     <Route path="banh-xe-huong-vi" element={<CoffeeLabPage defaultTab="wheel" />} />
     <Route path="hop-qua-tang" element={<CoffeeLabPage defaultTab="giftbox" />} />
     <Route path="dong-ho-pha-che" element={<CoffeeLabPage defaultTab="timer" />} />
+    <Route path="rut-gon-link" element={<ShortUrlPage />} />
+    <Route path="shorten" element={<ShortUrlPage />} />
+    <Route path="s/:slug" element={<ShortLinkRedirectPage />} />
+    <Route path="bao-gia-dien-tu" element={<ProposalSignPage />} />
+    <Route path="de-xuat/:code" element={<ProposalSignPage />} />
+    <Route path="proposal/:code" element={<ProposalSignPage />} />
+    <Route path="oem-studio" element={<OemStudioPage />} />
+    <Route path="thiet-ke-bao-bi" element={<OemStudioPage />} />
+    <Route path="chung-thu-coa" element={<DigitalCoaPage />} />
+    <Route path="coa" element={<DigitalCoaPage />} />
+    <Route path="coa/:code" element={<DigitalCoaPage />} />
+    <Route path="cong-no-b2b" element={<B2BCreditPortalPage />} />
+    <Route path="b2b-credit" element={<B2BCreditPortalPage />} />
+    <Route path="cupping-lab" element={<ScaCuppingLabPage />} />
+    <Route path="ho-so-rang" element={<ScaCuppingLabPage />} />
+    <Route path="nuoc-pha-che" element={<BrewWaterLabPage />} />
+    <Route path="water-chemistry" element={<BrewWaterLabPage />} />
+    <Route path="mau-thu-b2b" element={<B2BSampleKitPage />} />
+    <Route path="sample-kit" element={<B2BSampleKitPage />} />
+    <Route path="hop-dong-khoa-gia" element={<SupplyContractsPage />} />
+    <Route path="supply-contracts" element={<SupplyContractsPage />} />
+    <Route path="giao-nhan-pod" element={<DeliveryPodPage />} />
+    <Route path="pod/:code" element={<DeliveryPodPage />} />
+    <Route path="bao-tri-may-pha" element={<EquipmentCarePage />} />
+    <Route path="equipment-care" element={<EquipmentCarePage />} />
+    <Route path="tao-menu-quan" element={<CafeMenuQrPage />} />
+    <Route path="menu-qr-builder" element={<CafeMenuQrPage />} />
+    <Route path="tai-lieu-doi-tac" element={<PartnerMediaKitPage />} />
+    <Route path="partner-kit" element={<PartnerMediaKitPage />} />
+    <Route path="chung-nhan-esg" element={<EsgImpactPage />} />
+    <Route path="esg-impact" element={<EsgImpactPage />} />
+    <Route path="dat-lich-thu-nem" element={<CuppingTourPage />} />
+    <Route path="cupping-tour" element={<CuppingTourPage />} />
+    <Route path="ho-tro-don-hang" element={<RmaSupportPage />} />
+    <Route path="rma" element={<RmaSupportPage />} />
+    <Route path="sop-barista" element={<BaristaSopPage />} />
+    <Route path="barista-sop" element={<BaristaSopPage />} />
     <Route path="account" element={<AccountPage />} />
     <Route path="contact" element={<ContactPage />} />
     <Route path="privacy" element={<LegalPage doc="privacy" />} />

@@ -541,7 +541,7 @@ export const GiftVoucherModal: React.FC<GiftVoucherModalProps> = ({
       if (d.auth?.user && d.auth?.token) {
         setAuthSession(d.auth.user, d.auth.token);
       } else if (user) {
-        refreshUser();
+        await refreshUser();
       }
       if (d.order?.paymentStatus === 'paid' && d.membership?.isNewMember) {
         setShowNewMemberPopup(true);

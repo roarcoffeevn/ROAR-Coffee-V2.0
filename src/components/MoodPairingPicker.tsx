@@ -136,7 +136,13 @@ export const MoodPairingPicker: React.FC = () => {
 
   useEffect(() => {
     fetchProductsWithFallback()
-      .then((list) => setProducts((list || []).filter((p) => p.status === 'active' && p.category !== 'green_bean')))
+      .then((list) =>
+        setProducts(
+          (Array.isArray(list) ? list : []).filter(
+            (p) => p && p.status !== 'draft' && p.category !== 'green_bean'
+          )
+        )
+      )
       .catch(() => {});
   }, []);
 
